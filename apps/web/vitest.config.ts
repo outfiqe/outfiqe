@@ -120,6 +120,8 @@ export default defineConfig({
         "src/features/rider/api/riderEarningsApi.ts",
         "src/features/rider/components/LeaveVisitModal.tsx",
         "src/features/checkout/hooks/useCodEligibility.ts",
+        "src/features/checkout/hooks/useDeliveryCoverage.ts",
+        "src/features/checkout/utils/describeDeliveryAvailability.ts",
         "src/features/checkout/components/PaymentMethodField.tsx",
         "src/features/brand-dashboard/api/brandOverviewApi.ts",
         "src/features/brand-dashboard/api/brandOverviewSchemas.ts",

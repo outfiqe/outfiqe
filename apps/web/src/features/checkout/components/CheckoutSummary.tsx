@@ -16,6 +16,7 @@ type CheckoutSummaryProps = {
   isOnline: boolean;
   couponSlot?: ReactNode;
   deliveryWindowLabel?: string | null;
+  canPlaceOrder?: boolean;
 };
 
 export const CheckoutSummary = ({
@@ -27,6 +28,7 @@ export const CheckoutSummary = ({
   isOnline,
   couponSlot,
   deliveryWindowLabel = null,
+  canPlaceOrder = true,
 }: CheckoutSummaryProps) => {
   const { subtotal, platformDiscountTotal, appliedCoupon } = cart;
   const codFee = paymentMethod === PaymentMethod.COD ? codHandlingFee : 0;
@@ -79,7 +81,11 @@ export const CheckoutSummary = ({
         </p>
       )}
 
-      <Button type="submit" className="mt-4 w-full" disabled={isSubmitting || !isOnline}>
+      <Button
+        type="submit"
+        className="mt-4 w-full"
+        disabled={isSubmitting || !isOnline || !canPlaceOrder}
+      >
         {isSubmitting
           ? "Placing order…"
           : !isOnline

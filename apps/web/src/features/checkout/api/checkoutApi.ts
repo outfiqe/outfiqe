@@ -22,6 +22,13 @@ const codEligibilitySchema = z.object({
 });
 export type CodEligibility = z.infer<typeof codEligibilitySchema>;
 
+const deliveryCoverageSchema = z.object({
+  canDeliver: z.boolean(),
+  canPayCashOnDelivery: z.boolean(),
+  undeliverableBrands: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type DeliveryCoverage = z.infer<typeof deliveryCoverageSchema>;
+
 export const checkoutApi = {
   async submit(
     input: CheckoutInput,
@@ -43,6 +50,16 @@ export const checkoutApi = {
       ...line,
     });
     return buyNowCouponPreviewSchema.parse(res.data);
+  },
+
+  async getDeliveryCoverage(
+    city: string,
+    buyNowProductId: string | undefined,
+  ): Promise<DeliveryCoverage> {
+    const res = await apiClient.get<DeliveryCoverage>("/orders/checkout/delivery-coverage", {
+      params: buyNowProductId ? { city, buyNowProductId } : { city },
+    });
+    return deliveryCoverageSchema.parse(res.data);
   },
 
   async getCodEligibility(phone: string): Promise<CodEligibility> {

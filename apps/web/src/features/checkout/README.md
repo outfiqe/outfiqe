@@ -30,6 +30,22 @@ The delivery-details-and-payment-method form that turns a cart (or, since Buy No
 
 **Cash on delivery can be unavailable** for two reasons, and `PaymentMethodField` shows the one that applies under the greyed-out option (`codUnavailableReason`, worded in `constants/checkout.constants.ts`): the applied coupon is prepaid-only, or the buyer refused 2 deliveries in the last year (by this account or the phone typed in the form). The refusal check is `useCodEligibility` → `checkoutApi.getCodEligibility` → `GET /logistics/cod-eligibility?phone=`, debounced while the phone is typed. If that check fails the option stays on; the API refuses a blocked COD checkout anyway (`COD_UNAVAILABLE_REFUSALS`).
 
+**Payment stays locked until Outfiqe can deliver to the address.** Outfiqe delivers every order.
+Until a city is given, the payment options and the order button are disabled, with "Add a
+delivery address to choose how to pay."
+
+Once there is a city, the form checks it: `useDeliveryCoverage` → `checkoutApi.getDeliveryCoverage`
+→ `GET /orders/checkout/delivery-coverage?city=&buyNowProductId=`, debounced while the city is
+typed. `utils/describeDeliveryAvailability.ts` turns the answer into what the form shows:
+
+- a banner naming the brands it can't deliver to that city (or saying it doesn't deliver there
+  at all), with payment kept locked;
+- or cash on delivery greyed out ("Not available for this address yet") when no partner there
+  collects cash.
+
+If the check itself fails, payment stays open, because the API refuses an undeliverable order
+anyway (`DELIVERY_UNAVAILABLE`, `COD_UNAVAILABLE_AREA`).
+
 **Technical**: `CheckoutBody` reads either the persisted cart (`useCart`) or a Buy Now payload, builds a `Cart`-shaped object either way, and hands it — along with the fetched `DeliveryZone[]` (`useDeliveryZones`) — to `CheckoutForm`, which resolves the delivery fee live from the form's own `city` field and submits via `useCheckout` → `checkoutApi.submit` → `POST /orders/checkout` (see `apps/api/src/modules/orders/README.md`).
 
 ## Khalti is hidden unless its switch is on
