@@ -84,13 +84,7 @@ describe("useDashboardNav", () => {
     expect(result.current.navItems.map((item) => item.id)).toContain("offers");
   });
 
-  it("hides Pickup locations from brands while Outfiqe delivery is switched off", () => {
-    expect(navIdsFor(UserRole.BRAND_OWNER)).not.toContain("pickup-locations");
-  });
-
-  it("shows Pickup locations to brands once Outfiqe delivery is on for them", () => {
-    vi.mocked(useFeatureFlag).mockImplementation((key) => key === "order_logistics");
-
+  it("shows Pickup locations to every brand, since Outfiqe collects every order", () => {
     expect(navIdsFor(UserRole.BRAND_OWNER)).toContain("pickup-locations");
     expect(navIdsFor(UserRole.CUSTOMER)).not.toContain("pickup-locations");
   });

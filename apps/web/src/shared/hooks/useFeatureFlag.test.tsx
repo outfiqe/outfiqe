@@ -57,15 +57,15 @@ describe("useFeatureFlagState", () => {
   it("is not resolved while the flags are still loading, so callers can hold the space", () => {
     vi.mocked(featureFlagsApi.listMine).mockReturnValue(new Promise(() => undefined));
 
-    const { result } = renderWithQueryClient(() => useFeatureFlagState("order_logistics"));
+    const { result } = renderWithQueryClient(() => useFeatureFlagState("size_fit"));
 
     expect(result.current).toEqual({ isEnabled: false, isResolved: false });
   });
 
   it("is resolved and on once the API lists the flag", async () => {
-    vi.mocked(featureFlagsApi.listMine).mockResolvedValue(["order_logistics"]);
+    vi.mocked(featureFlagsApi.listMine).mockResolvedValue(["size_fit"]);
 
-    const { result } = renderWithQueryClient(() => useFeatureFlagState("order_logistics"));
+    const { result } = renderWithQueryClient(() => useFeatureFlagState("size_fit"));
 
     await waitFor(() => expect(result.current).toEqual({ isEnabled: true, isResolved: true }));
   });
@@ -73,7 +73,7 @@ describe("useFeatureFlagState", () => {
   it("is resolved and off when the flags can't be loaded", async () => {
     vi.mocked(featureFlagsApi.listMine).mockRejectedValue(new Error("offline"));
 
-    const { result } = renderWithQueryClient(() => useFeatureFlagState("order_logistics"));
+    const { result } = renderWithQueryClient(() => useFeatureFlagState("size_fit"));
 
     await waitFor(() => expect(result.current).toEqual({ isEnabled: false, isResolved: true }));
   });
