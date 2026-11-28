@@ -89,6 +89,13 @@ Photos: both forms hold their photos in `usePendingPhotos` (create seeds it empt
 
 **Add a product checks the form before it uploads photos, then scrolls to the first problem.** The form sits in a short scroll area beside the photo pane (its height follows the photo shape), so an error such as "Add at least one size" was often below the fold and Submit looked like it did nothing; photos were also uploaded again on every failed attempt. `ProductModal` now runs `form.trigger()` first, and on failure `utils/revealFirstFormError.ts` scrolls the first `role="alert"` message (or `aria-invalid` field) into the middle of the form and focuses the field when it is one. Form error messages carry `role="alert"` so screen readers announce them too.
 
+**Add product stays disabled until the main pickup location is in an Outfiqe pickup area.**
+`useCanUploadProducts` (from `pickups/`) reads the pickup locations, and
+`hasCoveredMainPickupLocation` decides. Until then the Products page shows
+`PickupAddressRequiredBanner`, which links to `/pickup-locations`. The API refuses the upload
+anyway (`PICKUP_ADDRESS_REQUIRED`). If the pickup locations can't be loaded, the button stays on
+and the server has the final say.
+
 **Every brand sees the Outfiqe delivery parts of the Orders page.** Outfiqe picks up and
 delivers every order (see the logistics README in `apps/api`), so there is no `order_logistics`
 switch any more. Every brand gets:
