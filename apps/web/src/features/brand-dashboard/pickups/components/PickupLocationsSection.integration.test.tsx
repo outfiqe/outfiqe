@@ -84,7 +84,7 @@ describe("PickupLocationsSection", () => {
     renderWithQueryClient(<PickupLocationsSection />);
 
     expect(await screen.findByText("Outfiqe pickup")).toBeInTheDocument();
-    expect(screen.getByText("You ship")).toBeInTheDocument();
+    expect(screen.getByText("No pickup here yet")).toBeInTheDocument();
     expect(screen.getByText("Outfiqe collects your orders from here.")).toBeInTheDocument();
   });
 
