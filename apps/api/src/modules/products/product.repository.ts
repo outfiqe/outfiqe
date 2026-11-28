@@ -129,6 +129,14 @@ export const productRepository = {
     await prisma.product.update({ where: { id }, data: { deletedAt: new Date() } });
   },
 
+  async hasListedProducts(brandId: string): Promise<boolean> {
+    const listedProduct = await prisma.product.findFirst({
+      where: { brandId, deletedAt: null },
+      select: { id: true },
+    });
+    return listedProduct !== null;
+  },
+
   async findApprovedByIds(ids: string[]): Promise<ProductRecord[]> {
     return prisma.product.findMany({
       where: {

@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { redis } from "#redis/redis.client.js";
 import { createHub } from "#test/integration/logistics-fixtures.js";
-import { createDeliveryZoneListing } from "#test/integration/order-fixtures.js";
+import {
+  createDeliveryZoneListing,
+  createPurchasableProduct,
+} from "#test/integration/order-fixtures.js";
 import { createBrandOwnerSession } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
@@ -197,5 +200,97 @@ describe("brand pickup locations", () => {
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("PICKUP_LOCATION_LIMIT_REACHED");
+  });
+});
+
+describe("keeping the main pickup address inside a pickup area while products are listed", () => {
+  const UNCOVERED_CITY = "Pokhara";
+
+  const coverListedCity = async () => {
+    const hub = await createHub();
+    await prisma.hubPickupZone.create({ data: { hubId: hub.id, deliveryZoneId: listedZoneId } });
+  };
+
+  const listProductForBrand = async (brandId: string) => {
+    const { product } = await createPurchasableProduct(1000);
+    await prisma.product.update({ where: { id: product.id }, data: { brandId } });
+  };
+
+  const prepareBrandWithCoveredDefault = async () => {
+    await createDeliveryZoneListing([UNCOVERED_CITY]);
+    await coverListedCity();
+    const session = await createBrandOwnerSession();
+    const covered = await addLocation(session.authHeader);
+    const uncovered = await addLocation(session.authHeader, {
+      label: "Warehouse",
+      city: UNCOVERED_CITY,
+    });
+    await listProductForBrand(session.brandId);
+    return { ...session, coveredId: covered.body.data.id, uncoveredId: uncovered.body.data.id };
+  };
+
+  it("refuses making a location outside every pickup area the main one", async () => {
+    const { authHeader, uncoveredId } = await prepareBrandWithCoveredDefault();
+
+    const response = await request(testApp)
+      .post(`${PICKUP_LOCATIONS_PATH}/${uncoveredId}/default`)
+      .set("Authorization", authHeader);
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("PICKUP_ADDRESS_OUTSIDE_PICKUP_AREA");
+  });
+
+  it("refuses moving the main location outside every pickup area", async () => {
+    const { authHeader, coveredId } = await prepareBrandWithCoveredDefault();
+
+    const response = await request(testApp)
+      .put(`${PICKUP_LOCATIONS_PATH}/${coveredId}`)
+      .set("Authorization", authHeader)
+      .send(locationBody({ city: UNCOVERED_CITY }));
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("PICKUP_ADDRESS_OUTSIDE_PICKUP_AREA");
+  });
+
+  it("refuses removing the only main location inside a pickup area", async () => {
+    const { authHeader, coveredId } = await prepareBrandWithCoveredDefault();
+
+    const response = await request(testApp)
+      .delete(`${PICKUP_LOCATIONS_PATH}/${coveredId}`)
+      .set("Authorization", authHeader);
+
+    expect(response.status).toBe(409);
+    expect(
+      await prisma.brandPickupLocation.findUniqueOrThrow({ where: { id: coveredId } }),
+    ).toMatchObject({ isActive: true, isDefault: true });
+  });
+
+  it("promotes a covered location over an older uncovered one when the main one is removed", async () => {
+    const { authHeader, coveredId, uncoveredId } = await prepareBrandWithCoveredDefault();
+    const laterCovered = await addLocation(authHeader, { label: "Shop" });
+
+    const response = await request(testApp)
+      .delete(`${PICKUP_LOCATIONS_PATH}/${coveredId}`)
+      .set("Authorization", authHeader);
+
+    expect(response.status).toBe(200);
+    const defaults = await prisma.brandPickupLocation.findMany({
+      where: { id: { in: [uncoveredId, laterCovered.body.data.id] }, isDefault: true },
+    });
+    expect(defaults.map(({ id }) => id)).toEqual([laterCovered.body.data.id]);
+  });
+
+  it("lets a brand with no products list move its main location anywhere it delivers", async () => {
+    await createDeliveryZoneListing([UNCOVERED_CITY]);
+    await coverListedCity();
+    const { authHeader } = await createBrandOwnerSession();
+    await addLocation(authHeader);
+    const uncovered = await addLocation(authHeader, { label: "Warehouse", city: UNCOVERED_CITY });
+
+    const response = await request(testApp)
+      .post(`${PICKUP_LOCATIONS_PATH}/${uncovered.body.data.id}/default`)
+      .set("Authorization", authHeader);
+
+    expect(response.status).toBe(200);
   });
 });

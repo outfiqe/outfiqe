@@ -6,9 +6,10 @@ import { toE164PhoneNumber } from "#lib/phone.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
+import { productRepository } from "#modules/products/product.repository.js";
 
 import { logisticsErrors } from "../logistics.errors.js";
-import { logisticsPickupCoverage } from "../logistics.pickup-coverage.js";
+import { logisticsPickupCoverage, type PickupCityKey } from "../logistics.pickup-coverage.js";
 import { logisticsPickupLocationRepository } from "./pickup-location.repository.js";
 import type { PickupLocationBody } from "./pickup-location.schemas.js";
 import type { PickupLocationView } from "./pickup-location.types.js";
@@ -16,6 +17,7 @@ import { toPickupLocationView } from "./pickup-location.utils.js";
 
 const MAX_PICKUP_LOCATIONS_PER_BRAND = 10;
 const NO_LOCATIONS = 0;
+const OLDEST_LOCATION_INDEX = 0;
 
 const requireOwnedLocation = async (brandId: string, locationId: string) => {
   const location = await logisticsPickupLocationRepository.findActiveForBrand(brandId, locationId);
@@ -58,6 +60,34 @@ const toViewWithCoverage = async (
     location,
     coveredKeys.has(logisticsPickupCoverage.toCoverageKey(location)),
   );
+};
+
+const assertCoveredWhileProductsListed = async (
+  brandId: string,
+  nextDefaultLocation: PickupCityKey,
+): Promise<void> => {
+  if (await logisticsPickupCoverage.isPickupCityCovered(nextDefaultLocation)) return;
+  if (await productRepository.hasListedProducts(brandId)) {
+    throw logisticsErrors.pickupAddressMustStayCovered();
+  }
+};
+
+const chooseReplacementDefault = async (
+  brandId: string,
+  removedLocationId: string,
+): Promise<{ id: string } | null> => {
+  const remainingLocations = (
+    await logisticsPickupLocationRepository.listActiveForBrand(brandId)
+  ).filter(({ id }) => id !== removedLocationId);
+  const coveredKeys = await findCoveredLocationKeys(remainingLocations);
+  const coveredLocation = remainingLocations.find((location) =>
+    coveredKeys.has(logisticsPickupCoverage.toCoverageKey(location)),
+  );
+  if (coveredLocation) return coveredLocation;
+  if (await productRepository.hasListedProducts(brandId)) {
+    throw logisticsErrors.pickupAddressMustStayCovered();
+  }
+  return remainingLocations[OLDEST_LOCATION_INDEX] ?? null;
 };
 
 const createLocationAsDefaultWhenFirst = async (
@@ -117,18 +147,21 @@ export const logisticsPickupLocationService = {
     body: PickupLocationBody,
   ): Promise<PickupLocationView> {
     const brandId = await requireBrandId(userId);
-    await requireOwnedLocation(brandId, locationId);
+    const { isDefault } = await requireOwnedLocation(brandId, locationId);
     await deliveryZoneService.assertCityIsDeliverable(body.city, body.countryCode);
+    const writeFields = toLocationWriteFields(body);
+    if (isDefault) await assertCoveredWhileProductsListed(brandId, writeFields);
     const location = await logisticsPickupLocationRepository.updateLocation(
       locationId,
-      toLocationWriteFields(body),
+      writeFields,
     );
     return toViewWithCoverage(location);
   },
 
   async makeDefaultPickupLocation(userId: string, locationId: string): Promise<void> {
     const brandId = await requireBrandId(userId);
-    await requireOwnedLocation(brandId, locationId);
+    const location = await requireOwnedLocation(brandId, locationId);
+    await assertCoveredWhileProductsListed(brandId, location);
     await prisma.$transaction(async (tx) => {
       await logisticsPickupLocationRepository.clearBrandDefault(tx, brandId);
       await logisticsPickupLocationRepository.markDefault(tx, locationId);
@@ -138,13 +171,11 @@ export const logisticsPickupLocationService = {
   async removePickupLocation(userId: string, locationId: string): Promise<void> {
     const brandId = await requireBrandId(userId);
     const location = await requireOwnedLocation(brandId, locationId);
+    const replacement = location.isDefault
+      ? await chooseReplacementDefault(brandId, locationId)
+      : null;
     await prisma.$transaction(async (tx) => {
       await logisticsPickupLocationRepository.deactivateLocation(tx, locationId);
-      if (!location.isDefault) return;
-      const replacement = await logisticsPickupLocationRepository.findOldestActiveLocation(
-        tx,
-        brandId,
-      );
       if (replacement) await logisticsPickupLocationRepository.markDefault(tx, replacement.id);
     });
   },

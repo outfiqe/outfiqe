@@ -1,6 +1,7 @@
 import { prisma } from "#db/prisma.js";
 
 const NO_HUBS = 0;
+const NO_BRANDS = 0;
 
 export type PickupCityKey = {
   countryCode: string;
@@ -54,16 +55,39 @@ const findHubIdsCoveringCities = async (
   );
 };
 
+const findHubIdsByCoverageKey = async (
+  locations: readonly PickupCityKey[],
+): Promise<Map<string, string>> => {
+  const coverageByCountry = await Promise.all(
+    [...groupCityNamesByCountry(locations)].map(([countryCode, cityNames]) =>
+      findHubIdsCoveringCities(countryCode, cityNames),
+    ),
+  );
+  return new Map(coverageByCountry.flat());
+};
+
+const listDefaultLocationsForBrands = async (
+  brandIds: readonly string[],
+): Promise<DefaultPickupLocation[]> => {
+  if (brandIds.length === NO_BRANDS) return [];
+  return prisma.brandPickupLocation.findMany({
+    where: { brandId: { in: [...brandIds] }, isDefault: true, isActive: true },
+    select: { id: true, brandId: true, countryCode: true, cityNormalized: true },
+  });
+};
+
+const isPickupCityCovered = async (location: PickupCityKey): Promise<boolean> =>
+  (await findHubIdsByCoverageKey([location])).size > NO_HUBS;
+
 export const logisticsPickupCoverage = {
   toCoverageKey,
+  findHubIdsByCoverageKey,
+  listDefaultLocationsForBrands,
+  isPickupCityCovered,
 
-  async findHubIdsByCoverageKey(locations: readonly PickupCityKey[]): Promise<Map<string, string>> {
-    const coverageByCountry = await Promise.all(
-      [...groupCityNamesByCountry(locations)].map(([countryCode, cityNames]) =>
-        findHubIdsCoveringCities(countryCode, cityNames),
-      ),
-    );
-    return new Map(coverageByCountry.flat());
+  async isBrandPickupCovered(brandId: string): Promise<boolean> {
+    const [defaultLocation] = await listDefaultLocationsForBrands([brandId]);
+    return defaultLocation !== undefined && (await isPickupCityCovered(defaultLocation));
   },
 
   async findHubIdsWithDeliveryPartner(params: {
@@ -87,15 +111,5 @@ export const logisticsPickupCoverage = {
       select: { hubId: true },
     });
     return new Set(partnerZones.map(({ hubId }) => hubId));
-  },
-
-  async listDefaultLocationsForBrands(
-    brandIds: readonly string[],
-  ): Promise<DefaultPickupLocation[]> {
-    if (brandIds.length === 0) return [];
-    return prisma.brandPickupLocation.findMany({
-      where: { brandId: { in: [...brandIds] }, isDefault: true, isActive: true },
-      select: { id: true, brandId: true, countryCode: true, cityNormalized: true },
-    });
   },
 };
