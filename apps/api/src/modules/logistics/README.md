@@ -23,6 +23,16 @@ What this means:
   finish the old way.
 - Staff delivery-partner tools are unchanged.
 
+**Local development:** a fresh dev database has no hub or partner, so checkout and product
+uploads are refused. `pnpm --filter @outfiqe/api db:seed:hub-delivery`
+(`prisma/seed-hub-delivery.ts`) fixes that:
+
+- it adds a "Dev Valley Hub" that picks up from the zone listing Kathmandu;
+- it adds a manual courier that collects cash in every zone;
+- it gives every brand without a main pickup location one in Kathmandu.
+
+It is safe to run again and refuses to run in production.
+
 ## Structure
 
 - `logistics.errors.ts` — `logisticsErrors`, the errors this module raises from more than one place.

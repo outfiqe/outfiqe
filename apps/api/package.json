@@ -54,6 +54,7 @@
     "db:seed:suggestions": "tsx prisma/seedSuggestions.ts",
     "db:seed:reviews": "tsx prisma/seedProductReviews.ts",
     "db:seed:thrift": "tsx prisma/seedThriftListings.ts",
+    "db:seed:hub-delivery": "tsx prisma/seed-hub-delivery.ts",
     "db:seed:post-layouts": "tsx prisma/seedPostLayouts.ts",
     "load:seed:outfit-boards": "tsx prisma/seed-load-outfit-boards.ts",
     "db:prune": "tsx prisma/prune.ts",
