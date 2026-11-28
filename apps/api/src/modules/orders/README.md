@@ -317,6 +317,33 @@ for an admin. The actual cancel + refund stays this `orderService.cancel` transa
 admin, because a single order can hold items from multiple brands and the refund/stock/coupon math
 is whole-order today. See "Per-brand fulfilment groups" below.
 
+## Checkout only takes orders Outfiqe can deliver
+
+Every order goes through Outfiqe delivery (see the logistics README).
+
+**User-facing:** a shopper picks a delivery address. Checkout then says one of three things:
+
+- every brand in the bag can be delivered there;
+- which brands it can't deliver there yet (payment stays locked until the address or the bag
+  changes);
+- cash on delivery isn't available there.
+
+**Technical:**
+
+- `GET /orders/checkout/delivery-coverage?city=&buyNowProductId=` (shopper only, 60 a minute):
+  - `checkout.delivery-coverage.ts` reads the brands in the bag (or the Buy Now product).
+  - It asks `logisticsFlowService.resolveDeliveryCoverage`.
+  - It returns `canDeliver`, `canPayCashOnDelivery` and the names of the brands it can't deliver.
+  - A city no zone lists comes back as not deliverable instead of an error.
+- `POST /orders/checkout` checks the same thing through `planCheckoutFulfilment` →
+  `toCheckoutHubAssignments`, before anything is written:
+  - `422 DELIVERY_UNAVAILABLE` names the `brandIds` it can't deliver;
+  - `422 COD_UNAVAILABLE_AREA` means no partner there collects cash.
+- Every group checkout creates is `OUTFIQE_LOGISTICS`, `AWAITING_BRAND`, with a pickup code.
+
+The page check is for the shopper; the server check is the one that counts.
+Coverage can change between the two, for example when a hub is closed.
+
 ## Per-brand fulfilment groups
 
 An order is split into one **`OrderFulfilmentGroup`** per `(order, brand)` — the unit a brand
@@ -524,9 +551,8 @@ It is computed in `summariseOrderRefunds` from the order's refund rows (cause, s
 
 ## Refund rules and why
 
-- **Item cancellation and "can't supply" reports do not depend on the `order_logistics` flag.**
-  Every shopper can cancel items and every brand can report items it can't supply, whether or
-  not the brand is on Outfiqe delivery. What decides it is whether the shipment is still with
+- **Item cancellation and "can't supply" reports work for every brand**, including older
+  brand-shipped orders. What decides it is whether the shipment is still with
   the brand (`isGroupStillWithBrand`): `canCancel` on the order view, `canReportUnavailable` on
   the brand's shipment view, and a `409` from the endpoints once it has left. The engine, staff
   "refund items" and the manual refund queue run the same way for everyone.

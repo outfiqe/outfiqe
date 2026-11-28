@@ -11,6 +11,7 @@ import {
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 
+import { coverZoneWithHubDelivery, createDefaultPickupLocation } from "./hub-fixtures.js";
 import { ensureProductType } from "./product-fixtures.js";
 import { uniquePhone } from "./unique-values.js";
 
@@ -19,17 +20,24 @@ export const authHeaderFor = (userId: string, role: UserRole) => {
   return `Bearer ${accessToken}`;
 };
 
-export const createDefaultDeliveryZone = () =>
-  prisma.deliveryZone.create({
+export const CHECKOUT_READY_CITY = "Kathmandu";
+
+export const createDefaultDeliveryZone = async () => {
+  const zone = await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 5000,
       codHandlingFee: 0,
-      cities: { create: [{ city: "Kathmandu", cityNormalized: "kathmandu" }] },
+      cities: {
+        create: [{ city: CHECKOUT_READY_CITY, cityNormalized: CHECKOUT_READY_CITY.toLowerCase() }],
+      },
     },
   });
+  await coverZoneWithHubDelivery(zone.id);
+  return zone;
+};
 
 export const createDeliveryZoneListing = (cities: string[]) =>
   prisma.deliveryZone.create({
@@ -66,6 +74,7 @@ export const createPurchasableProduct = async (price: number) => {
   const size = await prisma.productSize.create({
     data: { productId: product.id, label: "M", stock: 10 },
   });
+  await createDefaultPickupLocation(brand.id, CHECKOUT_READY_CITY);
   return { brand, product, size };
 };
 

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { FulfilmentMode } from "#generated/prisma/enums.js";
 
-import { buildFulfilmentAssignments } from "./flow.utils.js";
+import type { DeliverableBrand } from "./flow.types.js";
+import {
+  buildBrandDeliveryCoverage,
+  isDeliverableBrand,
+  toHubFulfilmentAssignment,
+} from "./flow.utils.js";
 
 const valleyBrandId = "brand-valley";
 const pokharaBrandId = "brand-pokhara";
@@ -21,83 +26,116 @@ const pokharaLocation = {
   cityNormalized: "pokhara",
 };
 const hubIdByCoverageKey = new Map([["NP:lalitpur", "hub-kathmandu"]]);
-const partnerCoverage = { hubIdsWithDeliveryPartner: new Set(["hub-kathmandu"]) };
-const noPartnerCoverage = { hubIdsWithDeliveryPartner: new Set<string>() };
+const cashCollectingPartner = {
+  hubIdsDelivering: new Set(["hub-kathmandu"]),
+  hubIdsCollectingCash: new Set(["hub-kathmandu"]),
+};
+const prepaidOnlyPartner = {
+  hubIdsDelivering: new Set(["hub-kathmandu"]),
+  hubIdsCollectingCash: new Set<string>(),
+};
+const noPartner = { hubIdsDelivering: new Set<string>(), hubIdsCollectingCash: new Set<string>() };
 
-describe("buildFulfilmentAssignments", () => {
-  it("sends a brand whose pickup location a hub covers through Outfiqe delivery", () => {
+describe("buildBrandDeliveryCoverage", () => {
+  it("delivers a brand whose pickup location a hub covers when a partner reaches the customer", () => {
     expect(
-      buildFulfilmentAssignments(
+      buildBrandDeliveryCoverage(
         [valleyBrandId],
         [valleyLocation],
         hubIdByCoverageKey,
-        partnerCoverage,
+        cashCollectingPartner,
       ),
     ).toEqual([
       {
         brandId: valleyBrandId,
-        fulfilmentMode: FulfilmentMode.OUTFIQE_LOGISTICS,
+        isDeliverable: true,
         hubId: "hub-kathmandu",
         pickupLocationId: "location-valley",
+        canCollectCash: true,
       },
     ]);
   });
 
-  it("keeps a brand outside every hub's pickup area shipping its own orders", () => {
+  it("can't deliver a brand whose pickup location is outside every hub's pickup area", () => {
     expect(
-      buildFulfilmentAssignments(
+      buildBrandDeliveryCoverage(
         [pokharaBrandId],
         [pokharaLocation],
         hubIdByCoverageKey,
-        partnerCoverage,
+        cashCollectingPartner,
       ),
-    ).toEqual([
-      {
-        brandId: pokharaBrandId,
-        fulfilmentMode: FulfilmentMode.BRAND_SHIPS,
-        hubId: null,
-        pickupLocationId: null,
-      },
-    ]);
+    ).toEqual([{ brandId: pokharaBrandId, isDeliverable: false }]);
   });
 
-  it("keeps a brand with no pickup location shipping its own orders", () => {
-    const [assignment] = buildFulfilmentAssignments(
-      [noLocationBrandId],
-      [],
-      hubIdByCoverageKey,
-      partnerCoverage,
-    );
-
-    expect(assignment?.fulfilmentMode).toBe(FulfilmentMode.BRAND_SHIPS);
+  it("can't deliver a brand with no pickup location", () => {
+    expect(
+      buildBrandDeliveryCoverage(
+        [noLocationBrandId],
+        [],
+        hubIdByCoverageKey,
+        cashCollectingPartner,
+      ),
+    ).toEqual([{ brandId: noLocationBrandId, isDeliverable: false }]);
   });
 
-  it("decides each brand of a mixed order separately, in the order given", () => {
-    const assignments = buildFulfilmentAssignments(
-      [pokharaBrandId, valleyBrandId],
-      [valleyLocation, pokharaLocation],
-      hubIdByCoverageKey,
-      partnerCoverage,
-    );
-
-    expect(assignments.map(({ brandId, fulfilmentMode }) => [brandId, fulfilmentMode])).toEqual([
-      [pokharaBrandId, FulfilmentMode.BRAND_SHIPS],
-      [valleyBrandId, FulfilmentMode.OUTFIQE_LOGISTICS],
-    ]);
-  });
-
-  it("keeps a covered brand shipping its own orders when no delivery partner covers the customer", () => {
-    const [assignment] = buildFulfilmentAssignments(
+  it("can't deliver when no delivery partner reaches the customer from the hub", () => {
+    const [coverage] = buildBrandDeliveryCoverage(
       [valleyBrandId],
       [valleyLocation],
       hubIdByCoverageKey,
-      noPartnerCoverage,
+      noPartner,
     );
 
-    expect(assignment).toMatchObject({
-      fulfilmentMode: FulfilmentMode.BRAND_SHIPS,
-      hubId: null,
-      pickupLocationId: null,
+    expect(coverage?.isDeliverable).toBe(false);
+  });
+
+  it("delivers without cash on delivery when the only partner doesn't collect cash", () => {
+    const [coverage] = buildBrandDeliveryCoverage(
+      [valleyBrandId],
+      [valleyLocation],
+      hubIdByCoverageKey,
+      prepaidOnlyPartner,
+    );
+
+    expect(coverage).toMatchObject({ isDeliverable: true, canCollectCash: false });
+  });
+
+  it("decides each brand of a mixed order separately, in the order given", () => {
+    const coverage = buildBrandDeliveryCoverage(
+      [pokharaBrandId, valleyBrandId],
+      [valleyLocation, pokharaLocation],
+      hubIdByCoverageKey,
+      cashCollectingPartner,
+    );
+
+    expect(coverage.map(({ brandId, isDeliverable }) => [brandId, isDeliverable])).toEqual([
+      [pokharaBrandId, false],
+      [valleyBrandId, true],
+    ]);
+  });
+});
+
+describe("isDeliverableBrand", () => {
+  it("tells deliverable brands apart from undeliverable ones", () => {
+    expect(isDeliverableBrand({ brandId: valleyBrandId, isDeliverable: false })).toBe(false);
+  });
+});
+
+describe("toHubFulfilmentAssignment", () => {
+  it("sends a deliverable brand through Outfiqe delivery from its hub and pickup location", () => {
+    const deliverableBrand: DeliverableBrand = {
+      brandId: valleyBrandId,
+      isDeliverable: true,
+      hubId: "hub-kathmandu",
+      pickupLocationId: "location-valley",
+      canCollectCash: true,
+    };
+
+    expect(toHubFulfilmentAssignment(deliverableBrand)).toEqual({
+      brandId: valleyBrandId,
+      fulfilmentMode: FulfilmentMode.OUTFIQE_LOGISTICS,
+      hubId: "hub-kathmandu",
+      pickupLocationId: "location-valley",
     });
   });
 });
