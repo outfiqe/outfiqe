@@ -18,6 +18,10 @@ import { platformSettingsService } from "#modules/platform-settings/platform-set
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
+  coverZoneWithHubDelivery,
+  createDefaultPickupLocation,
+} from "#test/integration/hub-fixtures.js";
+import {
   createOutfitProduct,
   createOutfitUser,
   currentBuildVersion,
@@ -35,6 +39,7 @@ import { BUILD_ITEM_LEFT_OUT_REASON } from "../outfit.constants.js";
 
 const BUILD_COMMISSION_AMOUNT = 90;
 const SOLD_OUT_STOCK = 0;
+const BUILD_CHECKOUT_CITY = "Lalitpur";
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -42,16 +47,19 @@ beforeEach(async () => {
   await turnOutfitBuilderOn();
   await setFeatureFlagRollout("outfit_public_feed", FeatureFlagRollout.EVERYONE);
   await seedOutfitSlotTypes();
-  await prisma.deliveryZone.create({
+  const zone = await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 50_000,
       codHandlingFee: 0,
-      cities: { create: [{ city: "Lalitpur", cityNormalized: "lalitpur" }] },
+      cities: {
+        create: [{ city: BUILD_CHECKOUT_CITY, cityNormalized: BUILD_CHECKOUT_CITY.toLowerCase() }],
+      },
     },
   });
+  await coverZoneWithHubDelivery(zone.id);
 });
 
 const writeAtCurrentVersion = async (
@@ -117,6 +125,7 @@ const createBrandOwner = async (name: string) => {
   await prisma.brandMembership.create({
     data: { userId: brandOwner.id, brandId: brand.id, role: BrandRole.OWNER },
   });
+  await createDefaultPickupLocation(brand.id, BUILD_CHECKOUT_CITY);
   return { brandOwner, brandId: brand.id };
 };
 

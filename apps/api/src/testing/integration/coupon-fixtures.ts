@@ -7,6 +7,7 @@ import { CouponType, PaymentMethod, ProductStatus, UserRole } from "#generated/p
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 
 import { createAdminSession, grantPlatformPermissions } from "./auth-helpers.js";
+import { coverZoneWithHubDelivery, createDefaultPickupLocation } from "./hub-fixtures.js";
 import { ensureProductType } from "./product-fixtures.js";
 import { testApp } from "./test-app.js";
 import { uniquePhone } from "./unique-values.js";
@@ -36,17 +37,26 @@ export const createBuyer = async () => {
   });
 };
 
-export const createDefaultDeliveryZone = () =>
-  prisma.deliveryZone.create({
+const COUPON_CHECKOUT_CITY = "Kathmandu";
+
+export const createDefaultDeliveryZone = async () => {
+  const zone = await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 100_000,
       codHandlingFee: 0,
-      cities: { create: [{ city: "Kathmandu", cityNormalized: "kathmandu" }] },
+      cities: {
+        create: [
+          { city: COUPON_CHECKOUT_CITY, cityNormalized: COUPON_CHECKOUT_CITY.toLowerCase() },
+        ],
+      },
     },
   });
+  await coverZoneWithHubDelivery(zone.id);
+  return zone;
+};
 
 export const createActiveCommissionRule = async (
   adminId: string,
@@ -97,6 +107,7 @@ export const createPurchasableProduct = async (price: number, stock = 10) => {
   const size = await prisma.productSize.create({
     data: { productId: product.id, label: "M", stock },
   });
+  await createDefaultPickupLocation(brand.id, COUPON_CHECKOUT_CITY);
   return { brand, product, size };
 };
 
