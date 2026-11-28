@@ -102,6 +102,38 @@ describe("buildOrderCancellationNotice", () => {
     });
   });
 
+  it("says some items and others when a cancelled order had two different reasons", () => {
+    const notice = buildOrderCancellationNotice({
+      fulfilmentStatus: "CANCELLED",
+      paymentMethod: "COD",
+      refundSummary: buildSummary({
+        cancelledUnitCount: 2,
+        causes: ["CUSTOMER_CANCELLED", "BRAND_UNAVAILABLE"],
+        amountOffCashPayment: 3_770,
+      }),
+    });
+
+    expect(notice?.reasonSentence).toBe(
+      "You cancelled some items, and the brand couldn't supply others.",
+    );
+  });
+
+  it("lists three different reasons in one sentence", () => {
+    const notice = buildOrderCancellationNotice({
+      fulfilmentStatus: "PLACED",
+      paymentMethod: "ESEWA",
+      refundSummary: buildSummary({
+        cancelledUnitCount: 3,
+        causes: ["HUB_INSPECTION_FAILED", "CUSTOMER_CANCELLED", "STAFF_ADJUSTMENT"],
+        amountRefunded: 2_400,
+      }),
+    });
+
+    expect(notice?.reasonSentence).toBe(
+      "Some items didn't pass our quality check, you cancelled others, and Outfiqe cancelled others for you.",
+    );
+  });
+
   it("calls items that came back returned, not cancelled", () => {
     const notice = buildOrderCancellationNotice({
       fulfilmentStatus: "DELIVERED",
