@@ -33,8 +33,7 @@ const restoreLocationReferenceData = async (): Promise<void> => {
   await prisma.$executeRaw`UPDATE locations SET is_active = true WHERE is_active = false`;
 };
 
-const resetDatabase = async (): Promise<void> => {
-  await restoreLocationReferenceData();
+const truncateNonReferenceTables = async (): Promise<void> => {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
     WHERE schemaname = 'public' AND NOT (tablename = ANY(${REFERENCE_DATA_TABLES}))
@@ -43,6 +42,11 @@ const resetDatabase = async (): Promise<void> => {
 
   const quotedTableNames = tables.map(({ tablename }) => `"public"."${tablename}"`).join(", ");
   await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${quotedTableNames} RESTART IDENTITY CASCADE;`);
+};
+
+const resetDatabase = async (): Promise<void> => {
+  await truncateNonReferenceTables();
+  await restoreLocationReferenceData();
 };
 
 const EPHEMERAL_REDIS_KEY_PATTERNS = [
