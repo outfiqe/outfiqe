@@ -5,7 +5,10 @@ import type { DbClient } from "#types/db.types.js";
 
 import type { DeliveryZoneRecord, DeliveryZoneSnapshot } from "./delivery-zone.types.js";
 
-const zoneWithCities = { cities: true } satisfies Prisma.DeliveryZoneInclude;
+const zoneWithCities = {
+  cities: true,
+  locations: { select: { locationId: true } },
+} satisfies Prisma.DeliveryZoneInclude;
 
 type DeliveryZoneScalarInput = {
   name: string;
@@ -18,6 +21,8 @@ type DeliveryZoneScalarInput = {
 
 const toCityRows = (cities: string[], countryCode: string) =>
   cities.map((city) => ({ city, cityNormalized: normalizeCityName(city), countryCode }));
+
+const toLocationRows = (locationIds: string[]) => locationIds.map((locationId) => ({ locationId }));
 
 export const deliveryZoneRepository = {
   async listAll(): Promise<DeliveryZoneRecord[]> {
@@ -52,6 +57,13 @@ export const deliveryZoneRepository = {
     return match?.zone ?? null;
   },
 
+  async findAssignmentsForLocations(locationIds: string[], client: DbClient = prisma) {
+    return client.deliveryZoneLocation.findMany({
+      where: { locationId: { in: locationIds } },
+      select: { locationId: true, zone: { include: zoneWithCities } },
+    });
+  },
+
   async isCityListed(
     countryCode: string,
     cityNormalized: string,
@@ -80,11 +92,20 @@ export const deliveryZoneRepository = {
 
   async create(
     client: DbClient,
-    input: DeliveryZoneScalarInput & { countryCode: string; isDefault: boolean; cities: string[] },
+    input: DeliveryZoneScalarInput & {
+      countryCode: string;
+      isDefault: boolean;
+      cities: string[];
+      locationIds: string[];
+    },
   ): Promise<DeliveryZoneRecord> {
-    const { cities, ...scalars } = input;
+    const { cities, locationIds, ...scalars } = input;
     return client.deliveryZone.create({
-      data: { ...scalars, cities: { create: toCityRows(cities, input.countryCode) } },
+      data: {
+        ...scalars,
+        cities: { create: toCityRows(cities, input.countryCode) },
+        locations: { create: toLocationRows(locationIds) },
+      },
       include: zoneWithCities,
     });
   },
@@ -92,9 +113,9 @@ export const deliveryZoneRepository = {
   async update(
     client: DbClient,
     id: string,
-    input: Partial<DeliveryZoneScalarInput> & { cities?: string[] },
+    input: Partial<DeliveryZoneScalarInput> & { cities?: string[]; locationIds?: string[] },
   ): Promise<DeliveryZoneRecord> {
-    const { cities, ...scalars } = input;
+    const { cities, locationIds, ...scalars } = input;
 
     if (Object.keys(scalars).length > 0) {
       await client.deliveryZone.update({ where: { id }, data: scalars });
@@ -109,6 +130,15 @@ export const deliveryZoneRepository = {
       if (cities.length > 0) {
         await client.deliveryZoneCity.createMany({
           data: toCityRows(cities, countryCode).map((cityRow) => ({ ...cityRow, zoneId: id })),
+        });
+      }
+    }
+
+    if (locationIds !== undefined) {
+      await client.deliveryZoneLocation.deleteMany({ where: { zoneId: id } });
+      if (locationIds.length > 0) {
+        await client.deliveryZoneLocation.createMany({
+          data: toLocationRows(locationIds).map((locationRow) => ({ ...locationRow, zoneId: id })),
         });
       }
     }

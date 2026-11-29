@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Delivery pricing and delivery-time estimates by city. Each zone belongs to one country and holds:
+Delivery pricing and delivery-time estimates. Each zone is a pricing tier that belongs to one country and holds:
 
-- a list of cities;
+- the cities it lists, and the locations (from `../locations`) it prices;
 - three fees: the standard delivery fee, the order total above which delivery is free, and the
   cash-on-delivery handling fee;
 - optionally, the shortest and longest delivery time in working days.
@@ -19,6 +19,7 @@ Each country has one default zone. A city must be listed under a zone to be deli
     - `GET /` — every zone, served from the Redis response cache.
     - `GET /cities` — city search.
     - `GET /estimate?city=` — the delivery window for that city.
+    - `GET /quote?locationId=&subtotal=&paymentMethod=` — the delivery fee, cash-on-delivery fee, free-delivery threshold and delivery window for one location (rate-limited per IP, not cached because the answer depends on the subtotal).
   - Admin (`platformGuards.ordersRead` / `ordersManage`): `GET /history`, `POST /`,
     `PATCH /:zoneId`, `PATCH /:zoneId/default`, and `DELETE /:zoneId`. Every write reloads the
     public cache straight away (`refreshCacheOnWrite`).
@@ -30,10 +31,11 @@ Each country has one default zone. A city must be listed under a zone to be deli
   - `assertCityIsDeliverable` (used by checkout, `../cart` city, `../addresses`, `../brand-applications` and the brand pickup locations in `../logistics`);
   - `resolveFeeValuesForCity` (used by `../cart` and `../orders` checkout);
   - `estimateDeliveryWindow` (used by checkout and the estimate endpoint);
+  - the location-based counterparts `resolveZoneForLocation`, `resolveFeeValuesForLocation`, `estimateDeliveryWindowForLocation` and `quoteForLocation`;
   - create/update/set-default/delete, and the change history.
 - `delivery-zone.repository.ts` — `deliveryZoneRepository`: Prisma queries, including the history
   writes.
-- `delivery-zone.utils.ts` — the view, fee, delivery-day and history-snapshot mappers. City names
+- `delivery-zone.utils.ts` — the view, fee, delivery-day and history-snapshot mappers, `calculateDeliveryCharges` (the one fee rule), and `pickZoneForLocationChain`. City names
   are normalised with the shared `normalizeCityName` (`#lib/city.utils.js`), which `logistics`
   uses too.
 - `delivery-zone.schemas.ts`, `delivery-zone.types.ts` — request validation and shapes.
@@ -52,11 +54,33 @@ Each country has one default zone. A city must be listed under a zone to be deli
 Prisma.
 
 - `../cart/cart.service.ts` and `../orders/checkout/checkout.pricing.ts` call
-  `resolveFeeValuesForCity(city)`.
+  `resolveFeeValuesForCity(city)` and then `calculateDeliveryCharges`, so the free-delivery and cash-on-delivery rule exists once.
+- `GET /quote` resolves the location's chain through `locationService.findPlacement`, loads the zone assignments for the whole chain in one query and applies `calculateDeliveryCharges`.
 - `../orders/checkout/checkout.fulfilment.ts` calls `estimateDeliveryWindow` and stores the result
   on the order as its delivery promise.
 
 ## Non-obvious rationale
+
+- **Pricing by location, nearest ancestor wins.**
+  - A zone prices the locations in `delivery_zone_locations`. A place's rate comes from the zone
+    assigned to the closest node on its chain (itself, then municipality, district, province), and
+    falls back to the country's default zone when nothing on the chain is priced. A district zone
+    therefore covers its municipalities and areas unless one of them has its own zone.
+  - A location is in at most one zone (unique `location_id`). A clash is
+    `409 LOCATION_ALREADY_PRICED`, mapped from the database constraint. Locations must exist, be
+    active and be in the zone's country, otherwise `422 ZONE_LOCATION_NOT_PRICEABLE`.
+  - Sending `locationIds` on an update replaces the whole set; leaving it out keeps the current one.
+  - Zone views carry `locations: [{ id, level, label }]`; labels come from one batched
+    `locationService.describeMany` call. History snapshots carry `locationIds`; older snapshots
+    without it stay readable.
+- **Transition.** The city lists and city-based functions remain until addresses, carts and
+  checkout carry a `locationId`. The migration `backfill_delivery_zone_locations` priced every
+  municipality whose normalised name matched exactly one listed city of a zone; ambiguous and
+  unmatched cities were left for staff to price by hand. Coverage (who delivers where) is still on
+  the zones until it moves to the location tree.
+- **Zero subtotal.** The cart shows no delivery fee for an empty bag while checkout charges the
+  standard fee unless the threshold is zero; `calculateDeliveryCharges` keeps both through
+  `waivesDeliveryFeeOnEmptySubtotal`. The quote endpoint follows checkout.
 
 - **Each country has exactly one default zone.**
   - The first zone created in a country becomes its default automatically.

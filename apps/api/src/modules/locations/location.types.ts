@@ -40,3 +40,14 @@ export type LocationNodeRecord = {
   nameNe: string | null;
   ancestorIds: string[];
 };
+
+export type LocationPlacement = {
+  chainIds: string[];
+  countryCode: string;
+};
+
+export type LocationAssignmentState = {
+  id: string;
+  isActive: boolean;
+  countryCode: string;
+};

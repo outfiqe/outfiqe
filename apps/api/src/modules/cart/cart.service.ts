@@ -3,6 +3,7 @@ import { AppError } from "#middlewares/error-handler.js";
 import { couponService } from "#modules/coupons/coupon.service.js";
 import type { CouponLine } from "#modules/coupons/coupon.types.js";
 import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
+import { calculateDeliveryCharges } from "#modules/delivery-zones/delivery-zone.utils.js";
 import {
   computeDiscountPercent,
   resolveBrandFundedUnitPrice,
@@ -135,10 +136,12 @@ const buildCartView = async (
   const platformDiscountTotal = appliedCoupon?.discountAmount ?? 0;
 
   const feeValues = await deliveryZoneService.resolveFeeValuesForCity(city);
-  const deliveryFee =
-    subtotal === 0 || subtotal >= feeValues.freeDeliveryThreshold
-      ? 0
-      : feeValues.standardDeliveryFee;
+  const { deliveryFee } = calculateDeliveryCharges({
+    feeValues,
+    subtotal,
+    paymentMethod: null,
+    waivesDeliveryFeeOnEmptySubtotal: true,
+  });
 
   return {
     items,

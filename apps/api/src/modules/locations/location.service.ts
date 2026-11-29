@@ -11,16 +11,19 @@ import type {
   UpdateLocationBody,
 } from "./location.schemas.js";
 import type {
+  LocationAssignmentState,
   LocationChildView,
   LocationDescription,
   LocationNodeRecord,
   LocationPathEntry,
+  LocationPlacement,
   LocationView,
 } from "./location.types.js";
 import { normalizeLocationName, toLocationChildView, toLocationView } from "./location.utils.js";
 
 const NO_ACTIVE_CHILDREN = 0;
 const NO_ANCESTORS = 0;
+const NO_LOCATIONS = 0;
 
 const loadPathEntriesById = async (
   nodes: LocationNodeRecord[],
@@ -79,8 +82,23 @@ export const locationService = {
   },
 
   async findChain(locationId: string): Promise<string[]> {
-    const { id, ancestorIds } = await requireLocation(locationId);
-    return [id, ...[...ancestorIds].reverse()];
+    const { chainIds } = await locationService.findPlacement(locationId);
+    return chainIds;
+  },
+
+  async findPlacement(locationId: string): Promise<LocationPlacement> {
+    const { id, ancestorIds, countryCode } = await requireLocation(locationId);
+    return { chainIds: [id, ...[...ancestorIds].reverse()], countryCode };
+  },
+
+  async findAssignmentStates(locationIds: string[]): Promise<LocationAssignmentState[]> {
+    return locationRepository.findAssignmentStatesByIds(locationIds);
+  },
+
+  async describeMany(locationIds: string[]): Promise<LocationDescription[]> {
+    if (locationIds.length === NO_LOCATIONS) return [];
+    const views = await toViews(await locationRepository.findNodesByIds(locationIds));
+    return views.map(({ id, level, label, path }) => ({ id, level, label, path }));
   },
 
   async describe(locationId: string): Promise<LocationDescription> {

@@ -1,6 +1,8 @@
-﻿import { Router } from "express";
+import { millisecondsInMinute } from "date-fns/constants";
+import { Router } from "express";
 
 import { cache, refreshCacheOnWrite } from "#middlewares/cache.js";
+import { rateLimit } from "#middlewares/rate-limit.js";
 import { validate } from "#middlewares/validate.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 import { CACHE_TTL } from "#redis/redis.keys.js";
@@ -11,12 +13,23 @@ import {
   deliveryZoneIdParamSchema,
   estimateDeliveryQuerySchema,
   listDeliveryZoneHistoryQuerySchema,
+  quoteDeliveryQuerySchema,
   searchDeliveryZoneCitiesQuerySchema,
   updateDeliveryZoneSchema,
 } from "./delivery-zone.schemas.js";
 import { deliveryZoneService } from "./delivery-zone.service.js";
 
 const CACHE_NAMESPACE = "delivery-zones";
+
+const QUOTE_WINDOW_MS = millisecondsInMinute;
+const QUOTE_MAX_REQUESTS = 120;
+
+const publicQuoteRateLimit = rateLimit({
+  namespace: "delivery-zones-public-quote",
+  windowMs: QUOTE_WINDOW_MS,
+  max: QUOTE_MAX_REQUESTS,
+  keyGenerator: (req) => req.ip,
+});
 
 const deliveryZonesPublicCache = cache({
   namespace: CACHE_NAMESPACE,
@@ -44,6 +57,13 @@ deliveryZoneRoutes.get(
   "/estimate",
   validate({ query: estimateDeliveryQuerySchema }),
   deliveryZoneController.estimate,
+);
+
+deliveryZoneRoutes.get(
+  "/quote",
+  publicQuoteRateLimit,
+  validate({ query: quoteDeliveryQuerySchema }),
+  deliveryZoneController.quote,
 );
 
 deliveryZoneRoutes.get(

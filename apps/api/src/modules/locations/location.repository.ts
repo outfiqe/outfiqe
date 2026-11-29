@@ -83,6 +83,17 @@ export const locationRepository = {
     });
   },
 
+  async findNodesByIds(ids: string[]) {
+    return prisma.location.findMany({ where: { id: { in: ids } }, select: nodeSelect });
+  },
+
+  async findAssignmentStatesByIds(ids: string[]) {
+    return prisma.location.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, isActive: true, countryCode: true },
+    });
+  },
+
   async findPathEntries(ids: string[]): Promise<LocationPathEntry[]> {
     return prisma.location.findMany({ where: { id: { in: ids } }, select: pathEntrySelect });
   },

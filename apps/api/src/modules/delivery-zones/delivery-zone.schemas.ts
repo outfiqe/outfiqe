@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { PLATFORM_DEFAULT_COUNTRY_CODE } from "#constants/country.constants.js";
+import { PaymentMethod } from "#generated/prisma/enums.js";
 import { normalizeCityName } from "#lib/city.utils.js";
 import { countryCodeSchema } from "#lib/country.utils.js";
 
@@ -17,6 +18,16 @@ const hasNoDuplicateCities = (cities: string[]) => {
 const citiesSchema = z
   .array(citySchema)
   .refine(hasNoDuplicateCities, { message: "Each city can only be listed once." });
+
+const MAX_LOCATIONS_PER_ZONE = 1000;
+
+const hasNoDuplicateLocationIds = (locationIds: string[]) =>
+  new Set(locationIds).size === locationIds.length;
+
+const locationIdsSchema = z
+  .array(z.uuid())
+  .max(MAX_LOCATIONS_PER_ZONE)
+  .refine(hasNoDuplicateLocationIds, { message: "Each location can only be listed once." });
 
 const MAX_DELIVERY_DAYS = 60;
 
@@ -53,6 +64,7 @@ export const createDeliveryZoneSchema = z
     name: z.string().trim().min(1).max(120),
     countryCode: countryCodeSchema.default(PLATFORM_DEFAULT_COUNTRY_CODE),
     cities: citiesSchema.default([]),
+    locationIds: locationIdsSchema.default([]),
     ...deliveryZoneFeeFields,
     minDeliveryDays: deliveryDaysSchema.default(null),
     maxDeliveryDays: deliveryDaysSchema.default(null),
@@ -63,6 +75,7 @@ export const updateDeliveryZoneSchema = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
     cities: citiesSchema.optional(),
+    locationIds: locationIdsSchema.optional(),
     standardDeliveryFee: deliveryZoneFeeFields.standardDeliveryFee.optional(),
     freeDeliveryThreshold: deliveryZoneFeeFields.freeDeliveryThreshold.optional(),
     codHandlingFee: deliveryZoneFeeFields.codHandlingFee.optional(),
@@ -72,6 +85,14 @@ export const updateDeliveryZoneSchema = z
   .refine(hasConsistentDeliveryDays, { message: DELIVERY_DAYS_RULE_MESSAGE });
 
 export const estimateDeliveryQuerySchema = z.object({ city: citySchema });
+
+const MAX_QUOTE_SUBTOTAL = 100_000_000;
+
+export const quoteDeliveryQuerySchema = z.object({
+  locationId: z.uuid(),
+  subtotal: z.coerce.number().int().min(0).max(MAX_QUOTE_SUBTOTAL),
+  paymentMethod: z.enum(PaymentMethod).optional(),
+});
 
 export const deliveryZoneIdParamSchema = z.object({ zoneId: z.uuid() });
 
@@ -98,4 +119,5 @@ export type UpdateDeliveryZoneBody = z.infer<typeof updateDeliveryZoneSchema>;
 export type DeliveryZoneIdParam = z.infer<typeof deliveryZoneIdParamSchema>;
 export type ListDeliveryZoneHistoryQuery = z.infer<typeof listDeliveryZoneHistoryQuerySchema>;
 export type SearchDeliveryZoneCitiesQuery = z.infer<typeof searchDeliveryZoneCitiesQuerySchema>;
+export type QuoteDeliveryQuery = z.infer<typeof quoteDeliveryQuerySchema>;
 export type EstimateDeliveryQuery = z.infer<typeof estimateDeliveryQuerySchema>;

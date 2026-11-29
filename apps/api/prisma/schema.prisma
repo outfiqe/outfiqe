@@ -2198,6 +2198,7 @@ model DeliveryZone {
   updatedAt             DateTime @updatedAt @map("updated_at")
 
   cities         DeliveryZoneCity[]
+  locations      DeliveryZoneLocation[]
   history        DeliveryZoneHistory[]
   hubPickupZones HubPickupZone[]
   partnerZones   DeliveryPartnerZone[]
@@ -2216,6 +2217,19 @@ model DeliveryZoneCity {
   @@unique([countryCode, cityNormalized])
   @@index([zoneId])
   @@map("delivery_zone_cities")
+}
+
+model DeliveryZoneLocation {
+  id         String       @id @default(uuid()) @db.Uuid
+  zoneId     String       @map("zone_id") @db.Uuid
+  zone       DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  locationId String       @map("location_id") @db.Uuid
+  location   Location     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  @@unique([locationId])
+  @@index([zoneId])
+  @@map("delivery_zone_locations")
 }
 
 model DeliveryZoneHistory {
@@ -4877,6 +4891,8 @@ model Location {
 
   parent   Location?  @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
   children Location[] @relation("LocationHierarchy")
+
+  deliveryZoneLocation DeliveryZoneLocation?
 
   @@unique([countryCode, sourceCode])
   @@unique([parentId, nameNormalized])

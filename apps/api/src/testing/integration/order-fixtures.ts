@@ -52,6 +52,11 @@ export const createDeliveryZoneListing = (cities: string[]) =>
     },
   });
 
+export const priceLocationsInZone = (zoneId: string, locationIds: string[]) =>
+  prisma.deliveryZoneLocation.createMany({
+    data: locationIds.map((locationId) => ({ zoneId, locationId })),
+  });
+
 export const createPurchasableProduct = async (price: number) => {
   const brand = await prisma.brand.create({
     data: {

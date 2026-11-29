@@ -1,3 +1,5 @@
+import type { LocationLevel, PaymentMethod } from "#generated/prisma/enums.js";
+
 export type DeliveryZoneFeeValues = {
   standardDeliveryFee: number;
   freeDeliveryThreshold: number;
@@ -15,6 +17,16 @@ export type DeliveryZoneCityRecord = {
   cityNormalized: string;
 };
 
+export type DeliveryZoneLocationRecord = {
+  locationId: string;
+};
+
+export type DeliveryZoneLocationView = {
+  id: string;
+  level: LocationLevel;
+  label: string;
+};
+
 export type DeliveryZoneRecord = DeliveryZoneFeeValues &
   DeliveryZoneDeliveryDays & {
     id: string;
@@ -22,6 +34,7 @@ export type DeliveryZoneRecord = DeliveryZoneFeeValues &
     countryCode: string;
     isDefault: boolean;
     cities: DeliveryZoneCityRecord[];
+    locations: DeliveryZoneLocationRecord[];
     updatedAt: Date;
   };
 
@@ -32,6 +45,7 @@ export type DeliveryZoneView = DeliveryZoneFeeValues &
     countryCode: string;
     isDefault: boolean;
     cities: string[];
+    locations: DeliveryZoneLocationView[];
     updatedAt: string;
   };
 
@@ -40,6 +54,7 @@ export type DeliveryZoneSnapshot = DeliveryZoneFeeValues &
     name: string;
     isDefault: boolean;
     cities: string[];
+    locationIds?: string[];
   };
 
 export type DeliveryZoneHistoryView = {
@@ -61,4 +76,25 @@ export type DeliveryZoneCityMatch = DeliveryZoneFeeValues & {
 export type DeliveryEstimate = {
   earliestDate: string;
   latestDate: string;
+};
+
+export type DeliveryQuote = {
+  zoneId: string;
+  zoneName: string;
+  deliveryFee: number;
+  codHandlingFee: number;
+  freeDeliveryThreshold: number;
+  estimatedDelivery: { from: string; by: string } | null;
+};
+
+export type DeliveryChargeInput = {
+  feeValues: DeliveryZoneFeeValues;
+  subtotal: number;
+  paymentMethod: PaymentMethod | null;
+  waivesDeliveryFeeOnEmptySubtotal: boolean;
+};
+
+export type DeliveryCharges = {
+  deliveryFee: number;
+  codFee: number;
 };

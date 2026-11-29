@@ -18,7 +18,7 @@ Turns a shopper's cart (or a single Buy Now item) into a paid or cash-on-deliver
 - `order.schemas.ts`, `order.types.ts` — request validation and response shapes.
 - `checkout/` — one checkout, read top to bottom in `checkout.service.ts`: `orderCheckoutService.checkout` (idempotency) calls `checkoutOnce`, which runs each step below in order. The checkout and checkout-limits integration tests sit here too.
   - `checkout.lines.ts` — the lines being bought (the Buy Now item, or the cart) and the stock check before anything is priced.
-  - `checkout.pricing.ts` — brand discounts, the coupon, delivery and COD fees, and the money check (`assertOrderMoneyInvariant`).
+  - `checkout.pricing.ts` — brand discounts, the coupon, delivery and COD fees (the rule lives in `calculateDeliveryCharges` in `../delivery-zones`), and the money check (`assertOrderMoneyInvariant`).
   - `checkout.attribution.ts` — which creator or build each line is credited to, and the commission tier and shares that follow.
   - `checkout.utils.ts` — `toAttributedOrderItems`, turning priced, attributed lines into order items (unit-tested).
   - `checkout.settlement.ts` — the commission rule, gateway fee and exempt brands loaded before the transaction, and the brand payout and creator commission rows written inside it.

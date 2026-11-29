@@ -1,7 +1,8 @@
-import { PaymentMethod } from "#generated/prisma/enums.js";
+import type { PaymentMethod } from "#generated/prisma/enums.js";
 import { couponService } from "#modules/coupons/coupon.service.js";
 import { buildCouponLinesForPricedLines } from "#modules/coupons/redemption/redemption.service.js";
 import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
+import { calculateDeliveryCharges } from "#modules/delivery-zones/delivery-zone.utils.js";
 import {
   assertOrderMoneyInvariant,
   resolveBrandFundedUnitPrice,
@@ -21,7 +22,6 @@ type PriceCheckoutInput = {
 };
 
 const NO_PLATFORM_DISCOUNT = 0;
-const NO_FEE = 0;
 
 const applyBrandDiscounts = async (lines: CheckoutLine[], orderPlacedAt: Date) => {
   const activeDiscountsByProductId = await productRepository.findActiveDiscountsByProductIds(
@@ -50,11 +50,12 @@ const resolveCheckoutFees = async (
   paymentMethod: PaymentMethod,
 ): Promise<{ deliveryFee: number; codFee: number }> => {
   const feeValues = await deliveryZoneService.resolveFeeValuesForCity(city);
-  return {
-    deliveryFee:
-      subtotal >= feeValues.freeDeliveryThreshold ? NO_FEE : feeValues.standardDeliveryFee,
-    codFee: paymentMethod === PaymentMethod.COD ? feeValues.codHandlingFee : NO_FEE,
-  };
+  return calculateDeliveryCharges({
+    feeValues,
+    subtotal,
+    paymentMethod,
+    waivesDeliveryFeeOnEmptySubtotal: false,
+  });
 };
 
 export const priceCheckout = async ({

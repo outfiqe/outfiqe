@@ -10,6 +10,7 @@ import type {
   DeliveryZoneIdParam,
   EstimateDeliveryQuery,
   ListDeliveryZoneHistoryQuery,
+  QuoteDeliveryQuery,
   SearchDeliveryZoneCitiesQuery,
   UpdateDeliveryZoneBody,
 } from "./delivery-zone.schemas.js";
@@ -37,6 +38,12 @@ export const deliveryZoneController = {
     const { city } = validated.query<EstimateDeliveryQuery>(res);
     const estimate = await deliveryZoneService.estimateDeliveryWindow(city, new Date());
     sendSuccess(res, { estimate }, "Delivery estimate.");
+  },
+
+  async quote(_req: Request, res: Response) {
+    const query = validated.query<QuoteDeliveryQuery>(res);
+    const quote = await deliveryZoneService.quoteForLocation(query);
+    sendSuccess(res, quote, "Delivery quote.");
   },
 
   async create(_req: Request, res: Response) {
