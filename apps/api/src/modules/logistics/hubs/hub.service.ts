@@ -3,10 +3,22 @@ import { prisma } from "#db/prisma.js";
 import { toE164PhoneNumber } from "#lib/phone.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 
+import { coverageErrors } from "../delivery-coverage/coverage.errors.js";
+import { logisticsCoverageService } from "../delivery-coverage/coverage.service.js";
+import {
+  diffCoverageRules,
+  hasAnyRules,
+  toCoverageRuleViews,
+} from "../delivery-coverage/coverage.utils.js";
+import { coverageRuleService } from "../delivery-coverage/coverage-rule.service.js";
 import { logisticsErrors } from "../logistics.errors.js";
-import { logisticsHubRepository } from "./hub.repository.js";
-import type { HubBody, SetHubPickupZonesBody } from "./hub.schemas.js";
-import type { HubView } from "./hub.types.js";
+import { type HubRecord, logisticsHubRepository } from "./hub.repository.js";
+import type { HubBody, SetHubPickupCoverageBody, SetHubPickupZonesBody } from "./hub.schemas.js";
+import type {
+  HubPickupCoverageDryRunResult,
+  HubPickupCoverageResult,
+  HubView,
+} from "./hub.types.js";
 import { toHubView } from "./hub.utils.js";
 
 const requireHub = async (hubId: string) => {
@@ -27,20 +39,34 @@ const toHubWriteFields = ({ phone, ...hub }: HubBody) => {
   return { ...hub, phoneE164 };
 };
 
+const toHubViews = async (hubs: readonly HubRecord[]): Promise<HubView[]> => {
+  const descriptionsByLocationId = await coverageRuleService.describeLocations(
+    hubs.flatMap(({ pickupCoverage }) => pickupCoverage.map(({ locationId }) => locationId)),
+  );
+  return hubs.map((hub) =>
+    toHubView(hub, toCoverageRuleViews(hub.pickupCoverage, descriptionsByLocationId)),
+  );
+};
+
+const toSingleHubView = async (hub: HubRecord): Promise<HubView> => {
+  const [hubView] = await toHubViews([hub]);
+  return hubView ?? toHubView(hub, []);
+};
+
 export const logisticsHubService = {
   async listHubs(): Promise<HubView[]> {
-    const hubs = await logisticsHubRepository.listHubs();
-    return hubs.map(toHubView);
+    return toHubViews(await logisticsHubRepository.listHubs());
   },
 
   async createHub(body: HubBody): Promise<HubView> {
-    return toHubView(await logisticsHubRepository.createHub(toHubWriteFields(body)));
+    return toSingleHubView(await logisticsHubRepository.createHub(toHubWriteFields(body)));
   },
 
   async updateHub(hubId: string, body: HubBody): Promise<HubView> {
     const currentHub = await requireHub(hubId);
-    const isMovingCountryWithZones =
-      body.countryCode !== currentHub.countryCode && currentHub.pickupZones.length > 0;
+    const hasPickupSetup =
+      hasAnyRules(currentHub.pickupZones) || hasAnyRules(currentHub.pickupCoverage);
+    const isMovingCountryWithZones = body.countryCode !== currentHub.countryCode && hasPickupSetup;
     if (isMovingCountryWithZones) {
       throw new AppError(
         "HUB_HAS_PICKUP_ZONES",
@@ -48,7 +74,7 @@ export const logisticsHubService = {
         HTTP_STATUS.CONFLICT,
       );
     }
-    return toHubView(await logisticsHubRepository.updateHub(hubId, toHubWriteFields(body)));
+    return toSingleHubView(await logisticsHubRepository.updateHub(hubId, toHubWriteFields(body)));
   },
 
   async setHubPickupZones(hubId: string, { deliveryZoneIds }: SetHubPickupZonesBody) {
@@ -69,6 +95,32 @@ export const logisticsHubService = {
       await logisticsHubRepository.replaceHubPickupZones(tx, hubId, deliveryZoneIds);
       return logisticsHubRepository.findHubById(hubId, tx);
     });
-    return toHubView(updatedHub ?? hub);
+    return toSingleHubView(updatedHub ?? hub);
+  },
+
+  async setHubPickupCoverage(
+    hubId: string,
+    { rules }: SetHubPickupCoverageBody,
+    isDryRun: boolean,
+  ): Promise<HubPickupCoverageResult | HubPickupCoverageDryRunResult> {
+    const hub = await requireHub(hubId);
+    await coverageRuleService.assertRulesAreValid({
+      rules,
+      countryCode: hub.countryCode,
+      notInCountryError: coverageErrors.hubLocationNotInCountry,
+    });
+    const gaps = await logisticsCoverageService.findGapsIntroducedByHubPickupRules({ hub, rules });
+    if (isDryRun) return { gaps };
+
+    const updatedHub = await prisma.$transaction(async (tx) => {
+      const storedRules = await logisticsHubRepository.findStoredPickupCoverage(tx, hubId);
+      await logisticsHubRepository.applyPickupCoverageDiff(
+        tx,
+        hubId,
+        diffCoverageRules(storedRules, rules),
+      );
+      return logisticsHubRepository.findHubById(hubId, tx);
+    });
+    return { hub: await toSingleHubView(updatedHub ?? hub), gaps };
   },
 };

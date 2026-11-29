@@ -7,6 +7,12 @@ import type {
 } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
+import type {
+  CoverageRuleDiff,
+  PartnerCoverageRuleInput,
+  StoredCoverageRule,
+} from "../delivery-coverage/coverage.types.js";
+
 export const partnerWithSetup = {
   accounts: {
     orderBy: { createdAt: "asc" },
@@ -15,6 +21,10 @@ export const partnerWithSetup = {
   zones: {
     orderBy: [{ hubId: "asc" }, { priority: "asc" }],
     include: { deliveryZone: { select: { name: true } } },
+  },
+  coverage: {
+    orderBy: [{ hubId: "asc" }, { priority: "asc" }, { createdAt: "asc" }],
+    select: { hubId: true, locationId: true, isExcluded: true, priority: true },
   },
   statusMappings: { orderBy: { rawStatus: "asc" } },
 } satisfies Prisma.DeliveryPartnerInclude;
@@ -102,6 +112,35 @@ export const logisticsPartnerRepository = {
     await client.deliveryPartnerZone.createMany({
       data: zones.map((zone) => ({ partnerId, hubId, ...zone })),
     });
+  },
+
+  async findStoredCoverageForHub(
+    client: DbClient,
+    params: { partnerId: string; hubId: string },
+  ): Promise<StoredCoverageRule[]> {
+    return client.deliveryPartnerCoverage.findMany({
+      where: params,
+      select: { id: true, locationId: true, isExcluded: true, priority: true },
+    });
+  },
+
+  async applyCoverageDiff(
+    client: DbClient,
+    params: { partnerId: string; hubId: string },
+    { idsToDelete, rulesToCreate, rulesToUpdate }: CoverageRuleDiff<PartnerCoverageRuleInput>,
+  ): Promise<void> {
+    await client.deliveryPartnerCoverage.deleteMany({
+      where: { ...params, id: { in: idsToDelete } },
+    });
+    await client.deliveryPartnerCoverage.createMany({
+      data: rulesToCreate.map((rule) => ({ ...params, ...rule })),
+    });
+    for (const { id, rule } of rulesToUpdate) {
+      await client.deliveryPartnerCoverage.update({
+        where: { id },
+        data: { isExcluded: rule.isExcluded, priority: rule.priority },
+      });
+    }
   },
 
   async replacePartnerStatusMap(

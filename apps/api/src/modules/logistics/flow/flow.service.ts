@@ -1,8 +1,16 @@
 import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
 
+import { logisticsLocationCoverage } from "../logistics.location-coverage.js";
 import { logisticsPickupCoverage } from "../logistics.pickup-coverage.js";
-import type { BrandDeliveryCoverage, ResolveDeliveryCoverageInput } from "./flow.types.js";
-import { buildBrandDeliveryCoverage } from "./flow.utils.js";
+import type {
+  BrandDeliveryCoverage,
+  ResolveDeliveryCoverageInput,
+  ResolveLocationDeliveryCoverageInput,
+} from "./flow.types.js";
+import {
+  buildBrandDeliveryCoverage,
+  buildBrandDeliveryCoverageForLocations,
+} from "./flow.utils.js";
 
 export const logisticsFlowService = {
   async resolveDeliveryCoverage({
@@ -34,5 +42,25 @@ export const logisticsFlowService = {
       hubIdsDelivering,
       hubIdsCollectingCash,
     });
+  },
+
+  async resolveDeliveryCoverageForLocations({
+    brandIds,
+    pickupPointsByBrand,
+    deliveryLocationId,
+  }: ResolveLocationDeliveryCoverageInput): Promise<BrandDeliveryCoverage[]> {
+    const pickupLocationIds = [...pickupPointsByBrand.values()].map(({ locationId }) => locationId);
+    const hubIdByLocationId =
+      await logisticsLocationCoverage.findPickupHubIdsByLocationId(pickupLocationIds);
+    const partnerHubs = await logisticsLocationCoverage.findDeliveringHubSets({
+      hubIds: [...new Set(hubIdByLocationId.values())],
+      locationId: deliveryLocationId,
+    });
+    return buildBrandDeliveryCoverageForLocations(
+      brandIds,
+      pickupPointsByBrand,
+      hubIdByLocationId,
+      partnerHubs,
+    );
   },
 };

@@ -8,6 +8,7 @@ import {
 } from "#generated/prisma/enums.js";
 import { countryCodeSchema } from "#lib/country.utils.js";
 
+import { partnerCoverageRulesSchema } from "../delivery-coverage/coverage.schemas.js";
 import { isKnownPartnerAdapterKey } from "./adapters/partner-adapter.registry.js";
 import { compileReferencePattern } from "./partner-status.utils.js";
 
@@ -120,6 +121,11 @@ export const replacePartnerZonesSchema = z.object({
     ),
 });
 
+export const replacePartnerCoverageSchema = z.object({
+  hubId: z.uuid(),
+  rules: partnerCoverageRulesSchema,
+});
+
 export const savePartnerStatusMapSchema = z.object({
   mappings: z
     .array(
@@ -153,6 +159,7 @@ export type PartnerIdParam = z.infer<typeof partnerIdParamSchema>;
 export type PartnerAccountParam = z.infer<typeof partnerAccountParamSchema>;
 export type PartnerAccountBody = z.infer<typeof partnerAccountBodySchema>;
 export type ReplacePartnerZonesBody = z.infer<typeof replacePartnerZonesSchema>;
+export type ReplacePartnerCoverageBody = z.infer<typeof replacePartnerCoverageSchema>;
 export type SavePartnerStatusMapBody = z.infer<typeof savePartnerStatusMapSchema>;
 export type CreatePartnerStatusImportBody = z.infer<typeof createPartnerStatusImportSchema>;
 export type PartnerStatusImportParam = z.infer<typeof partnerStatusImportParamSchema>;

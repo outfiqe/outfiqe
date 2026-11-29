@@ -94,6 +94,43 @@ export const coverZoneWithHubDelivery = async (deliveryZoneId: string) => {
   return hub;
 };
 
+export const coverLocationsForPickup = (hubId: string, locationIds: string[]) =>
+  prisma.hubPickupCoverage.createMany({
+    data: locationIds.map((locationId) => ({ hubId, locationId })),
+  });
+
+export const createDeliveryPartnerCoveringLocations = async ({
+  hubId,
+  locationIds,
+  supportsCod = true,
+}: {
+  hubId: string;
+  locationIds: string[];
+  supportsCod?: boolean;
+}) => {
+  const suffix = randomUUID().slice(0, 8);
+  return prisma.deliveryPartner.create({
+    data: {
+      code: `partner-${suffix}`,
+      name: `Courier ${suffix}`,
+      countryCode: "NP",
+      adapterKey: MANUAL_ADAPTER_KEY,
+      supportsCod,
+      accounts: { create: { hubId, merchantAccountRef: `OUTFIQE-${suffix}` } },
+      coverage: { create: locationIds.map((locationId) => ({ hubId, locationId, priority: 0 })) },
+      statusMappings: { create: DEFAULT_PARTNER_STATUS_MAP },
+    },
+    include: { accounts: true },
+  });
+};
+
+export const coverLocationWithHubDelivery = async (locationId: string) => {
+  const hub = await createHub();
+  await coverLocationsForPickup(hub.id, [locationId]);
+  await createDeliveryPartnerCoveringLocations({ hubId: hub.id, locationIds: [locationId] });
+  return hub;
+};
+
 export const createDefaultPickupLocation = async (brandId: string, city: string) => {
   await prisma.brandPickupLocation.updateMany({
     where: { brandId, isDefault: true },

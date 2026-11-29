@@ -1,6 +1,8 @@
 import { readDeliveryPartnerCredentials } from "#config/delivery-partner.config.js";
 import { env } from "#config/env.config.js";
+import type { LocationDescription } from "#modules/locations/location.types.js";
 
+import { toCoverageRuleViews } from "../delivery-coverage/coverage.utils.js";
 import type { PartnerRecord } from "./partner.repository.js";
 import type { PartnerCredentialsStatus, PartnerView } from "./partner.types.js";
 
@@ -23,14 +25,18 @@ export const describePartnerCredentials = (
   };
 };
 
-export const toPartnerView = ({
-  accounts,
-  zones,
-  statusMappings,
-  createdAt: _createdAt,
-  updatedAt: _updatedAt,
-  ...partner
-}: PartnerRecord): PartnerView => ({
+export const toPartnerView = (
+  {
+    accounts,
+    zones,
+    coverage,
+    statusMappings,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ...partner
+  }: PartnerRecord,
+  descriptionsByLocationId: ReadonlyMap<string, LocationDescription>,
+): PartnerView => ({
   ...partner,
   webhookUrl: partner.supportsWebhooks ? buildPartnerWebhookUrl(partner.code) : null,
   accounts: accounts.map(
@@ -51,6 +57,7 @@ export const toPartnerView = ({
     priority,
     isActive,
   })),
+  coverage: toCoverageRuleViews(coverage, descriptionsByLocationId),
   statusMappings: statusMappings.map(({ rawStatus, canonicalCode, reasonCode }) => ({
     rawStatus,
     canonicalCode,

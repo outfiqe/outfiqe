@@ -23,6 +23,11 @@ export const toLocationLabel = (shortName: string, ancestors: LocationPathEntry[
   return district ? `${shortName}${LABEL_SEPARATOR}${district.shortName}` : shortName;
 };
 
+export const toLocationChain = (locationId: string, ancestorIds: string[]): string[] => [
+  locationId,
+  ...[...ancestorIds].reverse(),
+];
+
 export const pickNearestAssignment = <Assignment>(
   chainIds: string[],
   assignmentsByLocationId: Map<string, Assignment>,

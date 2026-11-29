@@ -1,7 +1,8 @@
+import type { CoverageRuleView } from "../delivery-coverage/coverage.types.js";
 import type { HubRecord } from "./hub.repository.js";
 import type { HubView } from "./hub.types.js";
 
-export const toHubView = (hub: HubRecord): HubView => ({
+export const toHubView = (hub: HubRecord, pickupCoverage: CoverageRuleView[]): HubView => ({
   id: hub.id,
   name: hub.name,
   countryCode: hub.countryCode,
@@ -17,4 +18,5 @@ export const toHubView = (hub: HubRecord): HubView => ({
   partnerCollectionTime: hub.partnerCollectionTime,
   isActive: hub.isActive,
   pickupZones: hub.pickupZones.map(({ deliveryZone }) => deliveryZone),
+  pickupCoverage,
 });

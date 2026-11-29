@@ -19,7 +19,12 @@ import type {
   LocationPlacement,
   LocationView,
 } from "./location.types.js";
-import { normalizeLocationName, toLocationChildView, toLocationView } from "./location.utils.js";
+import {
+  normalizeLocationName,
+  toLocationChain,
+  toLocationChildView,
+  toLocationView,
+} from "./location.utils.js";
 
 const NO_ACTIVE_CHILDREN = 0;
 const NO_ANCESTORS = 0;
@@ -86,9 +91,15 @@ export const locationService = {
     return chainIds;
   },
 
+  async findChains(locationIds: string[]): Promise<Map<string, string[]>> {
+    if (locationIds.length === NO_LOCATIONS) return new Map();
+    const nodes = await locationRepository.findNodesByIds(locationIds);
+    return new Map(nodes.map(({ id, ancestorIds }) => [id, toLocationChain(id, ancestorIds)]));
+  },
+
   async findPlacement(locationId: string): Promise<LocationPlacement> {
     const { id, ancestorIds, countryCode } = await requireLocation(locationId);
-    return { chainIds: [id, ...[...ancestorIds].reverse()], countryCode };
+    return { chainIds: toLocationChain(id, ancestorIds), countryCode };
   },
 
   async findAssignmentStates(locationIds: string[]): Promise<LocationAssignmentState[]> {

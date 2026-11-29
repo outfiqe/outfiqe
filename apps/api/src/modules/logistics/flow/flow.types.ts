@@ -13,6 +13,17 @@ export type ResolveDeliveryCoverageInput = {
   countryCode: string;
 };
 
+export type BrandPickupPoint = {
+  pickupLocationId: string;
+  locationId: string;
+};
+
+export type ResolveLocationDeliveryCoverageInput = {
+  brandIds: readonly string[];
+  pickupPointsByBrand: ReadonlyMap<string, BrandPickupPoint>;
+  deliveryLocationId: string;
+};
+
 export type UndeliverableBrand = { brandId: string; isDeliverable: false };
 
 export type DeliverableBrand = {

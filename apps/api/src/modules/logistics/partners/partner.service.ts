@@ -3,17 +3,31 @@ import { prisma } from "#db/prisma.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 
+import { coverageErrors } from "../delivery-coverage/coverage.errors.js";
+import { logisticsCoverageService } from "../delivery-coverage/coverage.service.js";
+import { diffCoverageRules, hasAnyRules } from "../delivery-coverage/coverage.utils.js";
+import { coverageRuleService } from "../delivery-coverage/coverage-rule.service.js";
 import { logisticsHubRepository } from "../hubs/hub.repository.js";
 import { logisticsErrors } from "../logistics.errors.js";
+import type { CoveragePartner } from "../logistics.location-coverage.types.js";
 import { partnerAdapterRegistry } from "./adapters/partner-adapter.registry.js";
-import { logisticsPartnerRepository, type PartnerWriteFields } from "./partner.repository.js";
+import {
+  logisticsPartnerRepository,
+  type PartnerRecord,
+  type PartnerWriteFields,
+} from "./partner.repository.js";
 import type {
   PartnerAccountBody,
   PartnerBody,
+  ReplacePartnerCoverageBody,
   ReplacePartnerZonesBody,
   SavePartnerStatusMapBody,
 } from "./partner.schemas.js";
-import type { PartnerView } from "./partner.types.js";
+import type {
+  PartnerCoverageDryRunResult,
+  PartnerCoverageResult,
+  PartnerView,
+} from "./partner.types.js";
 import { toPartnerView } from "./partner.utils.js";
 import { normalizePartnerRawStatus } from "./partner-status.utils.js";
 
@@ -58,13 +72,46 @@ const withPartnerCodeConflictHandling = async <Result>(write: () => Promise<Resu
   }
 };
 
+const toPartnerViews = async (partners: readonly PartnerRecord[]): Promise<PartnerView[]> => {
+  const descriptionsByLocationId = await coverageRuleService.describeLocations(
+    partners.flatMap(({ coverage }) => coverage.map(({ locationId }) => locationId)),
+  );
+  return partners.map((partner) => toPartnerView(partner, descriptionsByLocationId));
+};
+
+const toSinglePartnerView = async (partner: PartnerRecord): Promise<PartnerView> => {
+  const [partnerView] = await toPartnerViews([partner]);
+  return partnerView ?? toPartnerView(partner, new Map());
+};
+
 const reloadPartnerView = async (partnerId: string): Promise<PartnerView> =>
-  toPartnerView(await requirePartner(partnerId));
+  toSinglePartnerView(await requirePartner(partnerId));
+
+const toCoveragePartner = (partner: PartnerRecord): CoveragePartner => ({
+  id: partner.id,
+  name: partner.name,
+  adapterKey: partner.adapterKey,
+  isActive: partner.isActive,
+  supportsCod: partner.supportsCod,
+  activeAccounts: partner.accounts
+    .filter(({ isActive }) => isActive)
+    .map(({ id, hubId }) => ({ id, hubId })),
+});
+
+const requireAccountAtHub = (partner: PartnerRecord, hubId: string): void => {
+  const hasAccountAtHub = partner.accounts.some((account) => account.hubId === hubId);
+  if (!hasAccountAtHub) {
+    throw new AppError(
+      "PARTNER_HAS_NO_ACCOUNT_AT_HUB",
+      "Add our merchant account with this partner for the hub first.",
+      HTTP_STATUS.CONFLICT,
+    );
+  }
+};
 
 export const logisticsPartnerService = {
   async listPartners(): Promise<PartnerView[]> {
-    const partners = await logisticsPartnerRepository.listPartners();
-    return partners.map(toPartnerView);
+    return toPartnerViews(await logisticsPartnerRepository.listPartners());
   },
 
   async getPartner(partnerId: string): Promise<PartnerView> {
@@ -75,14 +122,16 @@ export const logisticsPartnerService = {
     const partner = await withPartnerCodeConflictHandling(() =>
       logisticsPartnerRepository.createPartner(toPartnerWriteFields(body)),
     );
-    return toPartnerView(partner);
+    return toSinglePartnerView(partner);
   },
 
   async updatePartner(partnerId: string, body: PartnerBody): Promise<PartnerView> {
     const currentPartner = await requirePartner(partnerId);
     const isMovingCountryWithSetup =
       body.countryCode !== currentPartner.countryCode &&
-      (currentPartner.accounts.length > 0 || currentPartner.zones.length > 0);
+      (hasAnyRules(currentPartner.accounts) ||
+        hasAnyRules(currentPartner.zones) ||
+        hasAnyRules(currentPartner.coverage));
     if (isMovingCountryWithSetup) {
       throw new AppError(
         "PARTNER_HAS_HUB_SETUP",
@@ -93,7 +142,7 @@ export const logisticsPartnerService = {
     const partner = await withPartnerCodeConflictHandling(() =>
       logisticsPartnerRepository.updatePartner(partnerId, toPartnerWriteFields(body)),
     );
-    return toPartnerView(partner);
+    return toSinglePartnerView(partner);
   },
 
   async savePartnerAccount(
@@ -113,14 +162,7 @@ export const logisticsPartnerService = {
   ): Promise<PartnerView> {
     const partner = await requirePartner(partnerId);
     await requireHubInPartnerCountry(hubId, partner.countryCode);
-    const hasAccountAtHub = partner.accounts.some((account) => account.hubId === hubId);
-    if (!hasAccountAtHub) {
-      throw new AppError(
-        "PARTNER_HAS_NO_ACCOUNT_AT_HUB",
-        "Add our merchant account with this partner for the hub first.",
-        HTTP_STATUS.CONFLICT,
-      );
-    }
+    requireAccountAtHub(partner, hubId);
     const deliveryZoneIds = zones.map(({ deliveryZoneId }) => deliveryZoneId);
     const matchingZoneCount = await logisticsHubRepository.countZonesInCountry(
       deliveryZoneIds,
@@ -137,6 +179,41 @@ export const logisticsPartnerService = {
       logisticsPartnerRepository.replacePartnerZonesForHub(tx, { partnerId, hubId, zones }),
     );
     return reloadPartnerView(partnerId);
+  },
+
+  async replacePartnerCoverage(
+    partnerId: string,
+    { hubId, rules }: ReplacePartnerCoverageBody,
+    isDryRun: boolean,
+  ): Promise<PartnerCoverageResult | PartnerCoverageDryRunResult> {
+    const partner = await requirePartner(partnerId);
+    await requireHubInPartnerCountry(hubId, partner.countryCode);
+    requireAccountAtHub(partner, hubId);
+    await coverageRuleService.assertRulesAreValid({
+      rules,
+      countryCode: partner.countryCode,
+      notInCountryError: coverageErrors.partnerLocationNotInCountry,
+    });
+    const gaps = await logisticsCoverageService.findGapsIntroducedByPartnerRules({
+      partner: toCoveragePartner(partner),
+      countryCode: partner.countryCode,
+      hubId,
+      rules,
+    });
+    if (isDryRun) return { gaps };
+
+    await prisma.$transaction(async (tx) => {
+      const storedRules = await logisticsPartnerRepository.findStoredCoverageForHub(tx, {
+        partnerId,
+        hubId,
+      });
+      await logisticsPartnerRepository.applyCoverageDiff(
+        tx,
+        { partnerId, hubId },
+        diffCoverageRules(storedRules, rules),
+      );
+    });
+    return { partner: await reloadPartnerView(partnerId), gaps };
   },
 
   async savePartnerStatusMap(

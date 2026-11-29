@@ -1548,6 +1548,7 @@ model Hub {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   pickupZones      HubPickupZone[]
+  pickupCoverage   HubPickupCoverage[]
   fulfilmentGroups OrderFulfilmentGroup[]
   shipments        Shipment[]
   riderInvites     RiderInvite[]
@@ -1556,6 +1557,7 @@ model Hub {
   bagTagBatches    BagTagBatch[]
   partnerAccounts  DeliveryPartnerAccount[]
   partnerZones     DeliveryPartnerZone[]
+  partnerCoverage  DeliveryPartnerCoverage[]
   brandReturns     BrandReturn[]
   logisticsAlerts  LogisticsAlert[]
 
@@ -1574,6 +1576,21 @@ model HubPickupZone {
   @@unique([hubId, deliveryZoneId])
   @@index([deliveryZoneId])
   @@map("hub_pickup_zones")
+}
+
+model HubPickupCoverage {
+  id         String   @id @default(uuid()) @db.Uuid
+  hubId      String   @map("hub_id") @db.Uuid
+  hub        Hub      @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  locationId String   @map("location_id") @db.Uuid
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  isExcluded Boolean  @default(false) @map("is_excluded")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([hubId, locationId])
+  @@index([locationId])
+  @@map("hub_pickup_coverage")
 }
 
 model BrandPickupLocation {
@@ -1703,6 +1720,7 @@ model DeliveryPartner {
 
   accounts        DeliveryPartnerAccount[]
   zones           DeliveryPartnerZone[]
+  coverage        DeliveryPartnerCoverage[]
   statusMappings  DeliveryPartnerStatusMap[]
   bookings        ShipmentPartnerBooking[]
   statusImports   PartnerStatusImport[]
@@ -1750,6 +1768,25 @@ model DeliveryPartnerZone {
   @@unique([partnerId, hubId, deliveryZoneId])
   @@index([hubId, deliveryZoneId, isActive])
   @@map("delivery_partner_zones")
+}
+
+model DeliveryPartnerCoverage {
+  id         String          @id @default(uuid()) @db.Uuid
+  partnerId  String          @map("partner_id") @db.Uuid
+  partner    DeliveryPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  hubId      String          @map("hub_id") @db.Uuid
+  hub        Hub             @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  locationId String          @map("location_id") @db.Uuid
+  location   Location        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  isExcluded Boolean         @default(false) @map("is_excluded")
+  priority   Int             @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([partnerId, hubId, locationId])
+  @@index([hubId, locationId])
+  @@index([locationId])
+  @@map("delivery_partner_coverage")
 }
 
 model DeliveryPartnerStatusMap {
@@ -4893,6 +4930,8 @@ model Location {
   children Location[] @relation("LocationHierarchy")
 
   deliveryZoneLocation DeliveryZoneLocation?
+  hubPickupCoverage    HubPickupCoverage[]
+  partnerCoverage      DeliveryPartnerCoverage[]
 
   @@unique([countryCode, sourceCode])
   @@unique([parentId, nameNormalized])

@@ -2,10 +2,20 @@ import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import type { DbClient } from "#types/db.types.js";
 
+import type {
+  CoverageRuleDiff,
+  CoverageRuleInput,
+  StoredCoverageRule,
+} from "../delivery-coverage/coverage.types.js";
+
 export const hubWithPickupZones = {
   pickupZones: {
     orderBy: { createdAt: "asc" },
     select: { deliveryZone: { select: { id: true, name: true } } },
+  },
+  pickupCoverage: {
+    orderBy: { createdAt: "asc" },
+    select: { locationId: true, isExcluded: true },
   },
 } satisfies Prisma.HubInclude;
 
@@ -54,5 +64,29 @@ export const logisticsHubRepository = {
       data: deliveryZoneIds.map((deliveryZoneId) => ({ hubId, deliveryZoneId })),
       skipDuplicates: true,
     });
+  },
+
+  async findStoredPickupCoverage(client: DbClient, hubId: string): Promise<StoredCoverageRule[]> {
+    return client.hubPickupCoverage.findMany({
+      where: { hubId },
+      select: { id: true, locationId: true, isExcluded: true },
+    });
+  },
+
+  async applyPickupCoverageDiff(
+    client: DbClient,
+    hubId: string,
+    { idsToDelete, rulesToCreate, rulesToUpdate }: CoverageRuleDiff<CoverageRuleInput>,
+  ): Promise<void> {
+    await client.hubPickupCoverage.deleteMany({ where: { hubId, id: { in: idsToDelete } } });
+    await client.hubPickupCoverage.createMany({
+      data: rulesToCreate.map(({ locationId, isExcluded }) => ({ hubId, locationId, isExcluded })),
+    });
+    for (const { id, rule } of rulesToUpdate) {
+      await client.hubPickupCoverage.update({
+        where: { id },
+        data: { isExcluded: rule.isExcluded },
+      });
+    }
   },
 };

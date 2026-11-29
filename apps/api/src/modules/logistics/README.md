@@ -89,7 +89,8 @@ It is safe to run again and refuses to run in production.
 - `pickup-locations/` only accepts a pickup city that a delivery zone lists
   (`deliveryZoneService.assertCityIsDeliverable`, `422` on the `city` field), on create and update.
 - `hubs/` — admin-managed hubs.
-  - Endpoints: `GET /`, `POST /`, `PUT /:hubId`, `PUT /:hubId/pickup-zones`.
+  - Endpoints: `GET /`, `POST /`, `PUT /:hubId`, `PUT /:hubId/pickup-zones`,
+    `PUT /:hubId/pickup-coverage` (see Coverage by location below).
   - Guarded by `platformGuards.logisticsRead` / `logisticsManage`.
   - The schema checks that the hub opens before it closes, and that every pickup round and the
     partner collection time fall within opening hours.
@@ -181,6 +182,7 @@ It is safe to run again and refuses to run in production.
 - `partners/` — delivery partners (`platformGuards.logisticsRead` / `logisticsManage`).
   - Endpoints: `GET /`, `POST /`, `GET /:partnerId`, `PUT /:partnerId`,
     `PUT /:partnerId/accounts/:hubId`, `PUT /:partnerId/zones` (replaces one hub's areas),
+    `PUT /:partnerId/coverage` (replaces one hub's location rules, see Coverage by location below),
     `PUT /:partnerId/status-map`, `POST /:partnerId/status-imports`,
     `GET /:partnerId/status-imports/:importId`.
   - `GET /:partnerId` also returns the `webhookUrl` to paste into the partner's dashboard, and for
@@ -539,6 +541,73 @@ carries the new `trackingStage`, so the notification and the push message say wh
 The web order page listens for that notification and refreshes itself.
 
 ## Non-obvious rationale
+
+- **Coverage by location (added alongside the zone-based coverage; callers still use zones).**
+  Pickup and delivery coverage can now be assigned to nodes of the location tree
+  (`../locations/`) instead of delivery zones. Nothing reads it yet: checkout, carts, addresses and
+  pickup locations still resolve through zones (`HubPickupZone`, `DeliveryPartnerZone`) until the
+  next chunk switches them over, and the zone tables, endpoints and functions stay until then.
+  - Tables: `hub_pickup_coverage` (hub, location, `isExcluded`) and `delivery_partner_coverage`
+    (partner, hub, location, `isExcluded`, `priority`). The migration that creates them is followed
+    by one that copies the existing zone coverage in: every location of a covered zone becomes an
+    include rule (active partner zones keep their priority). Zones that no municipality could be
+    matched to in the delivery-zones backfill carry nothing over.
+  - **Nearest rule decides.** For a place, take its chain (itself, then its parent up to the
+    province). For each hub (pickup) or each partner and hub pair (delivery), the rule on the first
+    chain node that has one decides: include means covered, exclude means not. So a district
+    include, a municipality exclude and an area include under that municipality resolve as covered,
+    not covered, covered. A place with no rule on its chain is not covered.
+  - `logistics.location-coverage.ts` (`logisticsLocationCoverage`) holds the lookups the next chunk
+    plugs in: `findPickupHubForLocation`, `findPickupHubIdsByLocationId` (batch),
+    `findHubIdsDeliveringToLocation`, `findDeliveringHubSets`, `listPartnerChoicesForLocation`,
+    `describeAreaService`, `isAreaServed` and `canCollectCashInArea`. The queries are in
+    `logistics.location-coverage.repository.ts` and the pure decisions in
+    `logistics.location-coverage.utils.ts`.
+  - The tie-breaks are the zone ones: the oldest active hub wins a pickup place; partners are
+    ordered by the deciding rule's priority, then the rule's age. A partner is eligible only when it
+    is active and has an active account at that hub, and for cash orders only when it supports
+    cash on delivery.
+  - Chains are at most four nodes, so a lookup fetches every rule on the union of the places' chains
+    in one indexed query (`location_id` index) and picks the nearest rule per hub or partner in
+    code. A SQL-side nearest-ancestor pick would need a lateral join over a Postgres array for no
+    gain at that size, and the batch form for a multi-brand bag stays a single query.
+  - `flow/` has the location twin of `resolveDeliveryCoverage`,
+    `resolveDeliveryCoverageForLocations`. It takes `pickupPointsByBrand` (per brand, the brand
+    pickup location id that ends up on the fulfilment group and the location node it sits on) rather
+    than a bare location id, because the result's `pickupLocationId` must stay the pickup location
+    row. Both twins share `toBrandDeliveryCoverage`.
+  - Admin endpoints: `PUT /admin/hubs/:hubId/pickup-coverage` with `{ rules: [{ locationId,
+isExcluded }] }` and `PUT /admin/partners/:partnerId/coverage` with `{ hubId, rules:
+[{ locationId, isExcluded, priority }] }`. Both replace the whole rule set (for the partner,
+    only for that hub), accept at most 500 rules with no repeated place, and use the same guards
+    and rate limit as the zone endpoints. A rule that is unchanged keeps its row, so the age
+    tie-break is not reset by saving again. The partner needs an account at the hub
+    (`409 PARTNER_HAS_NO_ACCOUNT_AT_HUB`). Hub and partner views carry `pickupCoverage` and
+    `coverage` (`locationId`, `label`, `level`, `isExcluded`, plus `hubId` and `priority` on
+    partners), labelled in one batched lookup.
+  - Validation (`delivery-coverage/coverage-rule.service.ts`): every place must exist in the hub's or
+    partner's country (`422 PICKUP_LOCATION_NOT_IN_HUB_COUNTRY` /
+    `PARTNER_LOCATION_NOT_IN_COUNTRY`), and an exclusion needs an included ancestor in the same
+    rule set (`422 EXCLUSION_WITHOUT_COVERAGE`). Moving a hub or partner to another country is also
+    blocked while it has location rules.
+  - **Gaps and dry run** (`delivery-coverage/`). `?dryRun=true` on both endpoints validates, then returns
+    `{ gaps }` and saves nothing. A normal save returns `{ hub, gaps }` or `{ partner, gaps }`. The
+    gaps are the ones the change introduces: the gaps computed over the current state compared with
+    the same computation over the state with the proposed rules swapped in, both in memory from one
+    load of the rules. The check and the save are not one transaction, so the list is advice, not a
+    lock.
+  - `GET /admin/coverage-gaps?countryCode=NP` (read guard) returns `{ gaps: [{ kind, locationId,
+hubId, label, detail }] }`. Kinds:
+    - `PRICED_BUT_UNSERVED`: a place assigned to a delivery zone where no active hub has an
+      eligible partner, or an excluded place inside a served priced area;
+    - `SERVED_WITHOUT_CASH`: a priced or partner-covered place that is served but where no
+      eligible partner collects cash;
+    - `HUB_WITHOUT_DELIVERY`: an active hub with pickup include rules and no rule from any active
+      partner (`locationId` is empty, `label` is the hub name).
+
+    The rules, hubs and zone assignments are loaded once and every place is judged in memory, so
+    the cost does not grow with the 753 municipalities. Brand pickup gaps come with the pickup
+    location change; `CoverageGapKind` and `computeCoverageGaps` are where they go.
 
 - **Brand reliability uses a rate and a grace period, not a flat count.** It started as "warned at 3
   problems in 30 days". That is excellent for a brand with 300 pickups and alarming for one with 5,
