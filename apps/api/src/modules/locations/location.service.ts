@@ -1,0 +1,128 @@
+import { LocationLevel } from "#generated/prisma/enums.js";
+import { isUniqueConstraintError } from "#lib/prisma.utils.js";
+
+import { AREA_PARENT_LEVELS } from "./location.constants.js";
+import { locationErrors } from "./location.errors.js";
+import { locationRepository } from "./location.repository.js";
+import type {
+  CreateAreaBody,
+  ListLocationsQuery,
+  SearchLocationsQuery,
+  UpdateLocationBody,
+} from "./location.schemas.js";
+import type {
+  LocationChildView,
+  LocationDescription,
+  LocationNodeRecord,
+  LocationPathEntry,
+  LocationView,
+} from "./location.types.js";
+import { normalizeLocationName, toLocationChildView, toLocationView } from "./location.utils.js";
+
+const NO_ACTIVE_CHILDREN = 0;
+const NO_ANCESTORS = 0;
+
+const loadPathEntriesById = async (
+  nodes: LocationNodeRecord[],
+): Promise<Map<string, LocationPathEntry>> => {
+  const ancestorIds = [
+    ...new Set(nodes.flatMap(({ ancestorIds: nodeAncestorIds }) => nodeAncestorIds)),
+  ];
+  if (ancestorIds.length === NO_ANCESTORS) return new Map();
+  const pathEntries = await locationRepository.findPathEntries(ancestorIds);
+  return new Map(pathEntries.map((pathEntry) => [pathEntry.id, pathEntry]));
+};
+
+const toViews = async (nodes: LocationNodeRecord[]): Promise<LocationView[]> => {
+  const pathEntriesById = await loadPathEntriesById(nodes);
+  return nodes.map((node) => toLocationView(node, pathEntriesById));
+};
+
+const toSingleView = async (node: LocationNodeRecord): Promise<LocationView> =>
+  toLocationView(node, await loadPathEntriesById([node]));
+
+const requireLocation = async (locationId: string) => {
+  const location = await locationRepository.findById(locationId);
+  if (!location) throw locationErrors.notFound();
+  return location;
+};
+
+const withNameConflictHandling = async <T>(run: () => Promise<T>): Promise<T> => {
+  try {
+    return await run();
+  } catch (error) {
+    if (isUniqueConstraintError(error)) throw locationErrors.nameTaken();
+    throw error;
+  }
+};
+
+export const locationService = {
+  async search({ q, limit, countryCode }: SearchLocationsQuery): Promise<LocationView[]> {
+    const matches = await locationRepository.searchSelectable(
+      normalizeLocationName(q),
+      limit,
+      countryCode,
+    );
+    return toViews(matches);
+  },
+
+  async listChildren({ parentId, countryCode }: ListLocationsQuery): Promise<LocationChildView[]> {
+    const children = await locationRepository.listActiveChildren(parentId ?? null, countryCode);
+    return children.map((child) =>
+      toLocationChildView(child, child.activeChildCount > NO_ACTIVE_CHILDREN),
+    );
+  },
+
+  async getById(locationId: string): Promise<LocationView> {
+    const location = await requireLocation(locationId);
+    return toSingleView(location);
+  },
+
+  async findChain(locationId: string): Promise<string[]> {
+    const { id, ancestorIds } = await requireLocation(locationId);
+    return [id, ...[...ancestorIds].reverse()];
+  },
+
+  async describe(locationId: string): Promise<LocationDescription> {
+    const { id, level, label, path } = await locationService.getById(locationId);
+    return { id, level, label, path };
+  },
+
+  async createArea({ parentId, name }: CreateAreaBody): Promise<LocationView> {
+    const parent = await requireLocation(parentId);
+    if (!parent.isActive || !AREA_PARENT_LEVELS.includes(parent.level)) {
+      throw locationErrors.invalidAreaParent();
+    }
+
+    const area = await withNameConflictHandling(() =>
+      locationRepository.createArea({
+        countryCode: parent.countryCode,
+        parentId: parent.id,
+        ancestorIds: [...parent.ancestorIds, parent.id],
+        name,
+        nameNormalized: normalizeLocationName(name),
+        level: LocationLevel.AREA,
+      }),
+    );
+    return toSingleView(area);
+  },
+
+  async updateLocation(
+    locationId: string,
+    { name, isActive }: UpdateLocationBody,
+  ): Promise<LocationView> {
+    const location = await requireLocation(locationId);
+    const isSeededLocation = location.sourceCode !== null;
+    if (name !== undefined && isSeededLocation) throw locationErrors.seededReadOnly();
+
+    const updated = await withNameConflictHandling(() =>
+      locationRepository.update(locationId, {
+        ...(name !== undefined
+          ? { name, shortName: name, nameNormalized: normalizeLocationName(name) }
+          : {}),
+        ...(isActive !== undefined ? { isActive } : {}),
+      }),
+    );
+    return toSingleView(updated);
+  },
+};

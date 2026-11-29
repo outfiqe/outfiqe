@@ -4844,3 +4844,45 @@ model LogisticsAlert {
   @@index([shipmentId, alertType])
   @@map("logistics_alerts")
 }
+
+enum LocationLevel {
+  PROVINCE
+  DISTRICT
+  MUNICIPALITY
+  AREA
+}
+
+enum LocalLevelCategory {
+  METROPOLITAN_CITY
+  SUB_METROPOLITAN_CITY
+  MUNICIPALITY
+  RURAL_MUNICIPALITY
+}
+
+model Location {
+  id             String              @id @default(uuid()) @db.Uuid
+  countryCode    String              @map("country_code") @db.Char(2)
+  level          LocationLevel
+  parentId       String?             @map("parent_id") @db.Uuid
+  name           String
+  shortName      String              @map("short_name")
+  nameNe         String?             @map("name_ne")
+  nameNormalized String              @map("name_normalized")
+  sourceCode     String?             @map("source_code")
+  category       LocalLevelCategory?
+  ancestorIds    String[]            @default([]) @map("ancestor_ids") @db.Uuid
+  isActive       Boolean             @default(true) @map("is_active")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  parent   Location?  @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children Location[] @relation("LocationHierarchy")
+
+  @@unique([countryCode, sourceCode])
+  @@unique([parentId, nameNormalized])
+  @@index([countryCode, level])
+  @@index([parentId])
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "locations_name_normalized_trgm_idx")
+  @@index([ancestorIds], type: Gin, map: "locations_ancestor_ids_idx")
+  @@map("locations")
+}

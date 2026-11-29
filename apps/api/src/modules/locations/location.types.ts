@@ -1,0 +1,42 @@
+import type { LocationLevel } from "#generated/prisma/enums.js";
+
+export type LocationPathEntry = {
+  id: string;
+  level: LocationLevel;
+  shortName: string;
+};
+
+export type LocationView = {
+  id: string;
+  level: LocationLevel;
+  name: string;
+  shortName: string;
+  nameNe: string | null;
+  label: string;
+  path: LocationPathEntry[];
+};
+
+export type LocationChildView = {
+  id: string;
+  level: LocationLevel;
+  name: string;
+  shortName: string;
+  nameNe: string | null;
+  hasChildren: boolean;
+};
+
+export type LocationDescription = {
+  id: string;
+  level: LocationLevel;
+  label: string;
+  path: LocationPathEntry[];
+};
+
+export type LocationNodeRecord = {
+  id: string;
+  level: LocationLevel;
+  name: string;
+  shortName: string;
+  nameNe: string | null;
+  ancestorIds: string[];
+};

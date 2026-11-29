@@ -27,7 +27,7 @@ any one module, so they live here instead of being duplicated into every integra
 - `integration/per-worker-env.ts` — the first `setupFiles` entry, ahead of `setup.ts`: rewrites
   `process.env.DATABASE_URL` and `process.env.REDIS_URL` to this worker's own clone before any app
   module (and therefore `#config/env.config.ts`) is imported.
-- `integration/setup.ts` — the second `setupFiles` entry: truncates every table and clears any
+- `integration/setup.ts` — the second `setupFiles` entry: truncates every table except the `locations` reference data and clears any
   accumulated Redis rate-limit/lockout counters before each test file's first test and after every
   test, and disconnects Prisma/Redis after the suite. Now operating on this worker's private database and Redis logical database.
 
@@ -49,6 +49,13 @@ those rows. A test that created its own default zone then had two, and `findDefa
 `findFirst` could return either one. That made the cart-coupon test in
 `modules/coupons/redemption/redemption.integration.test.ts` fail only when it was first on its
 worker. The before-all reset gives every test the same empty starting point wherever it runs.
+
+**The `locations` table is reference data and is not truncated.** The Nepal province, district and
+municipality rows arrive through a data migration, so the migrated template (and every worker clone)
+already has them. The reset instead deletes staff-added areas (`source_code IS NULL`, leaf rows first
+because of the self-referencing foreign key) and re-activates any deactivated location, so tests stay
+isolated while sharing the seeded rows. Look seeded locations up with
+`integration/location-fixtures.ts`.
 
 Test files run in parallel across `INTEGRATION_WORKER_COUNT` forked workers. `global-setup.ts`
 provisions one Postgres database and one Redis logical database per worker up front;

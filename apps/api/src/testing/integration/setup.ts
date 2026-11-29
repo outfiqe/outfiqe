@@ -18,9 +18,26 @@ afterAll(async () => {
   await disconnectRedis();
 });
 
+const REFERENCE_DATA_TABLES = ["_prisma_migrations", "locations"];
+const NO_ROWS_DELETED = 0;
+
+const restoreLocationReferenceData = async (): Promise<void> => {
+  let deletedRowCount: number;
+  do {
+    deletedRowCount = await prisma.$executeRaw`
+      DELETE FROM locations AS staff_added
+      WHERE staff_added.source_code IS NULL
+        AND NOT EXISTS (SELECT 1 FROM locations AS child WHERE child.parent_id = staff_added.id)
+    `;
+  } while (deletedRowCount > NO_ROWS_DELETED);
+  await prisma.$executeRaw`UPDATE locations SET is_active = true WHERE is_active = false`;
+};
+
 const resetDatabase = async (): Promise<void> => {
+  await restoreLocationReferenceData();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
-    SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename != '_prisma_migrations'
+    SELECT tablename FROM pg_tables
+    WHERE schemaname = 'public' AND NOT (tablename = ANY(${REFERENCE_DATA_TABLES}))
   `;
   if (tables.length === 0) return;
 

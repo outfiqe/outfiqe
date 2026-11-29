@@ -71,6 +71,7 @@ export default defineConfig({
         "src/shared/utils/country.utils.ts",
         "src/shared/utils/city.utils.ts",
         "src/modules/delivery-zones/**/*.ts",
+        "src/modules/locations/**/*.ts",
         "src/modules/orders/checkout/checkout.fulfilment.ts",
         "src/modules/logistics/**/*.ts",
         "src/modules/orders/refunds/**/*.ts",
