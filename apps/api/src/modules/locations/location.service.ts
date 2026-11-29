@@ -1,7 +1,7 @@
 import { LocationLevel } from "#generated/prisma/enums.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 
-import { AREA_PARENT_LEVELS } from "./location.constants.js";
+import { AREA_PARENT_LEVELS, SELECTABLE_LOCATION_LEVELS } from "./location.constants.js";
 import { locationErrors } from "./location.errors.js";
 import { locationRepository } from "./location.repository.js";
 import type {
@@ -18,6 +18,7 @@ import type {
   LocationPathEntry,
   LocationPlacement,
   LocationView,
+  SelectableLocation,
 } from "./location.types.js";
 import {
   normalizeLocationName,
@@ -100,6 +101,15 @@ export const locationService = {
   async findPlacement(locationId: string): Promise<LocationPlacement> {
     const { id, ancestorIds, countryCode } = await requireLocation(locationId);
     return { chainIds: toLocationChain(id, ancestorIds), countryCode };
+  },
+
+  async resolveSelectableLocation(locationId: string): Promise<SelectableLocation> {
+    const location = await locationRepository.findById(locationId);
+    const isSelectable =
+      location !== null && location.isActive && SELECTABLE_LOCATION_LEVELS.includes(location.level);
+    if (!isSelectable) throw locationErrors.notSelectable();
+    const { label } = await toSingleView(location);
+    return { locationId: location.id, label, countryCode: location.countryCode };
   },
 
   async findAssignmentStates(locationIds: string[]): Promise<LocationAssignmentState[]> {

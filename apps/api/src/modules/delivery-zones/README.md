@@ -28,10 +28,8 @@ Each country has one default zone. A city must be listed under a zone to be deli
 - `delivery-zone.service.ts` — `deliveryZoneService`:
   - the public list and city search;
   - `findZoneForCity`;
-  - `assertCityIsDeliverable` (used by checkout, `../cart` city, `../addresses`, `../brand-applications` and the brand pickup locations in `../logistics`);
-  - `resolveFeeValuesForCity` (used by `../cart` and `../orders` checkout);
-  - `estimateDeliveryWindow` (used by checkout and the estimate endpoint);
-  - the location-based counterparts `resolveZoneForLocation`, `resolveFeeValuesForLocation`, `estimateDeliveryWindowForLocation` and `quoteForLocation`;
+  - the city-based functions `assertCityIsDeliverable`, `isCityListed`, `resolveFeeValuesForCity`, `resolveZoneIdForCity` and `estimateDeliveryWindow`: nothing calls them any more except the estimate endpoint (`GET /estimate?city=`), and they go with the city lists;
+  - the location-based functions every caller uses: `resolveZoneForLocation`, `resolveFeeValuesForLocation`, `resolveFeeValuesForOptionalLocation` (no place means the country's default zone, used by `../cart`), `estimateDeliveryWindowForLocation` and `quoteForLocation` (also behind the checkout delivery-coverage quote);
   - create/update/set-default/delete, and the change history.
 - `delivery-zone.repository.ts` — `deliveryZoneRepository`: Prisma queries, including the history
   writes.
@@ -54,9 +52,9 @@ Each country has one default zone. A city must be listed under a zone to be deli
 Prisma.
 
 - `../cart/cart.service.ts` and `../orders/checkout/checkout.pricing.ts` call
-  `resolveFeeValuesForCity(city)` and then `calculateDeliveryCharges`, so the free-delivery and cash-on-delivery rule exists once.
+  `resolveFeeValuesForOptionalLocation(locationId)` / `resolveFeeValuesForLocation(locationId)` and then `calculateDeliveryCharges`, so the free-delivery and cash-on-delivery rule exists once.
 - `GET /quote` resolves the location's chain through `locationService.findPlacement`, loads the zone assignments for the whole chain in one query and applies `calculateDeliveryCharges`.
-- `../orders/checkout/checkout.fulfilment.ts` calls `estimateDeliveryWindow` and stores the result
+- `../orders/checkout/checkout.fulfilment.ts` calls `estimateDeliveryWindowForLocation` and stores the result
   on the order as its delivery promise.
 
 ## Non-obvious rationale
@@ -73,8 +71,9 @@ Prisma.
   - Zone views carry `locations: [{ id, level, label }]`; labels come from one batched
     `locationService.describeMany` call. History snapshots carry `locationIds`; older snapshots
     without it stay readable.
-- **Transition.** The city lists and city-based functions remain until addresses, carts and
-  checkout carry a `locationId`. The migration `backfill_delivery_zone_locations` priced every
+- **Transition.** Addresses, carts, checkout, brand pickup locations and applications now carry a
+  `locationId`, so the city lists and city-based functions are no longer used by any flow; they remain
+  only until a follow-up deletes them. The migration `backfill_delivery_zone_locations` priced every
   municipality whose normalised name matched exactly one listed city of a zone; ambiguous and
   unmatched cities were left for staff to price by hand. Coverage (who delivers where) is still on
   the zones until it moves to the location tree.

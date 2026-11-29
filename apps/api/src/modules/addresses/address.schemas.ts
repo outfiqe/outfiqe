@@ -17,7 +17,7 @@ export const updateAddressSchema = z
     fullName: shippingAddressFields.fullName.optional(),
     phone: shippingAddressFields.phone.optional(),
     address: shippingAddressFields.address.optional(),
-    city: shippingAddressFields.city.optional(),
+    locationId: shippingAddressFields.locationId.optional(),
     landmark: shippingAddressFields.landmark,
     label: labelField,
     isDefault: z.boolean().optional(),

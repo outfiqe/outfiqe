@@ -6,6 +6,7 @@ export type PickupLocationView = {
   address: string;
   landmark: string | null;
   city: string;
+  locationId: string | null;
   countryCode: string;
   latitude: number | null;
   longitude: number | null;

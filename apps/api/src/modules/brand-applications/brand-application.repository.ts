@@ -22,7 +22,9 @@ const requireClaimedPendingRow = (claimedCount: number): void => {
 };
 
 export const brandApplicationRepository = {
-  async create(input: CreateBrandApplicationInput): Promise<BrandApplicationRecord> {
+  async create(
+    input: CreateBrandApplicationInput & { city: string | null },
+  ): Promise<BrandApplicationRecord> {
     return prisma.brandApplication.create({ data: input });
   },
 

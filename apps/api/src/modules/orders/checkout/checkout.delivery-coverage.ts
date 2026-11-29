@@ -1,9 +1,11 @@
-import { PLATFORM_DEFAULT_COUNTRY_CODE } from "#constants/country.constants.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { PaymentMethod } from "#generated/prisma/enums.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { cartRepository } from "#modules/cart/cart.repository.js";
+import { isCartRowSellable } from "#modules/cart/cart.utils.js";
 import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
+import { locationService } from "#modules/locations/location.service.js";
 import { logisticsFlowService } from "#modules/logistics/flow/flow.service.js";
 import type {
   BrandDeliveryCoverage,
@@ -13,10 +15,12 @@ import {
   isDeliverableBrand,
   toHubFulfilmentAssignment,
 } from "#modules/logistics/flow/flow.utils.js";
+import { logisticsLocationCoverage } from "#modules/logistics/logistics.location-coverage.js";
 import { productRepository } from "#modules/products/product.repository.js";
 
 import type { CheckoutDeliveryCoverageQuery } from "../order.schemas.js";
-import type { CheckoutDeliveryCoverageView } from "../order.types.js";
+import type { CheckoutDeliveryCoverageView, CheckoutDeliveryQuoteView } from "../order.types.js";
+import { calculateBrandDiscountedSubtotal } from "./checkout.pricing.js";
 
 const NONE = 0;
 
@@ -60,40 +64,69 @@ export const toCheckoutHubAssignments = (
   return coverage.filter(isDeliverableBrand).map(toHubFulfilmentAssignment);
 };
 
-const listBagBrandIds = async (
+type BagLine = { productId: string; brandId: string; listUnitPrice: number; qty: number };
+
+const loadBagLines = async (
   userId: string,
-  buyNowProductId: string | undefined,
-): Promise<string[]> => {
+  {
+    buyNowProductId,
+    buyNowQty,
+  }: Pick<CheckoutDeliveryCoverageQuery, "buyNowProductId" | "buyNowQty">,
+): Promise<BagLine[]> => {
   if (buyNowProductId) {
     const product = await productRepository.findById(buyNowProductId);
-    return product ? [product.brandId] : [];
+    if (!product) return [];
+    return [
+      {
+        productId: product.id,
+        brandId: product.brandId,
+        listUnitPrice: product.price,
+        qty: buyNowQty,
+      },
+    ];
   }
   const { id: cartId } = await cartRepository.getOrCreateCart(userId);
   const cartRows = await cartRepository.listItems(cartId);
-  return [...new Set(cartRows.map(({ product }) => product.brandId))];
+  return cartRows.filter(isCartRowSellable).map(({ productId, qty, product }) => ({
+    productId,
+    brandId: product.brandId,
+    listUnitPrice: product.price,
+    qty,
+  }));
 };
 
-const UNLISTED_CITY_COVERAGE: CheckoutDeliveryCoverageView = {
-  canDeliver: false,
-  canPayCashOnDelivery: false,
-  undeliverableBrands: [],
+const describeQuote = async (
+  locationId: string,
+  lines: BagLine[],
+): Promise<CheckoutDeliveryQuoteView | null> => {
+  if (lines.length === NONE) return null;
+  const subtotal = await calculateBrandDiscountedSubtotal(lines, new Date());
+  const { deliveryFee, codHandlingFee, freeDeliveryThreshold, estimatedDelivery } =
+    await deliveryZoneService.quoteForLocation({
+      locationId,
+      subtotal,
+      paymentMethod: PaymentMethod.COD,
+    });
+  return { deliveryFee, codHandlingFee, freeDeliveryThreshold, estimatedDelivery };
 };
 
 export const checkoutDeliveryCoverageService = {
   async describeCoverage(
     userId: string,
-    { city, buyNowProductId }: CheckoutDeliveryCoverageQuery,
+    query: CheckoutDeliveryCoverageQuery,
   ): Promise<CheckoutDeliveryCoverageView> {
-    const countryCode = PLATFORM_DEFAULT_COUNTRY_CODE;
-    if (!(await deliveryZoneService.isCityListed(city, countryCode))) {
-      return UNLISTED_CITY_COVERAGE;
-    }
-    const brandIds = await listBagBrandIds(userId, buyNowProductId);
-    const coverage = await logisticsFlowService.resolveDeliveryCoverage({
-      brandIds,
-      deliveryCity: city,
-      countryCode,
-    });
+    const { locationId } = query;
+    await locationService.resolveSelectableLocation(locationId);
+    const lines = await loadBagLines(userId, query);
+    const brandIds = [...new Set(lines.map(({ brandId }) => brandId))];
+    const [coverage, isAreaServed, quote] = await Promise.all([
+      logisticsFlowService.resolveDeliveryCoverageForBrands({
+        brandIds,
+        deliveryLocationId: locationId,
+      }),
+      logisticsLocationCoverage.isAreaServed(locationId),
+      describeQuote(locationId, lines),
+    ]);
     const undeliverableBrandIds = brandIdsWhere(coverage, (brand) => !isDeliverableBrand(brand));
     const undeliverableBrands =
       undeliverableBrandIds.length === NONE
@@ -105,7 +138,9 @@ export const checkoutDeliveryCoverageService = {
     return {
       canDeliver: undeliverableBrandIds.length === NONE,
       canPayCashOnDelivery: brandIdsWhere(coverage, cannotCollectCash).length === NONE,
+      isAreaServed,
       undeliverableBrands,
+      quote,
     };
   },
 };

@@ -86,8 +86,6 @@ It is safe to run again and refuses to run in production.
   - which active hub collects from a pickup city (a city in a delivery zone listed in a hub's
     `HubPickupZone`s);
   - the brands' default pickup locations.
-- `pickup-locations/` only accepts a pickup city that a delivery zone lists
-  (`deliveryZoneService.assertCityIsDeliverable`, `422` on the `city` field), on create and update.
 - `hubs/` — admin-managed hubs.
   - Endpoints: `GET /`, `POST /`, `PUT /:hubId`, `PUT /:hubId/pickup-zones`,
     `PUT /:hubId/pickup-coverage` (see Coverage by location below).
@@ -103,8 +101,12 @@ It is safe to run again and refuses to run in production.
   - At most 10 per brand. The first one becomes the default.
   - Removing the default promotes the oldest remaining location. Removal deactivates the row,
     because fulfilment groups keep pointing at the location they were collected from.
-  - Each location says whether an Outfiqe hub collects from its city
-    (`isCoveredByOutfiqePickup`).
+  - A location is a `locationId` (a municipality or area, checked with
+    `locationService.resolveSelectableLocation`, `422 LOCATION_NOT_SELECTABLE` otherwise) plus the
+    address text. `city` and `cityNormalized` hold the location's label as a snapshot, and the
+    country comes from the location, so the request body has no `city` or `countryCode`. Each location says whether an Outfiqe hub collects from its place
+    (`isCoveredByOutfiqePickup`, through `findPickupHubIdsByLocationId`); a row with no `locationId`
+    is never covered.
 - `pickups/` — the brand's "Ready for pickup" (`POST /brand/pickups/:fulfilmentGroupId/ready`, `BRAND_OWNER` only, scoped to their brand, brand write-limited). It only applies to the brand's hub-flow groups; anything else is a `404`.
   - It records a `READY_FOR_PICKUP` tracking event with a fixed dedupe key per group, so pressing it twice changes nothing.
   - Once a rider has collected the items, it answers `409 PICKUP_ALREADY_MOVED_ON`.
@@ -166,19 +168,23 @@ It is safe to run again and refuses to run in production.
       and a brand incident) and `POST /rider/tasks/:taskId/finish` (something done; the rest go
       back on the board). Releasing a visit (wasted, finished early or cancelled by staff) puts
       every return it hadn't handed over back `AT_HUB`.
-- `flow/` — `resolveDeliveryCoverage({ brandIds, deliveryCity, countryCode })` returns one
+- `flow/` — `resolveDeliveryCoverageForBrands({ brandIds, deliveryLocationId })` returns one
   `BrandDeliveryCoverage` per brand. Checkout uses it before its transaction, and so does
-  `GET /orders/checkout/delivery-coverage`.
+  `GET /orders/checkout/delivery-coverage`. It reads each brand's default active pickup point
+  (`logisticsLocationCoverage.findDefaultPickupPointsByBrand`) and hands it to
+  `resolveDeliveryCoverageForLocations`. The older `resolveDeliveryCoverage({ brandIds, deliveryCity,
+countryCode })` is unused and goes with the zone code.
   - A brand is deliverable (with its hub and pickup location) when:
-    - its default pickup location is in an active hub's pickup area;
+    - its default pickup location has a `locationId` that is in an active hub's pickup area;
     - an active delivery partner with an active account at that hub delivers to the customer's
-      delivery zone.
+      delivery place.
   - `canCollectCash` also needs one of those partners to collect cash.
   - `toHubFulfilmentAssignment` turns a deliverable brand into its `OUTFIQE_LOGISTICS` group.
-- `logistics.pickup-coverage.ts` — the shared coverage queries. `isBrandPickupCovered` gates
-  product uploads (see the products README). `isPickupCityCovered` keeps a brand with listed
-  products from moving, swapping or removing its main pickup location so that it ends up outside
-  every pickup area. On removal, a covered location is promoted before an uncovered one.
+- `logistics.pickup-coverage.ts` — `isBrandPickupCovered` gates product uploads (see the products
+  README) through the location-based coverage. The rest of the file is the old city-based coverage
+  and is unused. `pickup-locations/` keeps a brand with listed products from moving, swapping or
+  removing its main pickup location so that it ends up outside every pickup area. On removal, a
+  covered location is promoted before an uncovered one.
 - `partners/` — delivery partners (`platformGuards.logisticsRead` / `logisticsManage`).
   - Endpoints: `GET /`, `POST /`, `GET /:partnerId`, `PUT /:partnerId`,
     `PUT /:partnerId/accounts/:hubId`, `PUT /:partnerId/zones` (replaces one hub's areas),
@@ -230,8 +236,10 @@ It is safe to run again and refuses to run in production.
     are part of the guarded update that attaches bags to the parcel
     (`PICKUP_READY_TO_PACK_WHERE` in `logistics.query-helpers.ts`), so a bag that changes while
     staff pack can't slip in. Creates a `REQUESTED` booking with the first eligible partner
-    (`parcel-partner.ts`: lowest priority number for the hub and the customer's zone, cash-capable
-    for COD). For an API partner the booking is queued for `partner-bookings/` in the same
+    (`parcel-partner.ts` through `logisticsLocationCoverage.listPartnerChoicesForLocation`: the nearest
+    coverage rule for the hub and the order's `locationId`, lowest priority number, cash-capable
+    for COD). An order with no `locationId` has no eligible partner, so the parcel is packed
+    without a booking. For an API partner the booking is queued for `partner-bookings/` in the same
     transaction.
   - `parcel-cash.ts` — the cash a parcel collects: its bags' remaining goods (from
     `orderService.calculateCashToCollect`), plus the order's delivery and COD fees on the order's
@@ -518,8 +526,8 @@ After commit, `announceStageChange` tells the customer if their order's stage mo
 
 **Technical, at checkout:**
 
-1. `orders/checkout/checkout.fulfilment.ts` calls `logisticsService.resolveFulfilmentAssignments`
-   and `deliveryZoneService.estimateDeliveryWindow`, before the order transaction opens.
+1. `orders/checkout/checkout.fulfilment.ts` calls `logisticsFlowService.resolveDeliveryCoverageForBrands`
+   and `deliveryZoneService.estimateDeliveryWindowForLocation`, before the order transaction opens.
 2. `checkout.commit.ts` creates each brand's fulfilment group from the result. A hub-flow group
    starts at `AWAITING_BRAND` with a fresh pickup code.
 
@@ -542,11 +550,11 @@ The web order page listens for that notification and refreshes itself.
 
 ## Non-obvious rationale
 
-- **Coverage by location (added alongside the zone-based coverage; callers still use zones).**
-  Pickup and delivery coverage can now be assigned to nodes of the location tree
-  (`../locations/`) instead of delivery zones. Nothing reads it yet: checkout, carts, addresses and
-  pickup locations still resolve through zones (`HubPickupZone`, `DeliveryPartnerZone`) until the
-  next chunk switches them over, and the zone tables, endpoints and functions stay until then.
+- **Coverage by location.**
+  Pickup and delivery coverage are assigned to nodes of the location tree (`../locations/`).
+  Checkout, carts, addresses, brand pickup locations, the product upload gate and parcel partner
+  choice all read it. The zone tables, zone endpoints and the zone-based functions are still in the
+  code but nothing calls them; they go in a follow-up.
   - Tables: `hub_pickup_coverage` (hub, location, `isExcluded`) and `delivery_partner_coverage`
     (partner, hub, location, `isExcluded`, `priority`). The migration that creates them is followed
     by one that copies the existing zone coverage in: every location of a covered zone becomes an
@@ -597,17 +605,19 @@ isExcluded }] }` and `PUT /admin/partners/:partnerId/coverage` with `{ hubId, ru
     load of the rules. The check and the save are not one transaction, so the list is advice, not a
     lock.
   - `GET /admin/coverage-gaps?countryCode=NP` (read guard) returns `{ gaps: [{ kind, locationId,
-hubId, label, detail }] }`. Kinds:
+hubId, brandId, label, detail }] }`. Kinds:
     - `PRICED_BUT_UNSERVED`: a place assigned to a delivery zone where no active hub has an
       eligible partner, or an excluded place inside a served priced area;
     - `SERVED_WITHOUT_CASH`: a priced or partner-covered place that is served but where no
       eligible partner collects cash;
     - `HUB_WITHOUT_DELIVERY`: an active hub with pickup include rules and no rule from any active
-      partner (`locationId` is empty, `label` is the hub name).
+      partner (`locationId` is empty, `label` is the hub name);
+    - `BRAND_PICKUP_UNCOVERED`: an active brand whose default active pickup location has no
+      `locationId`, or whose place no active hub collects from (`brandId` is set, `label` is the
+      brand name; `locationId` is the pickup place or empty).
 
-    The rules, hubs and zone assignments are loaded once and every place is judged in memory, so
-    the cost does not grow with the 753 municipalities. Brand pickup gaps come with the pickup
-    location change; `CoverageGapKind` and `computeCoverageGaps` are where they go.
+    The rules, hubs, zone assignments and brand pickup places are loaded once and every place is
+    judged in memory, so the cost does not grow with the 753 municipalities.
 
 - **Brand reliability uses a rate and a grace period, not a flat count.** It started as "warned at 3
   problems in 30 days". That is excellent for a brand with 300 pickups and alarming for one with 5,

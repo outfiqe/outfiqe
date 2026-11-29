@@ -18,6 +18,13 @@ export const locationErrors = {
       HTTP_STATUS.CONFLICT,
     ),
 
+  notSelectable: () =>
+    new AppError(
+      "LOCATION_NOT_SELECTABLE",
+      "Pick a municipality or area from the list.",
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    ),
+
   invalidAreaParent: () =>
     new AppError(
       "INVALID_AREA_PARENT",

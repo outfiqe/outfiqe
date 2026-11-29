@@ -15,6 +15,7 @@ export const toPickupLocationView = (
   address: location.address,
   landmark: location.landmark,
   city: location.city,
+  locationId: location.locationId,
   countryCode: location.countryCode,
   latitude: toCoordinate(location.latitude),
   longitude: toCoordinate(location.longitude),

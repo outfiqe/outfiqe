@@ -4,6 +4,7 @@ import { logisticsLocationCoverage } from "../logistics.location-coverage.js";
 import { logisticsPickupCoverage } from "../logistics.pickup-coverage.js";
 import type {
   BrandDeliveryCoverage,
+  ResolveBrandDeliveryCoverageInput,
   ResolveDeliveryCoverageInput,
   ResolveLocationDeliveryCoverageInput,
 } from "./flow.types.js";
@@ -41,6 +42,19 @@ export const logisticsFlowService = {
     return buildBrandDeliveryCoverage(brandIds, defaultLocations, hubIdByCoverageKey, {
       hubIdsDelivering,
       hubIdsCollectingCash,
+    });
+  },
+
+  async resolveDeliveryCoverageForBrands({
+    brandIds,
+    deliveryLocationId,
+  }: ResolveBrandDeliveryCoverageInput): Promise<BrandDeliveryCoverage[]> {
+    const pickupPointsByBrand =
+      await logisticsLocationCoverage.findDefaultPickupPointsByBrand(brandIds);
+    return logisticsFlowService.resolveDeliveryCoverageForLocations({
+      brandIds,
+      pickupPointsByBrand,
+      deliveryLocationId,
     });
   },
 

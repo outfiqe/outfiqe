@@ -15,6 +15,8 @@ const PROVINCE = "province";
 const DISTRICT = "district";
 const MUNICIPALITY = "municipality";
 const HUB_ID = "hub-a";
+const BRAND_ID = "brand-a";
+const OTHER_BRAND_ID = "brand-b";
 const HUB_CREATED_AT = new Date("2026-01-01T00:00:00Z");
 
 const CHAINS = new Map([
@@ -46,6 +48,7 @@ const partnerRule = (
 
 const buildSnapshot = (overrides: Partial<CoverageSnapshot> = {}): CoverageSnapshot => ({
   hubs: [{ id: HUB_ID, name: "Valley Hub" }],
+  brandPickupSites: [],
   hubPickupRules: [],
   partnerRules: [],
   pricedLocationIds: [],
@@ -102,6 +105,83 @@ describe("computeCoverageGaps", () => {
 
     expect(gaps).toEqual([
       expect.objectContaining({ kind: CoverageGapKind.HUB_WITHOUT_DELIVERY, hubId: HUB_ID }),
+    ]);
+  });
+
+  it("reports a brand whose default pickup place no hub collects from", () => {
+    const gaps = computeCoverageGaps(
+      buildSnapshot({ brandPickupSites: [{ brandId: BRAND_ID, locationId: MUNICIPALITY }] }),
+    );
+
+    expect(gaps).toEqual([
+      expect.objectContaining({
+        kind: CoverageGapKind.BRAND_PICKUP_UNCOVERED,
+        brandId: BRAND_ID,
+        locationId: MUNICIPALITY,
+      }),
+    ]);
+  });
+
+  it("reports a brand whose default pickup address isn't tied to a place", () => {
+    const gaps = computeCoverageGaps(
+      buildSnapshot({ brandPickupSites: [{ brandId: BRAND_ID, locationId: null }] }),
+    );
+
+    expect(gaps).toEqual([
+      expect.objectContaining({
+        kind: CoverageGapKind.BRAND_PICKUP_UNCOVERED,
+        brandId: BRAND_ID,
+        locationId: null,
+      }),
+    ]);
+  });
+
+  it("keeps two brands at the same uncovered place as separate gaps", () => {
+    const gaps = computeCoverageGaps(
+      buildSnapshot({
+        brandPickupSites: [
+          { brandId: BRAND_ID, locationId: MUNICIPALITY },
+          { brandId: OTHER_BRAND_ID, locationId: MUNICIPALITY },
+        ],
+      }),
+    );
+
+    expect(gaps.map(({ brandId }) => brandId)).toEqual([BRAND_ID, OTHER_BRAND_ID]);
+  });
+
+  it("accepts a brand whose pickup place sits under a district a hub collects from", () => {
+    const gaps = computeCoverageGaps(
+      buildSnapshot({
+        brandPickupSites: [{ brandId: BRAND_ID, locationId: MUNICIPALITY }],
+        hubPickupRules: [
+          { hubId: HUB_ID, hubCreatedAt: HUB_CREATED_AT, locationId: DISTRICT, isExcluded: false },
+        ],
+        partnerRules: [partnerRule(PROVINCE)],
+      }),
+    );
+
+    expect(gaps).toEqual([]);
+  });
+
+  it("reports a brand whose pickup place is excluded from every hub's pickup area", () => {
+    const gaps = computeCoverageGaps(
+      buildSnapshot({
+        brandPickupSites: [{ brandId: BRAND_ID, locationId: MUNICIPALITY }],
+        hubPickupRules: [
+          { hubId: HUB_ID, hubCreatedAt: HUB_CREATED_AT, locationId: DISTRICT, isExcluded: false },
+          {
+            hubId: HUB_ID,
+            hubCreatedAt: HUB_CREATED_AT,
+            locationId: MUNICIPALITY,
+            isExcluded: true,
+          },
+        ],
+        partnerRules: [partnerRule(PROVINCE)],
+      }),
+    );
+
+    expect(gaps).toEqual([
+      expect.objectContaining({ kind: CoverageGapKind.BRAND_PICKUP_UNCOVERED, brandId: BRAND_ID }),
     ]);
   });
 

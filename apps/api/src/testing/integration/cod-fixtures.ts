@@ -9,7 +9,7 @@ import {
   ShipmentStatus,
 } from "#generated/prisma/enums.js";
 
-import { createDeliveryPartnerCovering, createHub } from "./logistics-fixtures.js";
+import { createDeliveryPartnerCoveringLocations, createHub } from "./logistics-fixtures.js";
 import { createParcelOnItsWayBack } from "./return-fixtures.js";
 
 const PARCEL_UNIT_PRICE = 1000;
@@ -28,7 +28,7 @@ const findOrCreatePartnerAccount = (partnerId: string, hubId: string) =>
 
 export const createCodPartner = async () => {
   const hub = await createHub();
-  return createDeliveryPartnerCovering({ hubId: hub.id, deliveryZoneIds: [] });
+  return createDeliveryPartnerCoveringLocations({ hubId: hub.id, locationIds: [] });
 };
 
 export const createCashParcelWithPartner = async (

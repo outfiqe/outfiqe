@@ -198,6 +198,15 @@ export const deliveryZoneService = {
     return toFeeValues(await resolveZoneForLocation(locationId));
   },
 
+  async resolveFeeValuesForOptionalLocation(
+    locationId: string | null,
+  ): Promise<DeliveryZoneFeeValues> {
+    if (locationId === null) {
+      return toFeeValues(await requireDefaultZone(PLATFORM_DEFAULT_COUNTRY_CODE));
+    }
+    return toFeeValues(await resolveZoneForLocation(locationId));
+  },
+
   async estimateDeliveryWindowForLocation(
     locationId: string,
     placedAt: Date,

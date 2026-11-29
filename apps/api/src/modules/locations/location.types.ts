@@ -51,3 +51,9 @@ export type LocationAssignmentState = {
   isActive: boolean;
   countryCode: string;
 };
+
+export type SelectableLocation = {
+  locationId: string;
+  label: string;
+  countryCode: string;
+};

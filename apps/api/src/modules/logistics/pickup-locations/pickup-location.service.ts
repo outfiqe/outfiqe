@@ -5,11 +5,12 @@ import { normalizeCityName } from "#lib/city.utils.js";
 import { toE164PhoneNumber } from "#lib/phone.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
-import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
+import { locationService } from "#modules/locations/location.service.js";
+import type { SelectableLocation } from "#modules/locations/location.types.js";
 import { productRepository } from "#modules/products/product.repository.js";
 
 import { logisticsErrors } from "../logistics.errors.js";
-import { logisticsPickupCoverage, type PickupCityKey } from "../logistics.pickup-coverage.js";
+import { logisticsLocationCoverage } from "../logistics.location-coverage.js";
 import { logisticsPickupLocationRepository } from "./pickup-location.repository.js";
 import type { PickupLocationBody } from "./pickup-location.schemas.js";
 import type { PickupLocationView } from "./pickup-location.types.js";
@@ -27,8 +28,11 @@ const requireOwnedLocation = async (brandId: string, locationId: string) => {
   return location;
 };
 
-const toLocationWriteFields = ({ contactPhone, ...location }: PickupLocationBody) => {
-  const contactPhoneE164 = toE164PhoneNumber(contactPhone, location.countryCode);
+const toLocationWriteFields = (
+  { contactPhone, ...location }: PickupLocationBody,
+  { locationId, label, countryCode }: SelectableLocation,
+) => {
+  const contactPhoneE164 = toE164PhoneNumber(contactPhone, countryCode);
   if (!contactPhoneE164) {
     throw new AppError(
       "INVALID_PHONE",
@@ -38,35 +42,43 @@ const toLocationWriteFields = ({ contactPhone, ...location }: PickupLocationBody
   }
   return {
     ...location,
+    locationId,
+    city: label,
+    countryCode,
     landmark: location.landmark ?? null,
     latitude: location.latitude ?? null,
     longitude: location.longitude ?? null,
     openingNote: location.openingNote ?? null,
-    cityNormalized: normalizeCityName(location.city),
+    cityNormalized: normalizeCityName(label),
     contactPhoneE164,
   };
 };
 
-const findCoveredLocationKeys = async (
-  locations: readonly { countryCode: string; cityNormalized: string }[],
-): Promise<Set<string>> =>
-  new Set((await logisticsPickupCoverage.findHubIdsByCoverageKey(locations)).keys());
+type PickupSite = { locationId: string | null };
+
+const findCoveredLocationIds = async (sites: readonly PickupSite[]): Promise<Set<string>> => {
+  const locationIds = sites.flatMap(({ locationId }) => (locationId === null ? [] : [locationId]));
+  const hubIdsByLocationId =
+    await logisticsLocationCoverage.findPickupHubIdsByLocationId(locationIds);
+  return new Set(hubIdsByLocationId.keys());
+};
+
+const isSiteCovered = (site: PickupSite, coveredLocationIds: ReadonlySet<string>): boolean =>
+  site.locationId !== null && coveredLocationIds.has(site.locationId);
 
 const toViewWithCoverage = async (
   location: Parameters<typeof toPickupLocationView>[0],
 ): Promise<PickupLocationView> => {
-  const coveredKeys = await findCoveredLocationKeys([location]);
-  return toPickupLocationView(
-    location,
-    coveredKeys.has(logisticsPickupCoverage.toCoverageKey(location)),
-  );
+  const coveredLocationIds = await findCoveredLocationIds([location]);
+  return toPickupLocationView(location, isSiteCovered(location, coveredLocationIds));
 };
 
 const assertCoveredWhileProductsListed = async (
   brandId: string,
-  nextDefaultLocation: PickupCityKey,
+  nextDefaultSite: PickupSite,
 ): Promise<void> => {
-  if (await logisticsPickupCoverage.isPickupCityCovered(nextDefaultLocation)) return;
+  const coveredLocationIds = await findCoveredLocationIds([nextDefaultSite]);
+  if (isSiteCovered(nextDefaultSite, coveredLocationIds)) return;
   if (await productRepository.hasListedProducts(brandId)) {
     throw logisticsErrors.pickupAddressMustStayCovered();
   }
@@ -79,9 +91,9 @@ const chooseReplacementDefault = async (
   const remainingLocations = (
     await logisticsPickupLocationRepository.listActiveForBrand(brandId)
   ).filter(({ id }) => id !== removedLocationId);
-  const coveredKeys = await findCoveredLocationKeys(remainingLocations);
+  const coveredLocationIds = await findCoveredLocationIds(remainingLocations);
   const coveredLocation = remainingLocations.find((location) =>
-    coveredKeys.has(logisticsPickupCoverage.toCoverageKey(location)),
+    isSiteCovered(location, coveredLocationIds),
   );
   if (coveredLocation) return coveredLocation;
   if (await productRepository.hasListedProducts(brandId)) {
@@ -113,12 +125,9 @@ export const logisticsPickupLocationService = {
   async listPickupLocations(userId: string): Promise<PickupLocationView[]> {
     const brandId = await requireBrandId(userId);
     const locations = await logisticsPickupLocationRepository.listActiveForBrand(brandId);
-    const coveredKeys = await findCoveredLocationKeys(locations);
+    const coveredLocationIds = await findCoveredLocationIds(locations);
     return locations.map((location) =>
-      toPickupLocationView(
-        location,
-        coveredKeys.has(logisticsPickupCoverage.toCoverageKey(location)),
-      ),
+      toPickupLocationView(location, isSiteCovered(location, coveredLocationIds)),
     );
   },
 
@@ -127,7 +136,7 @@ export const logisticsPickupLocationService = {
     body: PickupLocationBody,
   ): Promise<PickupLocationView> {
     const brandId = await requireBrandId(userId);
-    await deliveryZoneService.assertCityIsDeliverable(body.city, body.countryCode);
+    const selectableLocation = await locationService.resolveSelectableLocation(body.locationId);
     const activeLocationCount =
       await logisticsPickupLocationRepository.countActiveForBrand(brandId);
     if (activeLocationCount >= MAX_PICKUP_LOCATIONS_PER_BRAND) {
@@ -137,7 +146,10 @@ export const logisticsPickupLocationService = {
         HTTP_STATUS.CONFLICT,
       );
     }
-    const location = await createLocationAsDefaultWhenFirst(brandId, toLocationWriteFields(body));
+    const location = await createLocationAsDefaultWhenFirst(
+      brandId,
+      toLocationWriteFields(body, selectableLocation),
+    );
     return toViewWithCoverage(location);
   },
 
@@ -148,8 +160,8 @@ export const logisticsPickupLocationService = {
   ): Promise<PickupLocationView> {
     const brandId = await requireBrandId(userId);
     const { isDefault } = await requireOwnedLocation(brandId, locationId);
-    await deliveryZoneService.assertCityIsDeliverable(body.city, body.countryCode);
-    const writeFields = toLocationWriteFields(body);
+    const selectableLocation = await locationService.resolveSelectableLocation(body.locationId);
+    const writeFields = toLocationWriteFields(body, selectableLocation);
     if (isDefault) await assertCoveredWhileProductsListed(brandId, writeFields);
     const location = await logisticsPickupLocationRepository.updateLocation(
       locationId,

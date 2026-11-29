@@ -19,6 +19,22 @@ export const findSeededMunicipality = async (shortName: string, districtName: st
   });
 };
 
+const CHECKOUT_READY_MUNICIPALITY = "Kathmandu";
+const CHECKOUT_READY_DISTRICT = "Kathmandu";
+
+let cachedCheckoutReadyLocationId: string | undefined;
+
+export const checkoutReadyLocationId = async (): Promise<string> => {
+  if (cachedCheckoutReadyLocationId === undefined) {
+    const municipality = await findSeededMunicipality(
+      CHECKOUT_READY_MUNICIPALITY,
+      CHECKOUT_READY_DISTRICT,
+    );
+    cachedCheckoutReadyLocationId = municipality.id;
+  }
+  return cachedCheckoutReadyLocationId;
+};
+
 export const createArea = async (municipalityId: string, name: string) => {
   const parent = await prisma.location.findUniqueOrThrow({ where: { id: municipalityId } });
   return prisma.location.create({

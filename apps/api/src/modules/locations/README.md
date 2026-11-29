@@ -19,7 +19,7 @@ reference data and the lookups; nothing else uses it yet.
     `PATCH /:locationId` renames an area and/or switches a node on or off.
 - `location.controller.ts` — reads validated input and sends the response.
 - `location.service.ts` — `locationService`. Besides the endpoints' logic it exports the helpers later
-  modules build on: `findChain(locationId)` (ids ordered self, parent, ..., province), `findChains(locationIds)` (the same for many, one query),
+  modules build on: `resolveSelectableLocation(locationId)` (`{ locationId, label, countryCode }`, or `422 LOCATION_NOT_SELECTABLE` unless the node exists, is active and is a municipality or area; every write that stores a delivery or pickup place calls it and keeps `locationId` plus the label as `city`), `findChain(locationId)` (ids ordered self, parent, ..., province), `findChains(locationIds)` (the same for many, one query),
   `findPlacement(locationId)` (that chain plus the country), `describe(locationId)` (`{ id, level, label, path }`),
   `describeMany(locationIds)` (batched) and `findAssignmentStates(locationIds)` (active flag and country, used by delivery-zones).
 - `location.repository.ts` — Prisma queries. Search is two ORM queries (prefix matches, then the other

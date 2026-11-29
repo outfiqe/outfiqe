@@ -20,7 +20,7 @@ import {
   createOrderOnItsWayToHub,
   createStaffForHub,
 } from "#test/integration/hub-operation-fixtures.js";
-import { createCoveredPickupArea, createHub } from "#test/integration/logistics-fixtures.js";
+import { createHub, createLegacyZoneCoveredHub } from "#test/integration/logistics-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
 const PARTNERS_PATH = "/api/logistics/admin/partners";
@@ -81,7 +81,7 @@ beforeEach(async () => {
 describe("delivery partner setup", () => {
   it("adds a partner, its merchant account, delivery areas and status names", async () => {
     const staff = await createStaffForHub();
-    const { hub, zone } = await createCoveredPickupArea(["Kathmandu"]);
+    const { hub, zone } = await createLegacyZoneCoveredHub(["Kathmandu"]);
 
     const created = await createPartner(staff.authHeader, { referencePattern: "PX-\\d+" });
     const partnerId = created.body.data.id;
@@ -119,7 +119,7 @@ describe("delivery partner setup", () => {
 
   it("refuses an unknown connection, a broken pattern, a taken code and areas without an account", async () => {
     const staff = await createStaffForHub();
-    const { hub, zone } = await createCoveredPickupArea(["Kathmandu"]);
+    const { hub, zone } = await createLegacyZoneCoveredHub(["Kathmandu"]);
     const code = `courier-${randomUUID().slice(0, 6)}`;
 
     const unknownAdapter = await createPartner(staff.authHeader, { adapterKey: "NOPE" });

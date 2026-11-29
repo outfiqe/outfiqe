@@ -22,7 +22,7 @@
     },
     {
       "name": "Addresses",
-      "description": "A per-user address book. A shopper saves one or more delivery addresses, marks one as the default, and reuses them at checkout instead of retyping name / phone / street / city / landmark every time. The `Order` row still snapshots the delivery fields it always did (see `../orders/README.md`); this module only persists reusable copies."
+      "description": "A per-user address book. A shopper saves one or more delivery addresses, marks one as the default, and reuses them at checkout instead of retyping name / phone / street / place / landmark every time. The `Order` row still snapshots the delivery fields it always did (see `../orders/README.md`); this module only persists reusable copies."
     },
     {
       "name": "Admin invites",
@@ -74,7 +74,7 @@
     },
     {
       "name": "Cart",
-      "description": "The shopper's persisted bag: one `Cart` per user, holding `CartItem` rows plus the delivery `city` and (since the discount-architecture work) an `appliedCouponCode`. Nothing here is trusted at checkout — `orders` re-resolves stock, price, and coupon validity independently — this module exists to give the shopper an accurate preview before they get there."
+      "description": "The shopper's persisted bag: one `Cart` per user, holding `CartItem` rows plus the delivery place (`locationId`, with `city` as its label) and (since the discount-architecture work) an `appliedCouponCode`. Nothing here is trusted at checkout — `orders` re-resolves stock, price, and coupon validity independently — this module exists to give the shopper an accurate preview before they get there."
     },
     {
       "name": "Categories",
@@ -677,10 +677,10 @@
                     "minLength": 1,
                     "maxLength": 300
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "landmark": {
                     "type": "string",
@@ -698,7 +698,7 @@
                   "fullName",
                   "phone",
                   "address",
-                  "city"
+                  "locationId"
                 ]
               },
               "example": {
@@ -950,10 +950,10 @@
                     "minLength": 1,
                     "maxLength": 300
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "landmark": {
                     "type": "string",
@@ -17289,10 +17289,10 @@
                       "BOTH"
                     ]
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": [
@@ -22363,149 +22363,6 @@
         }
       }
     },
-    "/api/cart/city": {
-      "patch": {
-        "operationId": "patch-api-cart-city",
-        "summary": "Update city",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `CUSTOMER`.\n\nDefined in `apps/api/src/modules/cart/cart.routes.ts`.",
-        "tags": [
-          "Cart"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "city": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
-                  }
-                },
-                "required": [
-                  "city"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "description": "No integration test records this response yet, so only the envelope is shown."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "UNAUTHORIZED": {
-                    "summary": "Authentication required.",
-                    "value": {
-                      "success": false,
-                      "message": "Authentication required.",
-                      "code": "UNAUTHORIZED"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "ACCOUNT_SUSPENDED": {
-                    "summary": "This account has been suspended.",
-                    "value": {
-                      "success": false,
-                      "message": "This account has been suspended.",
-                      "code": "ACCOUNT_SUSPENDED"
-                    }
-                  },
-                  "FORBIDDEN": {
-                    "summary": "You do not have permission to do this.",
-                    "value": {
-                      "success": false,
-                      "message": "You do not have permission to do this.",
-                      "code": "FORBIDDEN"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "VALIDATION_ERROR": {
-                    "summary": "Invalid request",
-                    "value": {
-                      "success": false,
-                      "message": "Invalid request",
-                      "code": "VALIDATION_ERROR",
-                      "details": [
-                        {
-                          "code": "invalid_type",
-                          "expected": "string",
-                          "path": [
-                            "name"
-                          ],
-                          "message": "Invalid input: expected string, received undefined"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/cart/coupon": {
       "post": {
         "operationId": "post-api-cart-coupon",
@@ -23698,6 +23555,149 @@
                       "code": "TESTC94B81",
                       "discountAmount": 1000,
                       "prepaidOnly": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCOUNT_SUSPENDED": {
+                    "summary": "This account has been suspended.",
+                    "value": {
+                      "success": false,
+                      "message": "This account has been suspended.",
+                      "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart/location": {
+      "patch": {
+        "operationId": "patch-api-cart-location",
+        "summary": "Update location",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `CUSTOMER`.\n\nDefined in `apps/api/src/modules/cart/cart.routes.ts`.",
+        "tags": [
+          "Cart"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "locationId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "locationId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
                     }
                   }
                 }
@@ -78096,14 +78096,10 @@
                       }
                     ]
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
-                  },
-                  "countryCode": {
-                    "default": "NP",
-                    "type": "string"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "latitude": {
                     "anyOf": [
@@ -78146,7 +78142,7 @@
                   "contactName",
                   "contactPhone",
                   "address",
-                  "city"
+                  "locationId"
                 ]
               },
               "example": {
@@ -78450,14 +78446,10 @@
                       }
                     ]
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
-                  },
-                  "countryCode": {
-                    "default": "NP",
-                    "type": "string"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "latitude": {
                     "anyOf": [
@@ -78500,7 +78492,7 @@
                   "contactName",
                   "contactPhone",
                   "address",
-                  "city"
+                  "locationId"
                 ]
               },
               "example": {
@@ -94724,10 +94716,10 @@
                     "minLength": 1,
                     "maxLength": 300
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "landmark": {
                     "type": "string",
@@ -94781,7 +94773,7 @@
                   "fullName",
                   "phone",
                   "address",
-                  "city",
+                  "locationId",
                   "paymentMethod"
                 ]
               },
@@ -95170,13 +95162,13 @@
         ],
         "parameters": [
           {
-            "name": "city",
+            "name": "locationId",
             "in": "query",
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 120
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           {
@@ -95187,6 +95179,17 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "buyNowQty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
             }
           }
         ],

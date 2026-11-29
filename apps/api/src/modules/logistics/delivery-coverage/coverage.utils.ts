@@ -6,7 +6,10 @@ import type {
   HubPickupRule,
   PartnerCoverageRule,
 } from "../logistics.location-coverage.types.js";
-import { listEligiblePartnerRules } from "../logistics.location-coverage.utils.js";
+import {
+  listEligiblePartnerRules,
+  pickOldestCoveringHubId,
+} from "../logistics.location-coverage.utils.js";
 import { GAP_DETAILS } from "./coverage.constants.js";
 import {
   CoverageGapKind,
@@ -25,8 +28,8 @@ const NO_RULES = 0;
 
 const KIND_SORT_ORDER = Object.values(CoverageGapKind);
 
-const toGapKey = ({ kind, locationId, hubId }: UnlabelledCoverageGap): string =>
-  [kind, locationId, hubId].join(KEY_SEPARATOR);
+const toGapKey = ({ kind, locationId, hubId, brandId }: UnlabelledCoverageGap): string =>
+  [kind, locationId, hubId, brandId].join(KEY_SEPARATOR);
 
 const chainOf = (snapshot: CoverageSnapshot, locationId: string): string[] =>
   snapshot.chainsByLocationId.get(locationId) ?? [locationId];
@@ -60,6 +63,7 @@ const findUnservedPricedAreas = (snapshot: CoverageSnapshot): UnlabelledCoverage
           kind: CoverageGapKind.PRICED_BUT_UNSERVED,
           locationId: pricedLocationId,
           hubId: null,
+          brandId: null,
           detail: GAP_DETAILS.PRICED_BUT_UNSERVED,
         },
       ];
@@ -74,6 +78,7 @@ const findUnservedPricedAreas = (snapshot: CoverageSnapshot): UnlabelledCoverage
         kind: CoverageGapKind.PRICED_BUT_UNSERVED,
         locationId: excludedLocationId,
         hubId: null,
+        brandId: null,
         detail: GAP_DETAILS.EXCLUDED_INSIDE_PRICED_AREA,
       }));
   });
@@ -93,6 +98,7 @@ const findServedAreasWithoutCash = (snapshot: CoverageSnapshot): UnlabelledCover
       kind: CoverageGapKind.SERVED_WITHOUT_CASH,
       locationId,
       hubId: null,
+      brandId: null,
       detail: GAP_DETAILS.SERVED_WITHOUT_CASH,
     }));
 };
@@ -108,9 +114,28 @@ const findHubsWithoutDelivery = (snapshot: CoverageSnapshot): UnlabelledCoverage
       kind: CoverageGapKind.HUB_WITHOUT_DELIVERY,
       locationId: null,
       hubId: id,
+      brandId: null,
       detail: GAP_DETAILS.HUB_WITHOUT_DELIVERY,
     }));
 };
+
+const findBrandsWithUncoveredPickup = (snapshot: CoverageSnapshot): UnlabelledCoverageGap[] =>
+  snapshot.brandPickupSites
+    .filter(({ locationId }) => {
+      if (locationId === null) return true;
+      const coveringHubId = pickOldestCoveringHubId(
+        chainOf(snapshot, locationId),
+        snapshot.hubPickupRules,
+      );
+      return coveringHubId === null;
+    })
+    .map(({ brandId, locationId }) => ({
+      kind: CoverageGapKind.BRAND_PICKUP_UNCOVERED,
+      locationId,
+      hubId: null,
+      brandId,
+      detail: GAP_DETAILS.BRAND_PICKUP_UNCOVERED,
+    }));
 
 export const computeCoverageGaps = (snapshot: CoverageSnapshot): UnlabelledCoverageGap[] => {
   const gapsByKey = new Map(
@@ -118,6 +143,7 @@ export const computeCoverageGaps = (snapshot: CoverageSnapshot): UnlabelledCover
       ...findUnservedPricedAreas(snapshot),
       ...findServedAreasWithoutCash(snapshot),
       ...findHubsWithoutDelivery(snapshot),
+      ...findBrandsWithUncoveredPickup(snapshot),
     ].map((gap) => [toGapKey(gap), gap]),
   );
   return [...gapsByKey.values()].sort(

@@ -63,4 +63,6 @@ half-provisioned.
   (`generateOpaqueToken`/`hashToken` from `#lib/opaque-token.utils.js`), the same pattern used for
   other invite/reset flows in this codebase — the raw token only ever exists in the outbound email.
 
-**The city must be one a delivery zone lists.** Submitting an application that includes a city runs `deliveryZoneService.assertCityIsDeliverable` and answers `422` with a `city` field issue when no zone lists it, so a typo never reaches a shipping record. See the delivery-zones README.
+**The place is an optional selectable location.** An application may carry a `locationId`. It runs
+`locationService.resolveSelectableLocation` (`422 LOCATION_NOT_SELECTABLE` unless the node is an
+active municipality or area) and the row keeps `locationId` plus the location's label in `city`.

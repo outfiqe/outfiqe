@@ -2,14 +2,14 @@
 
 ## Purpose
 
-The shopper's persisted bag: one `Cart` per user, holding `CartItem` rows plus the delivery `city`
+The shopper's persisted bag: one `Cart` per user, holding `CartItem` rows plus the delivery place (`locationId`, with `city` as its label)
 and (since the discount-architecture work) an `appliedCouponCode`. Nothing here is trusted at
 checkout — `orders` re-resolves stock, price, and coupon validity independently — this module exists
 to give the shopper an accurate preview before they get there.
 
 ## Structure
 
-- `cart.repository.ts` — `getOrCreateCart`/`listItems`/item CRUD/`updateCity`/
+- `cart.repository.ts` — `getOrCreateCart`/`listItems`/item CRUD/`updateLocation`/
   `updateAppliedCouponCode`; `clearCart` also resets `appliedCouponCode`, since a cleared cart has
   nothing left for a stored code to apply to.
 - `cart.service.ts` — `buildCartLines` fetches a cart's items once, batching stock, active brand
@@ -19,7 +19,7 @@ to give the shopper an accurate preview before they get there.
   mutate `appliedCouponCode` and re-render the view.
 - `cart.types.ts` — `CartItemView` (per-item, includes `listUnitPrice`/`discountPercent` for the
   struck-through price), `CartView` (adds `platformDiscountTotal`/`appliedCoupon`).
-- `cart.controller.ts`/`cart.routes.ts` — `GET /`, item CRUD, `PATCH /city`, and
+- `cart.controller.ts`/`cart.routes.ts` — `GET /`, item CRUD, `PATCH /location`, and
   `POST`/`DELETE /coupon`. Every route is gated by `requireShopper`
   (`[requireAuth, requireRole(UserRole.CUSTOMER)]`) — a cart is a checkout precursor, and only
   `CUSTOMER`-role accounts (regular shoppers and creators) buy; `BRAND_OWNER`/`ADMIN` get 403.
@@ -27,7 +27,7 @@ to give the shopper an accurate preview before they get there.
 
 ## Funnel
 
-**User-facing:** adding, updating, or removing an item, or changing the delivery city, all return
+**User-facing:** adding, updating, or removing an item, or changing the delivery place, all return
 the same full `CartView` — the client never has to separately re-fetch after a mutation. Applying a
 coupon works the same way: `POST /coupon` returns the repriced cart with `appliedCoupon` set (or a
 clear error if the code doesn't apply), `DELETE /coupon` clears it.
@@ -66,4 +66,10 @@ actually passes.
   item count and coupon eligibility, and the shopper sees the same state as any unavailable item.
   `orders` checkout uses the same predicate to refuse the purchase.
 
-**The city must be one a delivery zone lists.** `PATCH /cart/city` runs `deliveryZoneService.assertCityIsDeliverable` and answers `422` with a `city` field issue when no zone lists it, so a typo never reaches a shipping record. See the delivery-zones README. The cart's delivery fee uses the shared `calculateDeliveryCharges` rule from `../delivery-zones`, waiving the fee on an empty bag.
+**The place must be a selectable location.** `PATCH /cart/location` `{ locationId }` runs
+`locationService.resolveSelectableLocation` (`422 LOCATION_NOT_SELECTABLE` unless the node is an
+active municipality or area), stores `locationId` and the location's label as `city`, and returns the
+cart. The cart view carries both. The delivery fee comes from
+`deliveryZoneService.resolveFeeValuesForOptionalLocation`: the zone of the nearest priced ancestor, or
+the country's default zone while the cart has no place, through the shared `calculateDeliveryCharges`
+rule from `../delivery-zones`, waiving the fee on an empty bag.

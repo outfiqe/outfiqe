@@ -266,3 +266,44 @@ describe("locationService.findChain", () => {
     });
   });
 });
+
+describe("locationService.resolveSelectableLocation", () => {
+  it("returns the id, label and country of a municipality", async () => {
+    const godawari = await findSeededMunicipality("Godawari", "Lalitpur");
+
+    const selectable = await locationService.resolveSelectableLocation(godawari.id);
+
+    expect(selectable).toEqual({
+      locationId: godawari.id,
+      label: "Godawari, Lalitpur",
+      countryCode: "NP",
+    });
+  });
+
+  it("accepts an area added under a municipality", async () => {
+    const godawari = await findSeededMunicipality("Godawari", "Lalitpur");
+    const area = await createArea(godawari.id, "Zzyzx Tole");
+
+    const selectable = await locationService.resolveSelectableLocation(area.id);
+
+    expect(selectable.label).toBe("Zzyzx Tole, Lalitpur");
+  });
+
+  it("refuses a district, an inactive municipality and an unknown id", async () => {
+    const district = await findSeededDistrict("Lalitpur");
+    const godawari = await findSeededMunicipality("Godawari", "Lalitpur");
+    await prisma.location.update({ where: { id: godawari.id }, data: { isActive: false } });
+
+    const refusals = await Promise.all(
+      [district.id, godawari.id, UNKNOWN_LOCATION_ID].map((locationId) =>
+        locationService.resolveSelectableLocation(locationId).catch((error: unknown) => error),
+      ),
+    );
+
+    expect(refusals).toEqual([
+      expect.objectContaining({ code: "LOCATION_NOT_SELECTABLE" }),
+      expect.objectContaining({ code: "LOCATION_NOT_SELECTABLE" }),
+      expect.objectContaining({ code: "LOCATION_NOT_SELECTABLE" }),
+    ]);
+  });
+});

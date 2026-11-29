@@ -16,7 +16,8 @@ import {
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { generateRandomCode } from "#lib/random-code.utils.js";
 
-import { createDefaultPickupLocation, createHub } from "./hub-fixtures.js";
+import { coverLocationsForPickup, createDefaultPickupLocation, createHub } from "./hub-fixtures.js";
+import { findSeededMunicipality } from "./location-fixtures.js";
 import { createBuyer, createOrder, createPurchasableProduct } from "./order-fixtures.js";
 import { uniquePhone } from "./unique-values.js";
 
@@ -31,11 +32,13 @@ const VALLEY_FREE_DELIVERY_THRESHOLD = 5000;
 const NO_COD_HANDLING_FEE = 0;
 const VALLEY_MIN_DELIVERY_DAYS = 1;
 const VALLEY_MAX_DELIVERY_DAYS = 2;
+const PICKUP_MUNICIPALITY = "Lalitpur";
+const PICKUP_DISTRICT = "Lalitpur";
 
 export {
-  coverZoneWithHubDelivery,
+  coverLocationWithHubDelivery,
   createDefaultPickupLocation,
-  createDeliveryPartnerCovering,
+  createDeliveryPartnerCoveringLocations,
   createHub,
   type PartnerApiConnection,
 } from "./hub-fixtures.js";
@@ -111,7 +114,13 @@ export const packGroupsIntoParcel = async (
   return shipment;
 };
 
-export const createCoveredPickupArea = async (cities: string[]) => {
+export const createCoveredPickupArea = async (locationIds: string[]) => {
+  const hub = await createHub();
+  await coverLocationsForPickup(hub.id, locationIds);
+  return { hub };
+};
+
+export const createLegacyZoneCoveredHub = async (cities: string[]) => {
   const hub = await createHub();
   const zone = await prisma.deliveryZone.create({
     data: {
@@ -177,7 +186,8 @@ export const createBagTag = async (hubId: string, createdById: string) => {
 export const createReadyPickupsAtLocation = async (hubId: string, pickupCount: number) => {
   const buyer = await createBuyer();
   const { brand } = await createPurchasableProduct(DEFAULT_PRODUCT_PRICE);
-  const pickupLocation = await createDefaultPickupLocation(brand.id, "Lalitpur");
+  const lalitpur = await findSeededMunicipality(PICKUP_MUNICIPALITY, PICKUP_DISTRICT);
+  const pickupLocation = await createDefaultPickupLocation(brand.id, lalitpur.id);
   const readyAt = new Date();
   const groups = await Promise.all(
     Array.from({ length: pickupCount }, async () => {

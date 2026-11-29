@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-import { PLATFORM_DEFAULT_COUNTRY_CODE } from "#constants/country.constants.js";
-import { countryCodeSchema } from "#lib/country.utils.js";
-
 const MIN_LATITUDE = -90;
 const MAX_LATITUDE = 90;
 const MIN_LONGITUDE = -180;
@@ -23,8 +20,7 @@ export const pickupLocationBodySchema = z
     contactPhone: z.string().trim().min(5).max(20),
     address: z.string().trim().min(1).max(200),
     landmark: z.string().trim().max(120).nullish(),
-    city: z.string().trim().min(1).max(120),
-    countryCode: countryCodeSchema.default(PLATFORM_DEFAULT_COUNTRY_CODE),
+    locationId: z.uuid(),
     latitude: z.number().min(MIN_LATITUDE).max(MAX_LATITUDE).nullish(),
     longitude: z.number().min(MIN_LONGITUDE).max(MAX_LONGITUDE).nullish(),
     openingNote: z.string().trim().max(200).nullish(),

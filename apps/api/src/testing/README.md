@@ -57,6 +57,24 @@ because of the self-referencing foreign key) and re-activates any deactivated lo
 isolated while sharing the seeded rows. Look seeded locations up with
 `integration/location-fixtures.ts`.
 
+**Fixtures are location-based.** Every address, cart, order and pickup location in a test carries a
+`locationId`:
+
+- `checkoutReadyLocationId()` (`location-fixtures.ts`) is the seeded "Kathmandu, Kathmandu"
+  municipality, looked up once per worker (seeded ids are stable inside one database). It is the
+  delivery place of every checkout test.
+- `createDefaultDeliveryZone()` (`order-fixtures.ts`) creates the default zone and covers that place
+  with a hub and a cash-capable partner (`coverLocationWithHubDelivery`). `createPurchasableProduct`
+  puts the brand's default pickup there. `createOrder` and the refund fixtures give orders the same
+  `locationId`.
+- `createDefaultPickupLocation(brandId, locationId)` (`hub-fixtures.ts`) stores the label as `city`.
+  `makeBrandPickupReady` covers that place with a hub. `createCoveredPickupArea(locationIds)` and
+  `createDeliveryPartnerCoveringLocations({ hubId, locationIds, ... })` build pickup and delivery
+  coverage; the partner takes the API-connection options the hub journeys need.
+- `coupon-fixtures.ts` keeps its own default zone (a higher free-delivery threshold) and product.
+- `createLegacyZoneCoveredHub(cities)` (`logistics-fixtures.ts`) builds the old zone coverage for the
+  tests of the zone endpoints that still exist; it goes with them.
+
 Test files run in parallel across `INTEGRATION_WORKER_COUNT` forked workers. `global-setup.ts`
 provisions one Postgres database and one Redis logical database per worker up front;
 `per-worker-env.ts` points each worker at its own pair before the app boots, so parallel files never

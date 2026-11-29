@@ -35,6 +35,7 @@ const orderForPacking = {
   countryCode: true,
   currency: true,
   city: true,
+  locationId: true,
   paymentMethod: true,
   fulfilmentGroups: {
     where: { fulfilmentMode: FulfilmentMode.OUTFIQE_LOGISTICS },

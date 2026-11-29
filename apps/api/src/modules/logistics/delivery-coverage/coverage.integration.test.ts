@@ -12,7 +12,11 @@ import {
   createHub,
 } from "#test/integration/hub-fixtures.js";
 import { createStaffForHub } from "#test/integration/hub-operation-fixtures.js";
-import { findSeededDistrict } from "#test/integration/location-fixtures.js";
+import {
+  checkoutReadyLocationId,
+  findSeededDistrict,
+} from "#test/integration/location-fixtures.js";
+import { createPurchasableProduct } from "#test/integration/order-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
 import { CoverageGapKind } from "./coverage.types.js";
@@ -24,6 +28,7 @@ const UNKNOWN_ID = "00000000-0000-4000-8000-000000000009";
 const DRY_RUN = "?dryRun=true";
 const TWO_MUNICIPALITIES = 2;
 const NO_ROWS = 0;
+const PRODUCT_PRICE = 1000;
 
 const findDistrictWithMunicipalities = async (districtName: string) => {
   const district = await findSeededDistrict(districtName);
@@ -321,6 +326,54 @@ describe("coverage gaps endpoint", () => {
         kind: CoverageGapKind.HUB_WITHOUT_DELIVERY,
         hubId: hubWithoutDelivery.id,
         label: hubWithoutDelivery.name,
+      }),
+    ]);
+  });
+
+  it("lists a brand whose default pickup address no hub collects from, until a hub does", async () => {
+    const viewer = await createRoleLimitedStaffSession("platform:logistics:read");
+    const { brand } = await createPurchasableProduct(PRODUCT_PRICE);
+
+    const uncovered = await request(testApp)
+      .get(`${GAPS_PATH}?countryCode=NP`)
+      .set("Authorization", viewer.authHeader);
+    const hub = await createHub();
+    await coverLocationsForPickup(hub.id, [await checkoutReadyLocationId()]);
+    await createDeliveryPartnerCoveringLocations({
+      hubId: hub.id,
+      locationIds: [await checkoutReadyLocationId()],
+    });
+    const covered = await request(testApp)
+      .get(`${GAPS_PATH}?countryCode=NP`)
+      .set("Authorization", viewer.authHeader);
+
+    expect(uncovered.body.data.gaps).toEqual([
+      expect.objectContaining({
+        kind: CoverageGapKind.BRAND_PICKUP_UNCOVERED,
+        brandId: brand.id,
+        label: brand.name,
+      }),
+    ]);
+    expect(covered.body.data.gaps).toEqual([]);
+  });
+
+  it("lists a brand whose default pickup address isn't tied to a place", async () => {
+    const viewer = await createRoleLimitedStaffSession("platform:logistics:read");
+    const { brand } = await createPurchasableProduct(PRODUCT_PRICE);
+    await prisma.brandPickupLocation.updateMany({
+      where: { brandId: brand.id },
+      data: { locationId: null },
+    });
+
+    const response = await request(testApp)
+      .get(`${GAPS_PATH}?countryCode=NP`)
+      .set("Authorization", viewer.authHeader);
+
+    expect(response.body.data.gaps).toEqual([
+      expect.objectContaining({
+        kind: CoverageGapKind.BRAND_PICKUP_UNCOVERED,
+        brandId: brand.id,
+        locationId: null,
       }),
     ]);
   });

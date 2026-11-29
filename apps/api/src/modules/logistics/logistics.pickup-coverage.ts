@@ -1,5 +1,7 @@
 import { prisma } from "#db/prisma.js";
 
+import { logisticsLocationCoverage } from "./logistics.location-coverage.js";
+
 const NO_HUBS = 0;
 const NO_BRANDS = 0;
 
@@ -86,8 +88,14 @@ export const logisticsPickupCoverage = {
   isPickupCityCovered,
 
   async isBrandPickupCovered(brandId: string): Promise<boolean> {
-    const [defaultLocation] = await listDefaultLocationsForBrands([brandId]);
-    return defaultLocation !== undefined && (await isPickupCityCovered(defaultLocation));
+    const pickupPointsByBrand = await logisticsLocationCoverage.findDefaultPickupPointsByBrand([
+      brandId,
+    ]);
+    const pickupPoint = pickupPointsByBrand.get(brandId);
+    if (!pickupPoint) return false;
+    return (
+      (await logisticsLocationCoverage.findPickupHubForLocation(pickupPoint.locationId)) !== null
+    );
   },
 
   async findHubIdsWithDeliveryPartner(params: {

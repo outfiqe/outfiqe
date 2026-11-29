@@ -65,6 +65,21 @@ export const logisticsLocationCoverageRepository = {
     }));
   },
 
+  async listDefaultPickupPoints(brandIds: readonly string[]) {
+    const pickupLocations = await prisma.brandPickupLocation.findMany({
+      where: {
+        brandId: { in: [...brandIds] },
+        isDefault: true,
+        isActive: true,
+        locationId: { not: null },
+      },
+      select: { id: true, brandId: true, locationId: true },
+    });
+    return pickupLocations.flatMap(({ id, brandId, locationId }) =>
+      locationId === null ? [] : [{ brandId, pickupLocationId: id, locationId }],
+    );
+  },
+
   async listActiveHubIds(): Promise<string[]> {
     const hubs = await prisma.hub.findMany({ where: { isActive: true }, select: { id: true } });
     return hubs.map(({ id }) => id);

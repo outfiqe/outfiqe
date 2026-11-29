@@ -6,7 +6,7 @@ const validAddress = {
   fullName: "Test Buyer",
   phone: "9820000000",
   address: "123 Test Street",
-  city: "Kathmandu",
+  locationId: "0f1e2d3c-4b5a-4968-8a7b-6c5d4e3f2a1b",
 };
 
 describe("shippingAddressSchema phone", () => {
@@ -36,5 +36,19 @@ describe("shippingAddressSchema phone", () => {
     expect(shippingAddressSchema.safeParse({ ...validAddress, phone: "982000000" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("shippingAddressSchema locationId", () => {
+  it("requires a location id", () => {
+    const { locationId: _omitted, ...withoutLocation } = validAddress;
+
+    expect(shippingAddressSchema.safeParse(withoutLocation).success).toBe(false);
+  });
+
+  it("rejects a location id that isn't a uuid", () => {
+    expect(
+      shippingAddressSchema.safeParse({ ...validAddress, locationId: "Kathmandu" }).success,
+    ).toBe(false);
   });
 });

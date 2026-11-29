@@ -7,6 +7,7 @@ import { prisma } from "#db/prisma.js";
 import { PaymentMethod, PaymentStatus, ShipmentStatus, UserRole } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import {
   authHeaderFor,
   createActiveCommissionRule,
@@ -93,7 +94,7 @@ describe("cash on delivery after refusals", () => {
     const { product, size } = await createPurchasableProduct(1000);
     const buyer = await createBuyer();
     await recordRefusals(buyer.id, { phoneE164: null });
-    const checkout = (paymentMethod: PaymentMethod) =>
+    const checkout = async (paymentMethod: PaymentMethod) =>
       request(testApp)
         .post("/api/orders/checkout")
         .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
@@ -101,7 +102,7 @@ describe("cash on delivery after refusals", () => {
           fullName: "Test Buyer",
           phone: "9822222222",
           address: "Baneshwor",
-          city: "Kathmandu",
+          locationId: await checkoutReadyLocationId(),
           paymentMethod,
           buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
         });

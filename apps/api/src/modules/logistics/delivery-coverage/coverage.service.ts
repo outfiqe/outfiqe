@@ -24,35 +24,49 @@ const loadSnapshot = async (
   countryCode: string,
   extraLocationIds: readonly string[],
 ): Promise<CoverageSnapshot> => {
-  const [hubs, hubPickupRules, partnerRules, pricedLocationIds] = await Promise.all([
-    logisticsCoverageRepository.listActiveHubsInCountry(countryCode),
-    logisticsLocationCoverageRepository.findHubPickupRules({ countryCode }),
-    logisticsLocationCoverageRepository.findPartnerRules({ countryCode }),
-    logisticsCoverageRepository.listPricedLocationIds(countryCode),
-  ]);
+  const [hubs, brandPickupSites, hubPickupRules, partnerRules, pricedLocationIds] =
+    await Promise.all([
+      logisticsCoverageRepository.listActiveHubsInCountry(countryCode),
+      logisticsCoverageRepository.listBrandPickupSites(countryCode),
+      logisticsLocationCoverageRepository.findHubPickupRules({ countryCode }),
+      logisticsLocationCoverageRepository.findPartnerRules({ countryCode }),
+      logisticsCoverageRepository.listPricedLocationIds(countryCode),
+    ]);
   const chainsByLocationId = await locationService.findChains([
     ...new Set([
       ...pricedLocationIds,
       ...partnerRules.map(({ locationId }) => locationId),
+      ...brandPickupSites.flatMap(({ locationId }) => (locationId === null ? [] : [locationId])),
       ...extraLocationIds,
     ]),
   ]);
-  return { hubs, hubPickupRules, partnerRules, pricedLocationIds, chainsByLocationId };
+  return {
+    hubs,
+    brandPickupSites,
+    hubPickupRules,
+    partnerRules,
+    pricedLocationIds,
+    chainsByLocationId,
+  };
 };
 
 const labelGaps = async (gaps: readonly UnlabelledCoverageGap[]): Promise<CoverageGap[]> => {
   if (gaps.length === NO_GAPS) return [];
   const locationIds = gaps.flatMap(({ locationId }) => (locationId === null ? [] : [locationId]));
   const hubIds = gaps.flatMap(({ hubId }) => (hubId === null ? [] : [hubId]));
-  const [locationDescriptions, hubs] = await Promise.all([
+  const brandIds = gaps.flatMap(({ brandId }) => (brandId === null ? [] : [brandId]));
+  const [locationDescriptions, hubs, brands] = await Promise.all([
     locationService.describeMany(locationIds),
     logisticsCoverageRepository.findHubNamesByIds(hubIds),
+    logisticsCoverageRepository.findBrandNamesByIds(brandIds),
   ]);
   const labelsByLocationId = new Map(locationDescriptions.map(({ id, label }) => [id, label]));
   const namesByHubId = new Map(hubs.map(({ id, name }) => [id, name]));
+  const namesByBrandId = new Map(brands.map(({ id, name }) => [id, name]));
   return gaps.map((gap) => ({
     ...gap,
     label:
+      (gap.brandId === null ? undefined : namesByBrandId.get(gap.brandId)) ??
       (gap.locationId === null ? undefined : labelsByLocationId.get(gap.locationId)) ??
       (gap.hubId === null ? undefined : namesByHubId.get(gap.hubId)) ??
       "",

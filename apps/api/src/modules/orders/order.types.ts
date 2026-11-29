@@ -17,10 +17,19 @@ export type OrderFulfilmentRollup = {
   fulfilmentSummary: OrderFulfilmentSummary;
 };
 
+export type CheckoutDeliveryQuoteView = {
+  deliveryFee: number;
+  codHandlingFee: number;
+  freeDeliveryThreshold: number;
+  estimatedDelivery: { from: string; by: string } | null;
+};
+
 export type CheckoutDeliveryCoverageView = {
   canDeliver: boolean;
   canPayCashOnDelivery: boolean;
+  isAreaServed: boolean;
   undeliverableBrands: { id: string; name: string }[];
+  quote: CheckoutDeliveryQuoteView | null;
 };
 
 export type FulfilmentGroupSpec = {
@@ -70,6 +79,7 @@ export type CreateOrderInput = {
   promisedDeliveryBy: Date | null;
   address: string;
   city: string;
+  locationId: string;
   landmark?: string;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;

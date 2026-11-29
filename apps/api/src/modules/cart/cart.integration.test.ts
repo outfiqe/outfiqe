@@ -6,6 +6,12 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { DiscountType, ProductStatus, UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import {
+  createArea,
+  findSeededDistrict,
+  findSeededMunicipality,
+} from "#test/integration/location-fixtures.js";
+import { priceLocationsInZone } from "#test/integration/order-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -51,7 +57,6 @@ const createDefaultDeliveryZone = () =>
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 5000,
       codHandlingFee: 0,
-      cities: { create: [{ city: "Kathmandu", cityNormalized: "kathmandu" }] },
     },
   });
 
@@ -126,35 +131,145 @@ describe("cart is for shoppers only", () => {
   });
 });
 
-describe("PATCH /api/cart/city", () => {
-  const setCartCity = (userId: string, city: string) =>
-    request(testApp)
-      .patch("/api/cart/city")
-      .set("Authorization", authHeaderFor(userId))
-      .send({ city });
+const REGIONAL_DELIVERY_FEE = 250;
+const REGIONAL_FREE_DELIVERY_THRESHOLD = 3000;
+const DEFAULT_DELIVERY_FEE = 100;
+const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";
 
-  it("saves a city a zone lists", async () => {
-    await createDefaultDeliveryZone();
-    const buyer = await createBuyer();
-
-    const response = await setCartCity(buyer.id, " kathmandu ");
-
-    expect(response.status).toBe(200);
-    expect(response.body.data.city).toBe("kathmandu");
+const createRegionalZone = () =>
+  prisma.deliveryZone.create({
+    data: {
+      name: "Regional Zone",
+      standardDeliveryFee: REGIONAL_DELIVERY_FEE,
+      freeDeliveryThreshold: REGIONAL_FREE_DELIVERY_THRESHOLD,
+      codHandlingFee: 0,
+    },
   });
 
-  it("rejects a city no zone lists and keeps the cart city unchanged", async () => {
+const addToCart = (userId: string, productId: string, sizeId: string) =>
+  request(testApp)
+    .post("/api/cart/items")
+    .set("Authorization", authHeaderFor(userId))
+    .send({ productId, sizeId, qty: 1 });
+
+const setCartLocation = (userId: string, locationId: string) =>
+  request(testApp)
+    .patch("/api/cart/location")
+    .set("Authorization", authHeaderFor(userId))
+    .send({ locationId });
+
+describe("PATCH /api/cart/location", () => {
+  it("saves a municipality and shows its label as the cart city", async () => {
+    await createDefaultDeliveryZone();
+    const buyer = await createBuyer();
+    const lalitpur = await findSeededMunicipality("Lalitpur", "Lalitpur");
+
+    const response = await setCartLocation(buyer.id, lalitpur.id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      locationId: lalitpur.id,
+      city: "Lalitpur, Lalitpur",
+    });
+    const cart = await prisma.cart.findFirstOrThrow({ where: { userId: buyer.id } });
+    expect(cart).toMatchObject({ locationId: lalitpur.id, city: "Lalitpur, Lalitpur" });
+  });
+
+  it("rejects a place that isn't a municipality or area and keeps the cart unchanged", async () => {
+    await createDefaultDeliveryZone();
+    const buyer = await createBuyer();
+    const district = await findSeededDistrict("Lalitpur");
+
+    const response = await setCartLocation(buyer.id, district.id);
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
+    const cart = await prisma.cart.findFirst({ where: { userId: buyer.id } });
+    expect(cart?.locationId ?? null).toBeNull();
+  });
+
+  it("rejects a place that doesn't exist", async () => {
     await createDefaultDeliveryZone();
     const buyer = await createBuyer();
 
-    const response = await setCartCity(buyer.id, "sfasd");
+    const response = await setCartLocation(buyer.id, UNKNOWN_LOCATION_ID);
 
     expect(response.status).toBe(422);
-    expect(response.body.details).toEqual([
-      expect.objectContaining({ path: ["city"], message: "We don't deliver to this area yet" }),
-    ]);
-    const cart = await prisma.cart.findFirst({ where: { userId: buyer.id } });
-    expect(cart?.city ?? null).toBeNull();
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
+  });
+});
+
+describe("GET /api/cart — delivery fee by location", () => {
+  it("uses the default zone while the cart has no location", async () => {
+    await createDefaultDeliveryZone();
+    const buyer = await createBuyer();
+    const { product, size } = await createPurchasableProduct(1_000);
+    await addToCart(buyer.id, product.id, size.id);
+
+    const response = await request(testApp)
+      .get("/api/cart")
+      .set("Authorization", authHeaderFor(buyer.id));
+
+    expect(response.body.data).toMatchObject({
+      deliveryFee: DEFAULT_DELIVERY_FEE,
+      locationId: null,
+      city: null,
+    });
+  });
+
+  it("uses the zone that prices the cart's municipality", async () => {
+    await createDefaultDeliveryZone();
+    const regionalZone = await createRegionalZone();
+    const lalitpur = await findSeededMunicipality("Lalitpur", "Lalitpur");
+    await priceLocationsInZone(regionalZone.id, [lalitpur.id]);
+    const buyer = await createBuyer();
+    const { product, size } = await createPurchasableProduct(1_000);
+    await addToCart(buyer.id, product.id, size.id);
+
+    const response = await setCartLocation(buyer.id, lalitpur.id);
+
+    expect(response.body.data.deliveryFee).toBe(REGIONAL_DELIVERY_FEE);
+  });
+
+  it("applies a district's zone to an area under one of its municipalities", async () => {
+    await createDefaultDeliveryZone();
+    const regionalZone = await createRegionalZone();
+    const district = await findSeededDistrict("Lalitpur");
+    await priceLocationsInZone(regionalZone.id, [district.id]);
+    const lalitpur = await findSeededMunicipality("Lalitpur", "Lalitpur");
+    const area = await createArea(lalitpur.id, "Jhamsikhel Test Area");
+    const buyer = await createBuyer();
+    const { product, size } = await createPurchasableProduct(1_000);
+    await addToCart(buyer.id, product.id, size.id);
+
+    const response = await setCartLocation(buyer.id, area.id);
+
+    expect(response.body.data.deliveryFee).toBe(REGIONAL_DELIVERY_FEE);
+  });
+
+  it("keeps the default zone for a place no zone prices", async () => {
+    await createDefaultDeliveryZone();
+    const regionalZone = await createRegionalZone();
+    const lalitpur = await findSeededMunicipality("Lalitpur", "Lalitpur");
+    await priceLocationsInZone(regionalZone.id, [lalitpur.id]);
+    const pokhara = await findSeededMunicipality("Pokhara", "Kaski");
+    const buyer = await createBuyer();
+    const { product, size } = await createPurchasableProduct(1_000);
+    await addToCart(buyer.id, product.id, size.id);
+
+    const response = await setCartLocation(buyer.id, pokhara.id);
+
+    expect(response.body.data.deliveryFee).toBe(DEFAULT_DELIVERY_FEE);
+  });
+
+  it("waives the fee on an empty bag", async () => {
+    await createDefaultDeliveryZone();
+    const buyer = await createBuyer();
+    const lalitpur = await findSeededMunicipality("Lalitpur", "Lalitpur");
+
+    const response = await setCartLocation(buyer.id, lalitpur.id);
+
+    expect(response.body.data.deliveryFee).toBe(0);
   });
 });
 

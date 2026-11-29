@@ -9,6 +9,7 @@ import {
   createDefaultPickupLocation,
   makeBrandPickupReady,
 } from "#test/integration/hub-fixtures.js";
+import { findSeededMunicipality } from "#test/integration/location-fixtures.js";
 import {
   type BrandOwnerSession,
   createBrandOwnerSession,
@@ -17,7 +18,8 @@ import {
 } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
-const CITY_NO_HUB_PICKS_UP_FROM = "Pokhara";
+const MUNICIPALITY_NO_HUB_PICKS_UP_FROM = "Pokhara";
+const DISTRICT_NO_HUB_PICKS_UP_FROM = "Kaski";
 
 const uploadProduct = async ({ authHeader, brandId }: BrandOwnerSession) => {
   await ensureProductType();
@@ -51,7 +53,11 @@ describe("POST /api/products needs a pickup address Outfiqe collects from", () =
 
   it("refuses a brand whose main pickup address is outside every pickup area", async () => {
     const session = await createBrandOwnerSession();
-    await createDefaultPickupLocation(session.brandId, CITY_NO_HUB_PICKS_UP_FROM);
+    const uncoveredMunicipality = await findSeededMunicipality(
+      MUNICIPALITY_NO_HUB_PICKS_UP_FROM,
+      DISTRICT_NO_HUB_PICKS_UP_FROM,
+    );
+    await createDefaultPickupLocation(session.brandId, uncoveredMunicipality.id);
 
     const response = await uploadProduct(session);
 

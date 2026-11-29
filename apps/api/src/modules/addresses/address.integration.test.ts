@@ -8,7 +8,7 @@ import { prisma } from "#db/prisma.js";
 import { UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { redis } from "#redis/redis.client.js";
-import { createDeliveryZoneListing } from "#test/integration/order-fixtures.js";
+import { findSeededDistrict, findSeededMunicipality } from "#test/integration/location-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
 import { addressRepository } from "./address.repository.js";
@@ -16,9 +16,20 @@ import { MAX_SAVED_ADDRESSES_PER_USER } from "./address.service.js";
 
 const VALIDATION_ERROR_STATUS = HTTP_STATUS.UNPROCESSABLE_ENTITY;
 
+const KATHMANDU_LABEL = "Kathmandu, Kathmandu";
+const LALITPUR_LABEL = "Lalitpur, Lalitpur";
+const POKHARA_LABEL = "Pokhara, Kaski";
+const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";
+
+let kathmanduLocationId = "";
+let lalitpurLocationId = "";
+let pokharaLocationId = "";
+
 beforeEach(async () => {
   await redis.flushdb();
-  await createDeliveryZoneListing(["Kathmandu", "Lalitpur", "Pokhara"]);
+  kathmanduLocationId = (await findSeededMunicipality("Kathmandu", "Kathmandu")).id;
+  lalitpurLocationId = (await findSeededMunicipality("Lalitpur", "Lalitpur")).id;
+  pokharaLocationId = (await findSeededMunicipality("Pokhara", "Kaski")).id;
 });
 
 afterEach(() => {
@@ -55,7 +66,7 @@ const validBody = (overrides: Record<string, unknown> = {}) => ({
   fullName: "Sabin Shrestha",
   phone: "9812345678",
   address: "Baluwatar, Ward 4",
-  city: "Kathmandu",
+  locationId: kathmanduLocationId,
   landmark: "Near the chowk",
   ...overrides,
 });
@@ -140,7 +151,10 @@ describe("POST /api/addresses", () => {
 
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data.isDefault).toBe(true);
-    expect(response.body.data.city).toBe("Kathmandu");
+    expect(response.body.data).toMatchObject({
+      city: KATHMANDU_LABEL,
+      locationId: kathmanduLocationId,
+    });
 
     const stored = await prisma.savedAddress.findMany({ where: { userId: owner.id } });
     expect(stored).toHaveLength(1);
@@ -234,7 +248,7 @@ describe("PATCH /api/addresses/:id", () => {
         fullName: "Hari Prasad",
         phone: "9800000001",
         address: "Sanepa, Ward 2",
-        city: "Lalitpur",
+        locationId: lalitpurLocationId,
         landmark: "Behind the school",
         isDefault: true,
       });
@@ -243,7 +257,8 @@ describe("PATCH /api/addresses/:id", () => {
     expect(response.body.data).toMatchObject({
       label: "Office",
       fullName: "Hari Prasad",
-      city: "Lalitpur",
+      city: LALITPUR_LABEL,
+      locationId: lalitpurLocationId,
       isDefault: true,
     });
 
@@ -273,42 +288,71 @@ describe("PATCH /api/addresses/:id", () => {
     const response = await request(testApp)
       .patch(`/api/addresses/${created.body.data.id}`)
       .set("Authorization", authHeaderFor(other.id))
-      .send({ city: "Pokhara" });
+      .send({ locationId: pokharaLocationId });
 
     expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
   });
 });
 
-describe("saved address delivery city", () => {
-  it("rejects creating an address in a city no zone lists", async () => {
+describe("saved address delivery location", () => {
+  it("rejects creating an address at a place that isn't a municipality or area", async () => {
     const owner = await createUser();
+    const district = await findSeededDistrict("Kathmandu");
 
-    const response = await postAddress(owner.id, { city: "sfasd" });
+    const response = await postAddress(owner.id, { locationId: district.id });
 
     expect(response.status).toBe(VALIDATION_ERROR_STATUS);
-    expect(response.body.details).toEqual([
-      expect.objectContaining({ path: ["city"], message: "We don't deliver to this area yet" }),
-    ]);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
     expect(await prisma.savedAddress.count({ where: { userId: owner.id } })).toBe(0);
   });
 
-  it("rejects moving an address to a city no zone lists", async () => {
+  it("rejects creating an address at a place that doesn't exist", async () => {
+    const owner = await createUser();
+
+    const response = await postAddress(owner.id, { locationId: UNKNOWN_LOCATION_ID });
+
+    expect(response.status).toBe(VALIDATION_ERROR_STATUS);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
+  });
+
+  it("rejects an address without a location", async () => {
+    const owner = await createUser();
+
+    const response = await postAddress(owner.id, { locationId: undefined });
+
+    expect(response.status).toBe(VALIDATION_ERROR_STATUS);
+    expect(response.body.details).toEqual([expect.objectContaining({ path: ["locationId"] })]);
+  });
+
+  it("stores the location and its label as the city", async () => {
+    const owner = await createUser();
+
+    const response = await postAddress(owner.id, { locationId: pokharaLocationId });
+
+    const stored = await prisma.savedAddress.findUniqueOrThrow({
+      where: { id: response.body.data.id },
+    });
+    expect(stored).toMatchObject({ locationId: pokharaLocationId, city: POKHARA_LABEL });
+  });
+
+  it("rejects moving an address to a place that isn't selectable", async () => {
     const owner = await createUser();
     const created = await postAddress(owner.id);
+    const district = await findSeededDistrict("Kathmandu");
 
     const response = await request(testApp)
       .patch(`/api/addresses/${created.body.data.id}`)
       .set("Authorization", authHeaderFor(owner.id))
-      .send({ city: "sfasd" });
+      .send({ locationId: district.id });
 
     expect(response.status).toBe(VALIDATION_ERROR_STATUS);
     const stored = await prisma.savedAddress.findUniqueOrThrow({
       where: { id: created.body.data.id },
     });
-    expect(stored.city).toBe("Kathmandu");
+    expect(stored).toMatchObject({ city: KATHMANDU_LABEL, locationId: kathmanduLocationId });
   });
 
-  it("still lets an address change other fields without re-checking its city", async () => {
+  it("still lets an address change other fields without re-checking its location", async () => {
     const owner = await createUser();
     const created = await postAddress(owner.id);
 

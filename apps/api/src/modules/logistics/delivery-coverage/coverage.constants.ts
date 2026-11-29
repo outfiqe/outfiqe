@@ -9,6 +9,8 @@ export const GAP_DETAILS = {
     "This place is excluded from delivery inside an area that has a delivery price.",
   SERVED_WITHOUT_CASH:
     "Delivery works here, but no delivery partner covering it collects cash on delivery.",
+  BRAND_PICKUP_UNCOVERED:
+    "This brand's default pickup address isn't in any hub's pickup area, so its products can't be listed.",
   HUB_WITHOUT_DELIVERY:
     "This hub picks up from areas but no delivery partner delivers from it to anywhere.",
 } as const;

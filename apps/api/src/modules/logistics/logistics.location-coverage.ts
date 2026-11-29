@@ -1,5 +1,6 @@
 import { locationService } from "#modules/locations/location.service.js";
 
+import type { BrandPickupPoint } from "./flow/flow.types.js";
 import { logisticsLocationCoverageRepository } from "./logistics.location-coverage.repository.js";
 import type {
   AreaService,
@@ -16,6 +17,7 @@ import {
 
 const NO_HUBS = 0;
 const NO_LOCATIONS = 0;
+const NO_BRANDS = 0;
 
 const findPickupHubIdsByLocationId = async (
   locationIds: readonly string[],
@@ -61,8 +63,17 @@ const findDeliveringHubSets = async (params: {
   };
 };
 
+const findDefaultPickupPointsByBrand = async (
+  brandIds: readonly string[],
+): Promise<Map<string, BrandPickupPoint>> => {
+  if (brandIds.length === NO_BRANDS) return new Map();
+  const pickupPoints = await logisticsLocationCoverageRepository.listDefaultPickupPoints(brandIds);
+  return new Map(pickupPoints.map(({ brandId, ...pickupPoint }) => [brandId, pickupPoint]));
+};
+
 export const logisticsLocationCoverage = {
   findPickupHubIdsByLocationId,
+  findDefaultPickupPointsByBrand,
   findDeliveringHubSets,
 
   async findPickupHubForLocation(locationId: string): Promise<string | null> {
