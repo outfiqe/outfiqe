@@ -80,6 +80,8 @@ const lockedBuild = async (owner: OutfitTestUser, editors: OutfitTestUser[] = []
   }
   const shirt = await createOutfitProduct("tops", { price: 3_200 });
   const trousers = await createOutfitProduct("bottoms", { price: 1_200 });
+  await createDefaultPickupLocation(shirt.brandId, BUILD_CHECKOUT_CITY);
+  await createDefaultPickupLocation(trousers.brandId, BUILD_CHECKOUT_CITY);
   await writeAtCurrentVersion(owner, "put", outfitId, "/slots/top/positions/0", {
     productId: shirt.id,
   });

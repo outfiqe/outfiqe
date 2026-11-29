@@ -24,6 +24,7 @@ import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
   coverZoneWithHubDelivery,
   createDefaultPickupLocation,
+  turnIntoEarlierBrandShippedOrder,
 } from "#test/integration/hub-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -120,6 +121,7 @@ const placeCodOrder = async (adminId: string) => {
       buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
     });
   expect(checkout.status).toBe(HTTP_STATUS.CREATED);
+  await turnIntoEarlierBrandShippedOrder(checkout.body.data.id);
   const orderItem = await prisma.orderItem.findFirstOrThrow({
     where: { orderId: checkout.body.data.id },
   });

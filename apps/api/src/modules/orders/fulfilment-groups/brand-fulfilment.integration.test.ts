@@ -8,7 +8,6 @@ import { prisma } from "#db/prisma.js";
 import {
   BrandPayoutStatus,
   BrandRole,
-  FulfilmentMode,
   FulfilmentStatus,
   OrderFulfilmentSummary,
   PaymentMethod,
@@ -22,6 +21,7 @@ import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
   coverZoneWithHubDelivery,
   createDefaultPickupLocation,
+  turnIntoEarlierBrandShippedOrder,
 } from "#test/integration/hub-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -117,19 +117,6 @@ const seedCommerceConfig = async (adminId: string) => {
   });
   await coverZoneWithHubDelivery(zone.id);
 };
-
-const turnIntoEarlierBrandShippedOrder = (orderId: string) =>
-  prisma.orderFulfilmentGroup.updateMany({
-    where: { orderId },
-    data: {
-      fulfilmentMode: FulfilmentMode.BRAND_SHIPS,
-      hubId: null,
-      pickupLocationId: null,
-      pickupStatus: null,
-      pickupStatusChangedAt: null,
-      pickupCode: null,
-    },
-  });
 
 const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string) => {
   const response = await request(testApp)
@@ -429,6 +416,7 @@ describe("PATCH /api/orders/brand/fulfilment-groups/:groupId", () => {
       });
     expect(checkout.status).toBe(HTTP_STATUS.CREATED);
     const orderId = checkout.body.data.id as string;
+    await turnIntoEarlierBrandShippedOrder(orderId);
 
     const groupA = await groupFor(orderId, brandA.id);
     const groupB = await groupFor(orderId, brandB.id);

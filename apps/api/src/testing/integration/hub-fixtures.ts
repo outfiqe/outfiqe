@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import { prisma } from "#db/prisma.js";
-import { PartnerWebhookVerification, TrackingEventCode } from "#generated/prisma/enums.js";
+import {
+  FulfilmentMode,
+  PartnerWebhookVerification,
+  TrackingEventCode,
+} from "#generated/prisma/enums.js";
 import { HTTP_JSON_ADAPTER_KEY } from "#modules/logistics/partners/adapters/http-json.adapter.js";
 import { MANUAL_ADAPTER_KEY } from "#modules/logistics/partners/adapters/manual.adapter.js";
 
@@ -109,6 +113,19 @@ export const createDefaultPickupLocation = async (brandId: string, city: string)
     },
   });
 };
+
+export const turnIntoEarlierBrandShippedOrder = (orderId: string) =>
+  prisma.orderFulfilmentGroup.updateMany({
+    where: { orderId },
+    data: {
+      fulfilmentMode: FulfilmentMode.BRAND_SHIPS,
+      hubId: null,
+      pickupLocationId: null,
+      pickupStatus: null,
+      pickupStatusChangedAt: null,
+      pickupCode: null,
+    },
+  });
 
 export const makeBrandPickupReady = async (brandId: string) => {
   const pickupCity = `Pickup Town ${randomUUID().slice(0, 8)}`;
