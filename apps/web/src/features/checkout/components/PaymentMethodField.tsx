@@ -10,12 +10,14 @@ type PaymentMethodFieldProps = {
   value: PaymentMethodValue;
   onChange: (value: PaymentMethodValue) => void;
   codUnavailableReason?: string | null;
+  isDisabled?: boolean;
 };
 
 export const PaymentMethodField = ({
   value,
   onChange,
   codUnavailableReason = null,
+  isDisabled = false,
 }: PaymentMethodFieldProps) => {
   const isKhaltiOn = useFeatureFlag("khalti_payments");
 
@@ -25,7 +27,7 @@ export const PaymentMethodField = ({
         {listCheckoutPaymentMethods(isKhaltiOn).map((method) => {
           const isCodUnavailable =
             codUnavailableReason !== null && method.value === PaymentMethod.COD;
-          const isEnabled = method.enabled && !isCodUnavailable;
+          const isEnabled = method.enabled && !isCodUnavailable && !isDisabled;
 
           return (
             <button

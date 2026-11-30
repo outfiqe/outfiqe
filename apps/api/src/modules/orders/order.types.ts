@@ -17,6 +17,12 @@ export type OrderFulfilmentRollup = {
   fulfilmentSummary: OrderFulfilmentSummary;
 };
 
+export type CheckoutDeliveryCoverageView = {
+  canDeliver: boolean;
+  canPayCashOnDelivery: boolean;
+  undeliverableBrands: { id: string; name: string }[];
+};
+
 export type FulfilmentGroupSpec = {
   brandId: string;
   fulfilmentMode: FulfilmentMode;

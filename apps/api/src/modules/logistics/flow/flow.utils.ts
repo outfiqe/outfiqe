@@ -4,21 +4,19 @@ import {
   type DefaultPickupLocation,
   logisticsPickupCoverage,
 } from "../logistics.pickup-coverage.js";
-import type { FulfilmentAssignment } from "./flow.types.js";
+import type {
+  BrandDeliveryCoverage,
+  DeliverableBrand,
+  DeliveryPartnerHubs,
+  FulfilmentAssignment,
+} from "./flow.types.js";
 
-export const brandShipsAssignment = (brandId: string): FulfilmentAssignment => ({
-  brandId,
-  fulfilmentMode: FulfilmentMode.BRAND_SHIPS,
-  hubId: null,
-  pickupLocationId: null,
-});
-
-export const buildFulfilmentAssignments = (
+export const buildBrandDeliveryCoverage = (
   brandIds: readonly string[],
   defaultLocations: readonly DefaultPickupLocation[],
   hubIdByCoverageKey: ReadonlyMap<string, string>,
-  { hubIdsWithDeliveryPartner }: { hubIdsWithDeliveryPartner: ReadonlySet<string> },
-): FulfilmentAssignment[] => {
+  { hubIdsDelivering, hubIdsCollectingCash }: DeliveryPartnerHubs,
+): BrandDeliveryCoverage[] => {
   const locationByBrandId = new Map(
     defaultLocations.map((location) => [location.brandId, location]),
   );
@@ -28,15 +26,30 @@ export const buildFulfilmentAssignments = (
     const hubId = location
       ? hubIdByCoverageKey.get(logisticsPickupCoverage.toCoverageKey(location))
       : undefined;
-    if (!location || !hubId || !hubIdsWithDeliveryPartner.has(hubId)) {
-      return brandShipsAssignment(brandId);
+    if (!location || !hubId || !hubIdsDelivering.has(hubId)) {
+      return { brandId, isDeliverable: false };
     }
 
     return {
       brandId,
-      fulfilmentMode: FulfilmentMode.OUTFIQE_LOGISTICS,
+      isDeliverable: true,
       hubId,
       pickupLocationId: location.id,
+      canCollectCash: hubIdsCollectingCash.has(hubId),
     };
   });
 };
+
+export const isDeliverableBrand = (coverage: BrandDeliveryCoverage): coverage is DeliverableBrand =>
+  coverage.isDeliverable;
+
+export const toHubFulfilmentAssignment = ({
+  brandId,
+  hubId,
+  pickupLocationId,
+}: DeliverableBrand): FulfilmentAssignment => ({
+  brandId,
+  fulfilmentMode: FulfilmentMode.OUTFIQE_LOGISTICS,
+  hubId,
+  pickupLocationId,
+});

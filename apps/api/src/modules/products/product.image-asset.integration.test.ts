@@ -12,6 +12,7 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import {
   createSizeStandard,
   ensureProductType,
@@ -43,6 +44,7 @@ const createBrandOwner = async () => {
   await prisma.brandMembership.create({
     data: { userId: user.id, brandId: brand.id, role: BrandRole.OWNER },
   });
+  await makeBrandPickupReady(brand.id);
   return { ...user, brandId: brand.id };
 };
 

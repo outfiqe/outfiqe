@@ -7,9 +7,25 @@ export type FulfilmentAssignment = {
   pickupLocationId: string | null;
 };
 
-export type ResolveFulfilmentAssignmentsInput = {
+export type ResolveDeliveryCoverageInput = {
   brandIds: readonly string[];
   deliveryCity: string;
   countryCode: string;
-  requiresCashOnDelivery: boolean;
+};
+
+export type UndeliverableBrand = { brandId: string; isDeliverable: false };
+
+export type DeliverableBrand = {
+  brandId: string;
+  isDeliverable: true;
+  hubId: string;
+  pickupLocationId: string;
+  canCollectCash: boolean;
+};
+
+export type BrandDeliveryCoverage = UndeliverableBrand | DeliverableBrand;
+
+export type DeliveryPartnerHubs = {
+  hubIdsDelivering: ReadonlySet<string>;
+  hubIdsCollectingCash: ReadonlySet<string>;
 };

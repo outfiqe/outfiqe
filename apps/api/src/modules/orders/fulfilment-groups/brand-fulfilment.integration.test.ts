@@ -18,6 +18,11 @@ import {
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import {
+  coverZoneWithHubDelivery,
+  createDefaultPickupLocation,
+  turnIntoEarlierBrandShippedOrder,
+} from "#test/integration/hub-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -26,6 +31,7 @@ beforeEach(async () => {
   await redis.flushdb();
 });
 
+const FULFILMENT_CITY = "Kathmandu";
 const authHeaderFor = (userId: string, role: UserRole) => {
   const { accessToken } = generateTokenpair({ sub: userId, role });
   return `Bearer ${accessToken}`;
@@ -59,6 +65,7 @@ const createBrandWithOwner = async () => {
   await prisma.brandMembership.create({
     data: { userId: owner.id, brandId: brand.id, role: BrandRole.OWNER },
   });
+  await createDefaultPickupLocation(brand.id, FULFILMENT_CITY);
   return { brand, owner };
 };
 
@@ -96,16 +103,19 @@ const seedCommerceConfig = async (adminId: string) => {
       },
     },
   });
-  await prisma.deliveryZone.create({
+  const zone = await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 5000,
       codHandlingFee: 0,
-      cities: { create: [{ city: "Kathmandu", cityNormalized: "kathmandu" }] },
+      cities: {
+        create: [{ city: FULFILMENT_CITY, cityNormalized: FULFILMENT_CITY.toLowerCase() }],
+      },
     },
   });
+  await coverZoneWithHubDelivery(zone.id);
 };
 
 const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string) => {
@@ -122,7 +132,9 @@ const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string
       buyNow: { productId, sizeId, qty: 2 },
     });
   expect(response.status).toBe(HTTP_STATUS.CREATED);
-  return response.body.data.id as string;
+  const orderId: string = response.body.data.id;
+  await turnIntoEarlierBrandShippedOrder(orderId);
+  return orderId;
 };
 
 const groupFor = (orderId: string, brandId: string) =>
@@ -404,6 +416,7 @@ describe("PATCH /api/orders/brand/fulfilment-groups/:groupId", () => {
       });
     expect(checkout.status).toBe(HTTP_STATUS.CREATED);
     const orderId = checkout.body.data.id as string;
+    await turnIntoEarlierBrandShippedOrder(orderId);
 
     const groupA = await groupFor(orderId, brandA.id);
     const groupB = await groupFor(orderId, brandB.id);

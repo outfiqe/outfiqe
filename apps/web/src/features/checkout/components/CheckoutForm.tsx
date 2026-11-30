@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Checkbox, Form } from "@outfiqe/design-system";
+import { Checkbox, Form, FormBanner } from "@outfiqe/design-system";
 import { toast } from "@outfiqe/design-system";
 import { generateUuid } from "@outfiqe/utils";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,8 +34,13 @@ import { COD_UNAVAILABLE_REASON } from "../constants/checkout.constants";
 import { useCheckout } from "../hooks/useCheckout";
 import { useCheckoutAnalytics } from "../hooks/useCheckoutAnalytics";
 import { useCodEligibility } from "../hooks/useCodEligibility";
+import { useDeliveryCoverage } from "../hooks/useDeliveryCoverage";
 import type { BuyNowPayload } from "../utils/buyNowStorage";
 import { clearBuyNowPayload } from "../utils/buyNowStorage";
+import {
+  ADD_ADDRESS_FIRST_MESSAGE,
+  describeDeliveryAvailability,
+} from "../utils/describeDeliveryAvailability";
 import { BuyNowCouponForm } from "./BuyNowCouponForm";
 import { CheckoutAddressFields } from "./CheckoutAddressFields";
 import { CheckoutSummary } from "./CheckoutSummary";
@@ -112,11 +117,16 @@ export const CheckoutForm = ({
   const codRequiresPrepaid = cart.appliedCoupon?.prepaidOnly ?? false;
   const { data: codEligibility } = useCodEligibility(phone, state.user !== null);
   const isCodBlockedByRefusals = codEligibility?.isCashOnDeliveryAllowed === false;
+  const deliveryCoverage = useDeliveryCoverage(city, buyNow?.productId);
+  const { canChoosePayment, blockedMessage, isCashOnDeliveryOutsideArea } =
+    describeDeliveryAvailability({ city, ...deliveryCoverage });
   const codUnavailableReason = codRequiresPrepaid
     ? COD_UNAVAILABLE_REASON.PREPAID_COUPON
     : isCodBlockedByRefusals
       ? COD_UNAVAILABLE_REASON.REFUSED_DELIVERIES
-      : null;
+      : isCashOnDeliveryOutsideArea
+        ? COD_UNAVAILABLE_REASON.OUTSIDE_CASH_AREA
+        : null;
 
   const resolvedZone = useMemo(() => resolveZonePreview(zones, city), [zones, city]);
   const deliveryFee =
@@ -189,7 +199,7 @@ export const CheckoutForm = ({
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
-    if (isPlacingOrder.current) return;
+    if (isPlacingOrder.current || !canChoosePayment) return;
 
     if (!isOnline) {
       toast.error("Checkout needs a connection. Try again once you're back online.");
@@ -277,7 +287,16 @@ export const CheckoutForm = ({
             <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-foreground">
               Payment method
             </h2>
+            {blockedMessage === ADD_ADDRESS_FIRST_MESSAGE && (
+              <p className="mb-3 text-sm text-muted-foreground">{blockedMessage}</p>
+            )}
+            {blockedMessage && blockedMessage !== ADD_ADDRESS_FIRST_MESSAGE && (
+              <div className="mb-3">
+                <FormBanner>{blockedMessage}</FormBanner>
+              </div>
+            )}
             <PaymentMethodField
+              isDisabled={!canChoosePayment}
               value={paymentMethod}
               onChange={(value) => {
                 form.setValue("paymentMethod", value);
@@ -302,6 +321,7 @@ export const CheckoutForm = ({
             deliveryWindowLabel={deliveryWindowLabel}
             isSubmitting={checkout.isPending || initiatePayment.isPending}
             isOnline={isOnline}
+            canPlaceOrder={canChoosePayment}
             couponSlot={
               buyNow && onBuyNowCouponChange ? (
                 <BuyNowCouponForm

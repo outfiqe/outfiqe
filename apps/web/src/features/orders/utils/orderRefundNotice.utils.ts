@@ -9,7 +9,11 @@ import {
   PaymentMethod,
   type PaymentMethodValue,
 } from "../api/orderSchemas";
-import { CANCELLATION_REASON_SENTENCES, RETURN_CAUSES } from "../constants/refundLabels";
+import {
+  CANCELLATION_REASON_SENTENCES,
+  MIXED_CAUSE_CLAUSES,
+  RETURN_CAUSES,
+} from "../constants/refundLabels";
 import { hasNoMoneyTaken } from "./cancellationWording.utils";
 
 const NONE = 0;
@@ -51,10 +55,33 @@ const countLabel = (unitCount: number, pastTenseVerb: string): string =>
 const isReturnOnly = (causes: readonly OrderRefundCause[]): boolean =>
   causes.length > NONE && causes.every((cause) => RETURN_CAUSES.has(cause));
 
-const describeReasons = (causes: readonly OrderRefundCause[]): string | null =>
-  causes.length > NONE
-    ? causes.map((cause) => CANCELLATION_REASON_SENTENCES[cause]).join(" ")
-    : null;
+const FIRST_CAUSE_INDEX = 0;
+const LAST_CLAUSE_OFFSET = 1;
+
+const capitaliseFirstLetter = (sentence: string): string =>
+  sentence.charAt(FIRST_CAUSE_INDEX).toUpperCase() + sentence.slice(FIRST_CAUSE_INDEX + 1);
+
+const joinClauses = (clauses: readonly string[]): string => {
+  const lastClauseIndex = clauses.length - LAST_CLAUSE_OFFSET;
+  return `${clauses.slice(FIRST_CAUSE_INDEX, lastClauseIndex).join(", ")}, and ${clauses[lastClauseIndex]}`;
+};
+
+const describeMixedReasons = (causes: readonly OrderRefundCause[]): string =>
+  `${capitaliseFirstLetter(
+    joinClauses(
+      causes.map((cause, index) =>
+        MIXED_CAUSE_CLAUSES[cause](index === FIRST_CAUSE_INDEX ? "some items" : "others"),
+      ),
+    ),
+  )}.`;
+
+const describeReasons = (causes: readonly OrderRefundCause[]): string | null => {
+  const [onlyCause] = causes;
+  if (onlyCause === undefined) return null;
+  return causes.length === SINGLE_UNIT
+    ? CANCELLATION_REASON_SENTENCES[onlyCause]
+    : describeMixedReasons(causes);
+};
 
 const describeRefundMoney = (refundSummary: OrderRefundSummary): string | null => {
   const { amountAwaitingDetails, amountComingBack, amountRefunded, amountOffCashPayment } =

@@ -17,6 +17,7 @@ import {
   cancelMyOrderSchema,
   cancelOrderSchema,
   checkoutBodySchema,
+  checkoutDeliveryCoverageQuerySchema,
   fulfilmentGroupIdParamSchema,
   listAdminOrdersQuerySchema,
   listBrandFulfilmentGroupsQuerySchema,
@@ -48,6 +49,17 @@ const checkoutBurstRateLimit = rateLimit({
   max: CHECKOUT_BURST_MAX_REQUESTS,
   keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
   message: "Too many checkout attempts. Please wait a moment and try again.",
+});
+
+const DELIVERY_COVERAGE_WINDOW_MS = millisecondsInMinute;
+const DELIVERY_COVERAGE_MAX_REQUESTS = 60;
+
+const deliveryCoverageRateLimit = rateLimit({
+  namespace: "checkout-delivery-coverage",
+  windowMs: DELIVERY_COVERAGE_WINDOW_MS,
+  max: DELIVERY_COVERAGE_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+  message: "Too many delivery checks. Please wait a moment and try again.",
 });
 
 const CANCEL_WINDOW_MS = millisecondsInHour;
@@ -148,6 +160,14 @@ orderRoutes.post(
   brandFulfilmentRateLimit,
   validate({ params: fulfilmentGroupIdParamSchema, body: requestGroupCancellationSchema }),
   orderController.requestMyBrandFulfilmentGroupCancellation,
+);
+
+orderRoutes.get(
+  "/checkout/delivery-coverage",
+  ...requireShopper,
+  deliveryCoverageRateLimit,
+  validate({ query: checkoutDeliveryCoverageQuerySchema }),
+  orderController.getCheckoutDeliveryCoverage,
 );
 
 orderRoutes.post(

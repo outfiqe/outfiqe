@@ -7,10 +7,31 @@ a scan. The Outfiqe hub checks them and combines each order into one parcel. Any
 takes the parcel to the customer. Every step is a recorded tracking event. The full behaviour is in
 `docs/PRD-ORDER-LOGISTICS.md`.
 
-The whole flow sits behind the `order_logistics` feature flag. Orders keep today's brand-shipped
-flow (`FulfilmentMode.BRAND_SHIPS`) until the flag is on for their brand.
+**Every order goes through Outfiqe delivery (owner decision, 2026-11).** Brands can't ship
+orders themselves any more:
 
-The flag covers the delivery flow only. Shoppers cancelling items and brands reporting items they can't supply (`orders/refunds`, `orders/unavailable-items`) work for every brand, flag or not.
+- Commission and cash on delivery only work when the money passes through Outfiqe.
+- A late or lost parcel from a brand's own courier still hurts Outfiqe's name.
+
+What this means:
+
+- There is no `order_logistics` feature flag any more.
+- Checkout refuses an address it can't deliver to.
+- A brand can't upload a product until its main pickup location is in a hub's pickup area.
+- `FulfilmentMode.BRAND_SHIPS` and the brand's "Mark shipped" endpoint are kept so brand shipping
+  could come back, but checkout no longer creates brand-shipped groups. Older brand-shipped groups
+  finish the old way.
+- Staff delivery-partner tools are unchanged.
+
+**Local development:** a fresh dev database has no hub or partner, so checkout and product
+uploads are refused. `pnpm --filter @outfiqe/api db:seed:hub-delivery`
+(`prisma/seed-hub-delivery.ts`) fixes that:
+
+- it adds a "Dev Valley Hub" that picks up from the zone listing Kathmandu;
+- it adds a manual courier that collects cash in every zone;
+- it gives every brand without a main pickup location one in Kathmandu.
+
+It is safe to run again and refuses to run in production.
 
 ## Structure
 
@@ -144,15 +165,19 @@ The flag covers the delivery flow only. Shoppers cancelling items and brands rep
       and a brand incident) and `POST /rider/tasks/:taskId/finish` (something done; the rest go
       back on the board). Releasing a visit (wasted, finished early or cancelled by staff) puts
       every return it hadn't handed over back `AT_HUB`.
-- `flow/` — `resolveFulfilmentAssignments({ brandIds, deliveryCity, countryCode,
-requiresCashOnDelivery })`, which checkout calls before its transaction to decide each brand's
-  flow.
-  - A brand goes through the hub (`OUTFIQE_LOGISTICS`, with its hub and pickup location) when:
-    - the `order_logistics` flag is on for it (`EVERYONE`, or the brand is on the allow-list);
+- `flow/` — `resolveDeliveryCoverage({ brandIds, deliveryCity, countryCode })` returns one
+  `BrandDeliveryCoverage` per brand. Checkout uses it before its transaction, and so does
+  `GET /orders/checkout/delivery-coverage`.
+  - A brand is deliverable (with its hub and pickup location) when:
     - its default pickup location is in an active hub's pickup area;
     - an active delivery partner with an active account at that hub delivers to the customer's
-      delivery zone (and collects cash, when the order is cash on delivery).
-  - Otherwise it stays `BRAND_SHIPS`.
+      delivery zone.
+  - `canCollectCash` also needs one of those partners to collect cash.
+  - `toHubFulfilmentAssignment` turns a deliverable brand into its `OUTFIQE_LOGISTICS` group.
+- `logistics.pickup-coverage.ts` — the shared coverage queries. `isBrandPickupCovered` gates
+  product uploads (see the products README). `isPickupCityCovered` keeps a brand with listed
+  products from moving, swapping or removing its main pickup location so that it ends up outside
+  every pickup area. On removal, a covered location is promoted before an uncovered one.
 - `partners/` — delivery partners (`platformGuards.logisticsRead` / `logisticsManage`).
   - Endpoints: `GET /`, `POST /`, `GET /:partnerId`, `PUT /:partnerId`,
     `PUT /:partnerId/accounts/:hubId`, `PUT /:partnerId/zones` (replaces one hub's areas),
@@ -737,22 +762,16 @@ Everything above ships switched off. The order of a safe launch:
    - `logistics-alerts` (every 10 minutes);
    - `logistics-rider-earning-release` and `logistics-brand-return-auto-confirm` (hourly);
    - partner polling, and the stuck-booking and webhook-receipt sweeps.
-6. **Switch it on for a few brands first.**
-   - Admin → Feature switches → `order_logistics`: add test brands to the allow-list.
-   - Those brands add a pickup location. Orders placed after that use the hub; earlier orders
-     keep the brand-shipped flow.
-   - Run the checks below, then widen the allow-list, and switch to everyone last.
-7. **Before switching to everyone:**
+6. **Before the first real order:**
    - a lawyer has checked the contractor terms;
    - rider pay rates are confirmed with riders;
    - a second partial refund has been tried in the Khalti sandbox;
    - a rider has scanned with a real phone (camera, typed code, and offline then back online);
    - labels and sticker sheets have printed on the hub's printer;
-   - a full order has gone through by hand with the flag on: pickup location, multi-brand order,
+   - a full order has gone through by hand: pickup location, multi-brand order,
      ready for pickup, rider scan, check-in, an inspection failure with a refund, packing and the
      label, manual booking, the status spreadsheet, the customer's live timeline, and the payouts
      maturing.
 
-**Switching it off** stops new orders from using the hub; they go back to the brand-shipped flow.
-Orders already in the hub flow carry on through it, so keep the hub, riders and partners running
-until those are delivered or returned.
+There is no switch to turn Outfiqe delivery off. Every order needs the hub, riders and a
+delivery partner for the customer's area.

@@ -96,15 +96,20 @@ export const deliveryZoneService = {
 
   findZoneForCity,
 
+  async isCityListed(
+    city: string,
+    countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
+  ): Promise<boolean> {
+    return deliveryZoneRepository.isCityListed(countryCode, normalizeCityName(city));
+  },
+
   async assertCityIsDeliverable(
     city: string,
     countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
   ): Promise<void> {
-    const isListed = await deliveryZoneRepository.isCityListed(
-      countryCode,
-      normalizeCityName(city),
-    );
-    if (!isListed) throw deliveryZoneErrors.cityNotDeliverable();
+    if (!(await deliveryZoneService.isCityListed(city, countryCode))) {
+      throw deliveryZoneErrors.cityNotDeliverable();
+    }
   },
 
   async resolveZoneIdForCity(

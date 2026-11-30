@@ -115,6 +115,21 @@ vi.mock("../hooks/useCheckout", () => ({
 
 let isCashOnDeliveryAllowed = true;
 
+const DELIVERABLE = { canDeliver: true, canPayCashOnDelivery: true, undeliverableBrands: [] };
+let deliveryCoverage: {
+  canDeliver: boolean;
+  canPayCashOnDelivery: boolean;
+  undeliverableBrands: { id: string; name: string }[];
+} = DELIVERABLE;
+
+vi.mock("../hooks/useDeliveryCoverage", () => ({
+  useDeliveryCoverage: () => ({
+    coverage: deliveryCoverage,
+    isChecking: false,
+    hasCheckFailed: false,
+  }),
+}));
+
 vi.mock("../hooks/useCodEligibility", () => ({
   useCodEligibility: () => ({
     data: { isCashOnDeliveryAllowed, refusalLimit: 2, windowDays: 365 },
@@ -181,6 +196,7 @@ const aSavedAddress = (overrides: Partial<SavedAddress> = {}): SavedAddress => (
 beforeEach(() => {
   isOnline = true;
   isCashOnDeliveryAllowed = true;
+  deliveryCoverage = DELIVERABLE;
   savedAddresses = [];
   signedInPhone = null;
   checkoutMutateAsync.mockReset();
@@ -373,5 +389,41 @@ describe("CheckoutForm", () => {
       ),
     );
     expect(checkoutMutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps payment locked until a delivery address is given", () => {
+    renderCheckoutForm();
+
+    expect(screen.getByText("Add a delivery address to choose how to pay.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /cash on delivery/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /place order/i })).toBeDisabled();
+  });
+
+  it("names the brands it can't deliver and won't place the order", async () => {
+    deliveryCoverage = {
+      canDeliver: false,
+      canPayCashOnDelivery: false,
+      undeliverableBrands: [{ id: "brand-1", name: "Linen House" }],
+    };
+    renderCheckoutForm();
+    await fillRequiredFields();
+
+    expect(
+      await screen.findByText(/We can't deliver items from Linen House to Kathmandu yet/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /esewa/i })).toBeDisabled();
+    fireEvent.submit(screen.getByRole("button", { name: /place order/i }).closest("form")!);
+    expect(checkoutMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("switches to paying online where no partner collects cash", async () => {
+    deliveryCoverage = { ...DELIVERABLE, canPayCashOnDelivery: false };
+    renderCheckoutForm();
+    await fillRequiredFields();
+
+    expect(
+      await screen.findByText("Not available for this address yet. Please pay online."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /esewa/i })).toHaveAttribute("aria-pressed", "true");
   });
 });

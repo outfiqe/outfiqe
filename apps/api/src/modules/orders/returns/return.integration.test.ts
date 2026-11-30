@@ -21,6 +21,11 @@ import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import {
+  coverZoneWithHubDelivery,
+  createDefaultPickupLocation,
+  turnIntoEarlierBrandShippedOrder,
+} from "#test/integration/hub-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -70,7 +75,7 @@ const placeCodOrder = async (adminId: string) => {
       },
     },
   });
-  await prisma.deliveryZone.create({
+  const zone = await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
@@ -80,6 +85,7 @@ const placeCodOrder = async (adminId: string) => {
       cities: { create: [{ city: "Kathmandu", cityNormalized: "kathmandu" }] },
     },
   });
+  await coverZoneWithHubDelivery(zone.id);
   const brand = await prisma.brand.create({
     data: {
       name: `Return Brand ${randomUUID().slice(0, 6)}`,
@@ -89,6 +95,7 @@ const placeCodOrder = async (adminId: string) => {
       instagram: `@${randomUUID().slice(0, 8)}`,
     },
   });
+  await createDefaultPickupLocation(brand.id, "Kathmandu");
   const product = await prisma.product.create({
     data: {
       brandId: brand.id,
@@ -114,6 +121,7 @@ const placeCodOrder = async (adminId: string) => {
       buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
     });
   expect(checkout.status).toBe(HTTP_STATUS.CREATED);
+  await turnIntoEarlierBrandShippedOrder(checkout.body.data.id);
   const orderItem = await prisma.orderItem.findFirstOrThrow({
     where: { orderId: checkout.body.data.id },
   });

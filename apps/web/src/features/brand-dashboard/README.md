@@ -64,7 +64,7 @@ Files:
   `app/(print)`, outside the dashboard shell): the order number, QR, code and what's in the bag,
   with a Print button. The `@media print` rule in `app/globals.css` hides everything except the
   element marked `data-print-sheet`, whatever the page around it renders.
-- `pickups/components/PickupLocationsSection.tsx` — the `/pickup-locations` page, with loading, empty and error states. `PickupLocationCard.tsx` shows one location, its "Outfiqe pickup" or "You ship" badge and its actions (set as default, edit, remove). `PickupLocationFormModal.tsx` adds or edits a location, reusing `CityAutocomplete` for the city. `MissingPickupLocationBanner.tsx` sits at the top of `OrdersSection`. The calls go `usePickupLocations` / `useSavePickupLocation` / `useMakeDefaultPickupLocation` / `useRemovePickupLocation` → `pickupLocationApi` → `/api/logistics/brand/pickup-locations`. `utils/pickupLocationForm.utils.ts` turns the form into the request: an optional map pin pasted as "latitude, longitude" (as Google Maps shows it), with empty optional fields sent as null.
+- `pickups/components/PickupLocationsSection.tsx` — the `/pickup-locations` page, with loading, empty and error states. `PickupLocationCard.tsx` shows one location, its "Outfiqe pickup" or "No pickup here yet" badge and its actions (set as default, edit, remove). `PickupLocationFormModal.tsx` adds or edits a location, reusing `CityAutocomplete` for the city. `MissingPickupLocationBanner.tsx` sits at the top of `OrdersSection`. The calls go `usePickupLocations` / `useSavePickupLocation` / `useMakeDefaultPickupLocation` / `useRemovePickupLocation` → `pickupLocationApi` → `/api/logistics/brand/pickup-locations`. `utils/pickupLocationForm.utils.ts` turns the form into the request: an optional map pin pasted as "latitude, longitude" (as Google Maps shows it), with empty optional fields sent as null.
 - `wallet/components/WalletSummaryTiles.tsx` — the settlement-ledger breakdown (total sales, pending,
   available, withdrawn, and "From builds": the brand's share of Build commission, which the API
   already folds into the other figures) shown at the top of `/wallet`, mirroring
@@ -89,24 +89,22 @@ Photos: both forms hold their photos in `usePendingPhotos` (create seeds it empt
 
 **Add a product checks the form before it uploads photos, then scrolls to the first problem.** The form sits in a short scroll area beside the photo pane (its height follows the photo shape), so an error such as "Add at least one size" was often below the fold and Submit looked like it did nothing; photos were also uploaded again on every failed attempt. `ProductModal` now runs `form.trigger()` first, and on failure `utils/revealFirstFormError.ts` scrolls the first `role="alert"` message (or `aria-invalid` field) into the middle of the form and focuses the field when it is one. Form error messages carry `role="alert"` so screen readers announce them too.
 
-**Outfiqe delivery stays out of sight until the `order_logistics` switch is on for the brand.**
-Every part of the Orders page that belongs to Outfiqe delivery checks
-`useFeatureFlag("order_logistics")` first, and so does the "Pickup locations" sidebar item
-(`useDashboardNav`). That covers the missing pickup location banner and `BrandReturnsPanel`
-(`DeliveryReliabilityPanel` already stays hidden until a brand has a problem). Without the check, every brand saw an empty reliability score, "No
-returns right now" and a nudge to add a pickup location, all for a feature that isn't live for
-them. The `/pickup-locations` page still works if opened directly, like the other switched
-features; the API decides what actually happens.
+**Add product stays disabled until the main pickup location is in an Outfiqe pickup area.**
+`useCanUploadProducts` (from `pickups/`) reads the pickup locations, and
+`hasCoveredMainPickupLocation` decides. Until then the Products page shows
+`PickupAddressRequiredBanner`, which links to `/pickup-locations`. The API refuses the upload
+anyway (`PICKUP_ADDRESS_REQUIRED`). If the pickup locations can't be loaded, the button stays on
+and the server has the final say.
 
-While the switches are still loading, the Orders page shows the returns panel anyway
-(`useFeatureFlagState`, "may be on" until it is known), because the switch is on for most brands.
-Treating "not loaded yet" as "off" made the panel appear a moment later and push the order list
-down. If the switch turns out to be off and there are no returns, the panel goes away again.
+**Every brand sees the Outfiqe delivery parts of the Orders page.** Outfiqe picks up and
+delivers every order (see the logistics README in `apps/api`), so there is no `order_logistics`
+switch any more. Every brand gets:
 
-The returns panel still shows when the switch is off but it has a return in it, and the problems
-panel shows whenever there are problems. Turning the switch off only stops new orders from using
-the hub: orders already in it carry on, so a brand can still have a return to confirm, or
-problems from the last 30 days to read.
+- the "Pickup locations" sidebar item;
+- the missing pickup location banner;
+- `BrandReturnsPanel`.
+
+`DeliveryReliabilityPanel` still stays hidden until a brand has a problem.
 
 **Switching Tag-reviews tabs used to feel slow because each click was a full page navigation.** The tab came from `useSearchParams()` and was changed with `router.replace("?status=…")`, but `/tag-reviews` is a Server Component page that re-checks the session on the server on every render. So a click waited on a server render first (the underline did not even move until it finished), and only then did the new query key start its own API request and show a skeleton: two serial waits with nothing on screen for the first one. The tab is now local state (instant highlight), the URL is kept in sync with `history.replaceState` so reload and shared links still land on the right tab, and the other two queues are prefetched, so a switch shows cached rows with no skeleton. A skeleton appears only for a tab with no cached data yet, and a small pulsing dot on the active tab marks a background refresh of stale cached data. Deliberate tradeoff: a soft navigation to `/tag-reviews?status=…` while the page is already mounted (for example from a notification) does not move the tab, because the tab is no longer derived from the URL after mount.
 

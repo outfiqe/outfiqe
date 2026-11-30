@@ -27,6 +27,20 @@ export const CANCELLATION_REASON_SENTENCES: Record<OrderRefundCause, string> = {
   [OrderRefundCause.SOLD_OUT_AT_PAYMENT]: "It sold out just before your payment went through.",
 };
 
+export const MIXED_CAUSE_CLAUSES: Record<OrderRefundCause, (whichItems: string) => string> = {
+  [OrderRefundCause.CUSTOMER_CANCELLED]: (whichItems) => `you cancelled ${whichItems}`,
+  [OrderRefundCause.BRAND_UNAVAILABLE]: (whichItems) => `the brand couldn't supply ${whichItems}`,
+  [OrderRefundCause.HUB_INSPECTION_FAILED]: (whichItems) =>
+    `${whichItems} didn't pass our quality check`,
+  [OrderRefundCause.RETURNED]: (whichItems) => `${whichItems} were returned`,
+  [OrderRefundCause.CUSTOMER_REFUSED]: (whichItems) => `${whichItems} were refused at delivery`,
+  [OrderRefundCause.STAFF_ADJUSTMENT]: (whichItems) => `Outfiqe cancelled ${whichItems} for you`,
+  [OrderRefundCause.PARTNER_FAILED]: (whichItems) =>
+    `the delivery partner lost or damaged ${whichItems}`,
+  [OrderRefundCause.SOLD_OUT_AT_PAYMENT]: (whichItems) =>
+    `${whichItems} sold out just before your payment went through`,
+};
+
 export const RETURN_CAUSES: ReadonlySet<OrderRefundCause> = new Set([
   OrderRefundCause.RETURNED,
   OrderRefundCause.CUSTOMER_REFUSED,

@@ -26,6 +26,7 @@ import {
   redeemCheckoutCoupon,
 } from "./checkout.commit.js";
 import { CHECKOUT_ENDPOINT } from "./checkout.constants.js";
+import { checkoutDeliveryCoverageService } from "./checkout.delivery-coverage.js";
 import { planCheckoutFulfilment } from "./checkout.fulfilment.js";
 import { assertCheckoutLinesInStock, loadCheckoutLines } from "./checkout.lines.js";
 import { priceCheckout } from "./checkout.pricing.js";
@@ -199,4 +200,6 @@ export const orderCheckoutService = {
       return checkoutOnce(userId, user.email, body);
     });
   },
+
+  getCheckoutDeliveryCoverage: checkoutDeliveryCoverageService.describeCoverage,
 };

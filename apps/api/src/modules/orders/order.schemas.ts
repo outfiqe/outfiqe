@@ -26,6 +26,11 @@ export const checkoutBodySchema = z.object({
   couponCode: z.string().trim().min(1).max(COUPON_CODE_MAX_LENGTH).optional(),
 });
 
+export const checkoutDeliveryCoverageQuerySchema = z.object({
+  city: shippingAddressFields.city,
+  buyNowProductId: z.uuid().optional(),
+});
+
 export const orderIdParamSchema = z.object({
   orderId: z.uuid(),
 });
@@ -104,6 +109,7 @@ export const cancelMyOrderSchema = z.object({
 });
 
 export type CheckoutBody = z.infer<typeof checkoutBodySchema>;
+export type CheckoutDeliveryCoverageQuery = z.infer<typeof checkoutDeliveryCoverageQuerySchema>;
 export type OrderIdParam = z.infer<typeof orderIdParamSchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
 export type ListAdminOrdersQuery = z.infer<typeof listAdminOrdersQuerySchema>;
