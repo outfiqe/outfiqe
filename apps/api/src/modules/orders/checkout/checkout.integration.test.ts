@@ -27,7 +27,7 @@ import {
 import { testApp } from "#test/integration/test-app.js";
 
 const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";
-const CHECKOUT_READY_LABEL = "Kathmandu, Kathmandu";
+const CHECKOUT_READY_LABEL = "Kathmandu";
 
 beforeEach(async () => {
   await redis.flushdb();

@@ -60,7 +60,7 @@ isolated while sharing the seeded rows. Look seeded locations up with
 **Fixtures are location-based.** Every address, cart, order and pickup location in a test carries a
 `locationId`:
 
-- `checkoutReadyLocationId()` (`location-fixtures.ts`) is the seeded "Kathmandu, Kathmandu"
+- `checkoutReadyLocationId()` (`location-fixtures.ts`) is the seeded "Kathmandu"
   municipality, looked up once per worker (seeded ids are stable inside one database). It is the
   delivery place of every checkout test.
 - `createDefaultDeliveryZone()` (`order-fixtures.ts`) creates the default zone and covers that place

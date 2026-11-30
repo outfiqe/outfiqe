@@ -20,7 +20,9 @@ export const normalizeLocationName = (name: string): string => name.trim().toLow
 
 export const toLocationLabel = (shortName: string, ancestors: LocationPathEntry[]): string => {
   const district = ancestors.find((ancestor) => ancestor.level === LocationLevel.DISTRICT);
-  return district ? `${shortName}${LABEL_SEPARATOR}${district.shortName}` : shortName;
+  const isNamedLikeItsDistrict = district?.shortName === shortName;
+  if (!district || isNamedLikeItsDistrict) return shortName;
+  return `${shortName}${LABEL_SEPARATOR}${district.shortName}`;
 };
 
 export const toLocationChain = (locationId: string, ancestorIds: string[]): string[] => [

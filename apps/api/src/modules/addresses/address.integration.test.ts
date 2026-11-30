@@ -16,7 +16,7 @@ import { MAX_SAVED_ADDRESSES_PER_USER } from "./address.service.js";
 
 const VALIDATION_ERROR_STATUS = HTTP_STATUS.UNPROCESSABLE_ENTITY;
 
-const KATHMANDU_LABEL = "Kathmandu, Kathmandu";
+const KATHMANDU_LABEL = "Kathmandu";
 const LALITPUR_LABEL = "Lalitpur, Lalitpur";
 const POKHARA_LABEL = "Pokhara, Kaski";
 const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";

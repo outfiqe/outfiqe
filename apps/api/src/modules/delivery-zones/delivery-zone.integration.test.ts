@@ -119,7 +119,7 @@ describe("pricing delivery zones by location", () => {
 
     expect(response.status).toBe(201);
     expect(response.body.data.locations).toEqual([
-      { id: kathmandu.id, level: LocationLevel.MUNICIPALITY, label: "Kathmandu, Kathmandu" },
+      { id: kathmandu.id, level: LocationLevel.MUNICIPALITY, label: "Kathmandu" },
     ]);
     const publicList = await request(testApp).get("/api/delivery-zones");
     expect(publicList.body.data[0].locations).toHaveLength(1);

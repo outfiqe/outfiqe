@@ -61,6 +61,10 @@ describe("toLocationLabel", () => {
     expect(toLocationLabel("Patan", [province, district, municipality])).toBe("Patan, Lalitpur");
   });
 
+  it("doesn't repeat a district that shares the place's name", () => {
+    expect(toLocationLabel(district.shortName, [province, district])).toBe(district.shortName);
+  });
+
   it("uses the short name alone when no district is above it", () => {
     expect(toLocationLabel("Lalitpur", [province])).toBe("Lalitpur");
     expect(toLocationLabel("Bagmati", [])).toBe("Bagmati");

@@ -47,7 +47,7 @@ describe("POST /api/brand-applications", () => {
 
     const stored = await prisma.brandApplication.findFirstOrThrow({ where: { email: body.email } });
     expect(response.status).toBe(201);
-    expect(stored).toMatchObject({ locationId, city: "Kathmandu, Kathmandu" });
+    expect(stored).toMatchObject({ locationId, city: "Kathmandu" });
   });
 
   it("rejects a location that isn't a municipality or area", async () => {

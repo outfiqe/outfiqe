@@ -38,7 +38,7 @@ const UNCOVERED_MUNICIPALITY = "Pokhara";
 const UNCOVERED_DISTRICT = "Kaski";
 const PROMISE_MIN_DELIVERY_DAYS = 1;
 const PROMISE_MAX_DELIVERY_DAYS = 2;
-const CHECKOUT_READY_LABEL = "Kathmandu, Kathmandu";
+const CHECKOUT_READY_LABEL = "Kathmandu";
 const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";
 
 beforeEach(async () => {
