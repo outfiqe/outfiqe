@@ -169,10 +169,10 @@ describe("PATCH /api/cart/location", () => {
     expect(response.status).toBe(200);
     expect(response.body.data).toMatchObject({
       locationId: lalitpur.id,
-      city: "Lalitpur, Lalitpur",
+      city: "Lalitpur",
     });
     const cart = await prisma.cart.findFirstOrThrow({ where: { userId: buyer.id } });
-    expect(cart).toMatchObject({ locationId: lalitpur.id, city: "Lalitpur, Lalitpur" });
+    expect(cart).toMatchObject({ locationId: lalitpur.id, city: "Lalitpur" });
   });
 
   it("rejects a place that isn't a municipality or area and keeps the cart unchanged", async () => {

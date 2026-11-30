@@ -27,7 +27,7 @@ const addLocation = (authHeader: string, overrides: Record<string, unknown> = {}
     .set("Authorization", authHeader)
     .send(locationBody(overrides));
 
-const LALITPUR_LABEL = "Lalitpur, Lalitpur";
+const LALITPUR_LABEL = "Lalitpur";
 const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";
 
 let lalitpurLocationId = "";
