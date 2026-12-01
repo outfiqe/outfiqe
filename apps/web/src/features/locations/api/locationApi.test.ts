@@ -31,7 +31,11 @@ beforeEach(() => {
 
 describe("locationApi", () => {
   it("searches selectable places with the query and a result limit", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: { locations: [godawariView] } });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      message: "OK",
+      data: { locations: [godawariView] },
+    });
 
     const locations = await locationApi.search("God");
 
@@ -42,7 +46,11 @@ describe("locationApi", () => {
   });
 
   it("lists the provinces when there is no parent", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: { locations: [bagmatiChild] } });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      message: "OK",
+      data: { locations: [bagmatiChild] },
+    });
 
     const provinces = await locationApi.listChildren(null);
 
@@ -51,7 +59,11 @@ describe("locationApi", () => {
   });
 
   it("lists the children of a place", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: { locations: [] } });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      message: "OK",
+      data: { locations: [] },
+    });
 
     await locationApi.listChildren("location-bagmati");
 
@@ -61,7 +73,11 @@ describe("locationApi", () => {
   });
 
   it("fetches one place with its label", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: godawariView });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      message: "OK",
+      data: godawariView,
+    });
 
     const location = await locationApi.get("location-godawari");
 
@@ -70,7 +86,11 @@ describe("locationApi", () => {
   });
 
   it("rejects a response that is not a place", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: { nope: true } });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      message: "OK",
+      data: { nope: true },
+    });
 
     await expect(locationApi.get("location-godawari")).rejects.toThrow();
   });

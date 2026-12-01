@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe("deliveryZoneApi.quote", () => {
   it("asks for the quote of a place and the bag subtotal", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: valleyQuote });
+    vi.mocked(apiClient.get).mockResolvedValue({ success: true, message: "OK", data: valleyQuote });
 
     const quote = await deliveryZoneApi.quote("location-kathmandu", 3000);
 
@@ -33,6 +33,8 @@ describe("deliveryZoneApi.quote", () => {
 
   it("accepts a quote with no estimated delivery", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
+      success: true,
+      message: "OK",
       data: { ...valleyQuote, estimatedDelivery: null },
     });
 
