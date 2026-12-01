@@ -52,6 +52,11 @@ vi.mock("next/link", () => ({
     <a href={href}>{children}</a>
   ),
 }));
+vi.mock("./PostCarousel", () => ({
+  PostCarousel: ({ placeholderLqips }: { placeholderLqips?: (string | null)[] }) => (
+    <div data-testid="post-carousel" data-placeholder-lqips={JSON.stringify(placeholderLqips)} />
+  ),
+}));
 vi.mock("@outfiqe/design-system", () => ({
   CheriqIcon: ({ className }: { className?: string }) => <svg className={className} />,
   Modal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -118,7 +123,7 @@ describe("PostDetailModal photo pane", () => {
     );
   });
 
-  it("paints each photo's blur placeholder behind it", () => {
+  it("hands each photo's blur placeholder to the carousel", () => {
     const lqip = "data:image/webp;base64,BLUR";
     render(
       <PostDetailModal
@@ -132,7 +137,10 @@ describe("PostDetailModal photo pane", () => {
       />,
     );
 
-    expect(document.querySelector("img")?.parentElement?.style.backgroundImage).toContain(lqip);
+    expect(screen.getByTestId("post-carousel")).toHaveAttribute(
+      "data-placeholder-lqips",
+      JSON.stringify([lqip]),
+    );
   });
 });
 
