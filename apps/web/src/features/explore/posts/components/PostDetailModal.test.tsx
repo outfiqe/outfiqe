@@ -1,4 +1,4 @@
-import { ANALYTICS_EVENTS } from "@outfiqe/utils";
+import { ANALYTICS_EVENTS, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -82,6 +82,7 @@ const aPost = (overrides: Partial<FeedPost> = {}): FeedPost =>
     isTrending: false,
     taggedProducts: [],
     hashtags: [],
+    photos: [],
     createdAt: new Date().toISOString(),
     ...overrides,
   }) as FeedPost;
@@ -103,6 +104,35 @@ describe("PostDetailModal analytics", () => {
       look_id: "look-1",
       creator_id: "creator-1",
     });
+  });
+});
+
+describe("PostDetailModal photo pane", () => {
+  it("sizes the photo pane from the post's layout aspect", () => {
+    render(<PostDetailModal post={aPost({ layout: "LANDSCAPE" })} onClose={vi.fn()} />);
+
+    const photoRow = document.querySelector<HTMLElement>("[style*='--post-photo-aspect']");
+
+    expect(photoRow?.style.getPropertyValue("--post-photo-aspect")).toBe(
+      String(POST_LAYOUT_ASPECT.LANDSCAPE),
+    );
+  });
+
+  it("paints each photo's blur placeholder behind it", () => {
+    const lqip = "data:image/webp;base64,BLUR";
+    render(
+      <PostDetailModal
+        post={aPost({
+          images: ["https://cdn.test/look.jpg"],
+          photos: [
+            { url: "https://cdn.test/look.jpg", lqip, width: 1200, height: 628, sources: [] },
+          ],
+        })}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(document.querySelector("img")?.parentElement?.style.backgroundImage).toContain(lqip);
   });
 });
 

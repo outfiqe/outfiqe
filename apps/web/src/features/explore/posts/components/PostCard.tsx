@@ -29,6 +29,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
     id,
     creator,
     images,
+    photos,
     layout,
     isFollowingCreator,
     caption,
@@ -99,6 +100,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
           aspectRatio={String(POST_LAYOUT_ASPECT[layout])}
           imageFrameClassName={LIST_POST_MEDIA_CLASS_NAME}
           showsWholeImage
+          placeholderLqips={photos.map((photo) => photo.lqip)}
           onImageClick={onImageClick}
           onDoubleTapLike={
             likeDisabledReason
