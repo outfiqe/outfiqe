@@ -8,5 +8,7 @@ export type ResponsiveImageSource = {
 export type ResponsiveImage = {
   url: string;
   lqip: string | null;
+  width: number | null;
+  height: number | null;
   sources: ResponsiveImageSource[];
 };

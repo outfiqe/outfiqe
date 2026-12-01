@@ -4,38 +4,51 @@ import { computeChecksum } from "@outfiqe/image-pipeline";
 import { imageProcessingErrors } from "./image-processing.errors.js";
 import { enqueueImageProcessingJob } from "./image-processing.queue.js";
 import {
+  type AssetShapeRow,
   imageProcessingRepository,
   prismaImageAssetRepository,
 } from "./image-processing.repository.js";
 import { imageOutputStorageAdapter, imageTempStorageAdapter } from "./image-processing.storage.js";
-import type { PublicImageAsset, PublicImageVariant } from "./image-processing.types.js";
+import type {
+  PublicImageAsset,
+  PublicImageVariant,
+  UploadedImageAsset,
+} from "./image-processing.types.js";
 import type { UploaderProfile } from "./image-processing.utils.js";
-import { resolvePriorityTier } from "./image-processing.utils.js";
+import { readImagePixelSize, resolvePriorityTier } from "./image-processing.utils.js";
 
 export type SubmitUploadInput = {
   ownerId: string;
   uploader: UploaderProfile;
   tempStorageKey: string;
   qualityTier: QualityTier;
+  sourceUrl?: string;
 };
 
 export type SubmitUploadForOwnerInput = {
   ownerId: string;
   tempStorageKey: string;
   qualityTier: QualityTier;
+  sourceUrl?: string;
 };
 
 export const imageProcessingService = {
-  async submitUpload(input: SubmitUploadInput): Promise<PublicImageAsset> {
-    const { ownerId, uploader, tempStorageKey, qualityTier } = input;
+  async submitUpload(input: SubmitUploadInput): Promise<UploadedImageAsset> {
+    const { ownerId, uploader, tempStorageKey, qualityTier, sourceUrl = null } = input;
 
     const uploadedBuffer = await imageTempStorageAdapter.get(tempStorageKey);
     const checksum = computeChecksum(uploadedBuffer);
+    const size = await readImagePixelSize(uploadedBuffer);
 
     const existing = await imageProcessingRepository.findByOwnerAndChecksum(ownerId, checksum);
     if (existing) {
       await imageTempStorageAdapter.delete(tempStorageKey);
-      return toPublicImageAsset(existing);
+      const isMissingShape =
+        existing.width === null || existing.height === null || existing.sourceUrl === null;
+      const reusable = isMissingShape
+        ? await imageProcessingRepository.fillMissingShape(existing.id, { size, sourceUrl })
+        : existing;
+      return { asset: await toPublicImageAsset(reusable), sourceUrl: reusable.sourceUrl };
     }
 
     const priorityTier = resolvePriorityTier(uploader);
@@ -45,6 +58,8 @@ export const imageProcessingService = {
       tempStorageKey,
       priorityTier,
       qualityTier,
+      size,
+      sourceUrl,
     });
 
     await enqueueImageProcessingJob({
@@ -56,10 +71,10 @@ export const imageProcessingService = {
       qualityTier,
     });
 
-    return toPublicImageAsset(asset);
+    return { asset: await toPublicImageAsset(asset), sourceUrl: asset.sourceUrl };
   },
 
-  async submitUploadForOwner(input: SubmitUploadForOwnerInput): Promise<PublicImageAsset> {
+  async submitUploadForOwner(input: SubmitUploadForOwnerInput): Promise<UploadedImageAsset> {
     const uploader = await imageProcessingRepository.findUploaderProfile(input.ownerId);
     return imageProcessingService.submitUpload({ ...input, uploader });
   },
@@ -71,6 +86,22 @@ export const imageProcessingService = {
     if (ownedCount !== uniqueAssetIds.length) {
       throw imageProcessingErrors.imageAssetNotFound();
     }
+  },
+
+  async findOwnedAssetShapes(
+    assetIds: string[],
+    ownerId: string,
+  ): Promise<Map<string, AssetShapeRow>> {
+    const uniqueAssetIds = [...new Set(assetIds)];
+    if (uniqueAssetIds.length === 0) return new Map();
+    const shapeRows = await imageProcessingRepository.findShapesByIdsForOwner(
+      uniqueAssetIds,
+      ownerId,
+    );
+    if (shapeRows.length !== uniqueAssetIds.length) {
+      throw imageProcessingErrors.imageAssetNotFound();
+    }
+    return new Map(shapeRows.map((shapeRow) => [shapeRow.id, shapeRow]));
   },
 
   async getStatus(assetId: string, ownerId: string): Promise<PublicImageAsset> {

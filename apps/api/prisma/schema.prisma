@@ -1188,6 +1188,7 @@ enum PostLayout {
   PORTRAIT
   SQUARE
   TALL
+  LANDSCAPE
 }
 
 model BrandMembership {
@@ -3653,7 +3654,7 @@ model Deal {
   partnerCreator    User          @relation("DealPartnerCreator", fields: [partnerCreatorId], references: [id], onDelete: Cascade)
   status            DealStatus    @default(OPEN)
   closedAt          DateTime?     @map("closed_at")
-  stageEnteredAt DateTime @default(now()) @map("stage_entered_at")
+  stageEnteredAt    DateTime      @default(now()) @map("stage_entered_at")
   createdAt         DateTime      @default(now()) @map("created_at")
   updatedAt         DateTime      @updatedAt @map("updated_at")
 
@@ -4146,6 +4147,9 @@ model ImageProcessingAsset {
   encodedVariants      Json?                       @map("encoded_variants")
   thumbnailStorageKey  String?                     @map("thumbnail_storage_key")
   lqip                 String?
+  width                Int?
+  height               Int?
+  sourceUrl            String?                     @map("source_url")
   optimizeCompletedAt  DateTime?                   @map("optimize_completed_at")
   thumbnailCompletedAt DateTime?                   @map("thumbnail_completed_at")
   errorMessage         String?                     @map("error_message")

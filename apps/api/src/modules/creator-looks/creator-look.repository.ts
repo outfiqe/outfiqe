@@ -53,11 +53,15 @@ type ExistingLookTag = {
 
 type IncomingLookTag = UpdateCreatorLookInput["taggedProducts"][number];
 
-const toLookImageRows = (imageUrls: string[], imageAssetIds?: (string | null)[]) =>
+const toLookImageRows = (
+  imageUrls: string[],
+  imageAssetIds?: (string | null)[],
+  keptAssetIdByUrl: ReadonlyMap<string, string | null> = new Map(),
+) =>
   imageUrls.map((url, sortOrder) => ({
     url,
     sortOrder,
-    imageAssetId: imageAssetIds?.[sortOrder] ?? null,
+    imageAssetId: imageAssetIds?.[sortOrder] ?? keptAssetIdByUrl.get(url) ?? null,
   }));
 
 const buildTagReRequestReset = (now: Date): Prisma.CreatorLookProductUncheckedUpdateInput => ({
@@ -244,6 +248,13 @@ export const creatorLookRepository = {
       });
 
       await tx.creatorLookHashtag.deleteMany({ where: { creatorLookId: lookId } });
+      const previousImages = await tx.creatorLookImage.findMany({
+        where: { creatorLookId: lookId },
+        select: { url: true, imageAssetId: true },
+      });
+      const keptAssetIdByUrl = new Map(
+        previousImages.map(({ url, imageAssetId }) => [url, imageAssetId]),
+      );
       await tx.creatorLookImage.deleteMany({ where: { creatorLookId: lookId } });
 
       const updated = await tx.creatorLook.update({
@@ -251,7 +262,7 @@ export const creatorLookRepository = {
         data: {
           imageUrl: imageUrls[0],
           caption,
-          images: { create: toLookImageRows(imageUrls, imageAssetIds) },
+          images: { create: toLookImageRows(imageUrls, imageAssetIds, keptAssetIdByUrl) },
         },
         include: taggedProductsInclude,
       });

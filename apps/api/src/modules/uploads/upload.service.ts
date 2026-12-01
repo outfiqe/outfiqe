@@ -40,13 +40,19 @@ const submitFileToPipeline = async (
   const tempStorageKey = `${randomUUID()}${imageExtensionForMimeType(detectedMimeType)}`;
   await imageTempStorageAdapter.put(tempStorageKey, file.buffer);
 
-  const asset = await imageProcessingService.submitUploadForOwner({
+  const { asset, sourceUrl: assetSourceUrl } = await imageProcessingService.submitUploadForOwner({
     ownerId,
     tempStorageKey,
     qualityTier: "standard",
+    sourceUrl: stored.url,
   });
 
-  return { ...stored, assetId: asset.id };
+  const isDuplicateOfEarlierUpload = assetSourceUrl !== null && assetSourceUrl !== stored.url;
+  if (!isDuplicateOfEarlierUpload) return { ...stored, assetId: asset.id };
+
+  await storage.delete(stored.key);
+  const earlierKey = storage.keyFromPublicUrl(assetSourceUrl) ?? stored.key;
+  return { url: assetSourceUrl, key: earlierKey, assetId: asset.id };
 };
 
 export const uploadService = {

@@ -124,6 +124,7 @@ export type CreatorLookFeedPost = {
   imageUrl: string;
   images: string[];
   image: ResponsiveImage;
+  photos: ResponsiveImage[];
   layout: PostLayout;
   caption: string | null;
   likeCount: number;

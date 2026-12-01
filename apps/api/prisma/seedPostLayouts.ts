@@ -30,6 +30,7 @@ async function main() {
     PORTRAIT: 0,
     SQUARE: 0,
     TALL: 0,
+    LANDSCAPE: 0,
   };
 
   for (const [index, look] of looks.entries()) {

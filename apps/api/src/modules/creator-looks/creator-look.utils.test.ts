@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { toEditDetail, toSuggestion, toSummary } from "./creator-look.utils.js";
+import {
+  isPhotoShapeMatchingLayout,
+  listNewPhotos,
+  toEditDetail,
+  toSuggestion,
+  toSummary,
+} from "./creator-look.utils.js";
 
 const NOW = new Date("2026-01-01T00:00:00.000Z");
 
@@ -19,7 +25,14 @@ describe("toSuggestion", () => {
           heightCm: null,
         },
         images: [],
-        image: { url: "https://cdn.example.com/look.png", lqip: null, sources: [] },
+        image: {
+          url: "https://cdn.example.com/look.png",
+          lqip: null,
+          width: null,
+          height: null,
+          sources: [],
+        },
+        photos: [],
         layout: "PORTRAIT",
         likeCount: 0,
         commentCount: 0,
@@ -184,5 +197,50 @@ describe("toEditDetail", () => {
       canReRequest: true,
     });
     expect(detail.taggedProducts[1]).toMatchObject({ canReRequest: false });
+  });
+});
+
+describe("isPhotoShapeMatchingLayout", () => {
+  it.each([
+    ["PORTRAIT", 800, 1000],
+    ["SQUARE", 1080, 1080],
+    ["TALL", 900, 1600],
+    ["LANDSCAPE", 1910, 1000],
+  ] as const)("accepts an exact %s photo", (layout, width, height) => {
+    expect(isPhotoShapeMatchingLayout({ width, height }, layout)).toBe(true);
+  });
+
+  it("accepts a photo a pixel or two off the exact ratio", () => {
+    expect(isPhotoShapeMatchingLayout({ width: 801, height: 1000 }, "PORTRAIT")).toBe(true);
+  });
+
+  it("rejects a photo whose ratio is beyond the tolerance", () => {
+    expect(isPhotoShapeMatchingLayout({ width: 1000, height: 1000 }, "PORTRAIT")).toBe(false);
+    expect(isPhotoShapeMatchingLayout({ width: 1000, height: 1000 }, "LANDSCAPE")).toBe(false);
+    expect(isPhotoShapeMatchingLayout({ width: 830, height: 1000 }, "PORTRAIT")).toBe(false);
+  });
+
+  it("rejects a photo with an unknown size", () => {
+    expect(isPhotoShapeMatchingLayout({ width: null, height: null }, "SQUARE")).toBe(false);
+    expect(isPhotoShapeMatchingLayout({ width: 100, height: null }, "SQUARE")).toBe(false);
+  });
+});
+
+describe("listNewPhotos", () => {
+  it("lists every photo when the post has none yet", () => {
+    expect(listNewPhotos(["a", "b"], ["asset-a", null], new Set())).toEqual([
+      { url: "a", imageAssetId: "asset-a" },
+      { url: "b", imageAssetId: null },
+    ]);
+  });
+
+  it("skips photos already on the post and keeps their position for the rest", () => {
+    expect(listNewPhotos(["old", "fresh"], [null, "asset-fresh"], new Set(["old"]))).toEqual([
+      { url: "fresh", imageAssetId: "asset-fresh" },
+    ]);
+  });
+
+  it("treats omitted asset ids as missing assets", () => {
+    expect(listNewPhotos(["a"], undefined, new Set())).toEqual([{ url: "a", imageAssetId: null }]);
   });
 });

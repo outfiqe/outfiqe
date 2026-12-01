@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { computeChecksum } from "@outfiqe/image-pipeline";
+import sharp from "sharp";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +11,7 @@ import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
+const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
 const TINY_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
@@ -139,6 +142,81 @@ describe("POST /api/uploads/pipeline", () => {
     const asset = await prisma.imageProcessingAsset.findUnique({ where: { id: uploaded.assetId } });
     expect(asset?.ownerId).toBe(user.id);
     expect(asset?.status).toBe("PENDING");
+  });
+
+  const buildPng = (width: number, height: number) =>
+    sharp({
+      create: { width, height, channels: 3, background: { r: 120, g: 80, b: 60 } },
+    })
+      .png()
+      .toBuffer();
+
+  const uploadThroughPipeline = (userId: string, photo: Buffer) =>
+    request(testApp)
+      .post("/api/uploads/pipeline")
+      .set("Authorization", authHeaderFor(userId))
+      .attach("files", photo, { filename: "photo.png", contentType: "image/png" });
+
+  it("records the photo's pixel size and the url it handed back on the asset", async () => {
+    const user = await createUser();
+
+    const response = await uploadThroughPipeline(user.id, await buildPng(191, 100));
+
+    expect(response.status).toBe(200);
+    const [uploaded] = response.body.data.files;
+    const asset = await prisma.imageProcessingAsset.findUniqueOrThrow({
+      where: { id: uploaded.assetId },
+    });
+    expect(asset.width).toBe(191);
+    expect(asset.height).toBe(100);
+    expect(asset.sourceUrl).toBe(uploaded.url);
+  });
+
+  it("hands back the first url again when the same photo is uploaded twice", async () => {
+    const user = await createUser();
+    const photo = await buildPng(80, 100);
+
+    const first = await uploadThroughPipeline(user.id, photo);
+    const second = await uploadThroughPipeline(user.id, photo);
+
+    const [firstUpload] = first.body.data.files;
+    const [secondUpload] = second.body.data.files;
+    expect(secondUpload.assetId).toBe(firstUpload.assetId);
+    expect(secondUpload.url).toBe(firstUpload.url);
+  });
+
+  it("fills in the size and url of an earlier asset that was stored without them", async () => {
+    const user = await createUser();
+    const photo = await buildPng(90, 160);
+    const legacyAsset = await prisma.imageProcessingAsset.create({
+      data: {
+        ownerId: user.id,
+        checksum: computeChecksum(photo),
+        priorityTier: "STANDARD",
+        qualityTier: "STANDARD",
+        tempStorageKey: `temp/${randomUUID()}.png`,
+      },
+    });
+
+    const response = await uploadThroughPipeline(user.id, photo);
+
+    const [uploaded] = response.body.data.files;
+    expect(uploaded.assetId).toBe(legacyAsset.id);
+    const filledAsset = await prisma.imageProcessingAsset.findUniqueOrThrow({
+      where: { id: legacyAsset.id },
+    });
+    expect(filledAsset.width).toBe(90);
+    expect(filledAsset.height).toBe(160);
+    expect(filledAsset.sourceUrl).toBe(uploaded.url);
+  });
+
+  it("rejects a pipeline upload that cannot be decoded as an image", async () => {
+    const user = await createUser();
+    const brokenPng = Buffer.concat([PNG_SIGNATURE, Buffer.from("not really a png")]);
+
+    const response = await uploadThroughPipeline(user.id, brokenPng);
+
+    expect(response.status).toBe(422);
   });
 
   it("rejects an unauthenticated pipeline upload", async () => {

@@ -24,6 +24,27 @@ export const creatorLookErrors = {
   imageRequired: () =>
     new AppError("VALIDATION_ERROR", "At least one image is required.", VALIDATION_STATUS),
 
+  photoAssetRequired: () =>
+    new AppError(
+      "PHOTO_ASSET_REQUIRED",
+      "Upload each new photo through the app before posting it.",
+      VALIDATION_STATUS,
+    ),
+
+  photoSourceMismatch: () =>
+    new AppError(
+      "PHOTO_SOURCE_MISMATCH",
+      "Each photo must be one you uploaded.",
+      VALIDATION_STATUS,
+    ),
+
+  photoShapeMismatch: () =>
+    new AppError(
+      "PHOTO_SHAPE_MISMATCH",
+      "Every photo in a post must match its shape.",
+      VALIDATION_STATUS,
+    ),
+
   commentNotFound: () =>
     new AppError("COMMENT_NOT_FOUND", "This chime no longer exists.", HTTP_STATUS.NOT_FOUND),
 };

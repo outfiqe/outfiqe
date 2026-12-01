@@ -28,7 +28,13 @@ describe("toReviewRecord", () => {
       avatarUrl: null,
     });
     expect(record.images).toEqual([
-      { url: "https://cdn.outfiqe.test/review-1.jpg", lqip: null, sources: [] },
+      {
+        url: "https://cdn.outfiqe.test/review-1.jpg",
+        lqip: null,
+        width: null,
+        height: null,
+        sources: [],
+      },
     ]);
   });
 

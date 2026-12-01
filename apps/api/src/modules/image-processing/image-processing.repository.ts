@@ -9,6 +9,7 @@ import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { ImageProcessingStatus } from "#generated/prisma/enums.js";
 
+import type { ImageAssetShape, ImagePixelSize } from "./image-processing.types.js";
 import {
   fromPriorityTier,
   fromQualityTier,
@@ -22,17 +23,30 @@ export type CreateImageProcessingAssetInput = {
   tempStorageKey: string;
   priorityTier: ImageJobPriorityTier;
   qualityTier: QualityTier;
+  size: ImagePixelSize;
+  sourceUrl: string | null;
 };
+
+export type AssetShapeRow = { id: string } & ImageAssetShape;
+
+export type StoredImageAsset = ImageAssetRecord & ImageAssetShape;
+
+const toStoredImageAsset = (row: Parameters<typeof toImageAssetRecord>[0]): StoredImageAsset => ({
+  ...toImageAssetRecord(row),
+  width: row.width,
+  height: row.height,
+  sourceUrl: row.sourceUrl,
+});
 
 export const imageProcessingRepository = {
   async findByOwnerAndChecksum(
     ownerId: string,
     checksum: string,
-  ): Promise<ImageAssetRecord | null> {
+  ): Promise<StoredImageAsset | null> {
     const row = await prisma.imageProcessingAsset.findUnique({
       where: { ownerId_checksum: { ownerId, checksum } },
     });
-    return row ? toImageAssetRecord(row) : null;
+    return row ? toStoredImageAsset(row) : null;
   },
 
   async findByIdForOwner(assetId: string, ownerId: string): Promise<ImageAssetRecord | null> {
@@ -51,8 +65,34 @@ export const imageProcessingRepository = {
     return prisma.imageProcessingAsset.count({ where: { id: { in: assetIds }, ownerId } });
   },
 
-  async create(input: CreateImageProcessingAssetInput): Promise<ImageAssetRecord> {
-    const { ownerId, checksum, tempStorageKey, priorityTier, qualityTier } = input;
+  async fillMissingShape(
+    assetId: string,
+    { size, sourceUrl }: { size: ImagePixelSize; sourceUrl: string | null },
+  ): Promise<StoredImageAsset> {
+    const { width, height } = size;
+    await prisma.imageProcessingAsset.updateMany({
+      where: { id: assetId, width: null },
+      data: { width, height },
+    });
+    if (sourceUrl) {
+      await prisma.imageProcessingAsset.updateMany({
+        where: { id: assetId, sourceUrl: null },
+        data: { sourceUrl },
+      });
+    }
+    const row = await prisma.imageProcessingAsset.findUniqueOrThrow({ where: { id: assetId } });
+    return toStoredImageAsset(row);
+  },
+
+  async findShapesByIdsForOwner(assetIds: string[], ownerId: string): Promise<AssetShapeRow[]> {
+    return prisma.imageProcessingAsset.findMany({
+      where: { id: { in: assetIds }, ownerId },
+      select: { id: true, width: true, height: true, sourceUrl: true },
+    });
+  },
+
+  async create(input: CreateImageProcessingAssetInput): Promise<StoredImageAsset> {
+    const { ownerId, checksum, tempStorageKey, priorityTier, qualityTier, size, sourceUrl } = input;
     const row = await prisma.imageProcessingAsset.create({
       data: {
         ownerId,
@@ -60,9 +100,12 @@ export const imageProcessingRepository = {
         tempStorageKey,
         priorityTier: fromPriorityTier(priorityTier),
         qualityTier: fromQualityTier(qualityTier),
+        width: size.width,
+        height: size.height,
+        sourceUrl,
       },
     });
-    return toImageAssetRecord(row);
+    return toStoredImageAsset(row);
   },
 } as const;
 
