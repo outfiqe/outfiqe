@@ -3,11 +3,12 @@ import { randomUUID } from "node:crypto";
 import { computeChecksum } from "@outfiqe/image-pipeline";
 import sharp from "sharp";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import { UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { storage } from "#storage/storage.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
@@ -31,6 +32,10 @@ const authHeaderFor = (userId: string) => {
   const { accessToken } = generateTokenpair({ sub: userId, role: UserRole.CUSTOMER });
   return `Bearer ${accessToken}`;
 };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("POST /api/uploads", () => {
   it("rejects an unauthenticated upload", async () => {
@@ -214,9 +219,13 @@ describe("POST /api/uploads/pipeline", () => {
     const user = await createUser();
     const brokenPng = Buffer.concat([PNG_SIGNATURE, Buffer.from("not really a png")]);
 
+    const storageUpload = vi.spyOn(storage, "upload");
+
     const response = await uploadThroughPipeline(user.id, brokenPng);
 
     expect(response.status).toBe(422);
+    expect(storageUpload).not.toHaveBeenCalled();
+    expect(await prisma.imageProcessingAsset.count({ where: { ownerId: user.id } })).toBe(0);
   });
 
   it("rejects an unauthenticated pipeline upload", async () => {

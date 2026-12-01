@@ -33,6 +33,8 @@ export type SubmitUploadForOwnerInput = {
 };
 
 export const imageProcessingService = {
+  assertImageReadable: readImagePixelSize,
+
   async submitUpload(input: SubmitUploadInput): Promise<UploadedImageAsset> {
     const { ownerId, uploader, tempStorageKey, qualityTier, sourceUrl = null } = input;
 
