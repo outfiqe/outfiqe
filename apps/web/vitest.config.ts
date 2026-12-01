@@ -328,6 +328,8 @@ export default defineConfig({
         "src/features/orders/hooks/useSaveRefundDestination.ts",
         "src/features/orders/components/OrderPriceBreakdown.tsx",
         "src/features/orders/components/OrderRow.tsx",
+        "src/features/orders/components/OrderCancellationNotice.tsx",
+        "src/features/orders/components/RefundDetailsActionBanner.tsx",
         "src/features/orders/components/OrderTrackingTimeline.tsx",
         "src/features/orders/components/TrackingStageSummary.tsx",
         "src/features/orders/components/TrackingEventList.tsx",
