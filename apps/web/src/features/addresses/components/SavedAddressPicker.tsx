@@ -50,6 +50,11 @@ export const SavedAddressPicker = ({
                 {address.address}, {address.city}
               </span>
               <span className="block text-muted-foreground">{address.phone}</span>
+              {address.locationId === null && (
+                <span className="block text-xs font-medium text-foreground">
+                  Choose a place to use this address
+                </span>
+              )}
             </span>
           </label>
         );

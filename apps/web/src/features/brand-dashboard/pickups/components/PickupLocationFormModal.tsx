@@ -16,7 +16,7 @@ import {
 } from "@outfiqe/design-system";
 import { useForm } from "react-hook-form";
 
-import { CityAutocomplete } from "@/features/delivery-zones";
+import { LocationPicker } from "@/features/locations";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import type { PickupLocation } from "../api/pickupLocationSchemas";
@@ -127,15 +127,15 @@ export const PickupLocationFormModal = ({
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField
               control={form.control}
-              name="city"
+              name="location"
               render={({ field: { ref, name, value, onChange, onBlur } }) => (
                 <FormItem>
-                  <FormLabel>City</FormLabel>
+                  <FormLabel>City or area</FormLabel>
                   <FormControl>
-                    <CityAutocomplete
+                    <LocationPicker
                       ref={ref}
                       name={name}
-                      value={value}
+                      value={value ?? null}
                       onChange={onChange}
                       onBlur={onBlur}
                     />

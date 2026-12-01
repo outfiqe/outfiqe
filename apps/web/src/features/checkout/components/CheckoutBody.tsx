@@ -8,7 +8,6 @@ import { useState } from "react";
 import { NotAShopperNotice } from "@/features/auth";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { useCart } from "@/features/cart";
-import { useDeliveryZones } from "@/features/delivery-zones";
 
 import type { BuyNowCouponPreview } from "../api/checkoutApi";
 import { useBuyNowPayload } from "../hooks/useBuyNowPayload";
@@ -22,7 +21,6 @@ export const CheckoutBody = () => {
 
   const { isAuthenticated, isAuthResolved, isBrandOwner, isStaff } = useAuth();
   const cartQuery = useCart();
-  const deliveryZonesQuery = useDeliveryZones();
   const buyNow = useBuyNowPayload(isBuyNow);
   const [buyNowCoupon, setBuyNowCoupon] = useState<BuyNowCouponPreview | null>(null);
 
@@ -47,8 +45,7 @@ export const CheckoutBody = () => {
     );
   }
 
-  const isLoading =
-    deliveryZonesQuery.isLoading || (isBuyNow ? !buyNow.isResolved : cartQuery.isLoading);
+  const isLoading = isBuyNow ? !buyNow.isResolved : cartQuery.isLoading;
   if (isLoading) {
     return (
       <div className="grid gap-8 py-6 lg:grid-cols-[1fr_320px]">
@@ -57,8 +54,6 @@ export const CheckoutBody = () => {
       </div>
     );
   }
-
-  const zones = deliveryZonesQuery.data ?? [];
 
   if (isBuyNow) {
     if (!buyNow.payload) {
@@ -78,7 +73,6 @@ export const CheckoutBody = () => {
       <div className="py-6">
         <CheckoutForm
           cart={buildBuyNowCart(buyNow.payload, buyNowCoupon)}
-          zones={zones}
           buyNow={buyNow.payload}
           buyNowCoupon={buyNowCoupon}
           onBuyNowCouponChange={setBuyNowCoupon}
@@ -102,7 +96,7 @@ export const CheckoutBody = () => {
 
   return (
     <div className="py-6">
-      <CheckoutForm cart={cart} zones={zones} />
+      <CheckoutForm cart={cart} />
     </div>
   );
 };

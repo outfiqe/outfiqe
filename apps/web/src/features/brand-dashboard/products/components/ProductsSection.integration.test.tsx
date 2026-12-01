@@ -38,6 +38,7 @@ const coveredMainPickupLocation = {
   contactPhone: "+9779812345678",
   address: "Jhamsikhel Road",
   landmark: null,
+  locationId: "location-lalitpur",
   city: "Lalitpur",
   countryCode: "NP",
   latitude: null,

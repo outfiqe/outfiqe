@@ -17,10 +17,10 @@ export const CartSummary = ({ cart }: CartSummaryProps) => {
   const { items, subtotal, deliveryFee, platformDiscountTotal, total, city, appliedCoupon } = cart;
   const hasUnavailableItems = items.some((cartItem) => cartItem.soldOut);
   const { data: deliveryZones } = useDeliveryZones();
-  const hasDeliveryCity = city !== null;
+  const hasDeliveryLocation = city !== null;
   const lowestDeliveryFee = summarizeDeliveryFees(deliveryZones ?? [])?.lowestFee;
-  const totalLabel = hasDeliveryCity ? "Total" : "Total before delivery";
-  const totalAmount = hasDeliveryCity ? total : total - deliveryFee;
+  const totalLabel = hasDeliveryLocation ? "Total" : "Total before delivery";
+  const totalAmount = hasDeliveryLocation ? total : total - deliveryFee;
 
   return (
     <div className="rounded-2xl border border-border p-5">
@@ -43,20 +43,20 @@ export const CartSummary = ({ cart }: CartSummaryProps) => {
         </div>
       )}
       <div className="flex justify-between py-2 text-sm text-muted-foreground">
-        <span>{hasDeliveryCity ? `Delivery to ${city}` : "Delivery"}</span>
-        {hasDeliveryCity ? (
+        <span>{hasDeliveryLocation ? `Delivery to ${city}` : "Delivery"}</span>
+        {hasDeliveryLocation ? (
           <span>{deliveryFee === 0 ? "Free" : formatRupees(deliveryFee)}</span>
         ) : (
           <span>
             {lowestDeliveryFee === undefined
-              ? "Added once you choose a city"
+              ? "Added once you choose a place"
               : `From ${formatRupees(lowestDeliveryFee)}`}
           </span>
         )}
       </div>
-      {!hasDeliveryCity && (
+      {!hasDeliveryLocation && (
         <p className="pb-2 text-xs text-muted-foreground">
-          Add your city above to see the exact delivery fee.
+          Choose where to deliver above to see the exact delivery fee.
         </p>
       )}
       <div className="mt-2 flex justify-between border-t border-border pt-3 font-display text-lg font-extrabold text-foreground">

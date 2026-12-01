@@ -14,9 +14,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 import type { Cart } from "@/features/cart";
-import type * as DeliveryZonesModule from "@/features/delivery-zones";
-import type { DeliveryZone } from "@/features/delivery-zones";
+import type * as LocationsModule from "@/features/locations";
+import type { LocationSelection } from "@/features/locations";
 
+import type { DeliveryCoverage } from "../api/checkoutApi";
 import { CheckoutForm } from "./CheckoutForm";
 
 let isOnline = true;
@@ -30,6 +31,7 @@ type SavedAddress = {
   fullName: string;
   phone: string;
   address: string;
+  locationId: string | null;
   city: string;
   landmark: string | null;
   isDefault: boolean;
@@ -44,6 +46,13 @@ vi.mock("@/features/auth/context/AuthContext", () => ({
 
 vi.mock("@/features/addresses", () => ({
   NEW_ADDRESS_OPTION: "new",
+  toAddressLocationSelection: ({
+    locationId,
+    city,
+  }: {
+    locationId: string | null;
+    city: string;
+  }) => (locationId === null ? null : { locationId, label: city }),
   useAddresses: () => ({ data: savedAddresses }),
   useCreateAddress: () => ({ mutateAsync: createAddressMutateAsync }),
   SavedAddressPicker: ({
@@ -80,22 +89,24 @@ vi.mock("@/features/addresses", () => ({
   ),
 }));
 
-vi.mock("@/features/delivery-zones", async () => {
-  const actual = await vi.importActual<typeof DeliveryZonesModule>("@/features/delivery-zones");
-  return {
-    ...actual,
-    useDeliveryEstimate: () => ({ data: null }),
-    CityAutocomplete: ({
-      value,
-      onChange,
-    }: {
-      value: string;
-      onChange: (city: string) => void;
-    }) => (
-      <input aria-label="City" value={value} onChange={(event) => onChange(event.target.value)} />
-    ),
-  };
-});
+vi.mock("@/features/locations", async (importOriginal) => ({
+  ...(await importOriginal<typeof LocationsModule>()),
+  LocationPicker: ({
+    value,
+    onChange,
+  }: {
+    value: LocationSelection | null;
+    onChange: (selection: LocationSelection) => void;
+  }) => (
+    <input
+      aria-label="City or area"
+      value={value?.label ?? ""}
+      onChange={(event) =>
+        onChange({ locationId: "location-kathmandu", label: event.target.value })
+      }
+    />
+  ),
+}));
 
 vi.mock("@/features/payments", () => ({
   redirectToPaymentGateway: vi.fn(),
@@ -115,12 +126,19 @@ vi.mock("../hooks/useCheckout", () => ({
 
 let isCashOnDeliveryAllowed = true;
 
-const DELIVERABLE = { canDeliver: true, canPayCashOnDelivery: true, undeliverableBrands: [] };
-let deliveryCoverage: {
-  canDeliver: boolean;
-  canPayCashOnDelivery: boolean;
-  undeliverableBrands: { id: string; name: string }[];
-} = DELIVERABLE;
+const DELIVERABLE: DeliveryCoverage = {
+  canDeliver: true,
+  canPayCashOnDelivery: true,
+  isAreaServed: true,
+  undeliverableBrands: [],
+  quote: {
+    deliveryFee: 100,
+    codHandlingFee: 50,
+    freeDeliveryThreshold: 100_000,
+    estimatedDelivery: null,
+  },
+};
+let deliveryCoverage: DeliveryCoverage | null = DELIVERABLE;
 
 vi.mock("../hooks/useDeliveryCoverage", () => ({
   useDeliveryCoverage: () => ({
@@ -139,38 +157,16 @@ vi.mock("../hooks/useCodEligibility", () => ({
 const aCart = (): Cart =>
   ({
     subtotal: 1000,
-    city: "",
+    locationId: null,
+    city: null,
   }) as Cart;
 
-const ZONES: DeliveryZone[] = [
-  {
-    id: "zone-default",
-    name: "Default",
-    isDefault: true,
-    cities: [],
-    standardDeliveryFee: 100,
-    freeDeliveryThreshold: 100_000,
-    codHandlingFee: 50,
-    updatedAt: "2026-01-01T00:00:00.000Z",
-  },
-  {
-    id: "zone-pokhara",
-    name: "Pokhara",
-    isDefault: false,
-    cities: ["Pokhara"],
-    standardDeliveryFee: 250,
-    freeDeliveryThreshold: 100_000,
-    codHandlingFee: 80,
-    updatedAt: "2026-01-01T00:00:00.000Z",
-  },
-];
-
-const renderCheckoutForm = (zones: DeliveryZone[] = ZONES) => {
+const renderCheckoutForm = () => {
   const queryClient = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return render(<CheckoutForm cart={aCart()} zones={zones} />, { wrapper });
+  return render(<CheckoutForm cart={aCart()} />, { wrapper });
 };
 
 const fillRequiredFields = async () => {
@@ -178,7 +174,7 @@ const fillRequiredFields = async () => {
   await shopper.type(screen.getByLabelText(/full name/i), "Ram Shrestha");
   await shopper.type(screen.getByLabelText(/^phone$/i), "9800000000");
   await shopper.type(screen.getByLabelText(/^address$/i), "Baneshwor, Kathmandu");
-  await shopper.type(screen.getByLabelText("City"), "Kathmandu");
+  await shopper.type(screen.getByLabelText("City or area"), "Kathmandu");
 };
 
 const aSavedAddress = (overrides: Partial<SavedAddress> = {}): SavedAddress => ({
@@ -187,6 +183,7 @@ const aSavedAddress = (overrides: Partial<SavedAddress> = {}): SavedAddress => (
   fullName: "Sita Devi",
   phone: "9811111111",
   address: "Jhamsikhel, Ward 3",
+  locationId: "location-lalitpur",
   city: "Lalitpur",
   landmark: null,
   isDefault: true,
@@ -301,19 +298,34 @@ describe("CheckoutForm", () => {
     expect(screen.getByRole("button", { name: /eSewa/ })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("shows the default zone's delivery fee before a city is chosen", () => {
+  it("shows the delivery fee and cash handling fee the server quoted", () => {
+    deliveryCoverage = {
+      ...DELIVERABLE,
+      quote: { ...DELIVERABLE.quote!, deliveryFee: 250, codHandlingFee: 80 },
+    };
     renderCheckoutForm();
-
-    expect(screen.getByText("Rs. 100")).toBeInTheDocument();
-  });
-
-  it("updates the delivery fee live once a city with its own zone is entered", async () => {
-    renderCheckoutForm();
-
-    await userEvent.type(screen.getByLabelText("City"), "Pokhara");
 
     expect(screen.getByText("Rs. 250")).toBeInTheDocument();
-    expect(screen.queryByText("Rs. 100")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("A Rs. 80 handling fee applies to cash on delivery."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the estimated delivery window from the server's quote", () => {
+    deliveryCoverage = {
+      ...DELIVERABLE,
+      quote: { ...DELIVERABLE.quote!, estimatedDelivery: { from: "2026-10-16", by: "2026-10-18" } },
+    };
+    renderCheckoutForm();
+
+    expect(screen.getByText("Fri, Oct 16 – Sun, Oct 18")).toBeInTheDocument();
+  });
+
+  it("leaves the delivery fee open until the address has been checked", () => {
+    deliveryCoverage = null;
+    renderCheckoutForm();
+
+    expect(screen.getByText("Set once your address is checked")).toBeInTheDocument();
   });
 
   it("offers to save a new address when the shopper has none saved", async () => {
@@ -329,7 +341,11 @@ describe("CheckoutForm", () => {
 
     await vi.waitFor(() => expect(createAddressMutateAsync).toHaveBeenCalledTimes(1));
     expect(createAddressMutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ address: "Baneshwor, Kathmandu", isDefault: true }),
+      expect.objectContaining({
+        address: "Baneshwor, Kathmandu",
+        location: { locationId: "location-kathmandu", label: "Kathmandu" },
+        isDefault: true,
+      }),
     );
   });
 
@@ -346,7 +362,10 @@ describe("CheckoutForm", () => {
     await vi.waitFor(() => expect(checkoutMutateAsync).toHaveBeenCalledTimes(1));
     expect(checkoutMutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({
-        input: expect.objectContaining({ fullName: "Sita Devi", city: "Lalitpur" }),
+        input: expect.objectContaining({
+          fullName: "Sita Devi",
+          location: { locationId: "location-lalitpur", label: "Lalitpur" },
+        }),
       }),
     );
     expect(createAddressMutateAsync).not.toHaveBeenCalled();
@@ -401,8 +420,10 @@ describe("CheckoutForm", () => {
 
   it("names the brands it can't deliver and won't place the order", async () => {
     deliveryCoverage = {
+      ...DELIVERABLE,
       canDeliver: false,
       canPayCashOnDelivery: false,
+      quote: null,
       undeliverableBrands: [{ id: "brand-1", name: "Linen House" }],
     };
     renderCheckoutForm();
@@ -413,6 +434,39 @@ describe("CheckoutForm", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /esewa/i })).toBeDisabled();
     fireEvent.submit(screen.getByRole("button", { name: /place order/i }).closest("form")!);
+    expect(checkoutMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("says Outfiqe doesn't deliver to the place when its area is not served", async () => {
+    deliveryCoverage = {
+      ...DELIVERABLE,
+      canDeliver: false,
+      canPayCashOnDelivery: false,
+      isAreaServed: false,
+      quote: null,
+    };
+    renderCheckoutForm();
+    await fillRequiredFields();
+
+    expect(
+      await screen.findByText(
+        "We don't deliver to Kathmandu yet. Choose another delivery address.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /place order/i })).toBeDisabled();
+  });
+
+  it("asks the shopper to choose a place for a saved address that has none", async () => {
+    savedAddresses = [aSavedAddress({ locationId: null })];
+    renderCheckoutForm();
+
+    expect(screen.getByLabelText(/full name/i)).toHaveValue("Sita Devi");
+    expect(screen.getByLabelText("City or area")).toHaveValue("");
+    expect(screen.getByText("Add a delivery address to choose how to pay.")).toBeInTheDocument();
+
+    fireEvent.submit(screen.getByRole("button", { name: /place order/i }).closest("form")!);
+
+    expect(await screen.findByText("Choose your delivery place")).toBeInTheDocument();
     expect(checkoutMutateAsync).not.toHaveBeenCalled();
   });
 

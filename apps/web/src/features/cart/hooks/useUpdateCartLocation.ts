@@ -8,11 +8,11 @@ import { getErrorMessage } from "@/shared/lib/errorMessages";
 import { cartApi } from "../api/cartApi";
 import { CART_QUERY_KEY } from "../constants/cart.constants";
 
-export const useUpdateCartCity = () => {
+export const useUpdateCartLocation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (city: string) => cartApi.updateCity(city),
+    mutationFn: (locationId: string) => cartApi.updateLocation(locationId),
     onSuccess: (cart) => queryClient.setQueryData(CART_QUERY_KEY, cart),
     onError: (error) => toast.error(getErrorMessage(error)),
   });

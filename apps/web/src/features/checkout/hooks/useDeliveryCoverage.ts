@@ -1,23 +1,30 @@
 "use client";
 
-import { useDebouncedValue } from "@outfiqe/hooks";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { checkoutApi } from "../api/checkoutApi";
-import { DELIVERY_COVERAGE_CITY_DEBOUNCE_MS } from "../constants/checkout.constants";
+import type { BuyNowLine } from "../api/checkoutSchemas";
 
-export const useDeliveryCoverage = (city: string, buyNowProductId: string | undefined) => {
-  const typedCity = city.trim();
-  const debouncedCity = useDebouncedValue(typedCity, DELIVERY_COVERAGE_CITY_DEBOUNCE_MS);
-  const isCityChosen = debouncedCity.length > 0;
+export const useDeliveryCoverage = (
+  locationId: string | null,
+  buyNowLine: Pick<BuyNowLine, "productId" | "qty"> | undefined,
+) => {
+  const isLocationChosen = locationId !== null;
   const coverageQuery = useQuery({
-    queryKey: ["checkout-delivery-coverage", debouncedCity, buyNowProductId ?? null],
-    queryFn: () => checkoutApi.getDeliveryCoverage(debouncedCity, buyNowProductId),
-    enabled: isCityChosen,
+    queryKey: [
+      "checkout-delivery-coverage",
+      locationId,
+      buyNowLine?.productId ?? null,
+      buyNowLine?.qty ?? null,
+    ],
+    queryFn:
+      locationId === null
+        ? skipToken
+        : () => checkoutApi.getDeliveryCoverage(locationId, buyNowLine),
   });
   return {
     coverage: coverageQuery.data ?? null,
-    isChecking: typedCity !== debouncedCity || (isCityChosen && coverageQuery.isPending),
+    isChecking: isLocationChosen && coverageQuery.isPending,
     hasCheckFailed: coverageQuery.isError,
   };
 };

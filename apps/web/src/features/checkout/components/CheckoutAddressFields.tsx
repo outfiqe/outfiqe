@@ -11,7 +11,7 @@ import {
 import type { Control } from "react-hook-form";
 
 import { PRIVATE_ANALYTICS_CLASS_NAME } from "@/features/analytics/constants/analytics.constants";
-import { CityAutocomplete } from "@/features/delivery-zones";
+import { LocationPicker } from "@/features/locations";
 
 import type { CheckoutInput } from "../api/checkoutSchemas";
 
@@ -67,15 +67,15 @@ export const CheckoutAddressFields = ({ control }: CheckoutAddressFieldsProps) =
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <FormField
         control={control}
-        name="city"
+        name="location"
         render={({ field: { ref, name, value, onChange, onBlur } }) => (
           <FormItem>
-            <FormLabel>City</FormLabel>
+            <FormLabel>City or area</FormLabel>
             <FormControl>
-              <CityAutocomplete
+              <LocationPicker
                 ref={ref}
                 name={name}
-                value={value}
+                value={value ?? null}
                 onChange={onChange}
                 onBlur={onBlur}
               />

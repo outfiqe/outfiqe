@@ -1,3 +1,5 @@
+import type { LocationSelection } from "@/features/locations";
+
 import type { DeliveryCoverage } from "../api/checkoutApi";
 
 export type DeliveryAvailability = {
@@ -22,31 +24,34 @@ const blocked = (blockedMessage: string | null): DeliveryAvailability => ({
 
 export const ADD_ADDRESS_FIRST_MESSAGE = "Add a delivery address to choose how to pay.";
 
-const describeUndeliverable = (deliveryCity: string, brandNames: string[]): string =>
+const describeUnservedArea = (placeLabel: string): string =>
+  `We don't deliver to ${placeLabel} yet. Choose another delivery address.`;
+
+const describeUndeliverableBrands = (placeLabel: string, brandNames: string[]): string =>
   brandNames.length === NO_BRANDS
-    ? `We don't deliver to ${deliveryCity} yet. Choose another delivery address.`
-    : `We can't deliver items from ${brandNames.join(", ")} to ${deliveryCity} yet. Remove them from your bag or choose another delivery address.`;
+    ? describeUnservedArea(placeLabel)
+    : `We can't deliver items from ${brandNames.join(", ")} to ${placeLabel} yet. Remove them from your bag or choose another delivery address.`;
 
 export const describeDeliveryAvailability = ({
-  city,
+  location,
   coverage,
   isChecking,
   hasCheckFailed,
 }: {
-  city: string;
+  location: LocationSelection | null;
   coverage: DeliveryCoverage | null;
   isChecking: boolean;
   hasCheckFailed: boolean;
 }): DeliveryAvailability => {
-  const deliveryCity = city.trim();
-  if (!deliveryCity) return blocked(ADD_ADDRESS_FIRST_MESSAGE);
+  if (!location) return blocked(ADD_ADDRESS_FIRST_MESSAGE);
   if (hasCheckFailed) return READY;
   if (isChecking || !coverage) return blocked(null);
-  const { canDeliver, canPayCashOnDelivery, undeliverableBrands } = coverage;
+  const { canDeliver, canPayCashOnDelivery, isAreaServed, undeliverableBrands } = coverage;
+  if (!isAreaServed) return blocked(describeUnservedArea(location.label));
   if (!canDeliver) {
     return blocked(
-      describeUndeliverable(
-        deliveryCity,
+      describeUndeliverableBrands(
+        location.label,
         undeliverableBrands.map(({ name }) => name),
       ),
     );

@@ -11,6 +11,7 @@ const anAddress = (overrides: Partial<Address> = {}): Address => ({
   fullName: "Sita Devi",
   phone: "9811111111",
   address: "Jhamsikhel, Ward 3",
+  locationId: "location-lalitpur",
   city: "Lalitpur",
   landmark: null,
   isDefault: true,
@@ -31,6 +32,18 @@ describe("SavedAddressPicker", () => {
 
     expect(screen.getByRole("radio", { name: /Office/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /use a new address/i })).not.toBeChecked();
+  });
+
+  it("flags an address stored without a place so the shopper knows to choose one", () => {
+    render(
+      <SavedAddressPicker
+        addresses={[anAddress({ locationId: null }), anAddress({ id: "addr-2" })]}
+        selectedId="addr-2"
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText("Choose a place to use this address")).toHaveLength(1);
   });
 
   it("reports the picked address id", async () => {
