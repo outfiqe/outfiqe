@@ -16,6 +16,13 @@ import { PostCarouselControls } from "./PostCarouselControls";
 
 const DEFAULT_POST_CAROUSEL_SIZES = "(min-width: 768px) 50vw, 100vw";
 const DOUBLE_TAP_THRESHOLD_MS = 300;
+const COVER_IMAGE_INDEX = 0;
+
+const toBlurPlaceholderStyle = (lqip: string): CSSProperties => ({
+  backgroundImage: `url("${lqip}")`,
+  backgroundSize: "cover",
+  backgroundPosition: "center",
+});
 
 type LikeBurstSparkLayout = { angle: number; distance: number; delayMs: number };
 type LikeBurstSpark = LikeBurstSparkLayout & { size: number };
@@ -52,6 +59,7 @@ type PostCarouselProps = {
   className?: string;
   imageFrameClassName?: string;
   showsWholeImage?: boolean;
+  coverPlaceholderLqip?: string | null;
   onImageClick?: () => void;
   onDoubleTapLike?: () => void;
 };
@@ -64,6 +72,7 @@ export const PostCarousel = ({
   className,
   imageFrameClassName,
   showsWholeImage = false,
+  coverPlaceholderLqip = null,
   onImageClick,
   onDoubleTapLike,
 }: PostCarouselProps) => {
@@ -144,7 +153,12 @@ export const PostCarousel = ({
             <CarouselItem key={`${url}-${i}`} className="pl-0">
               <div
                 className={cn("relative size-full bg-muted", imageFrameClassName)}
-                style={aspectRatio ? { aspectRatio } : undefined}
+                style={{
+                  ...(aspectRatio ? { aspectRatio } : {}),
+                  ...(i === COVER_IMAGE_INDEX && coverPlaceholderLqip
+                    ? toBlurPlaceholderStyle(coverPlaceholderLqip)
+                    : {}),
+                }}
               >
                 <AppImage
                   src={url}

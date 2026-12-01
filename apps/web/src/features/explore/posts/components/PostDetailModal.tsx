@@ -34,6 +34,7 @@ export const PostDetailModal = ({
     id,
     creator,
     images,
+    image: coverImage,
     layout,
     isFollowingCreator,
     caption,
@@ -107,6 +108,7 @@ export const PostDetailModal = ({
             className="w-full"
             imageFrameClassName="max-h-[55dvh] bg-black sm:max-h-full"
             showsWholeImage
+            coverPlaceholderLqip={coverImage?.lqip}
             onDoubleTapLike={
               likeDisabledReason
                 ? undefined
