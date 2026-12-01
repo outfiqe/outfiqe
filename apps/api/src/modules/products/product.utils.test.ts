@@ -189,7 +189,13 @@ describe("toPublicProduct", () => {
 
   it("exposes a fallback-only responsive image when the first image has no processed asset", () => {
     const view = toPublicProduct(buildProduct());
-    expect(view.image).toEqual({ url: "jacket.png", lqip: null, sources: [] });
+    expect(view.image).toEqual({
+      url: "jacket.png",
+      lqip: null,
+      width: null,
+      height: null,
+      sources: [],
+    });
   });
 
   it("returns a null responsive image when the product has no imageUrl", () => {
@@ -231,6 +237,8 @@ describe("toPublicProduct", () => {
             imageAsset: {
               status: ImageProcessingStatus.COMPLETED,
               lqip: "data:image/webp;base64,lqip",
+              width: 1200,
+              height: 1500,
               encodedVariants: [
                 { width: 320, format: "avif", storageKey: "variants/abc/320w.avif", bytes: 10 },
                 { width: 640, format: "avif", storageKey: "variants/abc/640w.avif", bytes: 20 },

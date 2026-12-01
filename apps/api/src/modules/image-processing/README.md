@@ -61,6 +61,9 @@ persisting progress back to the same `ImageProcessingAsset` row via `prismaImage
 
 ## Non-obvious rationale
 
+- **Every asset stores its pixel size and the url it was uploaded under.** `submitUpload` already holds the uploaded buffer, so it reads `width`/`height` once with `readImagePixelSize` (`image-processing.utils.ts`, which reuses `validateImageBuffer` from `@outfiqe/image-pipeline`) and writes them, with `source_url`, on `ImageProcessingAsset` at create time. A buffer that can't be decoded is refused with `422 INVALID_FILE` before anything is stored. When the checksum de-dupe finds an existing asset whose size or `source_url` is null (an asset from before these columns), `fillMissingShape` fills them from the same buffer instead of leaving it unknown. `POST /uploads/pipeline` hands the asset's `sourceUrl` back as `url`, so a re-upload of the same photo returns the first upload's url (the duplicate stored copy is deleted). `creator-looks` relies on this: a post photo is only accepted when its url equals its asset's `sourceUrl` and the stored size matches the post's layout (see `../creator-looks/README.md`). The size is the decoded header size, before any EXIF rotation; the web cropper exports upright pixels, so that holds for its uploads.
+- **`findOwnedAssetShapes` is the single-query ownership + shape lookup for callers that need more than `assertAssetsOwnedBy`'s count.** It returns `{ id, width, height, sourceUrl }` per id and throws `IMAGE_ASSET_NOT_FOUND` when any id is missing or isn't the caller's.
+
 **This is a new, parallel upload path — it does not replace `modules/uploads`.** The existing
 `POST /api/uploads` (Multer memory storage, synchronous `storage.upload()`, used for avatars/simple
 image attachments today) is untouched. This module is for the high-concurrency, multi-variant,

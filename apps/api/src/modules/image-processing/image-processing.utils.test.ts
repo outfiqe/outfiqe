@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
@@ -5,6 +6,7 @@ import { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
 import {
   fromPriorityTier,
   fromQualityTier,
+  readImagePixelSize,
   resolvePriorityTier,
   toImageAssetRecord,
 } from "./image-processing.utils.js";
@@ -79,6 +81,9 @@ describe("toImageAssetRecord", () => {
     encodedVariants: null,
     thumbnailStorageKey: null,
     lqip: null,
+    width: null,
+    height: null,
+    sourceUrl: null,
     optimizeCompletedAt: null,
     thumbnailCompletedAt: null,
     errorMessage: null,
@@ -118,5 +123,26 @@ describe("toImageAssetRecord", () => {
     });
     expect(priorityTier).toBe("paidCreator");
     expect(qualityTier).toBe("hero");
+  });
+});
+
+describe("readImagePixelSize", () => {
+  const buildPng = (width: number, height: number) =>
+    sharp({
+      create: { width, height, channels: 3, background: { r: 200, g: 200, b: 200 } },
+    })
+      .png()
+      .toBuffer();
+
+  it("reads the pixel width and height of an uploaded image", async () => {
+    const wideImage = await buildPng(191, 100);
+    await expect(readImagePixelSize(wideImage)).resolves.toEqual({ width: 191, height: 100 });
+  });
+
+  it("rejects a buffer that is not a decodable image with a safe 422", async () => {
+    await expect(readImagePixelSize(Buffer.from("not an image"))).rejects.toMatchObject({
+      code: "INVALID_FILE",
+      status: 422,
+    });
   });
 });

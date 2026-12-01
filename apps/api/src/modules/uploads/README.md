@@ -43,6 +43,10 @@ persists the returned `assetId` on its `ProductImage` / `CreatorLookImage` row.
 
 ## Non-obvious rationale
 
+- `/pipeline` decodes each image before storing anything, so an unreadable file is rejected (422)
+  without leaving a stored copy. If a later step fails after the file was stored, the stored file and
+  its temp copy are deleted before the error is returned.
+
 - **multer's own error strings never reach the client.** `LIMIT_FILE_SIZE` → `"File too large"`,
   `LIMIT_FILE_COUNT` → `"Too many files"` — neither says what the limit is. `messageForMulterError`
   restates them ("Each image must be 5 MB or smaller.", "You can upload at most 6 images at

@@ -1,4 +1,4 @@
-import { ANALYTICS_EVENTS } from "@outfiqe/utils";
+import { ANALYTICS_EVENTS, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -52,6 +52,11 @@ vi.mock("next/link", () => ({
     <a href={href}>{children}</a>
   ),
 }));
+vi.mock("./PostCarousel", () => ({
+  PostCarousel: ({ placeholderLqips }: { placeholderLqips?: (string | null)[] }) => (
+    <div data-testid="post-carousel" data-placeholder-lqips={JSON.stringify(placeholderLqips)} />
+  ),
+}));
 vi.mock("@outfiqe/design-system", () => ({
   CheriqIcon: ({ className }: { className?: string }) => <svg className={className} />,
   Modal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -82,6 +87,7 @@ const aPost = (overrides: Partial<FeedPost> = {}): FeedPost =>
     isTrending: false,
     taggedProducts: [],
     hashtags: [],
+    photos: [],
     createdAt: new Date().toISOString(),
     ...overrides,
   }) as FeedPost;
@@ -103,6 +109,38 @@ describe("PostDetailModal analytics", () => {
       look_id: "look-1",
       creator_id: "creator-1",
     });
+  });
+});
+
+describe("PostDetailModal photo pane", () => {
+  it("sizes the photo pane from the post's layout aspect", () => {
+    render(<PostDetailModal post={aPost({ layout: "LANDSCAPE" })} onClose={vi.fn()} />);
+
+    const photoRow = document.querySelector<HTMLElement>("[style*='--post-photo-aspect']");
+
+    expect(photoRow?.style.getPropertyValue("--post-photo-aspect")).toBe(
+      String(POST_LAYOUT_ASPECT.LANDSCAPE),
+    );
+  });
+
+  it("hands each photo's blur placeholder to the carousel", () => {
+    const lqip = "data:image/webp;base64,BLUR";
+    render(
+      <PostDetailModal
+        post={aPost({
+          images: ["https://cdn.test/look.jpg"],
+          photos: [
+            { url: "https://cdn.test/look.jpg", lqip, width: 1200, height: 628, sources: [] },
+          ],
+        })}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("post-carousel")).toHaveAttribute(
+      "data-placeholder-lqips",
+      JSON.stringify([lqip]),
+    );
   });
 });
 
