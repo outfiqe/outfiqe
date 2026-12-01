@@ -37946,7 +37946,8 @@
                     "enum": [
                       "PORTRAIT",
                       "SQUARE",
-                      "TALL"
+                      "TALL",
+                      "LANDSCAPE"
                     ]
                   },
                   "taggedProducts": {
@@ -38461,7 +38462,8 @@
                     "enum": [
                       "PORTRAIT",
                       "SQUARE",
-                      "TALL"
+                      "TALL",
+                      "LANDSCAPE"
                     ]
                   },
                   "taggedProducts": {
@@ -104533,7 +104535,8 @@
                     "enum": [
                       "PORTRAIT",
                       "SQUARE",
-                      "TALL"
+                      "TALL",
+                      "LANDSCAPE"
                     ]
                   },
                   "sizesWorn": {

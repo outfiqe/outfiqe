@@ -17,6 +17,7 @@ import {
   CreatorStatus,
   FollowTargetType,
   HeroSlideStatus,
+  PostLayout,
   ProductStatus,
   TagApprovalSource,
   TagReviewStatus,
@@ -25,6 +26,7 @@ import {
 } from "../src/generated/prisma/enums.js";
 import { prisma } from "../src/shared/db/prisma.js";
 import { seedCrmAccess } from "./seed-crm.js";
+import { unsplashPostPhotoUrl } from "./seed-post-photo-crop.js";
 import { seedTagReview } from "./seed-tag-review.js";
 
 type NepalBankSeedRow = {
@@ -145,7 +147,7 @@ const lookPhotoUrl = (lookIndex: number): string => {
   const captionIndex = lookIndex % LOOK_CAPTIONS.length;
   const pool = LOOK_CAPTION_PHOTO_POOLS[captionIndex];
   const cycle = Math.floor(lookIndex / LOOK_CAPTIONS.length);
-  return unsplashUrl(pool[cycle % pool.length]);
+  return unsplashPostPhotoUrl(pool[cycle % pool.length], PostLayout.PORTRAIT);
 };
 
 const shuffledSample = <T>(items: T[], count: number): T[] =>
@@ -259,7 +261,7 @@ async function seedCreatorLookImages() {
   for (const look of looks) {
     const captionIndex = LOOK_CAPTION_BASES.indexOf(captionBase(look.caption ?? ""));
     const pool = captionIndex === -1 ? CASUAL_PHOTOS : LOOK_CAPTION_PHOTO_POOLS[captionIndex];
-    const imageUrl = unsplashUrl(pool[updated % pool.length]);
+    const imageUrl = unsplashPostPhotoUrl(pool[updated % pool.length], PostLayout.PORTRAIT);
 
     await prisma.creatorLook.update({ where: { id: look.id }, data: { imageUrl } });
     updated++;

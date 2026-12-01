@@ -2,6 +2,7 @@ import "../src/config/load-env.js";
 
 import { PostLayout } from "../src/generated/prisma/enums.js";
 import { prisma } from "../src/shared/db/prisma.js";
+import { cropSeedPostPhotoToLayout } from "./seed-post-photo-crop.js";
 
 const LAYOUT_CYCLE: PostLayout[] = [
   PostLayout.PORTRAIT,
@@ -22,7 +23,7 @@ async function main() {
   }
 
   const looks = await prisma.creatorLook.findMany({
-    select: { id: true },
+    select: { id: true, imageUrl: true },
     orderBy: { createdAt: "asc" },
   });
 
@@ -38,7 +39,10 @@ async function main() {
     countByLayout[layout] += 1;
     if (layout === PostLayout.PORTRAIT) continue;
 
-    await prisma.creatorLook.update({ where: { id: look.id }, data: { layout } });
+    await prisma.creatorLook.update({
+      where: { id: look.id },
+      data: { layout, imageUrl: cropSeedPostPhotoToLayout(look.imageUrl, layout) },
+    });
   }
 
   console.warn(
