@@ -80,6 +80,12 @@ the same way it already voids `PENDING` commissions. `runBrandPayoutLifecycleSwe
   visible for platform-margin reporting (see `financial-rollup`). This applies the same way to an
   exempt brand: with `platformFee` zeroed, an exempt brand nets the full `grossAmount` regardless
   of payment method too.
+- **`BrandPayout.gatewayFee` only covers the item amount, so it understates the real gateway cost.**
+  The gateway charges its rate on everything the shopper paid (items, delivery fee and any other
+  order charges), and keeps it even if the order is cancelled later. The margin report
+  (`financial-rollup`) therefore does not sum this column. It works the gateway cost out of the
+  paid order total and `Order.gatewayFeeRateBasisPoints`, the rate checkout read from
+  `GatewayFeeRate` and stored on the order so a later rate change never rewrites history.
 - **Submitting a new tier ladder replaces the whole set atomically, not per-tier CRUD** — matches
   this codebase's existing versioned-config pattern (`WithdrawPolicy`,
   `createActiveRuleVersion`/`createActiveGatewayFeeRateVersion`): the previous

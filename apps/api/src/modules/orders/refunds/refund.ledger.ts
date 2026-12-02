@@ -263,6 +263,10 @@ export const applyRefundToLedgerInTransaction = async (
     });
     if (isCoveredByOutfiqe) {
       outcome.outfiqeCoveredLineCount += ONE_REFUND_LINE;
+      await orderRefundRepository.markLineCoveredByOutfiqe(tx, {
+        refundId: claim.refundId,
+        orderItemId: line.orderItemId,
+      });
       continue;
     }
     const payoutOutcome = await settleItemPayout(tx, item, keptQtyAfter, voidReason);

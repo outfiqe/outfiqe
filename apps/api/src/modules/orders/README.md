@@ -73,6 +73,18 @@ COD orders decrement stock immediately, inside the checkout transaction — ther
 
 `checkoutOnce` publishes both, always **after** `prisma.$transaction` resolves, never inside it (same "no side effect inside the DB transaction" rule email-sending already follows here). `PRODUCT_PURCHASED` only fires for COD — eSewa/Khalti orders aren't genuinely purchased yet at checkout (`paymentStatus: INITIATED`, no money moved), so that half is `payments`' responsibility once a wallet payment actually settles (see `payments/README.md`). `SALE_GENERATED` fires once per `CreatorCommission` created here, for **every** payment method — commission creation already happens speculatively at order-placement time regardless of payment method (see `commissions/README.md`), so the XP event follows the same timing. See `xp/README.md` for what each event triggers.
 
+## Gateway rate snapshot on the order
+
+Checkout stores the gateway fee rate it read (`GatewayFeeRate.ratePercentBasisPoints`) on
+`Order.gatewayFeeRateBasisPoints`, and `null` for cash on delivery. The margin report multiplies
+the order total by this stored rate, so editing the rate later never changes past orders.
+
+## Refund lines covered by Outfiqe
+
+When a refund is covered by Outfiqe (`isRefundCoveredByOutfiqe`) the brand payout is left alone and
+the refunded line is marked `OrderRefundLine.coveredByOutfiqe`, so the margin report can add up what
+Outfiqe paid out of its own pocket.
+
 ## Transaction boundary
 
 Everything read-only (cart contents, stock levels, attribution resolution, commission tier lookup) happens _before_ `prisma.$transaction` opens. Only the stock decrement, the order+items insert, and the commission inserts happen inside it — kept short deliberately, no gateway or email call is ever inside a transaction. Verified against the real DB: two concurrent checkouts for a size with exactly 1 unit left resolve to one success and one clean `ITEMS_UNAVAILABLE`, with final stock at 0.

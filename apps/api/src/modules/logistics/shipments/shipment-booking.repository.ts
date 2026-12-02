@@ -63,7 +63,14 @@ export const logisticsShipmentBookingRepository = {
       requestedById: string;
     },
   ) {
-    return client.shipmentPartnerBooking.create({ data: booking, select: { id: true } });
+    const partner = await client.deliveryPartner.findUnique({
+      where: { id: booking.partnerId },
+      select: { standardParcelFee: true },
+    });
+    return client.shipmentPartnerBooking.create({
+      data: { ...booking, standardParcelFee: partner?.standardParcelFee ?? null },
+      select: { id: true },
+    });
   },
 
   async markBookingBooked(

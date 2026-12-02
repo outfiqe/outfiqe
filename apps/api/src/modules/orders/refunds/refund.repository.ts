@@ -156,6 +156,16 @@ export const orderRefundRepository = {
     });
   },
 
+  async markLineCoveredByOutfiqe(
+    client: DbClient,
+    params: { refundId: string; orderItemId: string },
+  ): Promise<void> {
+    await client.orderRefundLine.updateMany({
+      where: params,
+      data: { coveredByOutfiqe: true },
+    });
+  },
+
   async settleRefund(
     client: DbClient,
     refundId: string,

@@ -70436,6 +70436,19 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "standardParcelFee": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -71077,6 +71090,19 @@
                       {
                         "type": "string",
                         "format": "uri"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "standardParcelFee": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
                       },
                       {
                         "type": "null"
