@@ -14,6 +14,7 @@ export const LOCATION_MESSAGES = {
   SEARCH_ERROR: "We couldn't load places right now. Please try again",
   SEARCH_EMPTY: "No matching place. Try another spelling or browse by province.",
   BROWSE_BUTTON: "Browse by province",
+  BROWSE_BUTTON_SHORT: "Browse",
   BROWSE_TITLE: "Choose a place",
   BROWSE_ERROR: "We couldn't load this list. Please try again",
   BROWSE_EMPTY: "Nothing is listed here yet.",

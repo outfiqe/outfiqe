@@ -75,68 +75,70 @@ export const LocationPicker = forwardRef<HTMLInputElement, LocationPickerProps>(
     };
 
     return (
-      <div className="space-y-1.5">
-        <Autocomplete>
-          <AutocompleteInput
-            {...inputProps}
-            ref={ref}
-            disabled={disabled}
-            placeholder={LOCATION_MESSAGES.SEARCH_PLACEHOLDER}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onBlur={(event) => {
-              setQuery(selectedLabel);
-              onBlur?.(event);
-            }}
-          />
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Autocomplete>
+            <AutocompleteInput
+              {...inputProps}
+              ref={ref}
+              disabled={disabled}
+              placeholder={LOCATION_MESSAGES.SEARCH_PLACEHOLDER}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onBlur={(event) => {
+                setQuery(selectedLabel);
+                onBlur?.(event);
+              }}
+            />
 
-          <AutocompleteContent className="mt-2">
-            {isQueryTooShort && (
-              <p role="status" className="px-2 py-4 text-center text-xs text-muted-foreground">
-                {LOCATION_MESSAGES.SEARCH_HINT}
-              </p>
-            )}
+            <AutocompleteContent className="mt-2">
+              {isQueryTooShort && (
+                <p role="status" className="px-2 py-4 text-center text-xs text-muted-foreground">
+                  {LOCATION_MESSAGES.SEARCH_HINT}
+                </p>
+              )}
 
-            {isWaitingForResults &&
-              Array.from({ length: LOCATION_SEARCH_SKELETON_ROW_COUNT }, (_, index) => (
-                <Skeleton key={index} className="mx-1.5 my-1 h-7 rounded-md" />
-              ))}
+              {isWaitingForResults &&
+                Array.from({ length: LOCATION_SEARCH_SKELETON_ROW_COUNT }, (_, index) => (
+                  <Skeleton key={index} className="mx-1.5 my-1 h-7 rounded-md" />
+                ))}
 
-            {!isQueryTooShort &&
-              !isWaitingForResults &&
-              matchingLocations.map(({ id, label }) => (
-                <AutocompleteItem
-                  key={id}
-                  value={id}
-                  onSelect={() => selectLocation({ locationId: id, label })}
-                >
-                  <span className="truncate text-[13px] text-foreground">{label}</span>
-                </AutocompleteItem>
-              ))}
+              {!isQueryTooShort &&
+                !isWaitingForResults &&
+                matchingLocations.map(({ id, label }) => (
+                  <AutocompleteItem
+                    key={id}
+                    value={id}
+                    onSelect={() => selectLocation({ locationId: id, label })}
+                  >
+                    <span className="truncate text-[13px] text-foreground">{label}</span>
+                  </AutocompleteItem>
+                ))}
 
-            {hasSearchFailed && !isWaitingForResults && (
-              <p role="alert" className="px-2 py-4 text-center text-xs text-muted-foreground">
-                {LOCATION_MESSAGES.SEARCH_ERROR}
-              </p>
-            )}
+              {hasSearchFailed && !isWaitingForResults && (
+                <p role="alert" className="px-2 py-4 text-center text-xs text-muted-foreground">
+                  {LOCATION_MESSAGES.SEARCH_ERROR}
+                </p>
+              )}
 
-            {hasNoMatchingLocation && (
-              <p role="status" className="px-2 py-4 text-center text-xs text-muted-foreground">
-                {LOCATION_MESSAGES.SEARCH_EMPTY}
-              </p>
-            )}
-          </AutocompleteContent>
-        </Autocomplete>
+              {hasNoMatchingLocation && (
+                <p role="status" className="px-2 py-4 text-center text-xs text-muted-foreground">
+                  {LOCATION_MESSAGES.SEARCH_EMPTY}
+                </p>
+              )}
+            </AutocompleteContent>
+          </Autocomplete>
+        </div>
 
         <Button
           type="button"
-          variant="link"
-          size="sm"
-          className="h-auto px-0"
+          variant="outline"
+          className="shrink-0"
+          aria-label={LOCATION_MESSAGES.BROWSE_BUTTON}
           disabled={disabled}
           onClick={() => setIsBrowsing(true)}
         >
-          {LOCATION_MESSAGES.BROWSE_BUTTON}
+          {LOCATION_MESSAGES.BROWSE_BUTTON_SHORT}
         </Button>
 
         {isBrowsing && (
