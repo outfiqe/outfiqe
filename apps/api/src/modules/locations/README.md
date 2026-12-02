@@ -3,9 +3,9 @@
 ## Purpose
 
 A hierarchical location master for Nepal: province, district, municipality and an optional
-neighbourhood ("area") that staff add under a municipality. Later work (delivery coverage, zone
-pricing, addresses) hangs off these nodes instead of free-text city names. This chunk only holds the
-reference data and the lookups; nothing else uses it yet.
+neighbourhood ("area") that staff add under a municipality. Delivery zone pricing, hub pickup coverage, courier delivery coverage, addresses, carts and pickup
+locations all hang off these nodes. Typed city names are gone: the `city` text stored beside a
+`locationId` is only a label snapshot of the chosen place.
 
 ## Structure
 

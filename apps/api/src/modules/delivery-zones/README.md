@@ -4,12 +4,12 @@
 
 Delivery pricing and delivery-time estimates. Each zone is a pricing tier that belongs to one country and holds:
 
-- the cities it lists, and the locations (from `../locations`) it prices;
+- the locations (from `../locations`) it prices;
 - three fees: the standard delivery fee, the order total above which delivery is free, and the
   cash-on-delivery handling fee;
 - optionally, the shortest and longest delivery time in working days.
 
-Each country has one default zone. A city must be listed under a zone to be deliverable; the default zone's own cities count like any other zone's.
+Each country has one default zone. Zones only price delivery: who can deliver where is decided by the location coverage in `../logistics`, never by a zone.
 
 ## Structure
 
@@ -17,8 +17,6 @@ Each country has one default zone. A city must be listed under a zone to be deli
 - `delivery-zone.routes.ts` — `/api/delivery-zones`.
   - Public:
     - `GET /` — every zone, served from the Redis response cache.
-    - `GET /cities` — city search.
-    - `GET /estimate?city=` — the delivery window for that city.
     - `GET /quote?locationId=&subtotal=&paymentMethod=` — the delivery fee, cash-on-delivery fee, free-delivery threshold and delivery window for one location (rate-limited per IP, not cached because the answer depends on the subtotal).
   - Admin (`platformGuards.ordersRead` / `ordersManage`): `GET /history`, `POST /`,
     `PATCH /:zoneId`, `PATCH /:zoneId/default`, and `DELETE /:zoneId`. Every write reloads the
@@ -26,25 +24,21 @@ Each country has one default zone. A city must be listed under a zone to be deli
 - `delivery-zone.controller.ts` — reads validated input and the admin principal, and sends the
   response.
 - `delivery-zone.service.ts` — `deliveryZoneService`:
-  - the public list and city search;
-  - `findZoneForCity`;
-  - the city-based functions `assertCityIsDeliverable`, `isCityListed`, `resolveFeeValuesForCity`, `resolveZoneIdForCity` and `estimateDeliveryWindow`: nothing calls them any more except the estimate endpoint (`GET /estimate?city=`), and they go with the city lists;
+  - the public list;
   - the location-based functions every caller uses: `resolveZoneForLocation`, `resolveFeeValuesForLocation`, `resolveFeeValuesForOptionalLocation` (no place means the country's default zone, used by `../cart`), `estimateDeliveryWindowForLocation` and `quoteForLocation` (also behind the checkout delivery-coverage quote);
   - create/update/set-default/delete, and the change history.
 - `delivery-zone.repository.ts` — `deliveryZoneRepository`: Prisma queries, including the history
   writes.
-- `delivery-zone.utils.ts` — the view, fee, delivery-day and history-snapshot mappers, `calculateDeliveryCharges` (the one fee rule), and `pickZoneForLocationChain`. City names
-  are normalised with the shared `normalizeCityName` (`#lib/city.utils.js`), which `logistics`
-  uses too.
+- `delivery-zone.utils.ts` — the view, fee, delivery-day and history-snapshot mappers, `calculateDeliveryCharges` (the one fee rule), and `pickZoneForLocationChain`.
 - `delivery-zone.schemas.ts`, `delivery-zone.types.ts` — request validation and shapes.
 
 ## Funnel
 
 **User-facing:**
 
-- An admin sets up zones in the admin app. For each zone they list the cities, set the fees and,
+- An admin sets up zones in the admin app. For each zone they pick the locations it prices, set the fees and,
   optionally, the delivery days, and they mark one zone per country as the default.
-- A shopper's cart and checkout show the delivery fee for the city they enter, the zone's
+- A shopper's cart and checkout show the delivery fee for the place they pick, the zone's
   free-delivery threshold, and the expected delivery dates.
 
 **Technical:** admin `delivery-zones` feature → `delivery-zone.routes.ts` →
@@ -71,12 +65,7 @@ Prisma.
   - Zone views carry `locations: [{ id, level, label }]`; labels come from one batched
     `locationService.describeMany` call. History snapshots carry `locationIds`; older snapshots
     without it stay readable.
-- **Transition.** Addresses, carts, checkout, brand pickup locations and applications now carry a
-  `locationId`, so the city lists and city-based functions are no longer used by any flow; they remain
-  only until a follow-up deletes them. The migration `backfill_delivery_zone_locations` priced every
-  municipality whose normalised name matched exactly one listed city of a zone; ambiguous and
-  unmatched cities were left for staff to price by hand. Coverage (who delivers where) is still on
-  the zones until it moves to the location tree.
+- **Location-only.** The old typed-city lists, the city search and estimate endpoints and the city-based fee functions are gone, along with the `delivery_zone_cities` table. The `city` text on addresses, carts, orders and pickup locations is only a label snapshot of the chosen location. The migration `backfill_delivery_zone_locations` priced every municipality whose normalised name matched exactly one listed city of a zone; ambiguous and unmatched cities were left for staff to price by hand.
 - **Zero subtotal.** The cart shows no delivery fee for an empty bag while checkout charges the
   standard fee unless the threshold is zero; `calculateDeliveryCharges` keeps both through
   `waivesDeliveryFeeOnEmptySubtotal`. The quote endpoint follows checkout.
@@ -85,19 +74,9 @@ Prisma.
   - The first zone created in a country becomes its default automatically.
   - The default can't be deleted (`409 DEFAULT_ZONE_UNDELETABLE`); another zone has to be made the
     default first.
-  - A city with no zone, or no city at all, still resolves to the default zone's fees and delivery days in `resolveFeeValuesForCity` and `estimateDeliveryWindow`. That is defensive code for the bag before a city is chosen and for stale data; it is not a way to be deliverable.
-- **Only listed cities are accepted on writes.**
-  - `assertCityIsDeliverable(city, countryCode)` looks the normalised name up in `delivery_zone_cities` by its unique `(countryCode, cityNormalized)` index and throws a `422 VALIDATION_ERROR` whose `details` is a `city` field issue ("We don't deliver to this area yet"), the same shape the request validator produces, so forms show it under the city field.
-  - It runs on checkout, `PATCH /cart/city`, saved address create and update (update only when the city is sent), brand application submit (when a city is given) and brand pickup location create and update.
-  - Admin-created data (hubs, partners, zone cities) is not checked, and orders already placed keep the city they were placed with.
-  - **Rollout:** before deploying, ops must list every deliverable city under a zone, including outside-valley cities under the Default zone (it currently has none). Otherwise shoppers there can't check out or save an address.
-- **A city belongs to at most one zone in its country, enforced by the database.**
-  - City names are normalised before they're stored and looked up, and a unique constraint on
-    `(countryCode, cityNormalized)` backs them.
-  - A clash becomes `409 CITY_ALREADY_ASSIGNED` instead of a read-then-write check that could race.
-  - The same city name may appear in two different countries.
+  - A place with no priced ancestor, or no place at all (`resolveFeeValuesForOptionalLocation`), resolves to the default zone's fees and delivery days. That prices the bag before a place is chosen; it does not make a place deliverable, because coverage does.
 - **Delivery days are working days in the country's own calendar.**
-  - `estimateDeliveryWindow` counts from the day after the order, skips the country's days off
+  - `estimateDeliveryWindowForLocation` counts from the day after the order, skips the country's days off
     (Saturday in Nepal), and works in the country's time zone (`COUNTRY_SETTINGS` in
     `#constants/country.constants.js`). An order placed just after midnight in Kathmandu therefore
     counts from the Kathmandu date, not the UTC one.

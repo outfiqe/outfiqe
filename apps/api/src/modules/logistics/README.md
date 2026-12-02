@@ -81,19 +81,16 @@ It is safe to run again and refuses to run in production.
   status map, and records the event with a dedupe key built from the booking, status and time.
 - `logistics.guards.ts` — `requireActiveRider(userId)`: loads the signed-in rider's profile, or
   answers `403` when there is none or it isn't `ACTIVE`.
-- `logistics.pickup-coverage.ts` — `logisticsPickupCoverage`, shared by `pickup-locations/` and
-  `flow/`:
-  - which active hub collects from a pickup city (a city in a delivery zone listed in a hub's
-    `HubPickupZone`s);
-  - the brands' default pickup locations.
+- `logistics.pickup-coverage.ts` — `logisticsPickupCoverage.isBrandPickupCovered`, which gates
+  product uploads through the location coverage.
 - `hubs/` — admin-managed hubs.
-  - Endpoints: `GET /`, `POST /`, `PUT /:hubId`, `PUT /:hubId/pickup-zones`,
+  - Endpoints: `GET /`, `POST /`, `PUT /:hubId`,
     `PUT /:hubId/pickup-coverage` (see Coverage by location below).
   - Guarded by `platformGuards.logisticsRead` / `logisticsManage`.
   - The schema checks that the hub opens before it closes, and that every pickup round and the
     partner collection time fall within opening hours.
   - The hub phone is stored in international form.
-  - Pickup areas must be delivery zones in the hub's own country.
+  - Pickup areas are location rules in the hub's own country.
 - `pickup-locations/` — a brand's pickup addresses.
   - Endpoints: `GET /`, `POST /`, `PUT /:locationId`, `POST /:locationId/default`,
     `DELETE /:locationId`, for `BRAND_OWNER`s only and scoped to their brand. Another brand's
@@ -103,7 +100,7 @@ It is safe to run again and refuses to run in production.
     because fulfilment groups keep pointing at the location they were collected from.
   - A location is a `locationId` (a municipality or area, checked with
     `locationService.resolveSelectableLocation`, `422 LOCATION_NOT_SELECTABLE` otherwise) plus the
-    address text. `city` and `cityNormalized` hold the location's label as a snapshot, and the
+    address text. `city` holds the location's label as a snapshot, and the
     country comes from the location, so the request body has no `city` or `countryCode`. Each location says whether an Outfiqe hub collects from its place
     (`isCoveredByOutfiqePickup`, through `findPickupHubIdsByLocationId`); a row with no `locationId`
     is never covered.
@@ -172,8 +169,7 @@ It is safe to run again and refuses to run in production.
   `BrandDeliveryCoverage` per brand. Checkout uses it before its transaction, and so does
   `GET /orders/checkout/delivery-coverage`. It reads each brand's default active pickup point
   (`logisticsLocationCoverage.findDefaultPickupPointsByBrand`) and hands it to
-  `resolveDeliveryCoverageForLocations`. The older `resolveDeliveryCoverage({ brandIds, deliveryCity,
-countryCode })` is unused and goes with the zone code.
+  `resolveDeliveryCoverageForLocations`.
   - A brand is deliverable (with its hub and pickup location) when:
     - its default pickup location has a `locationId` that is in an active hub's pickup area;
     - an active delivery partner with an active account at that hub delivers to the customer's
@@ -181,14 +177,12 @@ countryCode })` is unused and goes with the zone code.
   - `canCollectCash` also needs one of those partners to collect cash.
   - `toHubFulfilmentAssignment` turns a deliverable brand into its `OUTFIQE_LOGISTICS` group.
 - `logistics.pickup-coverage.ts` — `isBrandPickupCovered` gates product uploads (see the products
-  README) through the location-based coverage. The rest of the file is the old city-based coverage
-  and is unused. `pickup-locations/` keeps a brand with listed products from moving, swapping or
+  README) through the location-based coverage. `pickup-locations/` keeps a brand with listed products from moving, swapping or
   removing its main pickup location so that it ends up outside every pickup area. On removal, a
   covered location is promoted before an uncovered one.
 - `partners/` — delivery partners (`platformGuards.logisticsRead` / `logisticsManage`).
   - Endpoints: `GET /`, `POST /`, `GET /:partnerId`, `PUT /:partnerId`,
-    `PUT /:partnerId/accounts/:hubId`, `PUT /:partnerId/zones` (replaces one hub's areas),
-    `PUT /:partnerId/coverage` (replaces one hub's location rules, see Coverage by location below),
+    `PUT /:partnerId/accounts/:hubId`, `PUT /:partnerId/coverage` (replaces one hub's location rules, see Coverage by location below),
     `PUT /:partnerId/status-map`, `POST /:partnerId/status-imports`,
     `GET /:partnerId/status-imports/:importId`.
   - `GET /:partnerId` also returns the `webhookUrl` to paste into the partner's dashboard, and for
@@ -455,7 +449,7 @@ BRAND_RETURN`, so each return restocks once), and a returned parcel's bag record
 **User-facing:**
 
 - Hub staff set up a hub (address, time zone, working week, opening hours, pickup rounds,
-  ready-by cutoff, partner collection time) and pick the delivery zones its riders collect from.
+  ready-by cutoff, partner collection time) and pick the places its riders collect from.
 - A brand adds its pickup locations and sees whether Outfiqe collects from each one.
 - At checkout, each brand in the order is put on the hub flow or the brand-ships flow, and the
   order records its delivery promise.
@@ -481,8 +475,8 @@ A pickup can only be marked ready for an order that is paid, or cash on delivery
 
 **At the hub and with the partner:**
 
-- Staff set up each delivery partner once: our merchant account at the hub, the delivery zones
-  they cover (with a priority), and how their status words map to ours.
+- Staff set up each delivery partner once: our merchant account at the hub, the places
+  they deliver to (with a priority), and how their status words map to ours.
 - When a rider brings bags in, staff count the units and scan each bag's sticker. Then they inspect
   each bag; failed units are refunded to the customer straight away.
 - Once every bag of the order is in (or staff choose to pack only what's there) and every bag at
@@ -553,13 +547,12 @@ The web order page listens for that notification and refreshes itself.
 - **Coverage by location.**
   Pickup and delivery coverage are assigned to nodes of the location tree (`../locations/`).
   Checkout, carts, addresses, brand pickup locations, the product upload gate and parcel partner
-  choice all read it. The zone tables, zone endpoints and the zone-based functions are still in the
-  code but nothing calls them; they go in a follow-up.
+  choice all read it. Coverage is location-only: the hub pickup-zone and partner zone tables, their
+  endpoints and the city-based functions are gone, and delivery zones only price delivery.
   - Tables: `hub_pickup_coverage` (hub, location, `isExcluded`) and `delivery_partner_coverage`
-    (partner, hub, location, `isExcluded`, `priority`). The migration that creates them is followed
-    by one that copies the existing zone coverage in: every location of a covered zone becomes an
-    include rule (active partner zones keep their priority). Zones that no municipality could be
-    matched to in the delivery-zones backfill carry nothing over.
+    (partner, hub, location, `isExcluded`, `priority`). One migration created them and another copied
+    the earlier zone coverage in (every location of a covered zone became an include rule, with
+    partner priorities kept); a last migration dropped the zone coverage tables.
   - **Nearest rule decides.** For a place, take its chain (itself, then its parent up to the
     province). For each hub (pickup) or each partner and hub pair (delivery), the rule on the first
     chain node that has one decides: include means covered, exclude means not. So a district
@@ -571,7 +564,7 @@ The web order page listens for that notification and refreshes itself.
     `describeAreaService`, `isAreaServed` and `canCollectCashInArea`. The queries are in
     `logistics.location-coverage.repository.ts` and the pure decisions in
     `logistics.location-coverage.utils.ts`.
-  - The tie-breaks are the zone ones: the oldest active hub wins a pickup place; partners are
+  - Tie-breaks: the oldest active hub wins a pickup place; partners are
     ordered by the deciding rule's priority, then the rule's age. A partner is eligible only when it
     is active and has an active account at that hub, and for cash orders only when it supports
     cash on delivery.
@@ -579,16 +572,15 @@ The web order page listens for that notification and refreshes itself.
     in one indexed query (`location_id` index) and picks the nearest rule per hub or partner in
     code. A SQL-side nearest-ancestor pick would need a lateral join over a Postgres array for no
     gain at that size, and the batch form for a multi-brand bag stays a single query.
-  - `flow/` has the location twin of `resolveDeliveryCoverage`,
-    `resolveDeliveryCoverageForLocations`. It takes `pickupPointsByBrand` (per brand, the brand
+  - `flow/` resolves coverage with `resolveDeliveryCoverageForLocations`. It takes `pickupPointsByBrand` (per brand, the brand
     pickup location id that ends up on the fulfilment group and the location node it sits on) rather
     than a bare location id, because the result's `pickupLocationId` must stay the pickup location
-    row. Both twins share `toBrandDeliveryCoverage`.
+    row. `resolveDeliveryCoverageForBrands` looks the pickup points up first and then calls it.
   - Admin endpoints: `PUT /admin/hubs/:hubId/pickup-coverage` with `{ rules: [{ locationId,
 isExcluded }] }` and `PUT /admin/partners/:partnerId/coverage` with `{ hubId, rules:
 [{ locationId, isExcluded, priority }] }`. Both replace the whole rule set (for the partner,
-    only for that hub), accept at most 500 rules with no repeated place, and use the same guards
-    and rate limit as the zone endpoints. A rule that is unchanged keeps its row, so the age
+    only for that hub), accept at most 500 rules with no repeated place, and use the logistics
+    guards and write rate limit. A rule that is unchanged keeps its row, so the age
     tie-break is not reset by saving again. The partner needs an account at the hub
     (`409 PARTNER_HAS_NO_ACCOUNT_AT_HUB`). Hub and partner views carry `pickupCoverage` and
     `coverage` (`locationId`, `label`, `level`, `isExcluded`, plus `hubId` and `priority` on
@@ -819,11 +811,11 @@ Everything above ships switched off. The order of a safe launch:
 1. **Set up the hub in admin.**
    - Logistics → Hubs: the hub's address, time zone, working days, hours, pickup round times, the
      ready-by cutoff and the partner collection time.
-   - Pickup areas: the delivery zones its riders cover.
+   - Pickup areas: the places its riders cover, set as location rules.
    - Delivery zones: shortest and longest delivery days for each zone. The delivery promise and
      the "promise at risk" and "promise missed" alerts read them.
 2. **Set up each delivery partner.**
-   - Logistics → Delivery partners: the merchant account at the hub, the zones it delivers to, and
+   - Logistics → Delivery partners: the merchant account at the hub, the places it delivers to, and
      its status names.
    - A partner with API access also needs its `DELIVERY_PARTNER_<KEY>_*` secrets in the
      environment, and our webhook address pasted into the partner's dashboard.
