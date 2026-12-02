@@ -302,7 +302,7 @@ describe("PartnerDetailPage", () => {
     });
 
     const deliveryPlaces = await screen.findByRole("list", { name: "Delivery places" });
-    expect(within(deliveryPlaces).getByText("Godawari, Lalitpur � priority 2")).toBeInTheDocument();
+    expect(within(deliveryPlaces).getByText("Godawari, Lalitpur · priority 2")).toBeInTheDocument();
   });
 
   it("checks for gaps first and saves straight away when there are none", async () => {

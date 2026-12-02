@@ -14,7 +14,7 @@ type LocationChildFixture = {
   isActive: boolean;
 };
 
-type LocationViewFixture = Omit<LocationChildFixture, "hasChildren"> & {
+type LocationViewFixture = Omit<LocationChildFixture, "hasChildren" | "isActive"> & {
   label: string;
   path: { id: string; level: LocationChildFixture["level"]; shortName: string }[];
 };
