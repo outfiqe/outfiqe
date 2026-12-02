@@ -125,6 +125,25 @@ export const AddressFormModal = ({ address, onClose }: AddressFormModalProps) =>
 
           <FormField
             control={form.control}
+            name="location"
+            render={({ field: { ref, name, value, onChange, onBlur } }) => (
+              <FormItem>
+                <FormControl>
+                  <LocationPicker
+                    ref={ref}
+                    name={name}
+                    value={value ?? null}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
             name="address"
             render={({ field }) => (
               <FormItem>
@@ -138,24 +157,6 @@ export const AddressFormModal = ({ address, onClose }: AddressFormModalProps) =>
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="location"
-              render={({ field: { ref, name, value, onChange, onBlur } }) => (
-                <FormItem className="sm:col-span-2">
-                  <FormControl>
-                    <LocationPicker
-                      ref={ref}
-                      name={name}
-                      value={value ?? null}
-                      onChange={onChange}
-                      onBlur={onBlur}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <FormField
               control={form.control}
               name="landmark"

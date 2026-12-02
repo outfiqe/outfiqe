@@ -112,6 +112,26 @@ export const PickupLocationFormModal = ({
 
           <FormField
             control={form.control}
+            name="location"
+            render={({ field: { ref, name, value, onChange, onBlur } }) => (
+              <FormItem>
+                <FormControl>
+                  <LocationPicker
+                    limitsToDeliverablePlaces={false}
+                    ref={ref}
+                    name={name}
+                    value={value ?? null}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
             name="address"
             render={({ field }) => (
               <FormItem>
@@ -128,25 +148,6 @@ export const PickupLocationFormModal = ({
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="location"
-              render={({ field: { ref, name, value, onChange, onBlur } }) => (
-                <FormItem className="sm:col-span-2">
-                  <FormControl>
-                    <LocationPicker
-                      limitsToDeliverablePlaces={false}
-                      ref={ref}
-                      name={name}
-                      value={value ?? null}
-                      onChange={onChange}
-                      onBlur={onBlur}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <FormField
               control={form.control}
               name="landmark"

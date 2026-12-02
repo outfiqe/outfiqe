@@ -52,6 +52,25 @@ export const CheckoutAddressFields = ({ control }: CheckoutAddressFieldsProps) =
 
     <FormField
       control={control}
+      name="location"
+      render={({ field: { ref, name, value, onChange, onBlur } }) => (
+        <FormItem>
+          <FormControl>
+            <LocationPicker
+              ref={ref}
+              name={name}
+              value={value ?? null}
+              onChange={onChange}
+              onBlur={onBlur}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+
+    <FormField
+      control={control}
       name="address"
       render={({ field }) => (
         <FormItem>
@@ -65,24 +84,6 @@ export const CheckoutAddressFields = ({ control }: CheckoutAddressFieldsProps) =
     />
 
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <FormField
-        control={control}
-        name="location"
-        render={({ field: { ref, name, value, onChange, onBlur } }) => (
-          <FormItem className="sm:col-span-2">
-            <FormControl>
-              <LocationPicker
-                ref={ref}
-                name={name}
-                value={value ?? null}
-                onChange={onChange}
-                onBlur={onBlur}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
       <FormField
         control={control}
         name="landmark"
