@@ -6,6 +6,7 @@ import type { LocationPathEntry } from "./location.types.js";
 import {
   normalizeLocationName,
   pickNearestAssignment,
+  toLocationCityView,
   toLocationLabel,
   toLocationView,
   toShortName,
@@ -113,5 +114,34 @@ describe("pickNearestAssignment", () => {
     expect(pickNearestAssignment(["other", "district", "province"], assignments)).toBe(
       "district-rule",
     );
+  });
+});
+
+describe("toLocationCityView", () => {
+  const bharatpur = {
+    id: "city-1",
+    name: "Bharatpur Metropolitan City",
+    shortName: "Bharatpur",
+    nameNe: null,
+    districtId: "district-1",
+    districtName: "Chitwan",
+    isDeliverable: false,
+  };
+
+  it("labels the city with its district and keeps the delivery flag", () => {
+    expect(toLocationCityView(bharatpur)).toEqual({
+      id: "city-1",
+      name: "Bharatpur Metropolitan City",
+      shortName: "Bharatpur",
+      label: "Bharatpur, Chitwan",
+      districtName: "Chitwan",
+      isDeliverable: false,
+    });
+  });
+
+  it("falls back to the short name when the city has no district", () => {
+    const view = toLocationCityView({ ...bharatpur, districtId: null, districtName: null });
+
+    expect(view.label).toBe("Bharatpur");
   });
 });

@@ -24,6 +24,27 @@ export type LocationChildView = {
   nameNe: string | null;
   hasChildren: boolean;
   isActive: boolean;
+  isDeliveryEnabled: boolean;
+  isDeliverable: boolean;
+};
+
+export type LocationCityRecord = {
+  id: string;
+  name: string;
+  shortName: string;
+  nameNe: string | null;
+  districtId: string | null;
+  districtName: string | null;
+  isDeliverable: boolean;
+};
+
+export type LocationCityView = {
+  id: string;
+  name: string;
+  shortName: string;
+  label: string;
+  districtName: string | null;
+  isDeliverable: boolean;
 };
 
 export type LocationDescription = {
@@ -57,4 +78,8 @@ export type SelectableLocation = {
   locationId: string;
   label: string;
   countryCode: string;
+};
+
+export type DescribedSelectableLocation = SelectableLocation & {
+  isDeliverable: boolean;
 };

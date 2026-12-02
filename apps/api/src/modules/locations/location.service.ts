@@ -6,13 +6,16 @@ import { locationErrors } from "./location.errors.js";
 import { locationRepository } from "./location.repository.js";
 import type {
   CreateAreaBody,
+  ListCitiesQuery,
   ListLocationsQuery,
   SearchLocationsQuery,
   UpdateLocationBody,
 } from "./location.schemas.js";
 import type {
+  DescribedSelectableLocation,
   LocationAssignmentState,
   LocationChildView,
+  LocationCityView,
   LocationDescription,
   LocationNodeRecord,
   LocationPathEntry,
@@ -24,12 +27,14 @@ import {
   normalizeLocationName,
   toLocationChain,
   toLocationChildView,
+  toLocationCityView,
   toLocationView,
 } from "./location.utils.js";
 
 const NO_LISTED_CHILDREN = 0;
 const NO_ANCESTORS = 0;
 const NO_LOCATIONS = 0;
+const ROOT_IS_DELIVERABLE = true;
 
 const loadPathEntriesById = async (
   nodes: LocationNodeRecord[],
@@ -79,10 +84,23 @@ export const locationService = {
     { parentId, countryCode }: ListLocationsQuery,
     scope: { includeInactive: boolean } = { includeInactive: false },
   ): Promise<LocationChildView[]> {
-    const children = await locationRepository.listChildren(parentId ?? null, countryCode, scope);
+    const [children, isParentDeliverable] = await Promise.all([
+      locationRepository.listChildren(parentId ?? null, countryCode, scope),
+      parentId === undefined ? ROOT_IS_DELIVERABLE : locationService.isDeliverable(parentId),
+    ]);
     return children.map((child) =>
-      toLocationChildView(child, child.listedChildCount > NO_LISTED_CHILDREN),
+      toLocationChildView(child, child.listedChildCount > NO_LISTED_CHILDREN, isParentDeliverable),
     );
+  },
+
+  async listCities({ provinceId, countryCode }: ListCitiesQuery): Promise<LocationCityView[]> {
+    const cities = await locationRepository.listCitiesInProvince(provinceId, countryCode);
+    return cities.map(toLocationCityView);
+  },
+
+  async isDeliverable(locationId: string): Promise<boolean> {
+    const deliverabilityById = await locationRepository.findDeliverability([locationId]);
+    return deliverabilityById.get(locationId) ?? false;
   },
 
   async getById(locationId: string): Promise<LocationView> {
@@ -106,13 +124,21 @@ export const locationService = {
     return { chainIds: toLocationChain(id, ancestorIds), countryCode };
   },
 
-  async resolveSelectableLocation(locationId: string): Promise<SelectableLocation> {
+  async describeSelectableLocation(locationId: string): Promise<DescribedSelectableLocation> {
     const location = await locationRepository.findById(locationId);
     const isSelectable =
       location !== null && location.isActive && SELECTABLE_LOCATION_LEVELS.includes(location.level);
     if (!isSelectable) throw locationErrors.notSelectable();
     const { label } = await toSingleView(location);
-    return { locationId: location.id, label, countryCode: location.countryCode };
+    const isDeliverable = await locationService.isDeliverable(location.id);
+    return { locationId: location.id, label, countryCode: location.countryCode, isDeliverable };
+  },
+
+  async resolveSelectableLocation(locationId: string): Promise<SelectableLocation> {
+    const { isDeliverable, ...selectableLocation } =
+      await locationService.describeSelectableLocation(locationId);
+    if (!isDeliverable) throw locationErrors.notDeliverable(selectableLocation.label);
+    return selectableLocation;
   },
 
   async findAssignmentStates(locationIds: string[]): Promise<LocationAssignmentState[]> {
@@ -151,7 +177,7 @@ export const locationService = {
 
   async updateLocation(
     locationId: string,
-    { name, isActive }: UpdateLocationBody,
+    { name, isActive, isDeliveryEnabled }: UpdateLocationBody,
   ): Promise<LocationView> {
     const location = await requireLocation(locationId);
     const isSeededLocation = location.sourceCode !== null;
@@ -163,6 +189,7 @@ export const locationService = {
           ? { name, shortName: name, nameNormalized: normalizeLocationName(name) }
           : {}),
         ...(isActive !== undefined ? { isActive } : {}),
+        ...(isDeliveryEnabled !== undefined ? { isDeliveryEnabled } : {}),
       }),
     );
     return toSingleView(updated);

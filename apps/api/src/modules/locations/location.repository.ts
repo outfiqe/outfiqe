@@ -1,12 +1,20 @@
 import { prisma } from "#db/prisma.js";
-import type { Prisma } from "#generated/prisma/client.js";
+import { Prisma } from "#generated/prisma/client.js";
 import type { LocationLevel } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { SELECTABLE_LOCATION_LEVELS } from "./location.constants.js";
-import type { LocationPathEntry } from "./location.types.js";
+import type { LocationCityRecord, LocationPathEntry } from "./location.types.js";
 
 const NO_REMAINING_SLOTS = 0;
+
+const EFFECTIVELY_DELIVERABLE_SQL = Prisma.sql`(
+  place.is_delivery_enabled
+  AND NOT EXISTS (
+    SELECT 1 FROM locations AS ancestor
+    WHERE ancestor.id = ANY(place.ancestor_ids) AND NOT ancestor.is_delivery_enabled
+  )
+)`;
 
 const nodeSelect = {
   id: true,
@@ -74,6 +82,7 @@ export const locationRepository = {
       select: {
         ...nodeSelect,
         isActive: true,
+        isDeliveryEnabled: true,
         _count: { select: { children: { where: activeOnly } } },
       },
       orderBy: [{ shortName: "asc" }, { id: "asc" }],
@@ -84,8 +93,46 @@ export const locationRepository = {
   async findById(id: string, client: DbClient = prisma) {
     return client.location.findUnique({
       where: { id },
-      select: { ...nodeSelect, isActive: true, sourceCode: true, countryCode: true },
+      select: {
+        ...nodeSelect,
+        isActive: true,
+        isDeliveryEnabled: true,
+        sourceCode: true,
+        countryCode: true,
+      },
     });
+  },
+
+  async findDeliverability(ids: string[]): Promise<Map<string, boolean>> {
+    const rows = await prisma.$queryRaw<{ id: string; isDeliverable: boolean }[]>(Prisma.sql`
+      SELECT place.id, ${EFFECTIVELY_DELIVERABLE_SQL} AS "isDeliverable"
+      FROM locations AS place
+      WHERE place.id = ANY(${ids}::uuid[])
+    `);
+    return new Map(rows.map(({ id, isDeliverable }) => [id, isDeliverable]));
+  },
+
+  async listCitiesInProvince(
+    provinceId: string,
+    countryCode: string,
+  ): Promise<LocationCityRecord[]> {
+    return prisma.$queryRaw<LocationCityRecord[]>(Prisma.sql`
+      SELECT
+        place.id,
+        place.name,
+        place.short_name AS "shortName",
+        place.name_ne AS "nameNe",
+        district.id AS "districtId",
+        district.short_name AS "districtName",
+        ${EFFECTIVELY_DELIVERABLE_SQL} AS "isDeliverable"
+      FROM locations AS place
+      LEFT JOIN locations AS district ON district.id = place.parent_id
+      WHERE place.level = 'MUNICIPALITY'
+        AND place.is_active
+        AND place.country_code = ${countryCode}
+        AND ${provinceId}::uuid = ANY(place.ancestor_ids)
+      ORDER BY place.short_name ASC, place.id ASC
+    `);
   },
 
   async findNodesByIds(ids: string[]) {
@@ -119,7 +166,13 @@ export const locationRepository = {
 
   async update(
     id: string,
-    changes: { name?: string; nameNormalized?: string; shortName?: string; isActive?: boolean },
+    changes: {
+      name?: string;
+      nameNormalized?: string;
+      shortName?: string;
+      isActive?: boolean;
+      isDeliveryEnabled?: boolean;
+    },
   ) {
     return prisma.location.update({ where: { id }, data: changes, select: nodeSelect });
   },

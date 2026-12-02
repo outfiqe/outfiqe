@@ -14,14 +14,25 @@ locations all hang off these nodes. Typed city names are gone: the `city` text s
     - `GET /search?q=&limit=&countryCode=` — selectable (municipality or area), active nodes whose
       lower-cased short name contains the query.
     - `GET /?parentId=&countryCode=` — active children of a node; provinces when `parentId` is left out.
+      Every child carries `isDeliverable`.
+    - `GET /cities?provinceId=&countryCode=` — `{ cities: [{ id, name, shortName, label, districtName,
+isDeliverable }] }`: the active municipalities of a province in one call, sorted by short name.
+      The location picker's second step; undeliverable cities are listed too so shoppers can see why
+      they are greyed out.
     - `GET /:locationId` — one node.
   - Staff (`platformGuards.ordersManage`, rate-limited per user): `GET /manage?parentId=&countryCode=`
     lists children including deactivated ones (same shape as `GET /`, every child carries `isActive`),
-    `POST /` adds an area, `PATCH /:locationId` renames an area and/or switches a node on or off.
+    `POST /` adds an area, `PATCH /:locationId` renames an area, switches a node on or off
+    (`isActive`) and/or turns delivery to it on or off (`isDeliveryEnabled`, also allowed on seeded
+    provinces, districts and municipalities). Manage children carry `isDeliveryEnabled` (the node's
+    own switch) and `isDeliverable` (the effective state).
 - `location.controller.ts` — reads validated input and sends the response.
 - `location.service.ts` — `locationService`. Besides the endpoints' logic it exports the helpers later
   modules build on: `resolveSelectableLocation(locationId)` (`{ locationId, label, countryCode }`, or `422 LOCATION_NOT_SELECTABLE` unless the node exists, is active and is a municipality or area; every write that stores a delivery or pickup place calls it and keeps `locationId` plus the label as `city`), `findChain(locationId)` (ids ordered self, parent, ..., province), `findChains(locationIds)` (the same for many, one query),
-  `findPlacement(locationId)` (that chain plus the country), `describe(locationId)` (`{ id, level, label, path }`),
+  `422 LOCATION_NOT_DELIVERABLE` ("We don't deliver to X yet.") when delivery is switched off for the
+  place or any ancestor), `describeSelectableLocation(locationId)` (the same checks without the delivery
+  refusal, plus `isDeliverable`; the checkout coverage check uses it so a disabled place reports
+  `isAreaServed: false`), `isDeliverable(locationId)`, `findPlacement(locationId)` (that chain plus the country), `describe(locationId)` (`{ id, level, label, path }`),
   `describeMany(locationIds)` (batched) and `findAssignmentStates(locationIds)` (active flag and country, used by delivery-zones).
 - `location.repository.ts` — Prisma queries. Search is two ORM queries (prefix matches, then the other
   contains-matches) so prefix hits always come first.
@@ -51,6 +62,11 @@ node.
   7 provinces, 77 districts, 753 municipalities.
 - **Seeded nodes are identified by `source_code`** (P/D/M codes from that dataset); staff-added areas
   have none. Seeded nodes can be switched off but not renamed (`409 SEEDED_LOCATION_READ_ONLY`).
+- **Delivery switch is inherited.** A place is deliverable only when its own `is_delivery_enabled` and
+  every ancestor's are true, so switching a province off switches all its cities off with no row
+  rewrites. The rule is one SQL fragment in `location.repository.ts` (over the GIN-indexed
+  `ancestor_ids`), shared by the cities listing and `findDeliverability`. Child listings combine the
+  child's own flag with the parent's effective state.
 - **Sibling names are unique** per parent (`parentId`, `nameNormalized`); a clash is
   `409 LOCATION_NAME_TAKEN`, mapped from the database constraint rather than a read-then-write check.
 - **Integration tests keep the table.** `resetDatabase()` skips `locations`, deletes staff-added rows and

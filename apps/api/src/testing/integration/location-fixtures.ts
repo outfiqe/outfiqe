@@ -49,3 +49,6 @@ export const createArea = async (municipalityId: string, name: string) => {
     },
   });
 };
+
+export const setLocationDeliveryEnabled = (locationId: string, isDeliveryEnabled: boolean) =>
+  prisma.location.update({ where: { id: locationId }, data: { isDeliveryEnabled } });

@@ -3,6 +3,8 @@ import { type LocalLevelCategory, LocationLevel } from "#generated/prisma/enums.
 import { CATEGORY_NAME_SUFFIXES, LABEL_SEPARATOR } from "./location.constants.js";
 import type {
   LocationChildView,
+  LocationCityRecord,
+  LocationCityView,
   LocationNodeRecord,
   LocationPathEntry,
   LocationView,
@@ -66,9 +68,28 @@ export const toLocationView = (
   };
 };
 
+export const toLocationCityView = (city: LocationCityRecord): LocationCityView => {
+  const districtPath: LocationPathEntry[] =
+    city.districtId !== null && city.districtName !== null
+      ? [{ id: city.districtId, level: LocationLevel.DISTRICT, shortName: city.districtName }]
+      : [];
+  return {
+    id: city.id,
+    name: city.name,
+    shortName: city.shortName,
+    label: toLocationLabel(city.shortName, districtPath),
+    districtName: city.districtName,
+    isDeliverable: city.isDeliverable,
+  };
+};
+
 export const toLocationChildView = (
-  node: Omit<LocationNodeRecord, "ancestorIds"> & { isActive: boolean },
+  node: Omit<LocationNodeRecord, "ancestorIds"> & {
+    isActive: boolean;
+    isDeliveryEnabled: boolean;
+  },
   hasChildren: boolean,
+  isParentDeliverable: boolean,
 ): LocationChildView => ({
   id: node.id,
   level: node.level,
@@ -77,4 +98,6 @@ export const toLocationChildView = (
   nameNe: node.nameNe,
   hasChildren,
   isActive: node.isActive,
+  isDeliveryEnabled: node.isDeliveryEnabled,
+  isDeliverable: isParentDeliverable && node.isDeliveryEnabled,
 });

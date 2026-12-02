@@ -25,6 +25,13 @@ export const locationErrors = {
       HTTP_STATUS.UNPROCESSABLE_ENTITY,
     ),
 
+  notDeliverable: (label: string) =>
+    new AppError(
+      "LOCATION_NOT_DELIVERABLE",
+      `We don't deliver to ${label} yet.`,
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    ),
+
   invalidAreaParent: () =>
     new AppError(
       "INVALID_AREA_PARENT",

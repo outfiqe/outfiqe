@@ -6,6 +6,7 @@ import { validated } from "#middlewares/validate.js";
 
 import type {
   CreateAreaBody,
+  ListCitiesQuery,
   ListLocationsQuery,
   LocationIdParam,
   SearchLocationsQuery,
@@ -24,6 +25,12 @@ export const locationController = {
     const query = validated.query<ListLocationsQuery>(res);
     const locations = await locationService.listChildren(query);
     sendSuccess(res, { locations }, "Locations.");
+  },
+
+  async listCities(_req: Request, res: Response) {
+    const query = validated.query<ListCitiesQuery>(res);
+    const cities = await locationService.listCities(query);
+    sendSuccess(res, { cities }, "Cities.");
   },
 
   async listChildrenIncludingInactive(_req: Request, res: Response) {

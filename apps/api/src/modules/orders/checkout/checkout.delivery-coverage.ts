@@ -110,13 +110,22 @@ const describeQuote = async (
   return { deliveryFee, codHandlingFee, freeDeliveryThreshold, estimatedDelivery };
 };
 
+const UNSERVED_AREA_COVERAGE: CheckoutDeliveryCoverageView = {
+  canDeliver: false,
+  canPayCashOnDelivery: false,
+  isAreaServed: false,
+  undeliverableBrands: [],
+  quote: null,
+};
+
 export const checkoutDeliveryCoverageService = {
   async describeCoverage(
     userId: string,
     query: CheckoutDeliveryCoverageQuery,
   ): Promise<CheckoutDeliveryCoverageView> {
     const { locationId } = query;
-    await locationService.resolveSelectableLocation(locationId);
+    const { isDeliverable } = await locationService.describeSelectableLocation(locationId);
+    if (!isDeliverable) return UNSERVED_AREA_COVERAGE;
     const lines = await loadBagLines(userId, query);
     const brandIds = [...new Set(lines.map(({ brandId }) => brandId))];
     const [coverage, isAreaServed, quote] = await Promise.all([

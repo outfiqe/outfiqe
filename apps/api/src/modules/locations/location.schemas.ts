@@ -24,6 +24,11 @@ export const listLocationsQuerySchema = z.object({
   countryCode: countryCodeSchema.default(PLATFORM_DEFAULT_COUNTRY_CODE),
 });
 
+export const listCitiesQuerySchema = z.object({
+  provinceId: z.uuid(),
+  countryCode: countryCodeSchema.default(PLATFORM_DEFAULT_COUNTRY_CODE),
+});
+
 export const locationIdParamSchema = z.object({ locationId: z.uuid() });
 
 export const createAreaSchema = z.object({
@@ -35,13 +40,17 @@ export const updateLocationSchema = z
   .object({
     name: areaNameSchema.optional(),
     isActive: z.boolean().optional(),
+    isDeliveryEnabled: z.boolean().optional(),
   })
-  .refine(({ name, isActive }) => name !== undefined || isActive !== undefined, {
-    message: "Provide a new name or an active state to change.",
-  });
+  .refine(
+    ({ name, isActive, isDeliveryEnabled }) =>
+      name !== undefined || isActive !== undefined || isDeliveryEnabled !== undefined,
+    { message: "Provide a new name, an active state or a delivery state to change." },
+  );
 
 export type SearchLocationsQuery = z.infer<typeof searchLocationsQuerySchema>;
 export type ListLocationsQuery = z.infer<typeof listLocationsQuerySchema>;
+export type ListCitiesQuery = z.infer<typeof listCitiesQuerySchema>;
 export type LocationIdParam = z.infer<typeof locationIdParamSchema>;
 export type CreateAreaBody = z.infer<typeof createAreaSchema>;
 export type UpdateLocationBody = z.infer<typeof updateLocationSchema>;

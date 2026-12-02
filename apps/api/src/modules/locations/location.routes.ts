@@ -9,6 +9,7 @@ import { platformGuards } from "#modules/platform-access/platform-access.guards.
 import { locationController } from "./location.controller.js";
 import {
   createAreaSchema,
+  listCitiesQuerySchema,
   listLocationsQuerySchema,
   locationIdParamSchema,
   searchLocationsQuerySchema,
@@ -55,6 +56,13 @@ locationRoutes.get(
   publicLookupRateLimit,
   validate({ query: listLocationsQuerySchema }),
   locationController.listChildren,
+);
+
+locationRoutes.get(
+  "/cities",
+  publicLookupRateLimit,
+  validate({ query: listCitiesQuerySchema }),
+  locationController.listCities,
 );
 
 locationRoutes.get(

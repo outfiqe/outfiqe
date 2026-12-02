@@ -30,7 +30,8 @@ const restoreLocationReferenceData = async (): Promise<void> => {
         AND NOT EXISTS (SELECT 1 FROM locations AS child WHERE child.parent_id = staff_added.id)
     `;
   } while (deletedRowCount > NO_ROWS_DELETED);
-  await prisma.$executeRaw`UPDATE locations SET is_active = true WHERE is_active = false`;
+  await prisma.$executeRaw`UPDATE locations SET is_active = true, is_delivery_enabled = true
+    WHERE is_active = false OR is_delivery_enabled = false`;
 };
 
 const truncateNonReferenceTables = async (): Promise<void> => {
