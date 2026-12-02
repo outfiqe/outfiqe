@@ -78,6 +78,7 @@ describe("logistics hub admin endpoints", () => {
         ...hubBody,
         countryCode: "IN",
         phone: INDIA_MOBILE_NUMBER,
+        isActive: true,
       }),
     ).rejects.toMatchObject({ code: "HUB_HAS_PICKUP_ZONES", status: 409 });
   });
