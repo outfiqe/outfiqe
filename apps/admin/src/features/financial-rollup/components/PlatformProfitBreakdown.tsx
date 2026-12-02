@@ -1,4 +1,5 @@
 import { FormBanner } from "@outfiqe/design-system";
+import { useId } from "react";
 
 import { MetricRow } from "@/components/MetricParts";
 
@@ -88,10 +89,11 @@ const describeUnknownCourierCost = (parcelCount: number): string =>
 export const PlatformProfitBreakdown = ({ platformMargin }: { platformMargin: PlatformMargin }) => {
   const { platformProfit, courierCosts } = platformMargin;
   const hasUnknownCourierCost = courierCosts.parcelsWithUnknownCost > NO_UNKNOWN_PARCELS;
+  const headingId = useId();
 
   return (
-    <section aria-labelledby="platform-profit-heading" className="mt-5 border-t border-border pt-4">
-      <h3 id="platform-profit-heading" className="text-sm font-semibold text-foreground">
+    <section aria-labelledby={headingId} className="mt-5 border-t border-border pt-4">
+      <h3 id={headingId} className="text-sm font-semibold text-foreground">
         What the platform really earns
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">

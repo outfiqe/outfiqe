@@ -1,4 +1,5 @@
-const BASIS_POINTS_PER_WHOLE = 10_000;
+import { BASIS_POINTS_PER_WHOLE } from "../money";
+
 const NOTHING_CHARGED = 0;
 const FIRST_BAND_INDEX = 0;
 const NEXT_BAND_STEP = 1;

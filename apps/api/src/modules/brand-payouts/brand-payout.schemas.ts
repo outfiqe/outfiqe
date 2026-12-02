@@ -4,6 +4,7 @@ import { PaymentMethod, PlatformFeeType } from "#generated/prisma/enums.js";
 
 const NEXT_TIER_STEP = 1;
 const FIRST_BAND_INDEX = 0;
+const LAST_INDEX_OFFSET = 1;
 const NO_MINIMUM_FEE = 0;
 
 const RATE_PERCENT_MAX = 100;
@@ -29,7 +30,7 @@ const bandsFormContiguousLadder = (
 ): boolean => {
   const sortedBands = [...bands].sort((a, b) => a.minPrice - b.minPrice);
   const firstBand = sortedBands[FIRST_BAND_INDEX];
-  const lastBand = sortedBands[sortedBands.length - NEXT_TIER_STEP];
+  const lastBand = sortedBands[sortedBands.length - LAST_INDEX_OFFSET];
   const startsAtFloorPrice = firstBand?.minPrice === TIER_LADDER_FLOOR_PRICE;
   const endsWithoutMaxPrice = lastBand?.maxPrice === null;
   const hasNoGapsOrOverlaps = sortedBands.every((band, index) => {

@@ -4,7 +4,7 @@ import {
   findHighestBandReached,
 } from "@outfiqe/utils";
 
-import { BASIS_POINTS_PER_PERCENT } from "#constants/money.constants.js";
+import { BASIS_POINTS_PER_PERCENT, BASIS_POINTS_PER_WHOLE } from "#constants/money.constants.js";
 import { type BrandPayoutStatus, type PaymentMethod } from "#generated/prisma/enums.js";
 
 import type {
@@ -19,7 +19,6 @@ import type {
   PlatformCommissionTierView,
 } from "./brand-payout.types.js";
 
-const BASIS_POINTS_DIVISOR = BASIS_POINTS_PER_PERCENT * 100;
 const NO_GATEWAY_FEE = 0;
 const NO_RATE = 0;
 
@@ -54,7 +53,7 @@ export const computeGatewayFee = (
   if (!rate) {
     throw new Error(`No active gateway fee rate configured for ${paymentMethod}.`);
   }
-  return Math.round((grossAmount * rate.ratePercentBasisPoints) / BASIS_POINTS_DIVISOR);
+  return Math.round((grossAmount * rate.ratePercentBasisPoints) / BASIS_POINTS_PER_WHOLE);
 };
 
 export const toPlatformCommissionTierView = (

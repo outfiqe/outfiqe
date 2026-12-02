@@ -1,3 +1,4 @@
+import { BASIS_POINTS_PER_WHOLE } from "#constants/money.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import {
@@ -11,7 +12,6 @@ import {
 } from "#generated/prisma/enums.js";
 
 import {
-  BASIS_POINTS_DIVISOR,
   OUTSTANDING_BRAND_PAYOUT_STATUSES,
   OUTSTANDING_COMMISSION_STATUSES,
 } from "./financial-rollup.constants.js";
@@ -167,7 +167,7 @@ export const financialRollupRepository = {
           COALESCE(SUM(cod_fee), 0)::int AS "codHandlingIncome",
           COALESCE(SUM(
             ROUND(total::numeric * COALESCE(gateway_fee_rate_basis_points, 0)
-              / ${BASIS_POINTS_DIVISOR}::numeric)
+              / ${BASIS_POINTS_PER_WHOLE}::numeric)
           ) FILTER (WHERE payment_method <> ${PaymentMethod.COD}), 0)::int
             AS "gatewayCosts"
         FROM paid_orders

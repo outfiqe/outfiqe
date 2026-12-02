@@ -25,6 +25,7 @@ import { useSaveDeliveryPartner } from "../hooks/useSaveDeliveryPartner";
 
 const MIN_COD_REMITTANCE_DAYS = 0;
 const MIN_STANDARD_PARCEL_FEE = 0;
+const WHOLE_RUPEE_STEP = 1;
 
 const readWebhookVerification = (value: string): WebhookVerification =>
   WEBHOOK_VERIFICATIONS.find((verification) => verification === value) ?? NO_WEBHOOKS;
@@ -212,7 +213,7 @@ export const PartnerFormModal = ({ partner, onClose }: PartnerFormModalProps) =>
             id={`${fieldIdPrefix}-standard-fee`}
             type="number"
             min={MIN_STANDARD_PARCEL_FEE}
-            step={1}
+            step={WHOLE_RUPEE_STEP}
             value={standardParcelFee}
             aria-describedby={`${fieldIdPrefix}-standard-fee-hint`}
             onChange={(event) => setStandardParcelFee(event.target.value)}
