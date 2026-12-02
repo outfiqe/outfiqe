@@ -47,8 +47,8 @@ type RefundableOrderOptions = {
   coupon?: { discountAmount: number; platformFundedAmount: number };
 };
 
-const platformFeeFor = (grossAmount: number) =>
-  Math.floor((grossAmount * PLATFORM_FEE_BASIS_POINTS) / BASIS_POINTS_DIVISOR);
+const platformFeeFor = (unitPrice: number, qty: number) =>
+  Math.floor((unitPrice * PLATFORM_FEE_BASIS_POINTS) / BASIS_POINTS_DIVISOR) * qty;
 
 const createCoupon = async (
   discountAmount: number,
@@ -142,8 +142,8 @@ export const createRefundableOrder = async ({
         commissionRuleId: rule.id,
         platformCommissionTierId: tier.id,
         grossAmount,
-        platformFee: platformFeeFor(grossAmount),
-        netAmount: grossAmount - platformFeeFor(grossAmount),
+        platformFee: platformFeeFor(line.unitPrice, line.qty),
+        netAmount: grossAmount - platformFeeFor(line.unitPrice, line.qty),
         status: BrandPayoutStatus.PENDING,
       },
     });

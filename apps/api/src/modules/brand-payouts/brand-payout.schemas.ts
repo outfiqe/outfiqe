@@ -3,6 +3,8 @@ import { z } from "zod";
 import { PaymentMethod, PlatformFeeType } from "#generated/prisma/enums.js";
 
 const NEXT_TIER_STEP = 1;
+const FIRST_BAND_INDEX = 0;
+const NO_MINIMUM_FEE = 0;
 
 const RATE_PERCENT_MAX = 100;
 const DEFAULT_PAGE_SIZE = 20;
@@ -10,47 +12,48 @@ const MAX_PAGE_SIZE = 50;
 const TIER_LADDER_FLOOR_PRICE = 0;
 const REASON_MAX = 300;
 
-const platformCommissionTierInputSchema = z
-  .object({
-    minPrice: z.number().int().nonnegative(),
-    maxPrice: z.number().int().positive().nullable(),
-    feeType: z.enum(PlatformFeeType),
-    flatAmount: z.number().int().positive().optional(),
-    ratePercent: z.number().positive().max(RATE_PERCENT_MAX).optional(),
-  })
-  .refine(
-    (tier) =>
-      tier.feeType === PlatformFeeType.FLAT
-        ? tier.flatAmount !== undefined && tier.ratePercent === undefined
-        : tier.ratePercent !== undefined && tier.flatAmount === undefined,
-    {
-      message: "A FLAT tier needs only flatAmount; a PERCENT tier needs only ratePercent.",
-      path: ["feeType"],
-    },
-  );
+const platformCommissionBandInputSchema = z.object({
+  minPrice: z.number().int().nonnegative(),
+  maxPrice: z.number().int().positive().nullable(),
+  feeType: z
+    .enum(PlatformFeeType)
+    .default(PlatformFeeType.PERCENT)
+    .refine((feeType) => feeType === PlatformFeeType.PERCENT, {
+      message: "Flat fees are no longer supported; every band must be a percent rate.",
+    }),
+  ratePercent: z.number().nonnegative().max(RATE_PERCENT_MAX),
+});
+
+const bandsFormContiguousLadder = (
+  bands: { minPrice: number; maxPrice: number | null }[],
+): boolean => {
+  const sortedBands = [...bands].sort((a, b) => a.minPrice - b.minPrice);
+  const firstBand = sortedBands[FIRST_BAND_INDEX];
+  const lastBand = sortedBands[sortedBands.length - NEXT_TIER_STEP];
+  const startsAtFloorPrice = firstBand?.minPrice === TIER_LADDER_FLOOR_PRICE;
+  const endsWithoutMaxPrice = lastBand?.maxPrice === null;
+  const hasNoGapsOrOverlaps = sortedBands.every((band, index) => {
+    const nextBand = sortedBands[index + NEXT_TIER_STEP];
+    return (
+      !nextBand ||
+      (band.maxPrice !== null &&
+        band.maxPrice > band.minPrice &&
+        band.maxPrice === nextBand.minPrice)
+    );
+  });
+  return startsAtFloorPrice && endsWithoutMaxPrice && hasNoGapsOrOverlaps;
+};
 
 export const createPlatformCommissionRuleSchema = z
-  .object({ tiers: z.array(platformCommissionTierInputSchema).min(1) })
-  .refine(
-    (body) => {
-      const sortedTiers = [...body.tiers].sort((a, b) => a.minPrice - b.minPrice);
-      const firstTier = sortedTiers[0];
-      const lastTier = sortedTiers[sortedTiers.length - 1];
-      const startsAtFloorPrice = firstTier?.minPrice === TIER_LADDER_FLOOR_PRICE;
-      const endsWithoutMaxPrice = lastTier?.maxPrice === null;
-      const hasNoGapsBetweenTiers = sortedTiers.every((tier, index) => {
-        const nextTier = sortedTiers[index + NEXT_TIER_STEP];
-        return !nextTier || tier.maxPrice === nextTier.minPrice;
-      });
-
-      return startsAtFloorPrice && endsWithoutMaxPrice && hasNoGapsBetweenTiers;
-    },
-    {
-      message:
-        "Tiers must be contiguous starting at 0 with no gaps or overlaps, and the highest tier must be open-ended.",
-      path: ["tiers"],
-    },
-  );
+  .object({
+    tiers: z.array(platformCommissionBandInputSchema).min(1),
+    minimumFeePerUnit: z.number().int().nonnegative().default(NO_MINIMUM_FEE),
+  })
+  .refine((body) => bandsFormContiguousLadder(body.tiers), {
+    message:
+      "Bands must be contiguous starting at 0 with no gaps or overlaps, and the highest band must be open-ended.",
+    path: ["tiers"],
+  });
 export type CreatePlatformCommissionRuleBody = z.infer<typeof createPlatformCommissionRuleSchema>;
 
 const gatewayPaymentMethodSchema = z.enum([PaymentMethod.ESEWA, PaymentMethod.KHALTI]);

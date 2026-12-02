@@ -297,8 +297,7 @@ export const orderRefundRepository = {
         id: true,
         status: true,
         gatewayFee: true,
-        platformCommissionTierId: true,
-        commissionRule: { select: { tiers: { orderBy: { sortOrder: "asc" } } } },
+        platformFee: true,
       },
     });
   },
