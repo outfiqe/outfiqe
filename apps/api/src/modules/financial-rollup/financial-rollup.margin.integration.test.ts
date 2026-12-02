@@ -23,7 +23,10 @@ import {
 } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
-import { createDeliveryPartnerCovering, createHub } from "#test/integration/hub-fixtures.js";
+import {
+  createDeliveryPartnerCoveringLocations,
+  createHub,
+} from "#test/integration/hub-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -263,7 +266,10 @@ describe("GET /api/admin/financial-rollup/money-breakdown platformMargin", () =>
 
   it("prefers the actual courier fee, then the quote, then the standard fee, and counts parcels with none", async () => {
     const hub = await createHub();
-    const partner = await createDeliveryPartnerCovering({ hubId: hub.id, deliveryZoneIds: [] });
+    const partner = await createDeliveryPartnerCoveringLocations({
+      hubId: hub.id,
+      locationIds: [],
+    });
     await createParcel(hub, partner, { actualFee: 80, quotedFee: 100, standardFee: 60 });
     await createParcel(hub, partner, { quotedFee: 120, standardFee: 60 });
     await createParcel(hub, partner, { standardFee: 60 });

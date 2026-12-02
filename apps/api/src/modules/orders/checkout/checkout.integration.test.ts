@@ -379,7 +379,7 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 2 },
       });
@@ -409,7 +409,7 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
