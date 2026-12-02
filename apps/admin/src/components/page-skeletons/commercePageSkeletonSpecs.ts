@@ -83,13 +83,13 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
         kind: "section",
         title: "Delivery zones",
         description:
-          "Delivery and cash-on-delivery fees, matched by city. Shoppers can only choose a city listed in a zone, so every city Outfiqe delivers to must be listed here, including the cities covered by the default zone.",
+          "Delivery and cash-on-delivery fees, matched by place. A place is priced by the zone that lists it, or by the closest place above it, such as its district. Any place no zone lists is priced by the default zone.",
         blocks: [
           {
             kind: "formCard",
             fields: [
               { label: "Zone name", width: "medium" },
-              { label: "Cities", width: "large" },
+              { label: "Places", width: "large" },
               { label: "Standard delivery fee (Rs.)", width: "small" },
               { label: "Free delivery threshold (Rs.)", width: "small" },
               { label: "COD handling fee (Rs.)", width: "small" },
