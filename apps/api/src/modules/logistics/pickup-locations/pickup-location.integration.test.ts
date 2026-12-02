@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { redis } from "#redis/redis.client.js";
 import { coverLocationsForPickup, createHub } from "#test/integration/hub-fixtures.js";
-import { findSeededDistrict, findSeededMunicipality } from "#test/integration/location-fixtures.js";
+import {
+  findSeededDistrict,
+  findSeededMunicipality,
+  setLocationDeliveryEnabled,
+} from "#test/integration/location-fixtures.js";
 import { createPurchasableProduct } from "#test/integration/order-fixtures.js";
 import { createBrandOwnerSession } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -52,6 +56,16 @@ describe("brand pickup locations", () => {
       countryCode: "NP",
       isCoveredByOutfiqePickup: false,
     });
+  });
+
+  it("saves a pickup place even where shopper delivery is switched off", async () => {
+    const { authHeader } = await createBrandOwnerSession();
+    await setLocationDeliveryEnabled(lalitpurLocationId, false);
+
+    const response = await addLocation(authHeader);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({ locationId: lalitpurLocationId });
   });
 
   it("stores the chosen place and its label as the city", async () => {

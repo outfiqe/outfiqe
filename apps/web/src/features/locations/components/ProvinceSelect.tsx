@@ -13,11 +13,23 @@ type ProvinceSelectProps = Omit<
   provinces: LocationChild[];
   provinceId: string | null;
   isLoading: boolean;
+  limitsToDeliverablePlaces: boolean;
   onChooseProvince: (provinceId: string | null) => void;
 };
 
 export const ProvinceSelect = forwardRef<HTMLSelectElement, ProvinceSelectProps>(
-  ({ provinces, provinceId, isLoading, onChooseProvince, disabled, ...selectProps }, ref) => (
+  (
+    {
+      provinces,
+      provinceId,
+      isLoading,
+      limitsToDeliverablePlaces,
+      onChooseProvince,
+      disabled,
+      ...selectProps
+    },
+    ref,
+  ) => (
     <Select
       {...selectProps}
       ref={ref}
@@ -30,13 +42,16 @@ export const ProvinceSelect = forwardRef<HTMLSelectElement, ProvinceSelectProps>
       <option value={NO_PROVINCE_OPTION_VALUE}>
         {isLoading ? LOCATION_MESSAGES.PROVINCE_LOADING : LOCATION_MESSAGES.PROVINCE_PLACEHOLDER}
       </option>
-      {provinces.map(({ id, shortName, isDeliverable }) => (
-        <option key={id} value={id} disabled={!isDeliverable}>
-          {isDeliverable
-            ? shortName
-            : `${shortName} ${LOCATION_MESSAGES.PROVINCE_NOT_DELIVERABLE_SUFFIX}`}
-        </option>
-      ))}
+      {provinces.map(({ id, shortName, isDeliverable }) => {
+        const isOffLimits = limitsToDeliverablePlaces && !isDeliverable;
+        return (
+          <option key={id} value={id} disabled={isOffLimits}>
+            {isOffLimits
+              ? `${shortName} ${LOCATION_MESSAGES.PROVINCE_NOT_DELIVERABLE_SUFFIX}`
+              : shortName}
+          </option>
+        );
+      })}
     </Select>
   ),
 );

@@ -124,14 +124,19 @@ export const locationService = {
     return { chainIds: toLocationChain(id, ancestorIds), countryCode };
   },
 
-  async describeSelectableLocation(locationId: string): Promise<DescribedSelectableLocation> {
+  async findSelectableLocation(locationId: string): Promise<SelectableLocation> {
     const location = await locationRepository.findById(locationId);
     const isSelectable =
       location !== null && location.isActive && SELECTABLE_LOCATION_LEVELS.includes(location.level);
     if (!isSelectable) throw locationErrors.notSelectable();
     const { label } = await toSingleView(location);
-    const isDeliverable = await locationService.isDeliverable(location.id);
-    return { locationId: location.id, label, countryCode: location.countryCode, isDeliverable };
+    return { locationId: location.id, label, countryCode: location.countryCode };
+  },
+
+  async describeSelectableLocation(locationId: string): Promise<DescribedSelectableLocation> {
+    const selectableLocation = await locationService.findSelectableLocation(locationId);
+    const isDeliverable = await locationService.isDeliverable(selectableLocation.locationId);
+    return { ...selectableLocation, isDeliverable };
   },
 
   async resolveSelectableLocation(locationId: string): Promise<SelectableLocation> {

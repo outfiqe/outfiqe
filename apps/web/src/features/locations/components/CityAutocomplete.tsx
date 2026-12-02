@@ -26,6 +26,7 @@ type CityAutocompleteProps = Omit<
   canChooseCity: boolean;
   isLoading: boolean;
   hasFailed: boolean;
+  limitsToDeliverablePlaces: boolean;
   onTypeQuery: (query: string) => void;
   onResetQuery: () => void;
   onChooseCity: (city: LocationCity) => void;
@@ -37,6 +38,7 @@ export const CityAutocomplete = ({
   canChooseCity,
   isLoading,
   hasFailed,
+  limitsToDeliverablePlaces,
   onTypeQuery,
   onResetQuery,
   onChooseCity,
@@ -70,24 +72,27 @@ export const CityAutocomplete = ({
             <Skeleton key={index} className="mx-1.5 my-1 h-7 rounded-md" />
           ))}
 
-        {cityRows.map((city) => (
-          <AutocompleteItem
-            key={city.id}
-            value={city.id}
-            disabled={!city.isDeliverable}
-            onSelect={() => onChooseCity(city)}
-          >
-            <span className="truncate text-[13px] text-foreground">{city.shortName}</span>
-            {city.shouldShowDistrict && (
-              <span className="truncate text-xs text-muted-foreground">{city.districtName}</span>
-            )}
-            {!city.isDeliverable && (
-              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                {LOCATION_MESSAGES.CITY_NOT_DELIVERABLE}
-              </span>
-            )}
-          </AutocompleteItem>
-        ))}
+        {cityRows.map((city) => {
+          const isOffLimits = limitsToDeliverablePlaces && !city.isDeliverable;
+          return (
+            <AutocompleteItem
+              key={city.id}
+              value={city.id}
+              disabled={isOffLimits}
+              onSelect={() => onChooseCity(city)}
+            >
+              <span className="truncate text-[13px] text-foreground">{city.shortName}</span>
+              {city.shouldShowDistrict && (
+                <span className="truncate text-xs text-muted-foreground">{city.districtName}</span>
+              )}
+              {isOffLimits && (
+                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                  {LOCATION_MESSAGES.CITY_NOT_DELIVERABLE}
+                </span>
+              )}
+            </AutocompleteItem>
+          );
+        })}
 
         {hasFailed && (
           <p role="alert" className="px-2 py-4 text-center text-xs text-muted-foreground">

@@ -148,6 +148,7 @@ export const BrandApplicationForm = () => {
               <FormItem>
                 <FormControl>
                   <LocationPicker
+                    limitsToDeliverablePlaces={false}
                     ref={ref}
                     name={name}
                     value={value ?? null}

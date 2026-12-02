@@ -16,10 +16,11 @@ type LocationPickerProps = Omit<
 > & {
   value: LocationSelection | null;
   onChange: (selection: LocationSelection | null) => void;
+  limitsToDeliverablePlaces?: boolean;
 };
 
 export const LocationPicker = forwardRef<HTMLSelectElement, LocationPickerProps>(
-  ({ value, onChange, id, disabled, ...cityInputProps }, ref) => {
+  ({ value, onChange, id, disabled, limitsToDeliverablePlaces = true, ...cityInputProps }, ref) => {
     const picker = useLocationPicker({ value, onChange });
     const fieldIdPrefix = useId();
     const provinceSelectId = `${fieldIdPrefix}-province`;
@@ -38,6 +39,7 @@ export const LocationPicker = forwardRef<HTMLSelectElement, LocationPickerProps>
               provinces={picker.provinces}
               provinceId={picker.provinceId}
               isLoading={picker.isLoadingProvinces}
+              limitsToDeliverablePlaces={limitsToDeliverablePlaces}
               onChooseProvince={picker.chooseProvince}
             />
           </div>
@@ -52,6 +54,7 @@ export const LocationPicker = forwardRef<HTMLSelectElement, LocationPickerProps>
               canChooseCity={picker.canChooseCity}
               isLoading={picker.isLoadingCities}
               hasFailed={picker.hasCitiesFailed}
+              limitsToDeliverablePlaces={limitsToDeliverablePlaces}
               onTypeQuery={picker.typeCityQuery}
               onResetQuery={picker.resetCityQuery}
               onChooseCity={picker.chooseCity}
@@ -65,11 +68,13 @@ export const LocationPicker = forwardRef<HTMLSelectElement, LocationPickerProps>
           </p>
         )}
 
-        {selectedProvince !== null && !picker.isSelectedProvinceDeliverable && (
-          <p role="status" className="text-xs text-muted-foreground">
-            {describeUndeliverableProvince(selectedProvince.shortName)}
-          </p>
-        )}
+        {limitsToDeliverablePlaces &&
+          selectedProvince !== null &&
+          !picker.isSelectedProvinceDeliverable && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {describeUndeliverableProvince(selectedProvince.shortName)}
+            </p>
+          )}
       </div>
     );
   },

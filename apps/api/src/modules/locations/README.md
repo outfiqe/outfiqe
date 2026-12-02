@@ -28,7 +28,7 @@ isDeliverable }] }`: the active municipalities of a province in one call, sorted
     own switch) and `isDeliverable` (the effective state).
 - `location.controller.ts` — reads validated input and sends the response.
 - `location.service.ts` — `locationService`. Besides the endpoints' logic it exports the helpers later
-  modules build on: `resolveSelectableLocation(locationId)` (`{ locationId, label, countryCode }`, or `422 LOCATION_NOT_SELECTABLE` unless the node exists, is active and is a municipality or area; every write that stores a delivery or pickup place calls it and keeps `locationId` plus the label as `city`), `findChain(locationId)` (ids ordered self, parent, ..., province), `findChains(locationIds)` (the same for many, one query),
+  modules build on: `findSelectableLocation(locationId)` (`{ locationId, label, countryCode }`, or `422 LOCATION_NOT_SELECTABLE` unless the node exists, is active and is a municipality or area; brand pickup locations and brand applications use it, because the delivery switch only decides where shoppers can receive orders, not where a brand may be), `resolveSelectableLocation(locationId)` (the same plus `422 LOCATION_NOT_DELIVERABLE` when delivery is switched off for the place or any ancestor; shopper addresses, the bag and checkout use it and keep `locationId` plus the label as `city`), `findChain(locationId)` (ids ordered self, parent, ..., province), `findChains(locationIds)` (the same for many, one query),
   `422 LOCATION_NOT_DELIVERABLE` ("We don't deliver to X yet.") when delivery is switched off for the
   place or any ancestor), `describeSelectableLocation(locationId)` (the same checks without the delivery
   refusal, plus `isDeliverable`; the checkout coverage check uses it so a disabled place reports

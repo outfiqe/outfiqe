@@ -81,13 +81,16 @@ const KATHMANDU_VIEW: LocationView = {
 const PickerHarness = ({
   onSelect,
   initialSelection,
+  limitsToDeliverablePlaces,
 }: {
   onSelect: (selection: LocationSelection | null) => void;
   initialSelection: LocationSelection | null;
+  limitsToDeliverablePlaces?: boolean;
 }) => {
   const [selection, setSelection] = useState<LocationSelection | null>(initialSelection);
   return (
     <LocationPicker
+      limitsToDeliverablePlaces={limitsToDeliverablePlaces}
       value={selection}
       onChange={(nextSelection) => {
         setSelection(nextSelection);
@@ -97,12 +100,19 @@ const PickerHarness = ({
   );
 };
 
-const renderPicker = (initialSelection: LocationSelection | null = null) => {
+const renderPicker = (
+  initialSelection: LocationSelection | null = null,
+  limitsToDeliverablePlaces = true,
+) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onSelect = vi.fn();
   render(
     <QueryClientProvider client={queryClient}>
-      <PickerHarness onSelect={onSelect} initialSelection={initialSelection} />
+      <PickerHarness
+        onSelect={onSelect}
+        initialSelection={initialSelection}
+        limitsToDeliverablePlaces={limitsToDeliverablePlaces}
+      />
     </QueryClientProvider>,
   );
   return onSelect;
@@ -199,6 +209,17 @@ describe("LocationPicker", () => {
     expect(
       await screen.findByRole("option", { name: "Sudurpashchim (we don't deliver here yet)" }),
     ).toBeDisabled();
+  });
+
+  it("lets a brand form choose a province and city that shoppers can't get delivery to", async () => {
+    const onSelect = renderPicker(null, false);
+
+    await chooseProvince("Koshi");
+    fireEvent.focus(screen.getByLabelText("City"));
+    fireEvent.click(await screen.findByRole("option", { name: /^Kakarvitta/ }));
+
+    expect(screen.getByRole("option", { name: "Sudurpashchim" })).toBeEnabled();
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ locationId: KAKARVITTA.id }));
   });
 
   it("explains an undeliverable province when it is the current one", async () => {

@@ -25,6 +25,8 @@ Where a shopper, a brand or an applicant says a place is. Nepal's places form a 
 
 ## Non-obvious rationale
 
+- **Brand forms don't grey out places.** The delivery switch only decides where shoppers can receive orders, so the brand pickup location and brand application forms pass `limitsToDeliverablePlaces={false}`; the API matches this with `findSelectableLocation`.
+
 **The label comes from the server.** A label is not simply the place's name: a municipality named like its district shows once ("Kathmandu"), others show with their district ("Godawari, Lalitpur"). The API owns that rule and returns `label` in the cities list.
 
 **The province is derived, not stored.** The picker holds only the shopper's last province choice, remembered together with the value it was made for. A choice stays in force while that value is current (or the value was cleared); when the value changes from outside, the province is read from the value's own path. This avoids an effect that copies props into state.

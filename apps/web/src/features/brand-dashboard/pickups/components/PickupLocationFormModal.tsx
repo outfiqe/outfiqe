@@ -135,6 +135,7 @@ export const PickupLocationFormModal = ({
                 <FormItem className="sm:col-span-2">
                   <FormControl>
                     <LocationPicker
+                      limitsToDeliverablePlaces={false}
                       ref={ref}
                       name={name}
                       value={value ?? null}

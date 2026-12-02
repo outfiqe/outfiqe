@@ -134,7 +134,7 @@ export const logisticsPickupLocationService = {
     body: PickupLocationBody,
   ): Promise<PickupLocationView> {
     const brandId = await requireBrandId(userId);
-    const selectableLocation = await locationService.resolveSelectableLocation(body.locationId);
+    const selectableLocation = await locationService.findSelectableLocation(body.locationId);
     const activeLocationCount =
       await logisticsPickupLocationRepository.countActiveForBrand(brandId);
     if (activeLocationCount >= MAX_PICKUP_LOCATIONS_PER_BRAND) {
@@ -158,7 +158,7 @@ export const logisticsPickupLocationService = {
   ): Promise<PickupLocationView> {
     const brandId = await requireBrandId(userId);
     const { isDefault } = await requireOwnedLocation(brandId, locationId);
-    const selectableLocation = await locationService.resolveSelectableLocation(body.locationId);
+    const selectableLocation = await locationService.findSelectableLocation(body.locationId);
     const writeFields = toLocationWriteFields(body, selectableLocation);
     if (isDefault) await assertCoveredWhileProductsListed(brandId, writeFields);
     const location = await logisticsPickupLocationRepository.updateLocation(

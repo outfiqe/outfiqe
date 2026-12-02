@@ -62,7 +62,7 @@ const emailBrandInvite = async (
 export const brandApplicationService = {
   async submit(input: CreateBrandApplicationInput): Promise<BrandApplicationRecord> {
     const location = input.locationId
-      ? await locationService.resolveSelectableLocation(input.locationId)
+      ? await locationService.findSelectableLocation(input.locationId)
       : null;
     const application = await brandApplicationRepository.create({
       ...input,
