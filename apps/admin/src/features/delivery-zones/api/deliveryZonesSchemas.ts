@@ -22,7 +22,6 @@ export const deliveryZoneSchema = deliveryZoneFeeValuesSchema.extend({
   minDeliveryDays: z.number().nullable(),
   maxDeliveryDays: z.number().nullable(),
   isDefault: z.boolean(),
-  cities: z.array(z.string()).default([]),
   locations: z.array(deliveryZoneLocationSchema).default([]),
   updatedAt: z.string(),
 });
@@ -31,7 +30,6 @@ export type DeliveryZone = z.infer<typeof deliveryZoneSchema>;
 const deliveryZoneSnapshotSchema = deliveryZoneFeeValuesSchema.extend({
   name: z.string(),
   isDefault: z.boolean(),
-  cities: z.array(z.string()).default([]),
   locationIds: z.array(z.string()).default([]),
 });
 

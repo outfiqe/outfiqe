@@ -118,6 +118,20 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
       `${FEATURES_DIR}/delivery-zones/components/DeliveryZoneHistorySection.tsx`,
     ],
   },
+  "/delivery-zones/coverage-gaps": {
+    title: "Coverage gaps",
+    description:
+      "Places where delivery, cash collection or brand pickup doesn't line up with what shoppers and brands are promised.",
+    blocks: [
+      {
+        kind: "cardRows",
+        count: ROW_COUNT,
+        hasChipRow: true,
+        actionLabels: [],
+      },
+    ],
+    sourceFiles: [`${FEATURES_DIR}/logistics/delivery-coverage/components/CoverageGapsPage.tsx`],
+  },
   "/delivery-zones/locations": {
     title: "Locations",
     description:
