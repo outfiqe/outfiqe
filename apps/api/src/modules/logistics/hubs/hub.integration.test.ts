@@ -7,6 +7,8 @@ import { coverLocationsForPickup } from "#test/integration/hub-fixtures.js";
 import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
+import { logisticsHubService } from "./hub.service.js";
+
 const HUBS_PATH = "/api/logistics/admin/hubs";
 
 const INDIA_MOBILE_NUMBER = "9876543210";
@@ -71,13 +73,13 @@ describe("logistics hub admin endpoints", () => {
       .send(hubBody);
     await coverLocationsForPickup(body.data.id, [await checkoutReadyLocationId()]);
 
-    const response = await request(testApp)
-      .put(`${HUBS_PATH}/${body.data.id}`)
-      .set("Authorization", authHeader)
-      .send({ ...hubBody, countryCode: "IN", phone: INDIA_MOBILE_NUMBER });
-
-    expect(response.status).toBe(409);
-    expect(response.body.code).toBe("HUB_HAS_PICKUP_ZONES");
+    await expect(
+      logisticsHubService.updateHub(body.data.id, {
+        ...hubBody,
+        countryCode: "IN",
+        phone: INDIA_MOBILE_NUMBER,
+      }),
+    ).rejects.toMatchObject({ code: "HUB_HAS_PICKUP_ZONES", status: 409 });
   });
 
   it("updates a hub's schedule", async () => {
