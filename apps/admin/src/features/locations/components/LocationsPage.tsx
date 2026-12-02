@@ -63,8 +63,7 @@ export const LocationsPage = () => {
   const [renameTarget, setRenameTarget] = useState<LocationChild | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<LocationChild | null>(null);
 
-  const currentPlace =
-    trail.length > ROOT_TRAIL_LENGTH ? trail[trail.length - LAST_TRAIL_OFFSET] : null;
+  const currentPlace = trail[trail.length - LAST_TRAIL_OFFSET] ?? null;
   const {
     data: places,
     isLoading,
