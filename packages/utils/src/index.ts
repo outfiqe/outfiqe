@@ -13,6 +13,7 @@ export * from "./order-tracking/orderTrackingStage";
 export * from "./outfit-slots";
 export * from "./phone";
 export * from "./platform-access";
+export * from "./platform-commission";
 export * from "./platform-nav";
 export * from "./post-layout";
 export * from "./product-sort";
