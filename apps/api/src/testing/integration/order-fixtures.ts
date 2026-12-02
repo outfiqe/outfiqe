@@ -11,7 +11,8 @@ import {
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 
-import { coverZoneWithHubDelivery, createDefaultPickupLocation } from "./hub-fixtures.js";
+import { coverLocationWithHubDelivery, createDefaultPickupLocation } from "./hub-fixtures.js";
+import { checkoutReadyLocationId } from "./location-fixtures.js";
 import { ensureProductType } from "./product-fixtures.js";
 import { uniquePhone } from "./unique-values.js";
 
@@ -30,26 +31,15 @@ export const createDefaultDeliveryZone = async () => {
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 5000,
       codHandlingFee: 0,
-      cities: {
-        create: [{ city: CHECKOUT_READY_CITY, cityNormalized: CHECKOUT_READY_CITY.toLowerCase() }],
-      },
     },
   });
-  await coverZoneWithHubDelivery(zone.id);
+  await coverLocationWithHubDelivery(await checkoutReadyLocationId());
   return zone;
 };
 
-export const createDeliveryZoneListing = (cities: string[]) =>
-  prisma.deliveryZone.create({
-    data: {
-      name: `Listed Zone ${randomUUID().slice(0, 6)}`,
-      standardDeliveryFee: 100,
-      freeDeliveryThreshold: 5000,
-      codHandlingFee: 0,
-      cities: {
-        create: cities.map((city) => ({ city, cityNormalized: city.trim().toLowerCase() })),
-      },
-    },
+export const priceLocationsInZone = (zoneId: string, locationIds: string[]) =>
+  prisma.deliveryZoneLocation.createMany({
+    data: locationIds.map((locationId) => ({ zoneId, locationId })),
   });
 
 export const createPurchasableProduct = async (price: number) => {
@@ -74,7 +64,7 @@ export const createPurchasableProduct = async (price: number) => {
   const size = await prisma.productSize.create({
     data: { productId: product.id, label: "M", stock: 10 },
   });
-  await createDefaultPickupLocation(brand.id, CHECKOUT_READY_CITY);
+  await createDefaultPickupLocation(brand.id, await checkoutReadyLocationId());
   return { brand, product, size };
 };
 
@@ -180,7 +170,8 @@ export const createOrder = async (userId: string, fulfilmentStatus: FulfilmentSt
       fullName: "Test Buyer",
       phone: "9800000000",
       address: "123 Test Street",
-      city: "Kathmandu",
+      city: CHECKOUT_READY_CITY,
+      locationId: await checkoutReadyLocationId(),
       paymentMethod: PaymentMethod.COD,
       fulfilmentStatus,
       subtotal: 1000,

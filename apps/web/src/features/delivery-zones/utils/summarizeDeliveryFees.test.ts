@@ -7,7 +7,6 @@ const buildZone = (overrides: Partial<DeliveryZone>): DeliveryZone => ({
   id: "z1",
   name: "Default zone",
   isDefault: true,
-  cities: [],
   standardDeliveryFee: 150,
   freeDeliveryThreshold: 5000,
   codHandlingFee: 50,

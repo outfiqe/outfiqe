@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import { redis } from "#redis/redis.client.js";
-import { createHub } from "#test/integration/logistics-fixtures.js";
+import { coverLocationsForPickup, createHub } from "#test/integration/hub-fixtures.js";
 import {
-  createDeliveryZoneListing,
-  createPurchasableProduct,
-} from "#test/integration/order-fixtures.js";
+  findSeededDistrict,
+  findSeededMunicipality,
+  setLocationDeliveryEnabled,
+} from "#test/integration/location-fixtures.js";
+import { createPurchasableProduct } from "#test/integration/order-fixtures.js";
 import { createBrandOwnerSession } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
@@ -19,7 +21,7 @@ const locationBody = (overrides: Record<string, unknown> = {}) => ({
   contactName: "Studio Manager",
   contactPhone: "9812345678",
   address: "Jhamsikhel Road",
-  city: "Lalitpur",
+  locationId: lalitpurLocationId,
   ...overrides,
 });
 
@@ -29,13 +31,16 @@ const addLocation = (authHeader: string, overrides: Record<string, unknown> = {}
     .set("Authorization", authHeader)
     .send(locationBody(overrides));
 
-const LISTED_CITY = "Lalitpur";
+const LALITPUR_LABEL = "Lalitpur";
+const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";
 
-let listedZoneId: string;
+let lalitpurLocationId = "";
+let pokharaLocationId = "";
 
 beforeEach(async () => {
   await redis.flushdb();
-  ({ id: listedZoneId } = await createDeliveryZoneListing([LISTED_CITY]));
+  lalitpurLocationId = (await findSeededMunicipality("Lalitpur", "Lalitpur")).id;
+  pokharaLocationId = (await findSeededMunicipality("Pokhara", "Kaski")).id;
 });
 
 describe("brand pickup locations", () => {
@@ -53,35 +58,83 @@ describe("brand pickup locations", () => {
     });
   });
 
-  it("says the location is covered once a hub collects from its city", async () => {
+  it("saves a pickup place even where shopper delivery is switched off", async () => {
+    const { authHeader } = await createBrandOwnerSession();
+    await setLocationDeliveryEnabled(lalitpurLocationId, false);
+
+    const response = await addLocation(authHeader);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({ locationId: lalitpurLocationId });
+  });
+
+  it("stores the chosen place and its label as the city", async () => {
+    const { authHeader } = await createBrandOwnerSession();
+
+    const response = await addLocation(authHeader);
+
+    expect(response.body.data).toMatchObject({
+      locationId: lalitpurLocationId,
+      city: LALITPUR_LABEL,
+    });
+    const stored = await prisma.brandPickupLocation.findUniqueOrThrow({
+      where: { id: response.body.data.id },
+    });
+    expect(stored).toMatchObject({
+      locationId: lalitpurLocationId,
+      city: LALITPUR_LABEL,
+    });
+  });
+
+  it("says the location is covered once a hub collects from its place", async () => {
     const { authHeader } = await createBrandOwnerSession();
     const hub = await createHub();
-    await prisma.hubPickupZone.create({ data: { hubId: hub.id, deliveryZoneId: listedZoneId } });
+    await coverLocationsForPickup(hub.id, [lalitpurLocationId]);
 
-    const response = await addLocation(authHeader, { city: " lalitpur " });
+    const response = await addLocation(authHeader);
 
     expect(response.body.data.isCoveredByOutfiqePickup).toBe(true);
   });
 
-  it("refuses a pickup city no delivery zone lists, naming the city field", async () => {
+  it("says the location is covered when a hub collects from its whole district", async () => {
     const { authHeader } = await createBrandOwnerSession();
+    const hub = await createHub();
+    const district = await findSeededDistrict("Lalitpur");
+    await coverLocationsForPickup(hub.id, [district.id]);
 
-    const response = await addLocation(authHeader, { city: "sfasd" });
+    const response = await addLocation(authHeader);
 
-    expect(response.status).toBe(422);
-    expect(response.body.details).toEqual([
-      expect.objectContaining({ path: ["city"], message: "We don't deliver to this area yet" }),
-    ]);
+    expect(response.body.data.isCoveredByOutfiqePickup).toBe(true);
   });
 
-  it("refuses moving a location to a city no delivery zone lists", async () => {
+  it("refuses a pickup place that isn't a municipality or area", async () => {
+    const { authHeader } = await createBrandOwnerSession();
+    const district = await findSeededDistrict("Lalitpur");
+
+    const response = await addLocation(authHeader, { locationId: district.id });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
+  });
+
+  it("refuses a pickup place that doesn't exist", async () => {
+    const { authHeader } = await createBrandOwnerSession();
+
+    const response = await addLocation(authHeader, { locationId: UNKNOWN_LOCATION_ID });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
+  });
+
+  it("refuses moving a location to a place that isn't selectable", async () => {
     const { authHeader } = await createBrandOwnerSession();
     const created = await addLocation(authHeader);
+    const district = await findSeededDistrict("Lalitpur");
 
     const response = await request(testApp)
       .put(`${PICKUP_LOCATIONS_PATH}/${created.body.data.id}`)
       .set("Authorization", authHeader)
-      .send(locationBody({ city: "sfasd" }));
+      .send(locationBody({ locationId: district.id }));
 
     expect(response.status).toBe(422);
   });
@@ -190,8 +243,8 @@ describe("brand pickup locations", () => {
         contactName: "Manager",
         contactPhoneE164: "+9779812345678",
         address: "Road",
-        city: "Lalitpur",
-        cityNormalized: "lalitpur",
+        city: LALITPUR_LABEL,
+        locationId: lalitpurLocationId,
         countryCode: "NP",
       })),
     });
@@ -204,11 +257,9 @@ describe("brand pickup locations", () => {
 });
 
 describe("keeping the main pickup address inside a pickup area while products are listed", () => {
-  const UNCOVERED_CITY = "Pokhara";
-
-  const coverListedCity = async () => {
+  const coverLalitpur = async () => {
     const hub = await createHub();
-    await prisma.hubPickupZone.create({ data: { hubId: hub.id, deliveryZoneId: listedZoneId } });
+    await coverLocationsForPickup(hub.id, [lalitpurLocationId]);
   };
 
   const listProductForBrand = async (brandId: string) => {
@@ -217,13 +268,12 @@ describe("keeping the main pickup address inside a pickup area while products ar
   };
 
   const prepareBrandWithCoveredDefault = async () => {
-    await createDeliveryZoneListing([UNCOVERED_CITY]);
-    await coverListedCity();
+    await coverLalitpur();
     const session = await createBrandOwnerSession();
     const covered = await addLocation(session.authHeader);
     const uncovered = await addLocation(session.authHeader, {
       label: "Warehouse",
-      city: UNCOVERED_CITY,
+      locationId: pokharaLocationId,
     });
     await listProductForBrand(session.brandId);
     return { ...session, coveredId: covered.body.data.id, uncoveredId: uncovered.body.data.id };
@@ -246,7 +296,7 @@ describe("keeping the main pickup address inside a pickup area while products ar
     const response = await request(testApp)
       .put(`${PICKUP_LOCATIONS_PATH}/${coveredId}`)
       .set("Authorization", authHeader)
-      .send(locationBody({ city: UNCOVERED_CITY }));
+      .send(locationBody({ locationId: pokharaLocationId }));
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("PICKUP_ADDRESS_OUTSIDE_PICKUP_AREA");
@@ -281,11 +331,13 @@ describe("keeping the main pickup address inside a pickup area while products ar
   });
 
   it("lets a brand with no products list move its main location anywhere it delivers", async () => {
-    await createDeliveryZoneListing([UNCOVERED_CITY]);
-    await coverListedCity();
+    await coverLalitpur();
     const { authHeader } = await createBrandOwnerSession();
     await addLocation(authHeader);
-    const uncovered = await addLocation(authHeader, { label: "Warehouse", city: UNCOVERED_CITY });
+    const uncovered = await addLocation(authHeader, {
+      label: "Warehouse",
+      locationId: pokharaLocationId,
+    });
 
     const response = await request(testApp)
       .post(`${PICKUP_LOCATIONS_PATH}/${uncovered.body.data.id}/default`)

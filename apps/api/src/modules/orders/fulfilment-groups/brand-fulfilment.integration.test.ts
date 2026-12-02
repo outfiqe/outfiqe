@@ -19,10 +19,11 @@ import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
-  coverZoneWithHubDelivery,
   createDefaultPickupLocation,
   turnIntoEarlierBrandShippedOrder,
 } from "#test/integration/hub-fixtures.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
+import { createDefaultDeliveryZone } from "#test/integration/order-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -31,7 +32,6 @@ beforeEach(async () => {
   await redis.flushdb();
 });
 
-const FULFILMENT_CITY = "Kathmandu";
 const authHeaderFor = (userId: string, role: UserRole) => {
   const { accessToken } = generateTokenpair({ sub: userId, role });
   return `Bearer ${accessToken}`;
@@ -65,7 +65,7 @@ const createBrandWithOwner = async () => {
   await prisma.brandMembership.create({
     data: { userId: owner.id, brandId: brand.id, role: BrandRole.OWNER },
   });
-  await createDefaultPickupLocation(brand.id, FULFILMENT_CITY);
+  await createDefaultPickupLocation(brand.id, await checkoutReadyLocationId());
   return { brand, owner };
 };
 
@@ -103,19 +103,7 @@ const seedCommerceConfig = async (adminId: string) => {
       },
     },
   });
-  const zone = await prisma.deliveryZone.create({
-    data: {
-      name: "Default Zone",
-      isDefault: true,
-      standardDeliveryFee: 100,
-      freeDeliveryThreshold: 5000,
-      codHandlingFee: 0,
-      cities: {
-        create: [{ city: FULFILMENT_CITY, cityNormalized: FULFILMENT_CITY.toLowerCase() }],
-      },
-    },
-  });
-  await coverZoneWithHubDelivery(zone.id);
+  await createDefaultDeliveryZone();
 };
 
 const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string) => {
@@ -126,7 +114,7 @@ const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string
       fullName: "Buyer Person",
       phone: "9812345678",
       address: "42 Delivery Road",
-      city: "Kathmandu",
+      locationId: await checkoutReadyLocationId(),
       landmark: "Near the temple",
       paymentMethod: PaymentMethod.COD,
       buyNow: { productId, sizeId, qty: 2 },
@@ -411,7 +399,7 @@ describe("PATCH /api/orders/brand/fulfilment-groups/:groupId", () => {
         fullName: "Buyer Person",
         phone: "9812345678",
         address: "42 Delivery Road",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
       });
     expect(checkout.status).toBe(HTTP_STATUS.CREATED);

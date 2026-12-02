@@ -20,7 +20,6 @@ const buildZone = (overrides: Partial<DeliveryZone>): DeliveryZone => ({
   id: "zone-default",
   name: "Everywhere else",
   isDefault: true,
-  cities: [],
   standardDeliveryFee: 150,
   freeDeliveryThreshold: 5000,
   codHandlingFee: 50,
@@ -61,6 +60,7 @@ const buildCart = (items: CartItem[]): Cart => ({
   deliveryFee: 0,
   platformDiscountTotal: 0,
   total: 1000,
+  locationId: null,
   city: null,
   appliedCoupon: null,
 });
@@ -81,27 +81,28 @@ describe("CartSummary", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/remove the unavailable items/i);
   });
 
-  it("quotes the lowest delivery fee and keeps it out of the total while no city is chosen", () => {
+  it("quotes the lowest delivery fee and keeps it out of the total while no place is chosen", () => {
     const bagWithoutCity: Cart = { ...buildCart([buildCartItem()]), deliveryFee: 150, total: 1150 };
     render(<CartSummary cart={bagWithoutCity} />);
 
     expect(screen.getByText("From Rs. 100")).toBeInTheDocument();
-    expect(screen.getByText(/add your city above/i)).toBeInTheDocument();
+    expect(screen.getByText(/choose where to deliver above/i)).toBeInTheDocument();
     expect(screen.getByText("Total before delivery")).toBeInTheDocument();
     expect(screen.getAllByText("Rs. 1,000")).toHaveLength(2);
     expect(screen.queryByText("Rs. 1,150")).not.toBeInTheDocument();
   });
 
-  it("says the fee is added once a city is chosen when the zones have not loaded", () => {
+  it("says the fee is added once a place is chosen when the zones have not loaded", () => {
     mocks.deliveryZones = undefined;
     render(<CartSummary cart={buildCart([buildCartItem()])} />);
 
-    expect(screen.getByText("Added once you choose a city")).toBeInTheDocument();
+    expect(screen.getByText("Added once you choose a place")).toBeInTheDocument();
   });
 
-  it("shows the exact delivery fee and the full total once a city is chosen", () => {
+  it("shows the exact delivery fee and the full total once a place is chosen", () => {
     const bagWithCity: Cart = {
       ...buildCart([buildCartItem()]),
+      locationId: "location-kathmandu",
       city: "Kathmandu",
       deliveryFee: 100,
       total: 1100,
@@ -112,6 +113,6 @@ describe("CartSummary", () => {
     expect(screen.getByText("Rs. 100")).toBeInTheDocument();
     expect(screen.getByText("Total")).toBeInTheDocument();
     expect(screen.getByText("Rs. 1,100")).toBeInTheDocument();
-    expect(screen.queryByText(/add your city above/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/choose where to deliver above/i)).not.toBeInTheDocument();
   });
 });

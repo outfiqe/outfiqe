@@ -1,10 +1,9 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { DeliveryPartnerConnection } from "#generated/prisma/enums.js";
 import { AppError } from "#middlewares/error-handler.js";
-import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
 
+import { logisticsLocationCoverage } from "../logistics.location-coverage.js";
 import { partnerAdapterRegistry } from "../partners/adapters/partner-adapter.registry.js";
-import { logisticsShipmentBookingRepository } from "../shipments/shipment-booking.repository.js";
 
 export type ParcelPartnerChoice = {
   partnerId: string;
@@ -15,8 +14,7 @@ export type ParcelPartnerChoice = {
 
 type ParcelPartnerRequest = {
   hubId: string;
-  city: string;
-  countryCode: string;
+  locationId: string | null;
   requiresCod: boolean;
   requestedPartnerId: string | null;
 };
@@ -29,17 +27,16 @@ const connectionFor = (adapterKey: string): DeliveryPartnerConnection =>
 export const logisticsParcelPartner = {
   async listEligiblePartners({
     hubId,
-    city,
-    countryCode,
+    locationId,
     requiresCod,
   }: Omit<ParcelPartnerRequest, "requestedPartnerId">): Promise<ParcelPartnerChoice[]> {
-    const deliveryZoneId = await deliveryZoneService.resolveZoneIdForCity(city, countryCode);
-    const partnerZones = await logisticsShipmentBookingRepository.listActivePartnerChoices({
+    if (locationId === null) return [];
+    const partnerChoices = await logisticsLocationCoverage.listPartnerChoicesForLocation({
       hubId,
-      deliveryZoneId,
+      locationId,
       requiresCod,
     });
-    return partnerZones.flatMap(({ partner }) => {
+    return partnerChoices.flatMap(({ partner }) => {
       const [account] = partner.accounts;
       return account
         ? [

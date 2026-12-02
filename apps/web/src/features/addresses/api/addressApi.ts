@@ -1,5 +1,6 @@
 import { apiClient } from "@/shared/lib/apiClient";
 
+import { toAddressRequestBody } from "../utils/toAddressRequestBody";
 import {
   type Address,
   type AddressFormInput,
@@ -16,12 +17,12 @@ export const addressApi = {
   },
 
   async create(input: AddressFormInput): Promise<Address> {
-    const res = await apiClient.post<Address>(BASE_PATH, input);
+    const res = await apiClient.post<Address>(BASE_PATH, toAddressRequestBody(input));
     return savedAddressSchema.parse(res.data);
   },
 
   async update(id: string, input: AddressFormInput): Promise<Address> {
-    const res = await apiClient.patch<Address>(`${BASE_PATH}/${id}`, input);
+    const res = await apiClient.patch<Address>(`${BASE_PATH}/${id}`, toAddressRequestBody(input));
     return savedAddressSchema.parse(res.data);
   },
 

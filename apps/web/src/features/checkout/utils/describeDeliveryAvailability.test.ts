@@ -1,16 +1,25 @@
 import { describe, expect, it } from "vitest";
 
+import type { DeliveryCoverage } from "../api/checkoutApi";
 import {
   ADD_ADDRESS_FIRST_MESSAGE,
   describeDeliveryAvailability,
 } from "./describeDeliveryAvailability";
 
-const deliverable = { canDeliver: true, canPayCashOnDelivery: true, undeliverableBrands: [] };
+const LALITPUR = { locationId: "location-lalitpur", label: "Lalitpur" };
+
+const deliverable: DeliveryCoverage = {
+  canDeliver: true,
+  canPayCashOnDelivery: true,
+  isAreaServed: true,
+  undeliverableBrands: [],
+  quote: null,
+};
 const settled = { isChecking: false, hasCheckFailed: false };
 
 describe("describeDeliveryAvailability", () => {
   it("asks for a delivery address before payment can be chosen", () => {
-    expect(describeDeliveryAvailability({ city: "  ", coverage: null, ...settled })).toEqual({
+    expect(describeDeliveryAvailability({ location: null, coverage: null, ...settled })).toEqual({
       canChoosePayment: false,
       blockedMessage: ADD_ADDRESS_FIRST_MESSAGE,
       isCashOnDeliveryOutsideArea: false,
@@ -20,7 +29,7 @@ describe("describeDeliveryAvailability", () => {
   it("holds payment quietly while the address is being checked", () => {
     expect(
       describeDeliveryAvailability({
-        city: "Lalitpur",
+        location: LALITPUR,
         coverage: null,
         isChecking: true,
         hasCheckFailed: false,
@@ -30,14 +39,15 @@ describe("describeDeliveryAvailability", () => {
 
   it("opens payment for an address every brand can be delivered to", () => {
     expect(
-      describeDeliveryAvailability({ city: "Lalitpur", coverage: deliverable, ...settled }),
+      describeDeliveryAvailability({ location: LALITPUR, coverage: deliverable, ...settled }),
     ).toEqual({ canChoosePayment: true, blockedMessage: null, isCashOnDeliveryOutsideArea: false });
   });
 
   it("names the brands it can't deliver to the address", () => {
     const { canChoosePayment, blockedMessage } = describeDeliveryAvailability({
-      city: "Pokhara",
+      location: { locationId: "location-pokhara", label: "Pokhara" },
       coverage: {
+        ...deliverable,
         canDeliver: false,
         canPayCashOnDelivery: false,
         undeliverableBrands: [
@@ -54,20 +64,50 @@ describe("describeDeliveryAvailability", () => {
     );
   });
 
-  it("says when Outfiqe doesn't deliver to the city at all", () => {
+  it("says Outfiqe doesn't deliver to the place when the area is not served", () => {
     expect(
       describeDeliveryAvailability({
-        city: "Nowhere",
-        coverage: { canDeliver: false, canPayCashOnDelivery: false, undeliverableBrands: [] },
+        location: { locationId: "location-godawari", label: "Godawari, Lalitpur" },
+        coverage: {
+          ...deliverable,
+          canDeliver: false,
+          canPayCashOnDelivery: false,
+          isAreaServed: false,
+        },
         ...settled,
       }).blockedMessage,
-    ).toBe("We don't deliver to Nowhere yet. Choose another delivery address.");
+    ).toBe("We don't deliver to Godawari, Lalitpur yet. Choose another delivery address.");
+  });
+
+  it("prefers the area message over naming brands when the whole area is not served", () => {
+    expect(
+      describeDeliveryAvailability({
+        location: LALITPUR,
+        coverage: {
+          ...deliverable,
+          canDeliver: false,
+          isAreaServed: false,
+          undeliverableBrands: [{ id: "brand-1", name: "Linen House" }],
+        },
+        ...settled,
+      }).blockedMessage,
+    ).toBe("We don't deliver to Lalitpur yet. Choose another delivery address.");
+  });
+
+  it("falls back to the area message when nothing names the undeliverable brands", () => {
+    expect(
+      describeDeliveryAvailability({
+        location: LALITPUR,
+        coverage: { ...deliverable, canDeliver: false },
+        ...settled,
+      }).blockedMessage,
+    ).toBe("We don't deliver to Lalitpur yet. Choose another delivery address.");
   });
 
   it("keeps cash on delivery off where no partner collects cash", () => {
     expect(
       describeDeliveryAvailability({
-        city: "Lalitpur",
+        location: LALITPUR,
         coverage: { ...deliverable, canPayCashOnDelivery: false },
         ...settled,
       }),
@@ -77,7 +117,7 @@ describe("describeDeliveryAvailability", () => {
   it("leaves payment open when the check fails, since the server checks again", () => {
     expect(
       describeDeliveryAvailability({
-        city: "Lalitpur",
+        location: LALITPUR,
         coverage: null,
         isChecking: false,
         hasCheckFailed: true,

@@ -26,6 +26,7 @@ import {
   LifeBuoy,
   ListChecks,
   MapPin,
+  MapPinned,
   Megaphone,
   MessageSquareWarning,
   Package,
@@ -49,6 +50,7 @@ import {
   TicketPercent,
   ToggleRight,
   TrendingUp,
+  TriangleAlert,
   Trophy,
   Truck,
   Undo2,
@@ -391,6 +393,20 @@ export const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
     label: "Delivery zones",
     icon: MapPin,
     group: "commerce",
+    items: [
+      {
+        id: "delivery-zones-locations",
+        href: "/delivery-zones/locations",
+        label: "Locations",
+        icon: MapPinned,
+      },
+      {
+        id: "delivery-zones-coverage-gaps",
+        href: "/delivery-zones/coverage-gaps",
+        label: "Coverage gaps",
+        icon: TriangleAlert,
+      },
+    ],
   },
   {
     id: "logistics",

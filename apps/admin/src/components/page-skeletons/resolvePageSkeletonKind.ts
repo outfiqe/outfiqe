@@ -63,6 +63,8 @@ const LIST_PATHS = new Set([
   "/crm/support",
   "/crm/tasks",
   "/delivery-zones",
+  "/delivery-zones/coverage-gaps",
+  "/delivery-zones/locations",
   "/gamification/badges",
   "/gamification/leaderboards",
   "/gamification/manual-actions",

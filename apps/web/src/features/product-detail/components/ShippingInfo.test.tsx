@@ -15,7 +15,6 @@ const buildZone = (overrides: Partial<DeliveryZone> = {}): DeliveryZone => ({
   id: "z1",
   name: "Kathmandu Valley",
   isDefault: true,
-  cities: ["Kathmandu"],
   standardDeliveryFee: 120,
   freeDeliveryThreshold: 5000,
   codHandlingFee: 0,
@@ -48,7 +47,7 @@ describe("ShippingInfo", () => {
   it("quotes the cheapest delivery fee without naming any internal zone", () => {
     mockZonesQuery({
       data: [
-        buildZone({ name: "Default zone", standardDeliveryFee: 150, cities: [] }),
+        buildZone({ name: "Default zone", standardDeliveryFee: 150 }),
         buildZone({ id: "z2", isDefault: false, standardDeliveryFee: 120 }),
       ],
     });

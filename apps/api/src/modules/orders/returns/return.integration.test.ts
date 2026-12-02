@@ -22,10 +22,11 @@ import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.co
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
-  coverZoneWithHubDelivery,
+  coverLocationWithHubDelivery,
   createDefaultPickupLocation,
   turnIntoEarlierBrandShippedOrder,
 } from "#test/integration/hub-fixtures.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -75,17 +76,16 @@ const placeCodOrder = async (adminId: string) => {
       },
     },
   });
-  const zone = await prisma.deliveryZone.create({
+  await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 50_000,
       codHandlingFee: 0,
-      cities: { create: [{ city: "Kathmandu", cityNormalized: "kathmandu" }] },
     },
   });
-  await coverZoneWithHubDelivery(zone.id);
+  await coverLocationWithHubDelivery(await checkoutReadyLocationId());
   const brand = await prisma.brand.create({
     data: {
       name: `Return Brand ${randomUUID().slice(0, 6)}`,
@@ -95,7 +95,7 @@ const placeCodOrder = async (adminId: string) => {
       instagram: `@${randomUUID().slice(0, 8)}`,
     },
   });
-  await createDefaultPickupLocation(brand.id, "Kathmandu");
+  await createDefaultPickupLocation(brand.id, await checkoutReadyLocationId());
   const product = await prisma.product.create({
     data: {
       brandId: brand.id,
@@ -116,7 +116,7 @@ const placeCodOrder = async (adminId: string) => {
       fullName: "Return Buyer",
       phone: "9800000000",
       address: "Baneshwor",
-      city: "Kathmandu",
+      locationId: await checkoutReadyLocationId(),
       paymentMethod: PaymentMethod.COD,
       buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
     });

@@ -6,6 +6,7 @@ export type SavedAddressRecord = {
   phone: string;
   address: string;
   city: string;
+  locationId: string | null;
   landmark: string | null;
   isDefault: boolean;
   createdAt: Date;
@@ -19,6 +20,7 @@ export type PublicSavedAddress = {
   phone: string;
   address: string;
   city: string;
+  locationId: string | null;
   landmark: string | null;
   isDefault: boolean;
   createdAt: string;
@@ -32,6 +34,7 @@ export type CreateSavedAddressInput = {
   phone: string;
   address: string;
   city: string;
+  locationId: string;
   landmark: string | null;
   isDefault: boolean;
 };
@@ -42,5 +45,6 @@ export type UpdateSavedAddressFields = {
   phone?: string;
   address?: string;
   city?: string;
+  locationId?: string;
   landmark?: string | null;
 };

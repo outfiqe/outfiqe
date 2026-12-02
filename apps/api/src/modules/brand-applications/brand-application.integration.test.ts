@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { BrandApplicationStatus, MakesOwnPieces } from "#generated/prisma/enums.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
-import { createDeliveryZoneListing } from "#test/integration/order-fixtures.js";
+import {
+  checkoutReadyLocationId,
+  findSeededDistrict,
+} from "#test/integration/location-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
@@ -36,25 +39,25 @@ describe("POST /api/brand-applications", () => {
     });
   });
 
-  it("accepts a city a zone lists", async () => {
-    await createDeliveryZoneListing(["Kathmandu"]);
+  it("stores the chosen location and its label as the city", async () => {
+    const locationId = await checkoutReadyLocationId();
+    const body = validApplicationBody({ locationId });
 
-    const response = await request(testApp)
-      .post("/api/brand-applications")
-      .send(validApplicationBody({ city: "Kathmandu" }));
+    const response = await request(testApp).post("/api/brand-applications").send(body);
 
+    const stored = await prisma.brandApplication.findFirstOrThrow({ where: { email: body.email } });
     expect(response.status).toBe(201);
+    expect(stored).toMatchObject({ locationId, city: "Kathmandu" });
   });
 
-  it("rejects a city no zone lists, naming the city field", async () => {
-    const body = validApplicationBody({ city: "sfasd" });
+  it("rejects a location that isn't a municipality or area", async () => {
+    const district = await findSeededDistrict("Kathmandu");
+    const body = validApplicationBody({ locationId: district.id });
 
     const response = await request(testApp).post("/api/brand-applications").send(body);
 
     expect(response.status).toBe(422);
-    expect(response.body.details).toEqual([
-      expect.objectContaining({ path: ["city"], message: "We don't deliver to this area yet" }),
-    ]);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
     expect(await prisma.brandApplication.count({ where: { email: body.email } })).toBe(0);
   });
 

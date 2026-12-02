@@ -4,18 +4,18 @@ import { useState } from "react";
 import type { Hub } from "../api/hubsSchemas";
 import { formatWorkingDays } from "../utils/hubForm.utils";
 import { HubFormModal } from "./HubFormModal";
-import { HubPickupZonesModal } from "./HubPickupZonesModal";
+import { HubPickupCoverageModal } from "./HubPickupCoverageModal";
 
 type HubCardProps = {
   hub: Hub;
   canManage: boolean;
 };
 
-const NO_PICKUP_ZONES = 0;
+const NO_PICKUP_COVERAGE = 0;
 
 export const HubCard = ({ hub, canManage }: HubCardProps) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isPickupZonesOpen, setIsPickupZonesOpen] = useState(false);
+  const [isPickupCoverageOpen, setIsPickupCoverageOpen] = useState(false);
   const {
     name,
     address,
@@ -29,7 +29,7 @@ export const HubCard = ({ hub, canManage }: HubCardProps) => {
     readyCutoffMinutes,
     partnerCollectionTime,
     isActive,
-    pickupZones,
+    pickupCoverage,
   } = hub;
 
   return (
@@ -51,15 +51,15 @@ export const HubCard = ({ hub, canManage }: HubCardProps) => {
             partner collects {partnerCollectionTime}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {pickupZones.length === NO_PICKUP_ZONES ? (
+            {pickupCoverage.length === NO_PICKUP_COVERAGE ? (
               <span className="text-xs text-muted-foreground">No pickup areas yet.</span>
             ) : (
-              pickupZones.map((zone) => (
+              pickupCoverage.map(({ locationId, label, isExcluded }) => (
                 <span
-                  key={zone.id}
+                  key={locationId}
                   className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground"
                 >
-                  {zone.name}
+                  {isExcluded ? `Not ${label}` : label}
                 </span>
               ))
             )}
@@ -74,7 +74,7 @@ export const HubCard = ({ hub, canManage }: HubCardProps) => {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setIsPickupZonesOpen(true)}
+              onClick={() => setIsPickupCoverageOpen(true)}
             >
               Pickup areas
             </Button>
@@ -83,8 +83,8 @@ export const HubCard = ({ hub, canManage }: HubCardProps) => {
       </div>
 
       {isEditOpen && <HubFormModal hub={hub} onClose={() => setIsEditOpen(false)} />}
-      {isPickupZonesOpen && (
-        <HubPickupZonesModal hub={hub} onClose={() => setIsPickupZonesOpen(false)} />
+      {isPickupCoverageOpen && (
+        <HubPickupCoverageModal hub={hub} onClose={() => setIsPickupCoverageOpen(false)} />
       )}
     </div>
   );

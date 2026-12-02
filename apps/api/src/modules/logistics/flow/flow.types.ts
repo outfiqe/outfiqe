@@ -7,10 +7,20 @@ export type FulfilmentAssignment = {
   pickupLocationId: string | null;
 };
 
-export type ResolveDeliveryCoverageInput = {
+export type ResolveBrandDeliveryCoverageInput = {
   brandIds: readonly string[];
-  deliveryCity: string;
-  countryCode: string;
+  deliveryLocationId: string;
+};
+
+export type BrandPickupPoint = {
+  pickupLocationId: string;
+  locationId: string;
+};
+
+export type ResolveLocationDeliveryCoverageInput = {
+  brandIds: readonly string[];
+  pickupPointsByBrand: ReadonlyMap<string, BrandPickupPoint>;
+  deliveryLocationId: string;
 };
 
 export type UndeliverableBrand = { brandId: string; isDeliverable: false };
