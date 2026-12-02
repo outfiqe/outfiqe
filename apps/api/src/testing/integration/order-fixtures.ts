@@ -31,9 +31,6 @@ export const createDefaultDeliveryZone = async () => {
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 5000,
       codHandlingFee: 0,
-      cities: {
-        create: [{ city: CHECKOUT_READY_CITY, cityNormalized: CHECKOUT_READY_CITY.toLowerCase() }],
-      },
     },
   });
   await coverLocationWithHubDelivery(await checkoutReadyLocationId());

@@ -20,7 +20,8 @@ import {
   createOrderOnItsWayToHub,
   createStaffForHub,
 } from "#test/integration/hub-operation-fixtures.js";
-import { createHub, createLegacyZoneCoveredHub } from "#test/integration/logistics-fixtures.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
+import { createHub } from "#test/integration/logistics-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
 const PARTNERS_PATH = "/api/logistics/admin/partners";
@@ -79,9 +80,10 @@ beforeEach(async () => {
 });
 
 describe("delivery partner setup", () => {
-  it("adds a partner, its merchant account, delivery areas and status names", async () => {
+  it("adds a partner, its merchant account, coverage and status names", async () => {
     const staff = await createStaffForHub();
-    const { hub, zone } = await createLegacyZoneCoveredHub(["Kathmandu"]);
+    const hub = await createHub();
+    const locationId = await checkoutReadyLocationId();
 
     const created = await createPartner(staff.authHeader, { referencePattern: "PX-\\d+" });
     const partnerId = created.body.data.id;
@@ -89,10 +91,10 @@ describe("delivery partner setup", () => {
       .put(`${PARTNERS_PATH}/${partnerId}/accounts/${hub.id}`)
       .set("Authorization", staff.authHeader)
       .send({ merchantAccountRef: "OUTFIQE-01", credentialsKey: "VALLEY_KTM" });
-    const zones = await request(testApp)
-      .put(`${PARTNERS_PATH}/${partnerId}/zones`)
+    const coverage = await request(testApp)
+      .put(`${PARTNERS_PATH}/${partnerId}/coverage`)
       .set("Authorization", staff.authHeader)
-      .send({ hubId: hub.id, zones: [{ deliveryZoneId: zone.id, priority: 1 }] });
+      .send({ hubId: hub.id, rules: [{ locationId, isExcluded: false, priority: 1 }] });
     const statusMap = await request(testApp)
       .put(`${PARTNERS_PATH}/${partnerId}/status-map`)
       .set("Authorization", staff.authHeader)
@@ -109,17 +111,18 @@ describe("delivery partner setup", () => {
     expect(account.body.data.accounts).toEqual([
       expect.objectContaining({ hubId: hub.id, merchantAccountRef: "OUTFIQE-01" }),
     ]);
-    expect(zones.body.data.zones).toEqual([
-      expect.objectContaining({ deliveryZoneId: zone.id, priority: 1 }),
+    expect(coverage.body.data.partner.coverage).toEqual([
+      expect.objectContaining({ hubId: hub.id, locationId, priority: 1 }),
     ]);
     expect(statusMap.body.data.statusMappings).toEqual([
       { rawStatus: "DELIVERED", canonicalCode: TrackingEventCode.DELIVERED, reasonCode: null },
     ]);
   });
 
-  it("refuses an unknown connection, a broken pattern, a taken code and areas without an account", async () => {
+  it("refuses an unknown connection, a broken pattern, a taken code and coverage without an account", async () => {
     const staff = await createStaffForHub();
-    const { hub, zone } = await createLegacyZoneCoveredHub(["Kathmandu"]);
+    const hub = await createHub();
+    const locationId = await checkoutReadyLocationId();
     const code = `courier-${randomUUID().slice(0, 6)}`;
 
     const unknownAdapter = await createPartner(staff.authHeader, { adapterKey: "NOPE" });
@@ -128,17 +131,17 @@ describe("delivery partner setup", () => {
     await createPartner(staff.authHeader, { code });
     const takenCode = await createPartner(staff.authHeader, { code });
     const partnerId = (await createPartner(staff.authHeader)).body.data.id;
-    const zonesWithoutAccount = await request(testApp)
-      .put(`${PARTNERS_PATH}/${partnerId}/zones`)
+    const coverageWithoutAccount = await request(testApp)
+      .put(`${PARTNERS_PATH}/${partnerId}/coverage`)
       .set("Authorization", staff.authHeader)
-      .send({ hubId: hub.id, zones: [{ deliveryZoneId: zone.id, priority: 0 }] });
+      .send({ hubId: hub.id, rules: [{ locationId, isExcluded: false, priority: 0 }] });
 
     expect(unknownAdapter.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     expect(brokenPattern.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     expect(fixedTextPattern.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     expect(JSON.stringify(fixedTextPattern.body)).toContain("SANSAR-\\\\d+");
     expect(takenCode.status).toBe(HTTP_STATUS.CONFLICT);
-    expect(zonesWithoutAccount.body.code).toBe("PARTNER_HAS_NO_ACCOUNT_AT_HUB");
+    expect(coverageWithoutAccount.body.code).toBe("PARTNER_HAS_NO_ACCOUNT_AT_HUB");
   });
 
   it("keeps a partner's setup to its own country and to staff who manage logistics", async () => {

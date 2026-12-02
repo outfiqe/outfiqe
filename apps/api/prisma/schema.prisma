@@ -1556,7 +1556,6 @@ model Hub {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  pickupZones      HubPickupZone[]
   pickupCoverage   HubPickupCoverage[]
   fulfilmentGroups OrderFulfilmentGroup[]
   shipments        Shipment[]
@@ -1565,26 +1564,11 @@ model Hub {
   riderTasks       RiderTask[]
   bagTagBatches    BagTagBatch[]
   partnerAccounts  DeliveryPartnerAccount[]
-  partnerZones     DeliveryPartnerZone[]
   partnerCoverage  DeliveryPartnerCoverage[]
   brandReturns     BrandReturn[]
   logisticsAlerts  LogisticsAlert[]
 
   @@map("hubs")
-}
-
-model HubPickupZone {
-  id             String       @id @default(uuid()) @db.Uuid
-  hubId          String       @map("hub_id") @db.Uuid
-  hub            Hub          @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  deliveryZoneId String       @map("delivery_zone_id") @db.Uuid
-  deliveryZone   DeliveryZone @relation(fields: [deliveryZoneId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@unique([hubId, deliveryZoneId])
-  @@index([deliveryZoneId])
-  @@map("hub_pickup_zones")
 }
 
 model HubPickupCoverage {
@@ -1612,7 +1596,6 @@ model BrandPickupLocation {
   address          String
   landmark         String?
   city             String
-  cityNormalized   String    @map("city_normalized")
   locationId       String?   @map("location_id") @db.Uuid
   location         Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
   countryCode      String    @map("country_code") @db.Char(2)
@@ -1629,7 +1612,6 @@ model BrandPickupLocation {
   riderTasks       RiderTask[]
 
   @@index([brandId, isActive])
-  @@index([cityNormalized])
   @@index([locationId])
   @@map("brand_pickup_locations")
 }
@@ -1731,7 +1713,6 @@ model DeliveryPartner {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   accounts        DeliveryPartnerAccount[]
-  zones           DeliveryPartnerZone[]
   coverage        DeliveryPartnerCoverage[]
   statusMappings  DeliveryPartnerStatusMap[]
   bookings        ShipmentPartnerBooking[]
@@ -1762,24 +1743,6 @@ model DeliveryPartnerAccount {
 
   @@unique([partnerId, hubId])
   @@map("delivery_partner_accounts")
-}
-
-model DeliveryPartnerZone {
-  id             String          @id @default(uuid()) @db.Uuid
-  partnerId      String          @map("partner_id") @db.Uuid
-  partner        DeliveryPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
-  hubId          String          @map("hub_id") @db.Uuid
-  hub            Hub             @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  deliveryZoneId String          @map("delivery_zone_id") @db.Uuid
-  deliveryZone   DeliveryZone    @relation(fields: [deliveryZoneId], references: [id], onDelete: Cascade)
-  priority       Int             @default(0)
-  isActive       Boolean         @default(true) @map("is_active")
-
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@unique([partnerId, hubId, deliveryZoneId])
-  @@index([hubId, deliveryZoneId, isActive])
-  @@map("delivery_partner_zones")
 }
 
 model DeliveryPartnerCoverage {
@@ -2249,26 +2212,10 @@ model DeliveryZone {
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
-  cities         DeliveryZoneCity[]
   locations      DeliveryZoneLocation[]
   history        DeliveryZoneHistory[]
-  hubPickupZones HubPickupZone[]
-  partnerZones   DeliveryPartnerZone[]
 
   @@map("delivery_zones")
-}
-
-model DeliveryZoneCity {
-  id             String       @id @default(uuid()) @db.Uuid
-  zoneId         String       @map("zone_id") @db.Uuid
-  zone           DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
-  city           String
-  cityNormalized String       @map("city_normalized")
-  countryCode    String       @default("NP") @map("country_code") @db.Char(2)
-
-  @@unique([countryCode, cityNormalized])
-  @@index([zoneId])
-  @@map("delivery_zone_cities")
 }
 
 model DeliveryZoneLocation {

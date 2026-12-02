@@ -6,12 +6,7 @@ import { platformGuards } from "#modules/platform-access/platform-access.guards.
 import { coverageDryRunQuerySchema } from "../delivery-coverage/coverage.schemas.js";
 import { logisticsStaffWriteRateLimit } from "../logistics.rate-limits.js";
 import { logisticsHubController } from "./hub.controller.js";
-import {
-  hubBodySchema,
-  hubIdParamSchema,
-  setHubPickupCoverageSchema,
-  setHubPickupZonesSchema,
-} from "./hub.schemas.js";
+import { hubBodySchema, hubIdParamSchema, setHubPickupCoverageSchema } from "./hub.schemas.js";
 
 export const logisticsHubRoutes = Router();
 
@@ -31,14 +26,6 @@ logisticsHubRoutes.put(
   logisticsStaffWriteRateLimit,
   validate({ params: hubIdParamSchema, body: hubBodySchema }),
   logisticsHubController.update,
-);
-
-logisticsHubRoutes.put(
-  "/:hubId/pickup-zones",
-  ...platformGuards.logisticsManage,
-  logisticsStaffWriteRateLimit,
-  validate({ params: hubIdParamSchema, body: setHubPickupZonesSchema }),
-  logisticsHubController.setPickupZones,
 );
 
 logisticsHubRoutes.put(

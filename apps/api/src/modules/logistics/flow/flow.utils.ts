@@ -1,9 +1,5 @@
 import { FulfilmentMode } from "#generated/prisma/enums.js";
 
-import {
-  type DefaultPickupLocation,
-  logisticsPickupCoverage,
-} from "../logistics.pickup-coverage.js";
 import type {
   BrandDeliveryCoverage,
   BrandPickupPoint,
@@ -33,25 +29,6 @@ const toBrandDeliveryCoverage = (
     pickupLocationId,
     canCollectCash: hubIdsCollectingCash.has(hubId),
   };
-};
-
-export const buildBrandDeliveryCoverage = (
-  brandIds: readonly string[],
-  defaultLocations: readonly DefaultPickupLocation[],
-  hubIdByCoverageKey: ReadonlyMap<string, string>,
-  partnerHubs: DeliveryPartnerHubs,
-): BrandDeliveryCoverage[] => {
-  const locationByBrandId = new Map(
-    defaultLocations.map((location) => [location.brandId, location]),
-  );
-
-  return brandIds.map((brandId) => {
-    const location = locationByBrandId.get(brandId);
-    const hubId = location
-      ? hubIdByCoverageKey.get(logisticsPickupCoverage.toCoverageKey(location))
-      : undefined;
-    return toBrandDeliveryCoverage({ brandId, pickupLocationId: location?.id, hubId }, partnerHubs);
-  });
 };
 
 export const buildBrandDeliveryCoverageForLocations = (

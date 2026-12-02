@@ -69,7 +69,6 @@ describe("brand pickup locations", () => {
     expect(stored).toMatchObject({
       locationId: lalitpurLocationId,
       city: LALITPUR_LABEL,
-      cityNormalized: "lalitpur",
     });
   });
 
@@ -231,7 +230,6 @@ describe("brand pickup locations", () => {
         contactPhoneE164: "+9779812345678",
         address: "Road",
         city: LALITPUR_LABEL,
-        cityNormalized: "lalitpur",
         locationId: lalitpurLocationId,
         countryCode: "NP",
       })),

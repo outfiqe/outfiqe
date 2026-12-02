@@ -183,7 +183,11 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
     route("get", "/api/logistics/admin/hubs", ...LOGISTICS_READ),
     route("post", "/api/logistics/admin/hubs", "platform:logistics:manage"),
     route("put", `/api/logistics/admin/hubs/${SOME_ID}`, "platform:logistics:manage"),
-    route("put", `/api/logistics/admin/hubs/${SOME_ID}/pickup-zones`, "platform:logistics:manage"),
+    route(
+      "put",
+      `/api/logistics/admin/hubs/${SOME_ID}/pickup-coverage`,
+      "platform:logistics:manage",
+    ),
   ],
   users: [
     route("post", "/api/users", "platform:users:manage"),

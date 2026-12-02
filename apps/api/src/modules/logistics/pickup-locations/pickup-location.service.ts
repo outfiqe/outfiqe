@@ -1,7 +1,6 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { requireBrandId } from "#lib/brand-guard.utils.js";
-import { normalizeCityName } from "#lib/city.utils.js";
 import { toE164PhoneNumber } from "#lib/phone.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -49,7 +48,6 @@ const toLocationWriteFields = (
     latitude: location.latitude ?? null,
     longitude: location.longitude ?? null,
     openingNote: location.openingNote ?? null,
-    cityNormalized: normalizeCityName(label),
     contactPhoneE164,
   };
 };

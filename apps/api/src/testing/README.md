@@ -72,8 +72,6 @@ isolated while sharing the seeded rows. Look seeded locations up with
   `createDeliveryPartnerCoveringLocations({ hubId, locationIds, ... })` build pickup and delivery
   coverage; the partner takes the API-connection options the hub journeys need.
 - `coupon-fixtures.ts` keeps its own default zone (a higher free-delivery threshold) and product.
-- `createLegacyZoneCoveredHub(cities)` (`logistics-fixtures.ts`) builds the old zone coverage for the
-  tests of the zone endpoints that still exist; it goes with them.
 
 Test files run in parallel across `INTEGRATION_WORKER_COUNT` forked workers. `global-setup.ts`
 provisions one Postgres database and one Redis logical database per worker up front;

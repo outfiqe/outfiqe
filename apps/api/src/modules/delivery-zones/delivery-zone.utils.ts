@@ -69,7 +69,6 @@ export const toView = (
   name: record.name,
   countryCode: record.countryCode,
   isDefault: record.isDefault,
-  cities: record.cities.map((city) => city.city),
   locations: toLocationViews(record, locationViewsById),
   ...toFeeValues(record),
   ...toDeliveryDays(record),
@@ -79,7 +78,6 @@ export const toView = (
 export const toSnapshot = (record: DeliveryZoneRecord): DeliveryZoneSnapshot => ({
   name: record.name,
   isDefault: record.isDefault,
-  cities: record.cities.map((city) => city.city),
   locationIds: record.locations.map(({ locationId }) => locationId).sort(),
   ...toFeeValues(record),
   ...toDeliveryDays(record),

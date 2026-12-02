@@ -5,12 +5,7 @@ import { sendSuccess } from "#lib/api-response.utils.js";
 import { validated } from "#middlewares/validate.js";
 
 import type { CoverageDryRunQuery } from "../delivery-coverage/coverage.schemas.js";
-import type {
-  HubBody,
-  HubIdParam,
-  SetHubPickupCoverageBody,
-  SetHubPickupZonesBody,
-} from "./hub.schemas.js";
+import type { HubBody, HubIdParam, SetHubPickupCoverageBody } from "./hub.schemas.js";
 import { logisticsHubService } from "./hub.service.js";
 
 export const logisticsHubController = {
@@ -28,15 +23,6 @@ export const logisticsHubController = {
     const { hubId } = validated.params<HubIdParam>(res);
     const hub = await logisticsHubService.updateHub(hubId, validated.body<HubBody>(res));
     sendSuccess(res, hub, "Hub updated.");
-  },
-
-  async setPickupZones(_req: Request, res: Response) {
-    const { hubId } = validated.params<HubIdParam>(res);
-    const hub = await logisticsHubService.setHubPickupZones(
-      hubId,
-      validated.body<SetHubPickupZonesBody>(res),
-    );
-    sendSuccess(res, hub, "Hub pickup areas updated.");
   },
 
   async setPickupCoverage(_req: Request, res: Response) {

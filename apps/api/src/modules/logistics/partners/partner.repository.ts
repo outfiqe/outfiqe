@@ -18,10 +18,6 @@ export const partnerWithSetup = {
     orderBy: { createdAt: "asc" },
     include: { hub: { select: { name: true } } },
   },
-  zones: {
-    orderBy: [{ hubId: "asc" }, { priority: "asc" }],
-    include: { deliveryZone: { select: { name: true } } },
-  },
   coverage: {
     orderBy: [{ hubId: "asc" }, { priority: "asc" }, { createdAt: "asc" }],
     select: { hubId: true, locationId: true, isExcluded: true, priority: true },
@@ -55,8 +51,6 @@ type PartnerAccountWriteFields = {
   credentialsKey: string | null;
   isActive: boolean;
 };
-
-type PartnerZoneWriteFields = { deliveryZoneId: string; priority: number; isActive: boolean };
 
 type PartnerStatusMappingFields = {
   rawStatus: string;
@@ -100,17 +94,6 @@ export const logisticsPartnerRepository = {
       where: { partnerId_hubId: { partnerId, hubId } },
       create: { partnerId, hubId, ...fields },
       update: fields,
-    });
-  },
-
-  async replacePartnerZonesForHub(
-    client: DbClient,
-    params: { partnerId: string; hubId: string; zones: readonly PartnerZoneWriteFields[] },
-  ): Promise<void> {
-    const { partnerId, hubId, zones } = params;
-    await client.deliveryPartnerZone.deleteMany({ where: { partnerId, hubId } });
-    await client.deliveryPartnerZone.createMany({
-      data: zones.map((zone) => ({ partnerId, hubId, ...zone })),
     });
   },
 

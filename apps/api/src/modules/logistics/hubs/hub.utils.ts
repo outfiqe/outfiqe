@@ -17,6 +17,5 @@ export const toHubView = (hub: HubRecord, pickupCoverage: CoverageRuleView[]): H
   readyCutoffMinutes: hub.readyCutoffMinutes,
   partnerCollectionTime: hub.partnerCollectionTime,
   isActive: hub.isActive,
-  pickupZones: hub.pickupZones.map(({ deliveryZone }) => deliveryZone),
   pickupCoverage,
 });

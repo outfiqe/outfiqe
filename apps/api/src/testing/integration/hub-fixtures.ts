@@ -114,7 +114,6 @@ export const createDefaultPickupLocation = async (brandId: string, locationId: s
       contactPhoneE164: "+9779812345678",
       address: "Jhamsikhel Road",
       city: label,
-      cityNormalized: label.trim().toLowerCase(),
       locationId,
       countryCode,
       isDefault: true,

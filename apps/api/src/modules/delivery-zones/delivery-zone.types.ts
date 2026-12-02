@@ -11,12 +11,6 @@ export type DeliveryZoneDeliveryDays = {
   maxDeliveryDays: number | null;
 };
 
-export type DeliveryZoneCityRecord = {
-  id: string;
-  city: string;
-  cityNormalized: string;
-};
-
 export type DeliveryZoneLocationRecord = {
   locationId: string;
 };
@@ -33,7 +27,6 @@ export type DeliveryZoneRecord = DeliveryZoneFeeValues &
     name: string;
     countryCode: string;
     isDefault: boolean;
-    cities: DeliveryZoneCityRecord[];
     locations: DeliveryZoneLocationRecord[];
     updatedAt: Date;
   };
@@ -44,7 +37,6 @@ export type DeliveryZoneView = DeliveryZoneFeeValues &
     name: string;
     countryCode: string;
     isDefault: boolean;
-    cities: string[];
     locations: DeliveryZoneLocationView[];
     updatedAt: string;
   };
@@ -53,7 +45,6 @@ export type DeliveryZoneSnapshot = DeliveryZoneFeeValues &
   Partial<DeliveryZoneDeliveryDays> & {
     name: string;
     isDefault: boolean;
-    cities: string[];
     locationIds?: string[];
   };
 
@@ -64,13 +55,6 @@ export type DeliveryZoneHistoryView = {
   oldValues: DeliveryZoneSnapshot;
   newValues: DeliveryZoneSnapshot;
   createdAt: string;
-};
-
-export type DeliveryZoneCityMatch = DeliveryZoneFeeValues & {
-  city: string;
-  zoneId: string;
-  zoneName: string;
-  isDefault: boolean;
 };
 
 export type DeliveryEstimate = {

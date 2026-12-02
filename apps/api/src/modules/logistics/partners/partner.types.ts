@@ -24,14 +24,6 @@ export type PartnerAccountView = {
   isActive: boolean;
 };
 
-export type PartnerZoneView = {
-  hubId: string;
-  deliveryZoneId: string;
-  deliveryZoneName: string;
-  priority: number;
-  isActive: boolean;
-};
-
 export type PartnerCoverageResult = {
   partner: PartnerView;
   gaps: CoverageGap[];
@@ -66,7 +58,6 @@ export type PartnerView = {
   trackingUrlTemplate: string | null;
   webhookUrl: string | null;
   accounts: PartnerAccountView[];
-  zones: PartnerZoneView[];
   coverage: PartnerCoverageRuleView[];
   statusMappings: PartnerStatusMappingView[];
 };

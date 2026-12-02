@@ -7,12 +7,6 @@ export type FulfilmentAssignment = {
   pickupLocationId: string | null;
 };
 
-export type ResolveDeliveryCoverageInput = {
-  brandIds: readonly string[];
-  deliveryCity: string;
-  countryCode: string;
-};
-
 export type ResolveBrandDeliveryCoverageInput = {
   brandIds: readonly string[];
   deliveryLocationId: string;

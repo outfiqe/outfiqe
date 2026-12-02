@@ -38,8 +38,6 @@ export const createBuyer = async () => {
   });
 };
 
-const COUPON_CHECKOUT_CITY = "Kathmandu";
-
 export const createDefaultDeliveryZone = async () => {
   const zone = await prisma.deliveryZone.create({
     data: {
@@ -48,11 +46,6 @@ export const createDefaultDeliveryZone = async () => {
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 100_000,
       codHandlingFee: 0,
-      cities: {
-        create: [
-          { city: COUPON_CHECKOUT_CITY, cityNormalized: COUPON_CHECKOUT_CITY.toLowerCase() },
-        ],
-      },
     },
   });
   await coverLocationWithHubDelivery(await checkoutReadyLocationId());

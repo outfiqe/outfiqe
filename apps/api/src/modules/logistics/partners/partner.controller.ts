@@ -14,7 +14,6 @@ import type {
   PartnerIdParam,
   PartnerStatusImportParam,
   ReplacePartnerCoverageBody,
-  ReplacePartnerZonesBody,
   SavePartnerStatusMapBody,
 } from "./partner.schemas.js";
 import { logisticsPartnerService } from "./partner.service.js";
@@ -53,15 +52,6 @@ export const logisticsPartnerController = {
       validated.body<PartnerAccountBody>(res),
     );
     sendSuccess(res, partner, "Merchant account saved.");
-  },
-
-  async replaceZones(_req: Request, res: Response) {
-    const { partnerId } = validated.params<PartnerIdParam>(res);
-    const partner = await logisticsPartnerService.replacePartnerZones(
-      partnerId,
-      validated.body<ReplacePartnerZonesBody>(res),
-    );
-    sendSuccess(res, partner, "Delivery areas saved.");
   },
 
   async replaceCoverage(_req: Request, res: Response) {

@@ -11,10 +11,8 @@ import { deliveryZoneController } from "./delivery-zone.controller.js";
 import {
   createDeliveryZoneSchema,
   deliveryZoneIdParamSchema,
-  estimateDeliveryQuerySchema,
   listDeliveryZoneHistoryQuerySchema,
   quoteDeliveryQuerySchema,
-  searchDeliveryZoneCitiesQuerySchema,
   updateDeliveryZoneSchema,
 } from "./delivery-zone.schemas.js";
 import { deliveryZoneService } from "./delivery-zone.service.js";
@@ -46,18 +44,6 @@ const refreshDeliveryZonesPublicCache = refreshCacheOnWrite({
 export const deliveryZoneRoutes = Router();
 
 deliveryZoneRoutes.get("/", deliveryZonesPublicCache, deliveryZoneController.list);
-
-deliveryZoneRoutes.get(
-  "/cities",
-  validate({ query: searchDeliveryZoneCitiesQuerySchema }),
-  deliveryZoneController.searchCities,
-);
-
-deliveryZoneRoutes.get(
-  "/estimate",
-  validate({ query: estimateDeliveryQuerySchema }),
-  deliveryZoneController.estimate,
-);
 
 deliveryZoneRoutes.get(
   "/quote",

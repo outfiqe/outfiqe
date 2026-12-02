@@ -20,7 +20,6 @@ import type {
   PartnerAccountBody,
   PartnerBody,
   ReplacePartnerCoverageBody,
-  ReplacePartnerZonesBody,
   SavePartnerStatusMapBody,
 } from "./partner.schemas.js";
 import type {
@@ -129,9 +128,7 @@ export const logisticsPartnerService = {
     const currentPartner = await requirePartner(partnerId);
     const isMovingCountryWithSetup =
       body.countryCode !== currentPartner.countryCode &&
-      (hasAnyRules(currentPartner.accounts) ||
-        hasAnyRules(currentPartner.zones) ||
-        hasAnyRules(currentPartner.coverage));
+      (hasAnyRules(currentPartner.accounts) || hasAnyRules(currentPartner.coverage));
     if (isMovingCountryWithSetup) {
       throw new AppError(
         "PARTNER_HAS_HUB_SETUP",
@@ -153,31 +150,6 @@ export const logisticsPartnerService = {
     const partner = await requirePartner(partnerId);
     await requireHubInPartnerCountry(hubId, partner.countryCode);
     await logisticsPartnerRepository.upsertPartnerAccount(partnerId, hubId, body);
-    return reloadPartnerView(partnerId);
-  },
-
-  async replacePartnerZones(
-    partnerId: string,
-    { hubId, zones }: ReplacePartnerZonesBody,
-  ): Promise<PartnerView> {
-    const partner = await requirePartner(partnerId);
-    await requireHubInPartnerCountry(hubId, partner.countryCode);
-    requireAccountAtHub(partner, hubId);
-    const deliveryZoneIds = zones.map(({ deliveryZoneId }) => deliveryZoneId);
-    const matchingZoneCount = await logisticsHubRepository.countZonesInCountry(
-      deliveryZoneIds,
-      partner.countryCode,
-    );
-    if (matchingZoneCount !== deliveryZoneIds.length) {
-      throw new AppError(
-        "PARTNER_ZONE_NOT_IN_COUNTRY",
-        "Every area must be a delivery zone in the partner's country.",
-        HTTP_STATUS.UNPROCESSABLE_ENTITY,
-      );
-    }
-    await prisma.$transaction((tx) =>
-      logisticsPartnerRepository.replacePartnerZonesForHub(tx, { partnerId, hubId, zones }),
-    );
     return reloadPartnerView(partnerId);
   },
 

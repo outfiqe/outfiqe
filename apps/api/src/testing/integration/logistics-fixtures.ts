@@ -27,11 +27,6 @@ const NOTHING_TO_COLLECT = 0;
 const DEFAULT_PRODUCT_PRICE = 1000;
 const ONE_BRAND = 1;
 const NO_BRANDS = 0;
-const VALLEY_DELIVERY_FEE = 100;
-const VALLEY_FREE_DELIVERY_THRESHOLD = 5000;
-const NO_COD_HANDLING_FEE = 0;
-const VALLEY_MIN_DELIVERY_DAYS = 1;
-const VALLEY_MAX_DELIVERY_DAYS = 2;
 const PICKUP_MUNICIPALITY = "Lalitpur";
 const PICKUP_DISTRICT = "Lalitpur";
 
@@ -118,25 +113,6 @@ export const createCoveredPickupArea = async (locationIds: string[]) => {
   const hub = await createHub();
   await coverLocationsForPickup(hub.id, locationIds);
   return { hub };
-};
-
-export const createLegacyZoneCoveredHub = async (cities: string[]) => {
-  const hub = await createHub();
-  const zone = await prisma.deliveryZone.create({
-    data: {
-      name: `Valley ${randomUUID().slice(0, 6)}`,
-      standardDeliveryFee: VALLEY_DELIVERY_FEE,
-      freeDeliveryThreshold: VALLEY_FREE_DELIVERY_THRESHOLD,
-      codHandlingFee: NO_COD_HANDLING_FEE,
-      minDeliveryDays: VALLEY_MIN_DELIVERY_DAYS,
-      maxDeliveryDays: VALLEY_MAX_DELIVERY_DAYS,
-      cities: {
-        create: cities.map((city) => ({ city, cityNormalized: city.trim().toLowerCase() })),
-      },
-    },
-  });
-  await prisma.hubPickupZone.create({ data: { hubId: hub.id, deliveryZoneId: zone.id } });
-  return { hub, zone };
 };
 
 export const requireFixtureId = (id: string | undefined): string => {

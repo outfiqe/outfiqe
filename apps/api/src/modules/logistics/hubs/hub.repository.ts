@@ -8,18 +8,14 @@ import type {
   StoredCoverageRule,
 } from "../delivery-coverage/coverage.types.js";
 
-export const hubWithPickupZones = {
-  pickupZones: {
-    orderBy: { createdAt: "asc" },
-    select: { deliveryZone: { select: { id: true, name: true } } },
-  },
+export const hubWithPickupCoverage = {
   pickupCoverage: {
     orderBy: { createdAt: "asc" },
     select: { locationId: true, isExcluded: true },
   },
 } satisfies Prisma.HubInclude;
 
-export type HubRecord = Prisma.HubGetPayload<{ include: typeof hubWithPickupZones }>;
+export type HubRecord = Prisma.HubGetPayload<{ include: typeof hubWithPickupCoverage }>;
 
 type HubWriteFields = Omit<Prisma.HubUncheckedCreateInput, "id" | "createdAt" | "updatedAt">;
 
@@ -27,42 +23,23 @@ export const logisticsHubRepository = {
   async listHubs(): Promise<HubRecord[]> {
     return prisma.hub.findMany({
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
-      include: hubWithPickupZones,
+      include: hubWithPickupCoverage,
     });
   },
 
   async findHubById(hubId: string, client: DbClient = prisma): Promise<HubRecord | null> {
-    return client.hub.findUnique({ where: { id: hubId }, include: hubWithPickupZones });
+    return client.hub.findUnique({ where: { id: hubId }, include: hubWithPickupCoverage });
   },
 
   async createHub(fields: HubWriteFields): Promise<HubRecord> {
-    return prisma.hub.create({ data: fields, include: hubWithPickupZones });
+    return prisma.hub.create({ data: fields, include: hubWithPickupCoverage });
   },
 
   async updateHub(hubId: string, fields: HubWriteFields): Promise<HubRecord> {
-    return prisma.hub.update({ where: { id: hubId }, data: fields, include: hubWithPickupZones });
-  },
-
-  async countZonesInCountry(
-    deliveryZoneIds: readonly string[],
-    countryCode: string,
-  ): Promise<number> {
-    return prisma.deliveryZone.count({
-      where: { id: { in: [...deliveryZoneIds] }, countryCode },
-    });
-  },
-
-  async replaceHubPickupZones(
-    client: DbClient,
-    hubId: string,
-    deliveryZoneIds: readonly string[],
-  ): Promise<void> {
-    await client.hubPickupZone.deleteMany({
-      where: { hubId, deliveryZoneId: { notIn: [...deliveryZoneIds] } },
-    });
-    await client.hubPickupZone.createMany({
-      data: deliveryZoneIds.map((deliveryZoneId) => ({ hubId, deliveryZoneId })),
-      skipDuplicates: true,
+    return prisma.hub.update({
+      where: { id: hubId },
+      data: fields,
+      include: hubWithPickupCoverage,
     });
   },
 

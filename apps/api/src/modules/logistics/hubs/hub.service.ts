@@ -13,7 +13,7 @@ import {
 import { coverageRuleService } from "../delivery-coverage/coverage-rule.service.js";
 import { logisticsErrors } from "../logistics.errors.js";
 import { type HubRecord, logisticsHubRepository } from "./hub.repository.js";
-import type { HubBody, SetHubPickupCoverageBody, SetHubPickupZonesBody } from "./hub.schemas.js";
+import type { HubBody, SetHubPickupCoverageBody } from "./hub.schemas.js";
 import type {
   HubPickupCoverageDryRunResult,
   HubPickupCoverageResult,
@@ -64,10 +64,9 @@ export const logisticsHubService = {
 
   async updateHub(hubId: string, body: HubBody): Promise<HubView> {
     const currentHub = await requireHub(hubId);
-    const hasPickupSetup =
-      hasAnyRules(currentHub.pickupZones) || hasAnyRules(currentHub.pickupCoverage);
-    const isMovingCountryWithZones = body.countryCode !== currentHub.countryCode && hasPickupSetup;
-    if (isMovingCountryWithZones) {
+    const isMovingCountryWithCoverage =
+      body.countryCode !== currentHub.countryCode && hasAnyRules(currentHub.pickupCoverage);
+    if (isMovingCountryWithCoverage) {
       throw new AppError(
         "HUB_HAS_PICKUP_ZONES",
         "Remove the hub's pickup areas before moving it to another country.",
@@ -75,27 +74,6 @@ export const logisticsHubService = {
       );
     }
     return toSingleHubView(await logisticsHubRepository.updateHub(hubId, toHubWriteFields(body)));
-  },
-
-  async setHubPickupZones(hubId: string, { deliveryZoneIds }: SetHubPickupZonesBody) {
-    const hub = await requireHub(hubId);
-    const matchingZoneCount = await logisticsHubRepository.countZonesInCountry(
-      deliveryZoneIds,
-      hub.countryCode,
-    );
-    if (matchingZoneCount !== deliveryZoneIds.length) {
-      throw new AppError(
-        "PICKUP_ZONE_NOT_IN_HUB_COUNTRY",
-        "Every pickup area must be a delivery zone in the hub's country.",
-        HTTP_STATUS.UNPROCESSABLE_ENTITY,
-      );
-    }
-
-    const updatedHub = await prisma.$transaction(async (tx) => {
-      await logisticsHubRepository.replaceHubPickupZones(tx, hubId, deliveryZoneIds);
-      return logisticsHubRepository.findHubById(hubId, tx);
-    });
-    return toSingleHubView(updatedHub ?? hub);
   },
 
   async setHubPickupCoverage(

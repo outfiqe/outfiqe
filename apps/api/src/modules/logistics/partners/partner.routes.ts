@@ -14,7 +14,6 @@ import {
   partnerIdParamSchema,
   partnerStatusImportParamSchema,
   replacePartnerCoverageSchema,
-  replacePartnerZonesSchema,
   savePartnerStatusMapSchema,
 } from "./partner.schemas.js";
 
@@ -51,14 +50,6 @@ logisticsPartnerRoutes.put(
   logisticsStaffWriteRateLimit,
   validate({ params: partnerAccountParamSchema, body: partnerAccountBodySchema }),
   logisticsPartnerController.saveAccount,
-);
-
-logisticsPartnerRoutes.put(
-  "/:partnerId/zones",
-  ...platformGuards.logisticsManage,
-  logisticsStaffWriteRateLimit,
-  validate({ params: partnerIdParamSchema, body: replacePartnerZonesSchema }),
-  logisticsPartnerController.replaceZones,
 );
 
 logisticsPartnerRoutes.put(

@@ -28,7 +28,6 @@ export const describePartnerCredentials = (
 export const toPartnerView = (
   {
     accounts,
-    zones,
     coverage,
     statusMappings,
     createdAt: _createdAt,
@@ -50,13 +49,6 @@ export const toPartnerView = (
       isActive,
     }),
   ),
-  zones: zones.map(({ hubId, deliveryZoneId, deliveryZone, priority, isActive }) => ({
-    hubId,
-    deliveryZoneId,
-    deliveryZoneName: deliveryZone.name,
-    priority,
-    isActive,
-  })),
   coverage: toCoverageRuleViews(coverage, descriptionsByLocationId),
   statusMappings: statusMappings.map(({ rawStatus, canonicalCode, reasonCode }) => ({
     rawStatus,

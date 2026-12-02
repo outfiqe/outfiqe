@@ -1,10 +1,5 @@
 import type { CoverageGap, CoverageRuleView } from "../delivery-coverage/coverage.types.js";
 
-export type HubPickupZoneView = {
-  id: string;
-  name: string;
-};
-
 export type HubView = {
   id: string;
   name: string;
@@ -20,7 +15,6 @@ export type HubView = {
   readyCutoffMinutes: number;
   partnerCollectionTime: string;
   isActive: boolean;
-  pickupZones: HubPickupZoneView[];
   pickupCoverage: CoverageRuleView[];
 };
 

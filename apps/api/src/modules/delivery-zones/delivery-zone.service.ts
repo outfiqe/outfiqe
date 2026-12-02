@@ -1,9 +1,8 @@
 import { COUNTRY_SETTINGS, PLATFORM_DEFAULT_COUNTRY_CODE } from "#constants/country.constants.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { normalizeCityName } from "#lib/city.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
-import { isUniqueConstraintError, uniqueConstraintTargetIncludes } from "#lib/prisma.utils.js";
+import { uniqueConstraintTargetIncludes } from "#lib/prisma.utils.js";
 import { addWorkingDaysAsCalendarDate } from "#lib/working-days.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { locationService } from "#modules/locations/location.service.js";
@@ -19,7 +18,6 @@ import type {
 import type {
   DeliveryEstimate,
   DeliveryQuote,
-  DeliveryZoneCityMatch,
   DeliveryZoneFeeValues,
   DeliveryZoneHistoryView,
   DeliveryZoneLocationView,
@@ -56,19 +54,6 @@ const requireDefaultZone = async (countryCode: string): Promise<DeliveryZoneReco
   }
   return zone;
 };
-
-const findZoneForCity = async (
-  city: string,
-  countryCode: string,
-): Promise<DeliveryZoneRecord | null> =>
-  deliveryZoneRepository.findByCityNormalized(countryCode, normalizeCityName(city));
-
-const resolveZoneForCity = async (
-  city: string | null,
-  countryCode: string,
-): Promise<DeliveryZoneRecord> =>
-  (city ? await findZoneForCity(city, countryCode) : null) ??
-  (await requireDefaultZone(countryCode));
 
 const resolveZoneForLocation = async (locationId: string): Promise<DeliveryZoneRecord> => {
   const { chainIds, countryCode } = await locationService.findPlacement(locationId);
@@ -126,7 +111,6 @@ const withAssignmentConflictHandling = async <T>(run: () => Promise<T>): Promise
     if (uniqueConstraintTargetIncludes(error, LOCATION_ID_COLUMN)) {
       throw deliveryZoneErrors.locationAlreadyPriced();
     }
-    if (isUniqueConstraintError(error)) throw deliveryZoneErrors.cityAlreadyAssigned();
     throw error;
   }
 };
@@ -134,62 +118,6 @@ const withAssignmentConflictHandling = async <T>(run: () => Promise<T>): Promise
 export const deliveryZoneService = {
   async listPublic(): Promise<DeliveryZoneView[]> {
     return toViews(await deliveryZoneRepository.listAll());
-  },
-
-  async searchCities(
-    query: string,
-    limit: number,
-    countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
-  ): Promise<DeliveryZoneCityMatch[]> {
-    const matches = await deliveryZoneRepository.searchCities(query, limit, countryCode);
-    return matches.map((match) => ({
-      city: match.city,
-      zoneId: match.zone.id,
-      zoneName: match.zone.name,
-      isDefault: match.zone.isDefault,
-      ...toFeeValues(match.zone),
-    }));
-  },
-
-  findZoneForCity,
-
-  async isCityListed(
-    city: string,
-    countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
-  ): Promise<boolean> {
-    return deliveryZoneRepository.isCityListed(countryCode, normalizeCityName(city));
-  },
-
-  async assertCityIsDeliverable(
-    city: string,
-    countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
-  ): Promise<void> {
-    if (!(await deliveryZoneService.isCityListed(city, countryCode))) {
-      throw deliveryZoneErrors.cityNotDeliverable();
-    }
-  },
-
-  async resolveZoneIdForCity(
-    city: string | null,
-    countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
-  ): Promise<string> {
-    return (await resolveZoneForCity(city, countryCode)).id;
-  },
-
-  async resolveFeeValuesForCity(
-    city: string | null,
-    countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
-  ): Promise<DeliveryZoneFeeValues> {
-    return toFeeValues(await resolveZoneForCity(city, countryCode));
-  },
-
-  async estimateDeliveryWindow(
-    city: string | null,
-    placedAt: Date,
-    countryCode: string = PLATFORM_DEFAULT_COUNTRY_CODE,
-  ): Promise<DeliveryEstimate | null> {
-    const zone = await resolveZoneForCity(city, countryCode);
-    return toDeliveryEstimate({ ...zone, countryCode }, placedAt);
   },
 
   resolveZoneForLocation,

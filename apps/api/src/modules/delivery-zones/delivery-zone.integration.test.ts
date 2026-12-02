@@ -18,7 +18,6 @@ import { testApp } from "#test/integration/test-app.js";
 
 const zoneBody = {
   name: "Kathmandu Valley",
-  cities: ["Kathmandu", "Lalitpur"],
   standardDeliveryFee: 100,
   freeDeliveryThreshold: 5000,
   codHandlingFee: 0,
@@ -28,7 +27,7 @@ beforeEach(async () => {
   await redis.flushdb();
 });
 
-describe("delivery zone delivery days and estimates", () => {
+describe("delivery zone delivery days", () => {
   it("stores delivery days and the country on a new zone", async () => {
     const { authHeader } =
       await createAdminSessionWithPlatformPermissions("platform:orders:manage");
@@ -45,56 +44,6 @@ describe("delivery zone delivery days and estimates", () => {
       maxDeliveryDays: 2,
     });
   });
-
-  it("estimates a delivery window for a city in a zone with delivery days", async () => {
-    const { authHeader } =
-      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
-    await request(testApp)
-      .post("/api/delivery-zones")
-      .set("Authorization", authHeader)
-      .send({ ...zoneBody, minDeliveryDays: 1, maxDeliveryDays: 2 });
-
-    const response = await request(testApp)
-      .get("/api/delivery-zones/estimate")
-      .query({ city: "lalitpur" });
-
-    expect(response.status).toBe(200);
-    expect(response.body.data.estimate).toEqual({
-      earliestDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      latestDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    });
-    expect(response.body.data.estimate.latestDate >= response.body.data.estimate.earliestDate).toBe(
-      true,
-    );
-  });
-
-  it("has no estimate when the matching zone has no delivery days", async () => {
-    await createDefaultDeliveryZone();
-
-    const response = await request(testApp)
-      .get("/api/delivery-zones/estimate")
-      .query({ city: "Somewhere Far" });
-
-    expect(response.status).toBe(200);
-    expect(response.body.data.estimate).toBeNull();
-  });
-
-  it("still refuses the same city in two zones of one country", async () => {
-    const { authHeader } =
-      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
-    await request(testApp)
-      .post("/api/delivery-zones")
-      .set("Authorization", authHeader)
-      .send(zoneBody);
-
-    const response = await request(testApp)
-      .post("/api/delivery-zones")
-      .set("Authorization", authHeader)
-      .send({ ...zoneBody, name: "Duplicate" });
-
-    expect(response.status).toBe(409);
-    expect(response.body.code).toBe("CITY_ALREADY_ASSIGNED");
-  });
 });
 
 const UNKNOWN_LOCATION_ID = "6f1b1c0e-3c53-4d7e-9a25-0d4b5d2f9a11";
@@ -108,7 +57,7 @@ const createZoneWithLocations = (authHeader: string, name: string, locationIds: 
   request(testApp)
     .post("/api/delivery-zones")
     .set("Authorization", authHeader)
-    .send({ ...zoneBody, name, cities: [], locationIds });
+    .send({ ...zoneBody, name, locationIds });
 
 describe("pricing delivery zones by location", () => {
   it("creates a zone with locations and lists them with labels", async () => {
