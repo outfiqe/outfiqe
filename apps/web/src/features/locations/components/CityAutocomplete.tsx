@@ -81,7 +81,7 @@ export const CityAutocomplete = ({
               disabled={isOffLimits}
               onSelect={() => onChooseCity(city)}
             >
-              <span className="truncate text-[13px] text-foreground">{city.shortName}</span>
+              <span className="truncate text-[13px] text-foreground">{city.shortName}</span>{" "}
               {city.shouldShowDistrict && (
                 <span className="truncate text-xs text-muted-foreground">{city.districtName}</span>
               )}
