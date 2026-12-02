@@ -125,8 +125,7 @@ export const OrderDetailBody = ({ orderId }: OrderDetailBodyProps) => {
       : null;
   const refundDestination = refundDestinationQuery.data;
   const showsRefundDetails =
-    refundDestination !== undefined &&
-    (refundDestination.canEdit || refundDestination.destination !== null);
+    refundDestination !== undefined && refundDestination.destination !== null;
   const needsRefundDetails =
     refundDestination !== undefined &&
     refundDestination.canEdit &&
@@ -197,9 +196,7 @@ export const OrderDetailBody = ({ orderId }: OrderDetailBodyProps) => {
 
       {cancellationNotice && <OrderCancellationNotice notice={cancellationNotice} />}
       {needsRefundDetails && (
-        <RefundDetailsActionBanner
-          amountAwaitingDetails={refundDestination.amountAwaitingDetails}
-        />
+        <RefundDetailsActionBanner orderId={id} refundDestination={refundDestination} />
       )}
 
       {awaitingPayment && (

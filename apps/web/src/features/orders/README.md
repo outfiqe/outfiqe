@@ -35,7 +35,7 @@ seeing each refund, and telling us where to send a refund that can't go back aut
 - `components/OrderTracker.tsx` — the PLACED→PACKED→SHIPPED→DELIVERED stepper (or a "cancelled"
   line).
 - `components/OrderCancellationNotice.tsx` — the status block at the top of the order page for a cancelled or partly cancelled order: what happened, why, and what happens to the money. With one refund cause, the reason is its `CANCELLATION_REASON_SENTENCES` sentence. With several, each cause gets a `MIXED_CAUSE_CLAUSES` clause joined into one sentence ("You cancelled some items, and the brand couldn't supply others."). The summary has no per-item causes, and separate "it" sentences read as if one person cancelled the whole order for two reasons. The refunds list below names each item. Built by `buildOrderCancellationNotice` (`utils/orderRefundNotice.utils.ts`). An expired unpaid online order gets no block and keeps `OrderTracker`'s "This order was cancelled.".
-- `components/RefundDetailsActionBanner.tsx` — "Tell us where to send your Rs. X refund" with an "Add refund details" button that scrolls to and focuses the `RefundDetailsCard` heading (`jumpToRefundDetails`). Shown while the refund destination says `canEdit` and nothing is saved.
+- `components/RefundDetailsActionBanner.tsx` — "Tell us where to send your Rs. X refund" with an "Add refund details" button that opens `RefundDetailsModal`. Shown while the refund destination says `canEdit` and nothing is saved.
 - `components/ShipmentTrackingLine.tsx` — "carrier · tracking number" for a brand-shipped parcel. Used by `ShipmentTrackers` and by the single-shipment order page (the plain `OrderTracker` branch), so a one-brand order also shows its tracking.
 - `components/ShipmentTrackers.tsx` — when the order has more than one shipment (`order.shipments`,
   one per brand fulfilment group), renders a per-brand block: the brand name, that shipment's own
@@ -57,11 +57,15 @@ seeing each refund, and telling us where to send a refund that can't go back aut
   `order.refundedAmount > 0`. When every entry is `CASH_NOT_COLLECTED` (a cancelled unpaid COD
   order) the heading is "Cancelled items", not "Refunds", because no money moved. The fee line
   reads "Delivery and handling fees" since `feeAmount` can be delivery, COD handling or both.
-- `components/RefundDetailsCard.tsx` — "Where should we send your refund?": Khalti ID, eSewa ID or
-  a bank account (banks from `@/features/nepal-banks`), account holder name and a required "This
-  account is mine" box. The wallet ID starts empty (the wallet to refund is not necessarily the delivery phone); the kind and holder name are prefilled (`suggestedKind`/`suggestedAccountName`). Fields are validated in the browser by `refundDestinationFormSchema` and a 422 from the API is mapped onto its field by `extractFieldIssueMessages`. Editable
-  until staff mark the refund paid; after that it shows the saved details read-only, a bank
-  account as its last 4 digits only.
+- `components/RefundDetailsCard.tsx` — the read-only "Refund account" summary, rendered only once a
+  destination is saved: Khalti/eSewa ID, or a bank account as its last 4 digits only. While the
+  refund is still editable (until staff mark it paid) it has a "Change" button that opens
+  `RefundDetailsModal`. With nothing saved it renders nothing; the action banner is the call to action.
+- `components/RefundDetailsModal.tsx` — the design-system `Modal` around `RefundDetailsForm`, titled
+  "Where should we send your Rs. X refund?" (or "Change your refund account" once nothing is
+  awaiting details). Closes when the form reports a successful save.
+- `components/RefundDetailsForm.tsx` — Khalti ID, eSewa ID or a bank account (banks from
+  `@/features/nepal-banks`), account holder name and a required "This account is mine" box. The wallet ID starts empty (the wallet to refund is not necessarily the delivery phone); the kind and holder name are prefilled (`suggestedKind`/`suggestedAccountName`). Fields are validated in the browser by `refundDestinationFormSchema` and a 422 from the API is mapped onto its field by `extractFieldIssueMessages`.
 - `components/StatusBadge.tsx` / `components/TransactionLedger.tsx` — payment/fulfilment badge and
   the transaction history block.
 - `api/ordersApi.ts` / `orderSchemas.ts` / `refundSchemas.ts` — `GET /orders`, `GET /orders/:id`,
@@ -113,7 +117,7 @@ then the `["orders"]` query cache is invalidated so the page and list re-read. T
 "can this still be cancelled" rule (PLACED/PACKED only) and exposes it as `order.canCancel`; the UI
 never re-derives it from `fulfilmentStatus`. Refunds: `CancelItemsModal` → `useCancelOrderItems` →
 `POST /orders/:id/line-cancellations`; `OrderRefundsSection` → `useOrderRefunds` →
-`GET /orders/:id/refunds`; `RefundDetailsCard` → `useRefundDestination` / `useSaveRefundDestination`
+`GET /orders/:id/refunds`; `RefundDetailsActionBanner`/`RefundDetailsCard` → `RefundDetailsModal` → `RefundDetailsForm` → `useSaveRefundDestination` (and `useRefundDestination` for the page)
 → `GET`/`PUT /orders/:id/refund-destination` (only fetched once the order has a refund).
 
 ## A cancelled unpaid order has nothing to refund

@@ -10,6 +10,7 @@ import type { MyRefundDestination } from "../api/refundSchemas";
 import { CancelItemsModal } from "./CancelItemsModal";
 import { OrderRefundsSection } from "./OrderRefundsSection";
 import { RefundDetailsCard } from "./RefundDetailsCard";
+import { RefundDetailsModal } from "./RefundDetailsModal";
 
 vi.mock("@/features/nepal-banks", () => ({
   useNepalBanks: () => ({ data: [{ id: "bank-1", name: "Nabil Bank" }] }),
@@ -131,7 +132,7 @@ describe("CancelItemsModal", () => {
   });
 });
 
-describe("RefundDetailsCard", () => {
+describe("RefundDetailsModal", () => {
   it("starts the wallet ID empty and sends the details once ownership is confirmed", async () => {
     let sentBody: unknown;
     mswServer.use(
@@ -152,12 +153,20 @@ describe("RefundDetailsCard", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<RefundDetailsCard orderId={ORDER_ID} refundDestination={awaitingDetails} />, {
-      wrapper: createQueryClientWrapper(),
-    });
+    const closeRefundDetails = vi.fn();
+    render(
+      <RefundDetailsModal
+        orderId={ORDER_ID}
+        refundDestination={awaitingDetails}
+        onClose={closeRefundDetails}
+      />,
+      {
+        wrapper: createQueryClientWrapper(),
+      },
+    );
 
     expect(
-      screen.getByRole("heading", { name: "Where should we send your Rs. 1,200 refund?" }),
+      screen.getByRole("dialog", { name: "Where should we send your Rs. 1,200 refund?" }),
     ).toBeInTheDocument();
     const walletField = screen.getByLabelText("eSewa ID (mobile number)");
     expect(walletField).toHaveValue("");
@@ -176,6 +185,7 @@ describe("RefundDetailsCard", () => {
         confirmsOwnership: true,
       }),
     );
+    await waitFor(() => expect(closeRefundDetails).toHaveBeenCalledOnce());
   });
 
   it("shows the wallet ID error under its field without calling the API", async () => {
@@ -187,9 +197,17 @@ describe("RefundDetailsCard", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<RefundDetailsCard orderId={ORDER_ID} refundDestination={awaitingDetails} />, {
-      wrapper: createQueryClientWrapper(),
-    });
+    const closeRefundDetails = vi.fn();
+    render(
+      <RefundDetailsModal
+        orderId={ORDER_ID}
+        refundDestination={awaitingDetails}
+        onClose={closeRefundDetails}
+      />,
+      {
+        wrapper: createQueryClientWrapper(),
+      },
+    );
 
     await user.type(screen.getByLabelText("eSewa ID (mobile number)"), "982000000");
     await user.click(screen.getByLabelText("This account is mine"));
@@ -214,9 +232,17 @@ describe("RefundDetailsCard", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<RefundDetailsCard orderId={ORDER_ID} refundDestination={awaitingDetails} />, {
-      wrapper: createQueryClientWrapper(),
-    });
+    const closeRefundDetails = vi.fn();
+    render(
+      <RefundDetailsModal
+        orderId={ORDER_ID}
+        refundDestination={awaitingDetails}
+        onClose={closeRefundDetails}
+      />,
+      {
+        wrapper: createQueryClientWrapper(),
+      },
+    );
 
     await user.type(screen.getByLabelText("eSewa ID (mobile number)"), "9800000000");
     await user.click(screen.getByLabelText("This account is mine"));
@@ -228,9 +254,17 @@ describe("RefundDetailsCard", () => {
 
   it("asks for a bank and account number when paying to a bank", async () => {
     const user = userEvent.setup();
-    render(<RefundDetailsCard orderId={ORDER_ID} refundDestination={awaitingDetails} />, {
-      wrapper: createQueryClientWrapper(),
-    });
+    const closeRefundDetails = vi.fn();
+    render(
+      <RefundDetailsModal
+        orderId={ORDER_ID}
+        refundDestination={awaitingDetails}
+        onClose={closeRefundDetails}
+      />,
+      {
+        wrapper: createQueryClientWrapper(),
+      },
+    );
 
     await user.selectOptions(screen.getByLabelText("Send it to"), "BANK");
 
@@ -263,5 +297,43 @@ describe("RefundDetailsCard", () => {
 
     expect(screen.getByText("Nabil Bank account ending 8901")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Change" })).not.toBeInTheDocument();
+  });
+
+  it("reopens the details form from the saved account's Change button", async () => {
+    const user = userEvent.setup();
+    render(
+      <RefundDetailsCard
+        orderId={ORDER_ID}
+        refundDestination={{
+          ...awaitingDetails,
+          destination: {
+            kind: "ESEWA",
+            walletId: "9800000000",
+            bankId: null,
+            bankName: null,
+            accountName: "Asha Shrestha",
+            accountNumberLast4: null,
+            updatedAt: "2026-10-16T08:00:00.000Z",
+          },
+        }}
+      />,
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Change" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Where should we send your Rs. 1,200 refund?" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows nothing on the page while no refund account is saved", () => {
+    const { container } = render(
+      <RefundDetailsCard orderId={ORDER_ID} refundDestination={awaitingDetails} />,
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

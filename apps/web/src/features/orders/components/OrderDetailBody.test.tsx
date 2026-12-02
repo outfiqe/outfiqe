@@ -531,10 +531,8 @@ describe("OrderDetailBody cancellation and refund status", () => {
     expect(screen.queryByText("Delivering to")).not.toBeInTheDocument();
   });
 
-  it("asks for refund details on a paid order that sold out, and jumps to the form", async () => {
+  it("asks for refund details on a paid order that sold out, and opens the form in a dialog", async () => {
     const user = userEvent.setup();
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
     mocks.getRefundDestination.mockResolvedValue(refundDestinationAwaitingDetails);
     orderResult.data = buildOrder({
       paymentMethod: "ESEWA",
@@ -561,11 +559,9 @@ describe("OrderDetailBody cancellation and refund status", () => {
     ).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Add refund details" }));
 
-    const formHeading = screen.getByRole("heading", {
-      name: "Where should we send your Rs. 1,200 refund?",
-    });
-    expect(scrollIntoView).toHaveBeenCalled();
-    expect(formHeading).toHaveFocus();
+    expect(
+      screen.getByRole("dialog", { name: "Where should we send your Rs. 1,200 refund?" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a refunded order as refunded with no action banner", async () => {
