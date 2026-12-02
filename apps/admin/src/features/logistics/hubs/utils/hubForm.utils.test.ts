@@ -24,7 +24,7 @@ const hub: Hub = {
   readyCutoffMinutes: 60,
   partnerCollectionTime: "17:30",
   isActive: true,
-  pickupZones: [],
+  pickupCoverage: [],
 };
 
 describe("parseRoundTimes", () => {

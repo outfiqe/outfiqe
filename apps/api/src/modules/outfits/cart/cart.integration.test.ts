@@ -18,9 +18,10 @@ import { platformSettingsService } from "#modules/platform-settings/platform-set
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
-  coverZoneWithHubDelivery,
+  coverLocationWithHubDelivery,
   createDefaultPickupLocation,
 } from "#test/integration/hub-fixtures.js";
+import { findSeededMunicipality } from "#test/integration/location-fixtures.js";
 import {
   createOutfitProduct,
   createOutfitUser,
@@ -39,7 +40,10 @@ import { BUILD_ITEM_LEFT_OUT_REASON } from "../outfit.constants.js";
 
 const BUILD_COMMISSION_AMOUNT = 90;
 const SOLD_OUT_STOCK = 0;
-const BUILD_CHECKOUT_CITY = "Lalitpur";
+const BUILD_CHECKOUT_MUNICIPALITY = "Lalitpur";
+const BUILD_CHECKOUT_DISTRICT = "Lalitpur";
+
+let buildCheckoutLocationId = "";
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -47,19 +51,19 @@ beforeEach(async () => {
   await turnOutfitBuilderOn();
   await setFeatureFlagRollout("outfit_public_feed", FeatureFlagRollout.EVERYONE);
   await seedOutfitSlotTypes();
-  const zone = await prisma.deliveryZone.create({
+  await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
       standardDeliveryFee: 100,
       freeDeliveryThreshold: 50_000,
       codHandlingFee: 0,
-      cities: {
-        create: [{ city: BUILD_CHECKOUT_CITY, cityNormalized: BUILD_CHECKOUT_CITY.toLowerCase() }],
-      },
     },
   });
-  await coverZoneWithHubDelivery(zone.id);
+  buildCheckoutLocationId = (
+    await findSeededMunicipality(BUILD_CHECKOUT_MUNICIPALITY, BUILD_CHECKOUT_DISTRICT)
+  ).id;
+  await coverLocationWithHubDelivery(buildCheckoutLocationId);
 });
 
 const writeAtCurrentVersion = async (
@@ -80,8 +84,8 @@ const lockedBuild = async (owner: OutfitTestUser, editors: OutfitTestUser[] = []
   }
   const shirt = await createOutfitProduct("tops", { price: 3_200 });
   const trousers = await createOutfitProduct("bottoms", { price: 1_200 });
-  await createDefaultPickupLocation(shirt.brandId, BUILD_CHECKOUT_CITY);
-  await createDefaultPickupLocation(trousers.brandId, BUILD_CHECKOUT_CITY);
+  await createDefaultPickupLocation(shirt.brandId, buildCheckoutLocationId);
+  await createDefaultPickupLocation(trousers.brandId, buildCheckoutLocationId);
   await writeAtCurrentVersion(owner, "put", outfitId, "/slots/top/positions/0", {
     productId: shirt.id,
   });
@@ -127,7 +131,7 @@ const createBrandOwner = async (name: string) => {
   await prisma.brandMembership.create({
     data: { userId: brandOwner.id, brandId: brand.id, role: BrandRole.OWNER },
   });
-  await createDefaultPickupLocation(brand.id, BUILD_CHECKOUT_CITY);
+  await createDefaultPickupLocation(brand.id, buildCheckoutLocationId);
   return { brandOwner, brandId: brand.id };
 };
 
@@ -169,7 +173,7 @@ const checkOutCart = (caller: OutfitTestUser) =>
     fullName: "Gita Shrestha",
     phone: "9800000000",
     address: "Jhamsikhel",
-    city: "Lalitpur",
+    locationId: buildCheckoutLocationId,
     paymentMethod: PaymentMethod.COD,
   });
 

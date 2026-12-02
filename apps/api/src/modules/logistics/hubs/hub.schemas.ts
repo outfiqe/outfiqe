@@ -2,13 +2,14 @@ import { z } from "zod";
 
 import { countryCodeSchema, isValidTimeZone } from "#lib/country.utils.js";
 
+import { coverageRulesSchema } from "../delivery-coverage/coverage.schemas.js";
+
 const TIME_OF_DAY_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const FIRST_WEEKDAY = 0;
 const LAST_WEEKDAY = 6;
 const DAYS_IN_WEEK = 7;
 const MAX_PICKUP_ROUNDS_PER_DAY = 8;
 const MAX_READY_CUTOFF_MINUTES = 240;
-const MAX_PICKUP_ZONES_PER_HUB = 200;
 
 const timeOfDaySchema = z
   .string()
@@ -65,13 +66,8 @@ export const hubBodySchema = z
 
 export const hubIdParamSchema = z.object({ hubId: z.uuid() });
 
-export const setHubPickupZonesSchema = z.object({
-  deliveryZoneIds: z
-    .array(z.uuid())
-    .max(MAX_PICKUP_ZONES_PER_HUB)
-    .refine(hasNoDuplicates, "Each zone can only be listed once."),
-});
+export const setHubPickupCoverageSchema = z.object({ rules: coverageRulesSchema });
 
 export type HubBody = z.infer<typeof hubBodySchema>;
 export type HubIdParam = z.infer<typeof hubIdParamSchema>;
-export type SetHubPickupZonesBody = z.infer<typeof setHubPickupZonesSchema>;
+export type SetHubPickupCoverageBody = z.infer<typeof setHubPickupCoverageSchema>;

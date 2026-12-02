@@ -4,7 +4,7 @@ import { FulfilmentMode } from "#generated/prisma/enums.js";
 
 import type { DeliverableBrand } from "./flow.types.js";
 import {
-  buildBrandDeliveryCoverage,
+  buildBrandDeliveryCoverageForLocations,
   isDeliverableBrand,
   toHubFulfilmentAssignment,
 } from "./flow.utils.js";
@@ -13,19 +13,13 @@ const valleyBrandId = "brand-valley";
 const pokharaBrandId = "brand-pokhara";
 const noLocationBrandId = "brand-without-location";
 
-const valleyLocation = {
-  id: "location-valley",
-  brandId: valleyBrandId,
-  countryCode: "NP",
-  cityNormalized: "lalitpur",
-};
-const pokharaLocation = {
-  id: "location-pokhara",
-  brandId: pokharaBrandId,
-  countryCode: "NP",
-  cityNormalized: "pokhara",
-};
-const hubIdByCoverageKey = new Map([["NP:lalitpur", "hub-kathmandu"]]);
+const valleyPickupPoints = new Map([
+  [valleyBrandId, { pickupLocationId: "location-valley", locationId: "area-lalitpur" }],
+]);
+const pokharaPickupPoints = new Map([
+  [pokharaBrandId, { pickupLocationId: "location-pokhara", locationId: "area-pokhara" }],
+]);
+const hubIdByLocationId = new Map([["area-lalitpur", "hub-kathmandu"]]);
 const cashCollectingPartner = {
   hubIdsDelivering: new Set(["hub-kathmandu"]),
   hubIdsCollectingCash: new Set(["hub-kathmandu"]),
@@ -36,13 +30,13 @@ const prepaidOnlyPartner = {
 };
 const noPartner = { hubIdsDelivering: new Set<string>(), hubIdsCollectingCash: new Set<string>() };
 
-describe("buildBrandDeliveryCoverage", () => {
+describe("buildBrandDeliveryCoverageForLocations", () => {
   it("delivers a brand whose pickup location a hub covers when a partner reaches the customer", () => {
     expect(
-      buildBrandDeliveryCoverage(
+      buildBrandDeliveryCoverageForLocations(
         [valleyBrandId],
-        [valleyLocation],
-        hubIdByCoverageKey,
+        valleyPickupPoints,
+        hubIdByLocationId,
         cashCollectingPartner,
       ),
     ).toEqual([
@@ -58,10 +52,10 @@ describe("buildBrandDeliveryCoverage", () => {
 
   it("can't deliver a brand whose pickup location is outside every hub's pickup area", () => {
     expect(
-      buildBrandDeliveryCoverage(
+      buildBrandDeliveryCoverageForLocations(
         [pokharaBrandId],
-        [pokharaLocation],
-        hubIdByCoverageKey,
+        pokharaPickupPoints,
+        hubIdByLocationId,
         cashCollectingPartner,
       ),
     ).toEqual([{ brandId: pokharaBrandId, isDeliverable: false }]);
@@ -69,20 +63,20 @@ describe("buildBrandDeliveryCoverage", () => {
 
   it("can't deliver a brand with no pickup location", () => {
     expect(
-      buildBrandDeliveryCoverage(
+      buildBrandDeliveryCoverageForLocations(
         [noLocationBrandId],
-        [],
-        hubIdByCoverageKey,
+        new Map(),
+        hubIdByLocationId,
         cashCollectingPartner,
       ),
     ).toEqual([{ brandId: noLocationBrandId, isDeliverable: false }]);
   });
 
   it("can't deliver when no delivery partner reaches the customer from the hub", () => {
-    const [coverage] = buildBrandDeliveryCoverage(
+    const [coverage] = buildBrandDeliveryCoverageForLocations(
       [valleyBrandId],
-      [valleyLocation],
-      hubIdByCoverageKey,
+      valleyPickupPoints,
+      hubIdByLocationId,
       noPartner,
     );
 
@@ -90,10 +84,10 @@ describe("buildBrandDeliveryCoverage", () => {
   });
 
   it("delivers without cash on delivery when the only partner doesn't collect cash", () => {
-    const [coverage] = buildBrandDeliveryCoverage(
+    const [coverage] = buildBrandDeliveryCoverageForLocations(
       [valleyBrandId],
-      [valleyLocation],
-      hubIdByCoverageKey,
+      valleyPickupPoints,
+      hubIdByLocationId,
       prepaidOnlyPartner,
     );
 
@@ -101,10 +95,10 @@ describe("buildBrandDeliveryCoverage", () => {
   });
 
   it("decides each brand of a mixed order separately, in the order given", () => {
-    const coverage = buildBrandDeliveryCoverage(
+    const coverage = buildBrandDeliveryCoverageForLocations(
       [pokharaBrandId, valleyBrandId],
-      [valleyLocation, pokharaLocation],
-      hubIdByCoverageKey,
+      new Map([...valleyPickupPoints, ...pokharaPickupPoints]),
+      hubIdByLocationId,
       cashCollectingPartner,
     );
 

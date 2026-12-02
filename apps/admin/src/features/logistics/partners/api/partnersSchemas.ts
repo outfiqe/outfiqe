@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  coverageGapSchema,
+  type PartnerCoverageRuleBody,
+  partnerCoverageRuleViewSchema,
+} from "../../delivery-coverage/api/coverageSchemas";
+
 export const WEBHOOK_VERIFICATIONS = [
   "SIGNATURE",
   "HEADER_TOKEN",
@@ -68,15 +74,7 @@ export const deliveryPartnerSchema = z.object({
       isActive: z.boolean(),
     }),
   ),
-  zones: z.array(
-    z.object({
-      hubId: z.string(),
-      deliveryZoneId: z.string(),
-      deliveryZoneName: z.string(),
-      priority: z.number(),
-      isActive: z.boolean(),
-    }),
-  ),
+  coverage: z.array(partnerCoverageRuleViewSchema),
   statusMappings: z.array(
     z.object({
       rawStatus: z.string(),
@@ -153,9 +151,14 @@ export type PartnerAccountBody = {
   isActive: boolean;
 };
 
-export type PartnerZonesBody = {
+export type PartnerCoverageBody = {
   hubId: string;
-  zones: { deliveryZoneId: string; priority: number; isActive: boolean }[];
+  rules: PartnerCoverageRuleBody[];
 };
+
+export const partnerCoverageResultSchema = z.object({
+  partner: deliveryPartnerSchema,
+  gaps: z.array(coverageGapSchema),
+});
 
 export type PartnerStatusMapping = { rawStatus: string; canonicalCode: PartnerStatusCode };

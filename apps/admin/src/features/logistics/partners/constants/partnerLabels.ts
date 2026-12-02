@@ -50,5 +50,4 @@ export const REPLAY_WINDOW_LABELS: Readonly<Record<number, string>> = {
 export const DEFAULT_PARTNER_COUNTRY_CODE = "NP";
 export const DEFAULT_COD_REMITTANCE_DAYS = 7;
 export const MAX_COD_REMITTANCE_DAYS = 60;
-export const MAX_ZONE_PRIORITY = 100;
 export const MAX_STATUS_SHEET_CHARACTERS = 80_000;

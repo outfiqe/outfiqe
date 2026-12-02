@@ -17,6 +17,7 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 
+import { checkoutReadyLocationId } from "./location-fixtures.js";
 import {
   authHeaderFor,
   createActiveCommissionRule,
@@ -100,6 +101,7 @@ export const createRefundableOrder = async ({
       phone: "9800000000",
       address: "Baneshwor",
       city: "Kathmandu",
+      locationId: await checkoutReadyLocationId(),
       paymentMethod,
       paymentStatus,
       subtotal,

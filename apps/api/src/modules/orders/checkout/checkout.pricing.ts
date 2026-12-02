@@ -1,7 +1,8 @@
-import { PaymentMethod } from "#generated/prisma/enums.js";
+import type { PaymentMethod } from "#generated/prisma/enums.js";
 import { couponService } from "#modules/coupons/coupon.service.js";
 import { buildCouponLinesForPricedLines } from "#modules/coupons/redemption/redemption.service.js";
 import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
+import { calculateDeliveryCharges } from "#modules/delivery-zones/delivery-zone.utils.js";
 import {
   assertOrderMoneyInvariant,
   resolveBrandFundedUnitPrice,
@@ -15,15 +16,27 @@ type PriceCheckoutInput = {
   userId: string;
   lines: CheckoutLine[];
   paymentMethod: PaymentMethod;
-  city: string;
+  locationId: string;
   couponCode: string | undefined;
   orderPlacedAt: Date;
 };
 
 const NO_PLATFORM_DISCOUNT = 0;
-const NO_FEE = 0;
 
-const applyBrandDiscounts = async (lines: CheckoutLine[], orderPlacedAt: Date) => {
+type DiscountableLine = Pick<CheckoutLine, "productId" | "listUnitPrice" | "qty">;
+
+export const calculateBrandDiscountedSubtotal = async (
+  lines: DiscountableLine[],
+  at: Date,
+): Promise<number> => {
+  const pricedLines = await applyBrandDiscounts(lines, at);
+  return pricedLines.reduce((sum, line) => sum + line.unitPrice * line.qty, 0);
+};
+
+const applyBrandDiscounts = async <Line extends DiscountableLine>(
+  lines: Line[],
+  orderPlacedAt: Date,
+) => {
   const activeDiscountsByProductId = await productRepository.findActiveDiscountsByProductIds(
     [...new Set(lines.map((line) => line.productId))],
     orderPlacedAt,
@@ -45,23 +58,24 @@ const applyBrandDiscounts = async (lines: CheckoutLine[], orderPlacedAt: Date) =
 };
 
 const resolveCheckoutFees = async (
-  city: string,
+  locationId: string,
   subtotal: number,
   paymentMethod: PaymentMethod,
 ): Promise<{ deliveryFee: number; codFee: number }> => {
-  const feeValues = await deliveryZoneService.resolveFeeValuesForCity(city);
-  return {
-    deliveryFee:
-      subtotal >= feeValues.freeDeliveryThreshold ? NO_FEE : feeValues.standardDeliveryFee,
-    codFee: paymentMethod === PaymentMethod.COD ? feeValues.codHandlingFee : NO_FEE,
-  };
+  const feeValues = await deliveryZoneService.resolveFeeValuesForLocation(locationId);
+  return calculateDeliveryCharges({
+    feeValues,
+    subtotal,
+    paymentMethod,
+    waivesDeliveryFeeOnEmptySubtotal: false,
+  });
 };
 
 export const priceCheckout = async ({
   userId,
   lines,
   paymentMethod,
-  city,
+  locationId,
   couponCode,
   orderPlacedAt,
 }: PriceCheckoutInput): Promise<CheckoutPricing> => {
@@ -94,7 +108,7 @@ export const priceCheckout = async ({
     0,
   );
   const platformDiscountTotal = couponResolution?.valuation.discountAmount ?? NO_PLATFORM_DISCOUNT;
-  const { deliveryFee, codFee } = await resolveCheckoutFees(city, subtotal, paymentMethod);
+  const { deliveryFee, codFee } = await resolveCheckoutFees(locationId, subtotal, paymentMethod);
   const total = subtotal - platformDiscountTotal + deliveryFee + codFee;
 
   assertOrderMoneyInvariant({

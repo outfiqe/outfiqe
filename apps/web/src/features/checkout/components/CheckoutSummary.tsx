@@ -7,9 +7,12 @@ import type { Cart } from "@/features/cart";
 
 import { PaymentMethod, type PaymentMethodValue } from "../api/checkoutSchemas";
 
+const NO_FEE = 0;
+const FREE_DELIVERY_FEE = 0;
+
 type CheckoutSummaryProps = {
   cart: Cart;
-  deliveryFee: number;
+  deliveryFee: number | null;
   paymentMethod: PaymentMethodValue;
   codHandlingFee: number;
   isSubmitting: boolean;
@@ -32,7 +35,7 @@ export const CheckoutSummary = ({
 }: CheckoutSummaryProps) => {
   const { subtotal, platformDiscountTotal, appliedCoupon } = cart;
   const codFee = paymentMethod === PaymentMethod.COD ? codHandlingFee : 0;
-  const total = subtotal - platformDiscountTotal + deliveryFee + codFee;
+  const total = subtotal - platformDiscountTotal + (deliveryFee ?? NO_FEE) + codFee;
 
   return (
     <div className="rounded-2xl border border-border p-5">
@@ -56,7 +59,13 @@ export const CheckoutSummary = ({
       )}
       <div className="flex justify-between py-2 text-sm text-muted-foreground">
         <span>Delivery</span>
-        <span>{deliveryFee === 0 ? "Free" : `Rs. ${deliveryFee.toLocaleString()}`}</span>
+        <span>
+          {deliveryFee === null
+            ? "Set once your address is checked"
+            : deliveryFee === FREE_DELIVERY_FEE
+              ? "Free"
+              : `Rs. ${deliveryFee.toLocaleString()}`}
+        </span>
       </div>
       {deliveryWindowLabel && (
         <div className="flex justify-between gap-3 py-2 text-sm text-muted-foreground">

@@ -18,7 +18,7 @@ Turns a shopper's cart (or a single Buy Now item) into a paid or cash-on-deliver
 - `order.schemas.ts`, `order.types.ts` — request validation and response shapes.
 - `checkout/` — one checkout, read top to bottom in `checkout.service.ts`: `orderCheckoutService.checkout` (idempotency) calls `checkoutOnce`, which runs each step below in order. The checkout and checkout-limits integration tests sit here too.
   - `checkout.lines.ts` — the lines being bought (the Buy Now item, or the cart) and the stock check before anything is priced.
-  - `checkout.pricing.ts` — brand discounts, the coupon, delivery and COD fees, and the money check (`assertOrderMoneyInvariant`).
+  - `checkout.pricing.ts` — brand discounts, the coupon, delivery and COD fees (the rule lives in `calculateDeliveryCharges` in `../delivery-zones`; the zone comes from `resolveFeeValuesForLocation`), and the money check (`assertOrderMoneyInvariant`).
   - `checkout.attribution.ts` — which creator or build each line is credited to, and the commission tier and shares that follow.
   - `checkout.utils.ts` — `toAttributedOrderItems`, turning priced, attributed lines into order items (unit-tested).
   - `checkout.settlement.ts` — the commission rule, gateway fee and exempt brands loaded before the transaction, and the brand payout and creator commission rows written inside it.
@@ -342,11 +342,20 @@ Every order goes through Outfiqe delivery (see the logistics README).
 
 **Technical:**
 
-- `GET /orders/checkout/delivery-coverage?city=&buyNowProductId=` (shopper only, 60 a minute):
-  - `checkout.delivery-coverage.ts` reads the brands in the bag (or the Buy Now product).
-  - It asks `logisticsFlowService.resolveDeliveryCoverage`.
-  - It returns `canDeliver`, `canPayCashOnDelivery` and the names of the brands it can't deliver.
-  - A city no zone lists comes back as not deliverable instead of an error.
+- `GET /orders/checkout/delivery-coverage?locationId=&buyNowProductId=&buyNowQty=` (shopper only, 60 a minute):
+  - `checkout.delivery-coverage.ts` reads the lines in the bag (or the Buy Now product, `buyNowQty` defaulting to 1).
+  - It asks `logisticsFlowService.resolveDeliveryCoverageForBrands`, which takes each brand's default
+    active pickup location and its `locationId` (a brand whose default pickup has no `locationId`
+    is undeliverable).
+  - It returns `canDeliver`, `canPayCashOnDelivery`, the names of the brands it can't deliver,
+    `isAreaServed` (does any courier deliver to that place at all; the page says "We don't deliver to
+    <place> yet" instead of naming brands when it doesn't) and `quote`.
+  - `quote` is `{ deliveryFee, codHandlingFee, freeDeliveryThreshold, estimatedDelivery }` for the
+    server-side subtotal of the lines (brand discounts applied, no coupon), through
+    `deliveryZoneService.quoteForLocation` with cash on delivery, so `codHandlingFee` is the fee a
+    cash order would carry and `deliveryFee` matches what checkout will charge. It is `null` for an
+    empty bag.
+  - A `locationId` that is unknown, inactive or not a municipality or area is `422 LOCATION_NOT_SELECTABLE`.
 - `POST /orders/checkout` checks the same thing through `planCheckoutFulfilment` →
   `toCheckoutHubAssignments`, before anything is written:
   - `422 DELIVERY_UNAVAILABLE` names the `brandIds` it can't deliver;

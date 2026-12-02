@@ -16,7 +16,7 @@ import { toCheckoutHubAssignments } from "./checkout.delivery-coverage.js";
 
 type CheckoutFulfilmentInput = {
   brandIds: string[];
-  city: string;
+  locationId: string;
   phone: string;
   orderPlacedAt: Date;
   requiresCashOnDelivery: boolean;
@@ -33,15 +33,18 @@ export type CheckoutFulfilmentPlan = {
 
 export const planCheckoutFulfilment = async ({
   brandIds,
-  city,
+  locationId,
   phone,
   orderPlacedAt,
   requiresCashOnDelivery,
 }: CheckoutFulfilmentInput): Promise<CheckoutFulfilmentPlan> => {
   const countryCode = PLATFORM_DEFAULT_COUNTRY_CODE;
   const [deliveryCoverage, deliveryEstimate] = await Promise.all([
-    logisticsFlowService.resolveDeliveryCoverage({ brandIds, deliveryCity: city, countryCode }),
-    deliveryZoneService.estimateDeliveryWindow(city, orderPlacedAt, countryCode),
+    logisticsFlowService.resolveDeliveryCoverageForBrands({
+      brandIds,
+      deliveryLocationId: locationId,
+    }),
+    deliveryZoneService.estimateDeliveryWindowForLocation(locationId, orderPlacedAt),
   ]);
   const assignments = toCheckoutHubAssignments(deliveryCoverage, requiresCashOnDelivery);
 

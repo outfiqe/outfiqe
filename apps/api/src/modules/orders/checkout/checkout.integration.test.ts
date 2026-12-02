@@ -11,6 +11,10 @@ import {
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession, grantPlatformPermissions } from "#test/integration/auth-helpers.js";
 import {
+  checkoutReadyLocationId,
+  findSeededDistrict,
+} from "#test/integration/location-fixtures.js";
+import {
   authHeaderFor,
   createActiveCommissionRule,
   createActiveEsewaGatewayFeeRate,
@@ -22,16 +26,19 @@ import {
 } from "#test/integration/order-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
+const UNKNOWN_LOCATION_ID = "00000000-0000-4000-8000-000000000009";
+const CHECKOUT_READY_LABEL = "Kathmandu";
+
 beforeEach(async () => {
   await redis.flushdb();
 });
 
 describe("POST /api/orders/checkout — buyer role gate", () => {
-  const checkoutBody = (productId: string, sizeId: string) => ({
+  const checkoutBody = async (productId: string, sizeId: string) => ({
     fullName: "Test Buyer",
     phone: "9800000000",
     address: "123 Test Street",
-    city: "Kathmandu",
+    locationId: await checkoutReadyLocationId(),
     paymentMethod: PaymentMethod.COD,
     buyNow: { productId, sizeId, qty: 1 },
   });
@@ -46,7 +53,7 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
     const response = await request(testApp)
       .post("/api/orders/checkout")
       .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
-      .send(checkoutBody(product.id, size.id));
+      .send(await checkoutBody(product.id, size.id));
 
     expect(response.status).toBe(201);
   });
@@ -59,7 +66,7 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
     const response = await request(testApp)
       .post("/api/orders/checkout")
       .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
-      .send({ ...checkoutBody(product.id, size.id), phone: "+977982000000" });
+      .send({ ...(await checkoutBody(product.id, size.id)), phone: "+977982000000" });
 
     expect(response.status).toBe(422);
     expect(response.body.details).toEqual(
@@ -67,7 +74,23 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
     );
   });
 
-  it("rejects a delivery city no zone lists, naming the city field", async () => {
+  it("rejects a delivery location that isn't a municipality or area", async () => {
+    await createDefaultDeliveryZone();
+    const { product, size } = await createPurchasableProduct(1000);
+    const buyer = await createBuyer();
+    const district = await findSeededDistrict("Kathmandu");
+
+    const response = await request(testApp)
+      .post("/api/orders/checkout")
+      .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
+      .send({ ...(await checkoutBody(product.id, size.id)), locationId: district.id });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it("rejects a delivery location id that doesn't exist", async () => {
     await createDefaultDeliveryZone();
     const { product, size } = await createPurchasableProduct(1000);
     const buyer = await createBuyer();
@@ -75,31 +98,31 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
     const response = await request(testApp)
       .post("/api/orders/checkout")
       .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
-      .send({ ...checkoutBody(product.id, size.id), city: "sfasd" });
+      .send({ ...(await checkoutBody(product.id, size.id)), locationId: UNKNOWN_LOCATION_ID });
 
     expect(response.status).toBe(422);
-    expect(response.body.details).toEqual([
-      expect.objectContaining({
-        path: ["city"],
-        message: "We don't deliver to this area yet",
-      }),
-    ]);
-    expect(await prisma.order.count()).toBe(0);
+    expect(response.body.code).toBe("LOCATION_NOT_SELECTABLE");
   });
 
-  it("accepts a listed delivery city typed in another case with spaces", async () => {
+  it("stores the delivery location and its label on the order", async () => {
     const { userId: adminId } = await createAdminSession();
     await createActiveCommissionRule(adminId);
     await createDefaultDeliveryZone();
     const { product, size } = await createPurchasableProduct(1000);
     const buyer = await createBuyer();
+    const locationId = await checkoutReadyLocationId();
 
     const response = await request(testApp)
       .post("/api/orders/checkout")
       .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
-      .send({ ...checkoutBody(product.id, size.id), city: "  KATHMANDU " });
+      .send(await checkoutBody(product.id, size.id));
 
+    const storedOrder = await prisma.order.findUniqueOrThrow({
+      where: { id: response.body.data.id },
+    });
     expect(response.status).toBe(201);
+    expect(storedOrder.locationId).toBe(locationId);
+    expect(storedOrder.city).toBe(CHECKOUT_READY_LABEL);
   });
 
   it("stores a delivery phone typed with separators as plain digits", async () => {
@@ -112,7 +135,7 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
     const response = await request(testApp)
       .post("/api/orders/checkout")
       .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
-      .send({ ...checkoutBody(product.id, size.id), phone: "98 2000-0000" });
+      .send({ ...(await checkoutBody(product.id, size.id)), phone: "98 2000-0000" });
 
     expect(response.status).toBe(201);
     const order = await prisma.order.findFirstOrThrow({ where: { userId: buyer.id } });
@@ -127,7 +150,7 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
     const response = await request(testApp)
       .post("/api/orders/checkout")
       .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
-      .send(checkoutBody(product.id, size.id));
+      .send(await checkoutBody(product.id, size.id));
 
     expect(response.status).toBe(403);
   });
@@ -140,7 +163,7 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
     const response = await request(testApp)
       .post("/api/orders/checkout")
       .set("Authorization", authHeaderFor(admin.id, UserRole.ADMIN))
-      .send(checkoutBody(product.id, size.id));
+      .send(await checkoutBody(product.id, size.id));
 
     expect(response.status).toBe(403);
   });
@@ -171,7 +194,7 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -203,7 +226,7 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.ESEWA,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -242,7 +265,7 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.ESEWA,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -281,7 +304,7 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -319,7 +342,7 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -440,7 +463,7 @@ describe("POST /api/orders/checkout — brand-funded discounts", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -484,7 +507,7 @@ describe("POST /api/orders/checkout — brand-funded discounts", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -515,7 +538,7 @@ describe("POST /api/orders/checkout — brand-funded discounts", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -541,7 +564,7 @@ describe("POST /api/orders/checkout — brand-funded discounts", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -572,7 +595,7 @@ describe("POST /api/orders/checkout — brand-funded discounts", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });

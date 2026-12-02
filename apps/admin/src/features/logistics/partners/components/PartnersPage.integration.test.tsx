@@ -1,5 +1,6 @@
 import { Toaster } from "@outfiqe/design-system";
 import { mswServer } from "@test/integration/msw/server";
+import { locationView, stubLocationSearch } from "@test/locationApiMock";
 import { renderWithRouter } from "@test/renderWithRouter";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +12,6 @@ import { PartnerDetailPage } from "./PartnerDetailPage";
 import { PartnersPage } from "./PartnersPage";
 
 const PARTNERS_URL = `${LOGISTICS_API_BASE}/partners`;
-const DELIVERY_ZONES_URL = "http://localhost:3000/api/delivery-zones";
 
 const buildPartner = (overrides: Record<string, unknown> = {}) => ({
   id: "partner-1",
@@ -48,10 +48,50 @@ const buildPartner = (overrides: Record<string, unknown> = {}) => ({
       isActive: true,
     },
   ],
-  zones: [],
+  coverage: [],
   statusMappings: [{ rawStatus: "DELIVERED", canonicalCode: "DELIVERED", reasonCode: null }],
   ...overrides,
 });
+
+const GODAWARI_VIEW = locationView({
+  id: "municipality-godawari",
+  level: "MUNICIPALITY",
+  shortName: "Godawari",
+  label: "Godawari, Lalitpur",
+});
+
+const SAVED_GODAWARI_RULE = {
+  hubId: "hub-1",
+  locationId: GODAWARI_VIEW.id,
+  label: GODAWARI_VIEW.label,
+  level: "MUNICIPALITY",
+  isExcluded: false,
+  priority: 2,
+};
+
+const PRICED_BUT_UNSERVED_GAP = {
+  kind: "PRICED_BUT_UNSERVED",
+  locationId: "municipality-bhaktapur",
+  hubId: null,
+  brandId: null,
+  label: "Bhaktapur",
+  detail: "This area has a delivery price, but no active hub has a delivery partner covering it.",
+};
+
+const EXPECTED_COVERAGE_BODY = {
+  hubId: "hub-1",
+  rules: [{ locationId: GODAWARI_VIEW.id, isExcluded: false, priority: 3 }],
+};
+
+const chooseGodawariCoverage = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole("button", { name: "Edit coverage" }));
+  const dialog = await screen.findByRole("dialog");
+  await user.type(within(dialog).getByLabelText("Search places"), "godawari");
+  await user.click(await within(dialog).findByRole("checkbox", { name: "Godawari, Lalitpur" }));
+  const priorityField = within(dialog).getByLabelText("Priority for Godawari, Lalitpur");
+  await user.clear(priorityField);
+  await user.type(priorityField, "3");
+};
 
 describe("PartnersPage", () => {
   it("shows an empty state and adds a manual partner", async () => {
@@ -223,7 +263,6 @@ describe("PartnerDetailPage", () => {
     mswServer.use(
       http.get(`${PARTNERS_URL}/partner-1`, () => okJson(connectedPartner)),
       http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
-      http.get(DELIVERY_ZONES_URL, () => okJson([])),
       http.get(`${PARTNERS_URL}/partner-1/webhook-receipts`, () =>
         okJson({
           items: [
@@ -274,7 +313,6 @@ describe("PartnerDetailPage", () => {
         okJson(buildPartner({ adapterKey: "HTTP_JSON", webhookVerification: "NONE" })),
       ),
       http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
-      http.get(DELIVERY_ZONES_URL, () => okJson([])),
       http.get(`${PARTNERS_URL}/partner-1/webhook-receipts`, () =>
         okJson({ items: [], nextCursor: null }),
       ),
@@ -287,35 +325,31 @@ describe("PartnerDetailPage", () => {
     expect(screen.getByText(/we ask them/)).toBeInTheDocument();
   });
 
-  it("shows the delivery areas once after saving the first area for a partner with no status names", async () => {
-    const kathmanduValley = {
-      id: "zone-ktm",
-      name: "Kathmandu Valley",
-      countryCode: "NP",
-      minDeliveryDays: 1,
-      maxDeliveryDays: 2,
-      isDefault: false,
-      cities: ["Kathmandu", "Bhaktapur", "Lalitpur"],
-      updatedAt: "2026-10-01T00:00:00.000Z",
-      standardDeliveryFee: 100,
-      freeDeliveryThreshold: 5000,
-      codHandlingFee: 0,
-    };
-    const savedArea = {
-      hubId: "hub-1",
-      deliveryZoneId: kathmanduValley.id,
-      deliveryZoneName: kathmanduValley.name,
-      priority: 0,
-      isActive: true,
-    };
-    let currentPartner = buildPartner({ statusMappings: [] });
+  it("shows the places a partner delivers to from the chosen hub", async () => {
     mswServer.use(
-      http.get(`${PARTNERS_URL}/partner-1`, () => okJson(currentPartner)),
+      http.get(`${PARTNERS_URL}/partner-1`, () =>
+        okJson(buildPartner({ coverage: [SAVED_GODAWARI_RULE] })),
+      ),
       http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
-      http.get(DELIVERY_ZONES_URL, () => okJson([kathmanduValley])),
-      http.put(`${PARTNERS_URL}/partner-1/zones`, () => {
-        currentPartner = buildPartner({ statusMappings: [], zones: [savedArea] });
-        return okJson(currentPartner);
+    );
+    renderWithRouter(<PartnerDetailPage partnerId="partner-1" />, {
+      path: "/logistics/partners/partner-1",
+    });
+
+    const deliveryPlaces = await screen.findByRole("list", { name: "Delivery places" });
+    expect(within(deliveryPlaces).getByText("Godawari, Lalitpur · priority 2")).toBeInTheDocument();
+  });
+
+  it("checks for gaps first and saves straight away when there are none", async () => {
+    const coverageRequests: { isDryRun: boolean; body: unknown }[] = [];
+    stubLocationSearch([GODAWARI_VIEW]);
+    mswServer.use(
+      http.get(`${PARTNERS_URL}/partner-1`, () => okJson(buildPartner())),
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.put(`${PARTNERS_URL}/partner-1/coverage`, async ({ request }) => {
+        const isDryRun = new URL(request.url).searchParams.get("dryRun") === "true";
+        coverageRequests.push({ isDryRun, body: await request.json() });
+        return okJson(isDryRun ? { gaps: [] } : { partner: buildPartner(), gaps: [] });
       }),
     );
     const user = userEvent.setup();
@@ -327,15 +361,74 @@ describe("PartnerDetailPage", () => {
       { path: "/logistics/partners/partner-1" },
     );
 
-    await user.click(await screen.findByRole("checkbox", { name: /Kathmandu Valley/ }));
-    await user.click(screen.getByRole("button", { name: "Save areas" }));
+    await chooseGodawariCoverage(user);
+    await user.click(screen.getByRole("button", { name: "Save coverage" }));
 
-    expect(await screen.findByText("Delivery areas saved.")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getAllByRole("heading", { name: "Where they deliver" })).toHaveLength(1),
+    expect(await screen.findByText("Delivery coverage saved.")).toBeInTheDocument();
+    expect(coverageRequests).toEqual([
+      { isDryRun: true, body: EXPECTED_COVERAGE_BODY },
+      { isDryRun: false, body: EXPECTED_COVERAGE_BODY },
+    ]);
+  });
+
+  it("warns about the gaps a change leaves and only saves after Save anyway", async () => {
+    const savedBodies: unknown[] = [];
+    stubLocationSearch([GODAWARI_VIEW]);
+    mswServer.use(
+      http.get(`${PARTNERS_URL}/partner-1`, () => okJson(buildPartner())),
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.put(`${PARTNERS_URL}/partner-1/coverage`, async ({ request }) => {
+        const isDryRun = new URL(request.url).searchParams.get("dryRun") === "true";
+        if (isDryRun) return okJson({ gaps: [PRICED_BUT_UNSERVED_GAP] });
+        savedBodies.push(await request.json());
+        return okJson({ partner: buildPartner(), gaps: [PRICED_BUT_UNSERVED_GAP] });
+      }),
     );
-    expect(screen.getAllByRole("heading", { name: "Their status names" })).toHaveLength(1);
-    expect(screen.getByRole("checkbox", { name: /Kathmandu Valley/ })).toBeChecked();
+    const user = userEvent.setup();
+    renderWithRouter(
+      <>
+        <PartnerDetailPage partnerId="partner-1" />
+        <Toaster />
+      </>,
+      { path: "/logistics/partners/partner-1" },
+    );
+
+    await chooseGodawariCoverage(user);
+    await user.click(screen.getByRole("button", { name: "Save coverage" }));
+
+    expect(await screen.findByText("Saving this leaves 1 coverage gap:")).toBeInTheDocument();
+    expect(screen.getByText("Bhaktapur")).toBeInTheDocument();
+    expect(savedBodies).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Save anyway" }));
+
+    expect(await screen.findByText("Delivery coverage saved.")).toBeInTheDocument();
+    expect(savedBodies).toEqual([EXPECTED_COVERAGE_BODY]);
+  });
+
+  it("goes back to editing from the gap warning without saving", async () => {
+    let wasSaved = false;
+    stubLocationSearch([GODAWARI_VIEW]);
+    mswServer.use(
+      http.get(`${PARTNERS_URL}/partner-1`, () => okJson(buildPartner())),
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.put(`${PARTNERS_URL}/partner-1/coverage`, ({ request }) => {
+        const isDryRun = new URL(request.url).searchParams.get("dryRun") === "true";
+        if (!isDryRun) wasSaved = true;
+        return okJson({ gaps: [PRICED_BUT_UNSERVED_GAP] });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<PartnerDetailPage partnerId="partner-1" />, {
+      path: "/logistics/partners/partner-1",
+    });
+
+    await chooseGodawariCoverage(user);
+    await user.click(screen.getByRole("button", { name: "Save coverage" }));
+    await user.click(await screen.findByRole("button", { name: "Go back" }));
+
+    expect(screen.getByRole("button", { name: "Save coverage" })).toBeInTheDocument();
+    expect(wasSaved).toBe(false);
   });
 
   it("uploads a status sheet and lists what happened to each row", async () => {
@@ -343,7 +436,6 @@ describe("PartnerDetailPage", () => {
     mswServer.use(
       http.get(`${PARTNERS_URL}/partner-1`, () => okJson(buildPartner())),
       http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
-      http.get(DELIVERY_ZONES_URL, () => okJson([])),
       http.post(`${PARTNERS_URL}/partner-1/status-imports`, async ({ request }) => {
         importBody = await request.json();
         return okJson(

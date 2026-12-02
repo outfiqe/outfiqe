@@ -71,6 +71,7 @@ import { imageProcessingQueues } from "./modules/image-processing/image-processi
 import { imageProcessingRoutes } from "./modules/image-processing/image-processing.routes.js";
 import { resolvedImageStorageRootDir } from "./modules/image-processing/image-processing.storage.js";
 import { leaderboardRoutes } from "./modules/leaderboard/leaderboard.routes.js";
+import { locationRoutes } from "./modules/locations/location.routes.js";
 import { logisticsRoutes } from "./modules/logistics/logistics.routes.js";
 import { partnerWebhookRoutes } from "./modules/logistics/partner-webhooks/partner-webhook.routes.js";
 import { nepalBankRoutes } from "./modules/nepal-banks/nepal-bank.routes.js";
@@ -204,6 +205,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/addresses", addressRoutes);
   app.use("/api/orders", orderRoutes);
   app.use("/api/delivery-zones", deliveryZoneRoutes);
+  app.use("/api/locations", locationRoutes);
   app.use("/api/logistics", logisticsRoutes);
   app.use("/api/payments", paymentRoutes);
   app.use("/api/commissions", commissionRoutes);

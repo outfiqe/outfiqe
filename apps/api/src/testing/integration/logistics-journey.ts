@@ -12,11 +12,12 @@ import {
 } from "#generated/prisma/enums.js";
 
 import { createStaffForHub } from "./hub-operation-fixtures.js";
+import { checkoutReadyLocationId } from "./location-fixtures.js";
 import {
   createBagTag,
   createCoveredPickupArea,
   createDefaultPickupLocation,
-  createDeliveryPartnerCovering,
+  createDeliveryPartnerCoveringLocations,
   createRiderSession,
   type PartnerApiConnection,
   requireFixtureId,
@@ -25,7 +26,6 @@ import { createOwnerSessionForBrand, createRefundableOrder } from "./refund-fixt
 import { testApp } from "./test-app.js";
 import { authHeaderFor } from "./withdraw-fixtures.js";
 
-const CUSTOMER_CITY = "Kathmandu";
 const PARCEL_WEIGHT_GRAMS = 900;
 const SINGLE_PACKAGE = 1;
 const NO_FAILED_UNITS = 0;
@@ -69,10 +69,11 @@ export const startJourney = async ({
   coupon?: { discountAmount: number; platformFundedAmount: number };
   partnerApiConnection?: PartnerApiConnection | null;
 }) => {
-  const { hub, zone } = await createCoveredPickupArea([CUSTOMER_CITY]);
-  const partner = await createDeliveryPartnerCovering({
+  const customerLocationId = await checkoutReadyLocationId();
+  const { hub } = await createCoveredPickupArea([customerLocationId]);
+  const partner = await createDeliveryPartnerCoveringLocations({
     hubId: hub.id,
-    deliveryZoneIds: [zone.id],
+    locationIds: [customerLocationId],
     apiConnection: partnerApiConnection,
   });
   const { order, buyer, items } = await createRefundableOrder({
@@ -95,7 +96,7 @@ export const startJourney = async ({
     const owner = await createOwnerSessionForBrand(group.brandId);
     const isHubFlow = group.fulfilmentMode === FulfilmentMode.OUTFIQE_LOGISTICS;
     const pickupLocation = isHubFlow
-      ? await createDefaultPickupLocation(group.brandId, CUSTOMER_CITY)
+      ? await createDefaultPickupLocation(group.brandId, customerLocationId)
       : null;
     if (pickupLocation) {
       await prisma.orderFulfilmentGroup.update({

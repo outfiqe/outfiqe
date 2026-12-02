@@ -51,6 +51,7 @@ const cartWith = (items: CartItem[]): Cart => ({
   deliveryFee: 0,
   platformDiscountTotal: 0,
   total: 0,
+  locationId: null,
   city: null,
   appliedCoupon: null,
 });

@@ -31,7 +31,7 @@ Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `in
 ## A brand needs a pickup address Outfiqe collects from before it uploads
 
 `productService.create` refuses with `409 PICKUP_ADDRESS_REQUIRED` until the brand's main pickup
-location is in a hub's pickup area (`logisticsPickupCoverage.isBrandPickupCovered`). Outfiqe
+location's place (`locationId`) is in a hub's pickup area (`logisticsPickupCoverage.isBrandPickupCovered`, which asks `logisticsLocationCoverage.findPickupHubForLocation`). A default pickup location with no `locationId` is not covered. Outfiqe
 picks up and delivers every order. A product listed from somewhere no hub reaches could be
 bought and then never collected. Products have no draft state, so the check is on upload.
 Editing an existing product isn't blocked. The pickup-location rules in the logistics README keep

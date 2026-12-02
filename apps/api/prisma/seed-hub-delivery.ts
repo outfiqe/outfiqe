@@ -1,15 +1,20 @@
 import "../src/config/load-env.js";
 
-import { TrackingEventCode } from "../src/generated/prisma/enums.js";
+import { LocationLevel, TrackingEventCode } from "../src/generated/prisma/enums.js";
 import { MANUAL_ADAPTER_KEY } from "../src/modules/logistics/partners/adapters/manual.adapter.js";
 import { prisma } from "../src/shared/db/prisma.js";
-import { normalizeCityName } from "../src/shared/utils/city.utils.js";
 
 const COUNTRY_CODE = "NP";
 const HUB_NAME = "Dev Valley Hub";
 const PARTNER_CODE = "dev-valley-courier";
 const PICKUP_CITY = "Kathmandu";
 const PARTNER_PRIORITY = 0;
+const COVERED_DISTRICT_NAMES = ["Kathmandu", "Lalitpur", "Bhaktapur"];
+const PRICED_ZONE_NAME = "Dev Valley Zone";
+const ZONE_STANDARD_DELIVERY_FEE = 100;
+const ZONE_FREE_DELIVERY_THRESHOLD = 5000;
+const ZONE_COD_HANDLING_FEE = 0;
+const NO_ZONES = 0;
 const READY_CUTOFF_MINUTES = 60;
 const SUNDAY_TO_FRIDAY = [0, 1, 2, 3, 4, 5];
 
@@ -54,53 +59,88 @@ const findOrCreatePartner = async (hubId: string) =>
     },
   });
 
+const findCoveredDistricts = async () => {
+  const districts = await prisma.location.findMany({
+    where: {
+      countryCode: COUNTRY_CODE,
+      level: LocationLevel.DISTRICT,
+      name: { in: COVERED_DISTRICT_NAMES },
+      sourceCode: { not: null },
+    },
+    select: { id: true },
+  });
+  if (districts.length !== COVERED_DISTRICT_NAMES.length) {
+    throw new Error("Seed the location tree first: the valley districts are missing.");
+  }
+  return districts;
+};
+
+const findPricedMunicipalities = async (districtIds: string[]) =>
+  prisma.location.findMany({
+    where: {
+      level: LocationLevel.MUNICIPALITY,
+      parentId: { in: districtIds },
+      shortName: { in: COVERED_DISTRICT_NAMES },
+      sourceCode: { not: null },
+    },
+    select: { id: true, shortName: true },
+  });
+
+const findOrCreatePricedZone = async () => {
+  const existingZone = await prisma.deliveryZone.findFirst({
+    where: { countryCode: COUNTRY_CODE, name: PRICED_ZONE_NAME },
+  });
+  if (existingZone) return existingZone;
+  const zoneCount = await prisma.deliveryZone.count({ where: { countryCode: COUNTRY_CODE } });
+  return prisma.deliveryZone.create({
+    data: {
+      name: PRICED_ZONE_NAME,
+      countryCode: COUNTRY_CODE,
+      isDefault: zoneCount === NO_ZONES,
+      standardDeliveryFee: ZONE_STANDARD_DELIVERY_FEE,
+      freeDeliveryThreshold: ZONE_FREE_DELIVERY_THRESHOLD,
+      codHandlingFee: ZONE_COD_HANDLING_FEE,
+    },
+  });
+};
+
 const main = async () => {
   if (process.env.NODE_ENV === "production") {
     throw new Error("seed-hub-delivery is for local development only.");
   }
 
-  const pickupZone = await prisma.deliveryZone.findFirst({
-    where: {
-      cities: {
-        some: { countryCode: COUNTRY_CODE, cityNormalized: normalizeCityName(PICKUP_CITY) },
-      },
-    },
+  const coveredDistricts = await findCoveredDistricts();
+  const districtIds = coveredDistricts.map(({ id }) => id);
+  const pricedMunicipalities = await findPricedMunicipalities(districtIds);
+  const pricedZone = await findOrCreatePricedZone();
+  const { count: pricedCount } = await prisma.deliveryZoneLocation.createMany({
+    data: pricedMunicipalities.map(({ id }) => ({ zoneId: pricedZone.id, locationId: id })),
+    skipDuplicates: true,
   });
-  if (!pickupZone) {
-    throw new Error(`List ${PICKUP_CITY} under a delivery zone in the admin panel first.`);
-  }
 
   const hub = await findOrCreateHub();
-  const pickupAreaExists = await prisma.hubPickupZone.findFirst({
-    where: { hubId: hub.id, deliveryZoneId: pickupZone.id },
+  const { count: pickupCoverageCount } = await prisma.hubPickupCoverage.createMany({
+    data: districtIds.map((locationId) => ({ hubId: hub.id, locationId })),
+    skipDuplicates: true,
   });
-  if (!pickupAreaExists) {
-    await prisma.hubPickupZone.create({ data: { hubId: hub.id, deliveryZoneId: pickupZone.id } });
-  }
 
   const partner = await findOrCreatePartner(hub.id);
-  const deliveryZones = await prisma.deliveryZone.findMany({
-    where: { countryCode: COUNTRY_CODE },
-    select: { id: true },
-  });
-  const coveredZoneIds = new Set(
-    (
-      await prisma.deliveryPartnerZone.findMany({
-        where: { partnerId: partner.id, hubId: hub.id },
-        select: { deliveryZoneId: true },
-      })
-    ).map(({ deliveryZoneId }) => deliveryZoneId),
-  );
-  const missingZones = deliveryZones.filter(({ id }) => !coveredZoneIds.has(id));
-  await prisma.deliveryPartnerZone.createMany({
-    data: missingZones.map(({ id }) => ({
+  const { count: deliveryCoverageCount } = await prisma.deliveryPartnerCoverage.createMany({
+    data: districtIds.map((locationId) => ({
       partnerId: partner.id,
       hubId: hub.id,
-      deliveryZoneId: id,
+      locationId,
       priority: PARTNER_PRIORITY,
     })),
+    skipDuplicates: true,
   });
 
+  const pickupMunicipality = pricedMunicipalities.find(
+    ({ shortName }) => shortName === PICKUP_CITY,
+  );
+  if (!pickupMunicipality) {
+    throw new Error(`The ${PICKUP_CITY} municipality is missing from the location tree.`);
+  }
   const brandsWithoutPickup = await prisma.brand.findMany({
     where: { pickupLocations: { none: { isDefault: true, isActive: true } } },
     select: { id: true, name: true, contactName: true },
@@ -113,14 +153,14 @@ const main = async () => {
       contactPhoneE164: "+9779812345678",
       address: "Jhamsikhel Road",
       city: PICKUP_CITY,
-      cityNormalized: normalizeCityName(PICKUP_CITY),
+      locationId: pickupMunicipality.id,
       countryCode: COUNTRY_CODE,
       isDefault: true,
     })),
   });
 
   console.warn(
-    `Hub delivery ready: ${HUB_NAME} picks up from ${pickupZone.name}, ${missingZones.length} delivery zone(s) added to ${partner.name}, ${brandsWithoutPickup.length} brand(s) given a ${PICKUP_CITY} pickup location.`,
+    `Hub delivery ready: ${pricedCount} municipalit(ies) priced in ${pricedZone.name}, ${HUB_NAME} given ${pickupCoverageCount} pickup district(s), ${partner.name} given ${deliveryCoverageCount} delivery district(s), ${brandsWithoutPickup.length} brand(s) given a ${PICKUP_CITY} pickup location.`,
   );
 };
 

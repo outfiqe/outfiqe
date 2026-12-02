@@ -277,6 +277,8 @@ model BrandApplication {
   instagram      String
   makesOwnPieces MakesOwnPieces         @map("makes_own_pieces")
   city           String?
+  locationId     String?                @map("location_id") @db.Uuid
+  location       Location?              @relation(fields: [locationId], references: [id], onDelete: Restrict)
   status         BrandApplicationStatus @default(PENDING)
   reviewedAt     DateTime?              @map("reviewed_at")
   reviewedById   String?                @map("reviewed_by_id") @db.Uuid
@@ -285,6 +287,7 @@ model BrandApplication {
 
   brand Brand?
 
+  @@index([locationId])
   @@map("brand_applications")
 }
 
@@ -1229,16 +1232,19 @@ model AdminInvite {
 // ---------------------------------------------------------------------------
 
 model Cart {
-  id                String   @id @default(uuid()) @db.Uuid
-  userId            String   @unique @map("user_id") @db.Uuid
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @unique @map("user_id") @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   city              String?
-  appliedCouponCode String?  @map("applied_coupon_code")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  locationId        String?   @map("location_id") @db.Uuid
+  location          Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  appliedCouponCode String?   @map("applied_coupon_code")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   items CartItem[]
 
+  @@index([locationId])
   @@map("carts")
 }
 
@@ -1418,16 +1424,18 @@ model Order {
   userId String @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  fullName    String  @map("full_name")
+  fullName    String    @map("full_name")
   phone       String
-  phoneE164   String? @map("phone_e164")
+  phoneE164   String?   @map("phone_e164")
   address     String
   city        String
+  locationId  String?   @map("location_id") @db.Uuid
+  location    Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
   landmark    String?
   region      String?
-  postalCode  String? @map("postal_code")
-  countryCode String  @default("NP") @map("country_code") @db.Char(2)
-  currency    String  @default("NPR") @db.Char(3)
+  postalCode  String?   @map("postal_code")
+  countryCode String    @default("NP") @map("country_code") @db.Char(2)
+  currency    String    @default("NPR") @db.Char(3)
 
   paymentMethod     PaymentMethod          @map("payment_method")
   paymentStatus     PaymentStatus          @default(INITIATED) @map("payment_status")
@@ -1473,6 +1481,7 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([paymentMethod, createdAt])
+  @@index([locationId])
   @@map("orders")
 }
 
@@ -1548,7 +1557,7 @@ model Hub {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  pickupZones      HubPickupZone[]
+  pickupCoverage   HubPickupCoverage[]
   fulfilmentGroups OrderFulfilmentGroup[]
   shipments        Shipment[]
   riderInvites     RiderInvite[]
@@ -1556,44 +1565,46 @@ model Hub {
   riderTasks       RiderTask[]
   bagTagBatches    BagTagBatch[]
   partnerAccounts  DeliveryPartnerAccount[]
-  partnerZones     DeliveryPartnerZone[]
+  partnerCoverage  DeliveryPartnerCoverage[]
   brandReturns     BrandReturn[]
   logisticsAlerts  LogisticsAlert[]
 
   @@map("hubs")
 }
 
-model HubPickupZone {
-  id             String       @id @default(uuid()) @db.Uuid
-  hubId          String       @map("hub_id") @db.Uuid
-  hub            Hub          @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  deliveryZoneId String       @map("delivery_zone_id") @db.Uuid
-  deliveryZone   DeliveryZone @relation(fields: [deliveryZoneId], references: [id], onDelete: Cascade)
+model HubPickupCoverage {
+  id         String   @id @default(uuid()) @db.Uuid
+  hubId      String   @map("hub_id") @db.Uuid
+  hub        Hub      @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  locationId String   @map("location_id") @db.Uuid
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  isExcluded Boolean  @default(false) @map("is_excluded")
 
   createdAt DateTime @default(now()) @map("created_at")
 
-  @@unique([hubId, deliveryZoneId])
-  @@index([deliveryZoneId])
-  @@map("hub_pickup_zones")
+  @@unique([hubId, locationId])
+  @@index([locationId])
+  @@map("hub_pickup_coverage")
 }
 
 model BrandPickupLocation {
-  id               String   @id @default(uuid()) @db.Uuid
-  brandId          String   @map("brand_id") @db.Uuid
-  brand            Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  id               String    @id @default(uuid()) @db.Uuid
+  brandId          String    @map("brand_id") @db.Uuid
+  brand            Brand     @relation(fields: [brandId], references: [id], onDelete: Cascade)
   label            String
-  contactName      String   @map("contact_name")
-  contactPhoneE164 String   @map("contact_phone_e164")
+  contactName      String    @map("contact_name")
+  contactPhoneE164 String    @map("contact_phone_e164")
   address          String
   landmark         String?
   city             String
-  cityNormalized   String   @map("city_normalized")
-  countryCode      String   @map("country_code") @db.Char(2)
-  latitude         Decimal? @db.Decimal(9, 6)
-  longitude        Decimal? @db.Decimal(9, 6)
-  openingNote      String?  @map("opening_note")
-  isDefault        Boolean  @default(false) @map("is_default")
-  isActive         Boolean  @default(true) @map("is_active")
+  locationId       String?   @map("location_id") @db.Uuid
+  location         Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  countryCode      String    @map("country_code") @db.Char(2)
+  latitude         Decimal?  @db.Decimal(9, 6)
+  longitude        Decimal?  @db.Decimal(9, 6)
+  openingNote      String?   @map("opening_note")
+  isDefault        Boolean   @default(false) @map("is_default")
+  isActive         Boolean   @default(true) @map("is_active")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1602,7 +1613,7 @@ model BrandPickupLocation {
   riderTasks       RiderTask[]
 
   @@index([brandId, isActive])
-  @@index([cityNormalized])
+  @@index([locationId])
   @@map("brand_pickup_locations")
 }
 
@@ -1704,7 +1715,7 @@ model DeliveryPartner {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   accounts        DeliveryPartnerAccount[]
-  zones           DeliveryPartnerZone[]
+  coverage        DeliveryPartnerCoverage[]
   statusMappings  DeliveryPartnerStatusMap[]
   bookings        ShipmentPartnerBooking[]
   statusImports   PartnerStatusImport[]
@@ -1736,22 +1747,23 @@ model DeliveryPartnerAccount {
   @@map("delivery_partner_accounts")
 }
 
-model DeliveryPartnerZone {
-  id             String          @id @default(uuid()) @db.Uuid
-  partnerId      String          @map("partner_id") @db.Uuid
-  partner        DeliveryPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
-  hubId          String          @map("hub_id") @db.Uuid
-  hub            Hub             @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  deliveryZoneId String          @map("delivery_zone_id") @db.Uuid
-  deliveryZone   DeliveryZone    @relation(fields: [deliveryZoneId], references: [id], onDelete: Cascade)
-  priority       Int             @default(0)
-  isActive       Boolean         @default(true) @map("is_active")
+model DeliveryPartnerCoverage {
+  id         String          @id @default(uuid()) @db.Uuid
+  partnerId  String          @map("partner_id") @db.Uuid
+  partner    DeliveryPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  hubId      String          @map("hub_id") @db.Uuid
+  hub        Hub             @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  locationId String          @map("location_id") @db.Uuid
+  location   Location        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  isExcluded Boolean         @default(false) @map("is_excluded")
+  priority   Int             @default(0)
 
   createdAt DateTime @default(now()) @map("created_at")
 
-  @@unique([partnerId, hubId, deliveryZoneId])
-  @@index([hubId, deliveryZoneId, isActive])
-  @@map("delivery_partner_zones")
+  @@unique([partnerId, hubId, locationId])
+  @@index([hubId, locationId])
+  @@index([locationId])
+  @@map("delivery_partner_coverage")
 }
 
 model DeliveryPartnerStatusMap {
@@ -1863,18 +1875,21 @@ model SavedAddress {
   userId String @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  label     String?
-  fullName  String  @map("full_name")
-  phone     String
-  address   String
-  city      String
-  landmark  String?
-  isDefault Boolean @default(false) @map("is_default")
+  label      String?
+  fullName   String    @map("full_name")
+  phone      String
+  address    String
+  city       String
+  locationId String?   @map("location_id") @db.Uuid
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  landmark   String?
+  isDefault  Boolean   @default(false) @map("is_default")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([userId, isDefault])
+  @@index([locationId])
   @@map("saved_addresses")
 }
 
@@ -2200,25 +2215,23 @@ model DeliveryZone {
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
-  cities         DeliveryZoneCity[]
-  history        DeliveryZoneHistory[]
-  hubPickupZones HubPickupZone[]
-  partnerZones   DeliveryPartnerZone[]
+  locations DeliveryZoneLocation[]
+  history   DeliveryZoneHistory[]
 
   @@map("delivery_zones")
 }
 
-model DeliveryZoneCity {
-  id             String       @id @default(uuid()) @db.Uuid
-  zoneId         String       @map("zone_id") @db.Uuid
-  zone           DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
-  city           String
-  cityNormalized String       @map("city_normalized")
-  countryCode    String       @default("NP") @map("country_code") @db.Char(2)
+model DeliveryZoneLocation {
+  id         String       @id @default(uuid()) @db.Uuid
+  zoneId     String       @map("zone_id") @db.Uuid
+  zone       DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  locationId String       @map("location_id") @db.Uuid
+  location   Location     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now()) @map("created_at")
 
-  @@unique([countryCode, cityNormalized])
+  @@unique([locationId])
   @@index([zoneId])
-  @@map("delivery_zone_cities")
+  @@map("delivery_zone_locations")
 }
 
 model DeliveryZoneHistory {
@@ -4848,4 +4861,56 @@ model LogisticsAlert {
   @@index([fulfilmentGroupId, alertType])
   @@index([shipmentId, alertType])
   @@map("logistics_alerts")
+}
+
+enum LocationLevel {
+  PROVINCE
+  DISTRICT
+  MUNICIPALITY
+  AREA
+}
+
+enum LocalLevelCategory {
+  METROPOLITAN_CITY
+  SUB_METROPOLITAN_CITY
+  MUNICIPALITY
+  RURAL_MUNICIPALITY
+}
+
+model Location {
+  id                String              @id @default(uuid()) @db.Uuid
+  countryCode       String              @map("country_code") @db.Char(2)
+  level             LocationLevel
+  parentId          String?             @map("parent_id") @db.Uuid
+  name              String
+  shortName         String              @map("short_name")
+  nameNe            String?             @map("name_ne")
+  nameNormalized    String              @map("name_normalized")
+  sourceCode        String?             @map("source_code")
+  category          LocalLevelCategory?
+  ancestorIds       String[]            @default([]) @map("ancestor_ids") @db.Uuid
+  isActive          Boolean             @default(true) @map("is_active")
+  isDeliveryEnabled Boolean             @default(true) @map("is_delivery_enabled")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  parent   Location?  @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children Location[] @relation("LocationHierarchy")
+
+  deliveryZoneLocation DeliveryZoneLocation?
+  hubPickupCoverage    HubPickupCoverage[]
+  partnerCoverage      DeliveryPartnerCoverage[]
+  carts                Cart[]
+  savedAddresses       SavedAddress[]
+  brandPickupLocations BrandPickupLocation[]
+  brandApplications    BrandApplication[]
+  orders               Order[]
+
+  @@unique([countryCode, sourceCode])
+  @@unique([parentId, nameNormalized])
+  @@index([countryCode, level])
+  @@index([parentId])
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "locations_name_normalized_trgm_idx")
+  @@index([ancestorIds], type: Gin, map: "locations_ancestor_ids_idx")
+  @@map("locations")
 }

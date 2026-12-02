@@ -16,7 +16,8 @@ import {
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { generateRandomCode } from "#lib/random-code.utils.js";
 
-import { createDefaultPickupLocation, createHub } from "./hub-fixtures.js";
+import { coverLocationsForPickup, createDefaultPickupLocation, createHub } from "./hub-fixtures.js";
+import { findSeededMunicipality } from "./location-fixtures.js";
 import { createBuyer, createOrder, createPurchasableProduct } from "./order-fixtures.js";
 import { uniquePhone } from "./unique-values.js";
 
@@ -26,16 +27,13 @@ const NOTHING_TO_COLLECT = 0;
 const DEFAULT_PRODUCT_PRICE = 1000;
 const ONE_BRAND = 1;
 const NO_BRANDS = 0;
-const VALLEY_DELIVERY_FEE = 100;
-const VALLEY_FREE_DELIVERY_THRESHOLD = 5000;
-const NO_COD_HANDLING_FEE = 0;
-const VALLEY_MIN_DELIVERY_DAYS = 1;
-const VALLEY_MAX_DELIVERY_DAYS = 2;
+const PICKUP_MUNICIPALITY = "Lalitpur";
+const PICKUP_DISTRICT = "Lalitpur";
 
 export {
-  coverZoneWithHubDelivery,
+  coverLocationWithHubDelivery,
   createDefaultPickupLocation,
-  createDeliveryPartnerCovering,
+  createDeliveryPartnerCoveringLocations,
   createHub,
   type PartnerApiConnection,
 } from "./hub-fixtures.js";
@@ -111,23 +109,10 @@ export const packGroupsIntoParcel = async (
   return shipment;
 };
 
-export const createCoveredPickupArea = async (cities: string[]) => {
+export const createCoveredPickupArea = async (locationIds: string[]) => {
   const hub = await createHub();
-  const zone = await prisma.deliveryZone.create({
-    data: {
-      name: `Valley ${randomUUID().slice(0, 6)}`,
-      standardDeliveryFee: VALLEY_DELIVERY_FEE,
-      freeDeliveryThreshold: VALLEY_FREE_DELIVERY_THRESHOLD,
-      codHandlingFee: NO_COD_HANDLING_FEE,
-      minDeliveryDays: VALLEY_MIN_DELIVERY_DAYS,
-      maxDeliveryDays: VALLEY_MAX_DELIVERY_DAYS,
-      cities: {
-        create: cities.map((city) => ({ city, cityNormalized: city.trim().toLowerCase() })),
-      },
-    },
-  });
-  await prisma.hubPickupZone.create({ data: { hubId: hub.id, deliveryZoneId: zone.id } });
-  return { hub, zone };
+  await coverLocationsForPickup(hub.id, locationIds);
+  return { hub };
 };
 
 export const requireFixtureId = (id: string | undefined): string => {
@@ -177,7 +162,8 @@ export const createBagTag = async (hubId: string, createdById: string) => {
 export const createReadyPickupsAtLocation = async (hubId: string, pickupCount: number) => {
   const buyer = await createBuyer();
   const { brand } = await createPurchasableProduct(DEFAULT_PRODUCT_PRICE);
-  const pickupLocation = await createDefaultPickupLocation(brand.id, "Lalitpur");
+  const lalitpur = await findSeededMunicipality(PICKUP_MUNICIPALITY, PICKUP_DISTRICT);
+  const pickupLocation = await createDefaultPickupLocation(brand.id, lalitpur.id);
   const readyAt = new Date();
   const groups = await Promise.all(
     Array.from({ length: pickupCount }, async () => {

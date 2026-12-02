@@ -7,15 +7,28 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth";
+import type * as LocationsFeature from "@/features/locations";
+import type { LocationSelection } from "@/features/locations";
 
 import { MissingPickupLocationBanner } from "./MissingPickupLocationBanner";
 import { PickupLocationsSection } from "./PickupLocationsSection";
 
 vi.mock("@/features/auth", () => ({ useAuth: vi.fn() }));
 
-vi.mock("@/features/delivery-zones", () => ({
-  CityAutocomplete: ({ value, onChange }: { value: string; onChange: (city: string) => void }) => (
-    <input aria-label="City" value={value} onChange={(event) => onChange(event.target.value)} />
+vi.mock("@/features/locations", async (importOriginal) => ({
+  ...(await importOriginal<typeof LocationsFeature>()),
+  LocationPicker: ({
+    value,
+    onChange,
+  }: {
+    value: LocationSelection | null;
+    onChange: (selection: LocationSelection) => void;
+  }) => (
+    <input
+      aria-label="City or area"
+      value={value?.label ?? ""}
+      onChange={(event) => onChange({ locationId: "location-lalitpur", label: event.target.value })}
+    />
   ),
 }));
 
@@ -31,6 +44,7 @@ const pickupLocation = (overrides: Record<string, unknown> = {}) => ({
   contactPhone: "+9779812345678",
   address: "Jhamsikhel Road",
   landmark: null,
+  locationId: "location-lalitpur",
   city: "Lalitpur",
   countryCode: "NP",
   latitude: null,
@@ -76,6 +90,7 @@ describe("PickupLocationsSection", () => {
       pickupLocation({
         id: "location-2",
         label: "Pokhara shop",
+        locationId: "location-pokhara",
         city: "Pokhara",
         isDefault: false,
         isCoveredByOutfiqePickup: false,
@@ -105,7 +120,7 @@ describe("PickupLocationsSection", () => {
     await user.type(screen.getByLabelText("Contact person"), "Studio Manager");
     await user.type(screen.getByLabelText("Contact phone"), "9812345678");
     await user.type(screen.getByLabelText("Address"), "Jhamsikhel Road");
-    await user.type(screen.getByLabelText("City"), "Lalitpur");
+    await user.type(screen.getByLabelText("City or area"), "Lalitpur");
     await user.type(screen.getByLabelText("Map pin (optional)"), "27.6766, 85.3132");
     await user.click(screen.getByRole("button", { name: "Save location" }));
 
@@ -115,7 +130,7 @@ describe("PickupLocationsSection", () => {
         contactName: "Studio Manager",
         contactPhone: "9812345678",
         address: "Jhamsikhel Road",
-        city: "Lalitpur",
+        locationId: "location-lalitpur",
         landmark: null,
         openingNote: null,
         latitude: 27.6766,
@@ -142,7 +157,7 @@ describe("PickupLocationsSection", () => {
     await user.type(screen.getByLabelText("Contact person"), "Studio Manager");
     await user.type(screen.getByLabelText("Contact phone"), "123456");
     await user.type(screen.getByLabelText("Address"), "Jhamsikhel Road");
-    await user.type(screen.getByLabelText("City"), "Lalitpur");
+    await user.type(screen.getByLabelText("City or area"), "Lalitpur");
     await user.click(screen.getByRole("button", { name: "Save location" }));
 
     expect(await screen.findByText("That contact phone number isn't valid.")).toBeInTheDocument();

@@ -33,6 +33,7 @@ export const cartSchema = z.object({
   deliveryFee: z.number(),
   platformDiscountTotal: z.number(),
   total: z.number(),
+  locationId: z.string().nullable(),
   city: z.string().nullable(),
   appliedCoupon: appliedCouponSchema.nullable(),
 });
