@@ -34,4 +34,5 @@ export type LocationChild = z.infer<typeof locationChildSchema>;
 export const locationChildrenResultSchema = z.object({ locations: z.array(locationChildSchema) });
 export const locationSearchResultSchema = z.object({ locations: z.array(locationViewSchema) });
 
-export type SelectedLocation = { id: string; label: string };
+export const selectedLocationSchema = z.object({ id: z.string(), label: z.string() });
+export type SelectedLocation = z.infer<typeof selectedLocationSchema>;

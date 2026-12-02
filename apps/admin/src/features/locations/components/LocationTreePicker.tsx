@@ -1,6 +1,6 @@
 import { SearchInput } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
-import { type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 
 import type { SelectedLocation } from "../api/locationsSchemas";
 import { LOCATION_SEARCH_DEBOUNCE_MS } from "../constants/location.constants";
@@ -18,6 +18,12 @@ export type LocationTreePickerProps = {
   onChange: (selectedLocations: SelectedLocation[]) => void;
   disabledLocationIds?: string[];
   renderSelectionExtra?: (location: SelectedLocation) => ReactNode;
+};
+
+const ENTER_KEY = "Enter";
+
+const ignoreEnterKey = (event: KeyboardEvent<HTMLDivElement>) => {
+  if (event.key === ENTER_KEY) event.preventDefault();
 };
 
 const NO_DISABLED_LOCATION_IDS: string[] = [];
@@ -47,13 +53,14 @@ export const LocationTreePicker = ({
         onRemove={(locationId) => onChange(removeLocationSelection(selectedLocations, locationId))}
         renderSelectionExtra={renderSelectionExtra}
       />
-      <SearchInput
-        value={searchText}
-        onValueChange={setSearchText}
-        placeholder="Search a municipality or area"
-        ariaLabel="Search places"
-        className="max-w-sm"
-      />
+      <div onKeyDown={ignoreEnterKey} className="max-w-sm">
+        <SearchInput
+          value={searchText}
+          onValueChange={setSearchText}
+          placeholder="Search a municipality or area"
+          ariaLabel="Search places"
+        />
+      </div>
       <div className="max-h-72 overflow-y-auto rounded-lg border border-border p-2">
         {isSearching ? (
           <LocationSearchResults

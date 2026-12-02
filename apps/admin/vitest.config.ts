@@ -100,6 +100,7 @@ export default defineConfig({
         "src/features/users/**/*.{ts,tsx}",
         "src/features/team/**/*.{ts,tsx}",
         "src/features/logistics/**/*.{ts,tsx}",
+        "src/features/locations/**/*.{ts,tsx}",
         "src/features/delivery-zones/utils/formatDeliveryDays.ts",
         "src/features/delivery-zones/schemas/zoneForm.schema.ts",
         "src/features/platform-roles/**/*.{ts,tsx}",

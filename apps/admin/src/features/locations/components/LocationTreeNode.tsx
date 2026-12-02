@@ -102,7 +102,7 @@ export const LocationTreeBranch = ({
       {isError && (
         <p role="alert" className="flex items-center gap-2 py-1 text-xs text-muted-foreground">
           {LOCATION_BROWSE_ERROR}
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
             Retry
           </Button>
         </p>
