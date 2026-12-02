@@ -9,6 +9,7 @@ import type {
   ListCitiesQuery,
   ListLocationsQuery,
   SearchLocationsQuery,
+  SearchManagedLocationsQuery,
   UpdateLocationBody,
 } from "./location.schemas.js";
 import type {
@@ -76,6 +77,22 @@ export const locationService = {
       normalizeLocationName(q),
       limit,
       countryCode,
+      { includeInactive: false },
+    );
+    return toViews(matches);
+  },
+
+  async searchIncludingInactive({
+    q,
+    limit,
+    countryCode,
+    provinceId,
+  }: SearchManagedLocationsQuery): Promise<LocationView[]> {
+    const matches = await locationRepository.searchSelectable(
+      normalizeLocationName(q),
+      limit,
+      countryCode,
+      { includeInactive: true, provinceId },
     );
     return toViews(matches);
   },

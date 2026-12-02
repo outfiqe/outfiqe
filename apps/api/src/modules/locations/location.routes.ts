@@ -13,6 +13,7 @@ import {
   listLocationsQuerySchema,
   locationIdParamSchema,
   searchLocationsQuerySchema,
+  searchManagedLocationsQuerySchema,
   updateLocationSchema,
 } from "./location.schemas.js";
 
@@ -71,6 +72,14 @@ locationRoutes.get(
   staffReadRateLimit,
   validate({ query: listLocationsQuerySchema }),
   locationController.listChildrenIncludingInactive,
+);
+
+locationRoutes.get(
+  "/manage/search",
+  ...platformGuards.ordersManage,
+  staffReadRateLimit,
+  validate({ query: searchManagedLocationsQuerySchema }),
+  locationController.searchIncludingInactive,
 );
 
 locationRoutes.get(
