@@ -102,6 +102,17 @@ describe("computePlatformFeeForLine", () => {
   });
 });
 
+const buildRate = (
+  paymentMethod: GatewayFeeRateRecord["paymentMethod"],
+  ratePercentBasisPoints: number,
+): GatewayFeeRateRecord => ({
+  id: "rate-1",
+  paymentMethod,
+  ratePercentBasisPoints,
+  isActive: true,
+  createdAt: new Date(),
+});
+
 describe("computeGatewayFee", () => {
   it("is always 0 for COD regardless of any configured rate", () => {
     expect(computeGatewayFee(10_000, "COD", buildRate("ESEWA", 200))).toBe(0);
