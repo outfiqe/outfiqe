@@ -9,7 +9,11 @@ import {
   locationViewSchema,
 } from "./locationsSchemas";
 
-export type AreaUpdateInput = { name?: string; isActive?: boolean };
+export type LocationUpdateInput = {
+  name?: string;
+  isActive?: boolean;
+  isDeliveryEnabled?: boolean;
+};
 
 export const locationsApi = {
   async listChildren(parentId: string | null): Promise<LocationChild[]> {
@@ -38,7 +42,7 @@ export const locationsApi = {
     return locationViewSchema.parse(res.data);
   },
 
-  async updateArea(locationId: string, input: AreaUpdateInput): Promise<LocationView> {
+  async updateLocation(locationId: string, input: LocationUpdateInput): Promise<LocationView> {
     const res = await apiClient.patch(`/locations/${locationId}`, input);
     return locationViewSchema.parse(res.data);
   },

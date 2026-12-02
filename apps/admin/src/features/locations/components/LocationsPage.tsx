@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/lib/errorMessages";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 
 import type { LocationChild } from "../api/locationsSchemas";
+import { LocationLevel } from "../api/locationsSchemas";
 import { LOCATION_BROWSE_SKELETON_ROW_COUNT } from "../constants/location.constants";
 import {
   LOCATION_BROWSE_EMPTY,
@@ -13,7 +14,9 @@ import {
   LOCATION_BROWSE_ERROR,
 } from "../constants/locationMessages";
 import { useCreateArea, useRenameArea, useSetAreaActive } from "../hooks/useAreaMutations";
+import { useSetLocationDelivery } from "../hooks/useLocationDeliveryMutation";
 import { useManagedLocationChildren } from "../hooks/useManagedLocationChildren";
+import { findDeliveryBlockingAncestor } from "../utils/locationDelivery.utils";
 import { canHoldAreas } from "../utils/locationLevels.utils";
 import { AreaNameModal } from "./AreaNameModal";
 import { LocationBreadcrumb } from "./LocationBreadcrumb";
@@ -61,6 +64,7 @@ export const LocationsPage = () => {
   const [isAddingArea, setIsAddingArea] = useState(false);
   const [renameTarget, setRenameTarget] = useState<LocationChild | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<LocationChild | null>(null);
+  const [provinceToSwitchOff, setProvinceToSwitchOff] = useState<LocationChild | null>(null);
 
   const currentPlace = trail[trail.length - LAST_TRAIL_OFFSET] ?? null;
   const {
@@ -74,6 +78,9 @@ export const LocationsPage = () => {
 
   const changeAreaActive = useSetAreaActive(() => setDeactivateTarget(null));
 
+  const changeDelivery = useSetLocationDelivery(() => setProvinceToSwitchOff(null));
+  const blockingAncestor = findDeliveryBlockingAncestor(trail);
+
   const openPlace = (place: LocationChild) =>
     setTrail((previousTrail) => [...previousTrail, place]);
 
@@ -83,6 +90,19 @@ export const LocationsPage = () => {
   const confirmDeactivation = () => {
     if (!deactivateTarget) return;
     changeAreaActive.mutate({ locationId: deactivateTarget.id, isActive: false });
+  };
+
+  const toggleDelivery = (place: LocationChild, isDeliveryEnabled: boolean) => {
+    if (!isDeliveryEnabled && place.level === LocationLevel.PROVINCE) {
+      setProvinceToSwitchOff(place);
+      return;
+    }
+    changeDelivery.mutate({ locationId: place.id, isDeliveryEnabled });
+  };
+
+  const confirmProvinceSwitchOff = () => {
+    if (!provinceToSwitchOff) return;
+    changeDelivery.mutate({ locationId: provinceToSwitchOff.id, isDeliveryEnabled: false });
   };
 
   const emptyMessage = canAddAreaHere ? LOCATION_BROWSE_EMPTY_AREAS : LOCATION_BROWSE_EMPTY;
@@ -134,10 +154,13 @@ export const LocationsPage = () => {
               key={place.id}
               place={place}
               canManageAreas={canManageAreas}
+              blockingAncestor={blockingAncestor}
               isChangePending={changeAreaActive.isPending}
+              isDeliveryChangePending={changeDelivery.isPending}
               onOpen={openPlace}
               onRename={setRenameTarget}
               onDeactivate={setDeactivateTarget}
+              onToggleDelivery={toggleDelivery}
               onReactivate={(area) =>
                 changeAreaActive.mutate({ locationId: area.id, isActive: true })
               }
@@ -171,6 +194,21 @@ export const LocationsPage = () => {
         isPending={changeAreaActive.isPending}
         onConfirm={confirmDeactivation}
         onCancel={() => setDeactivateTarget(null)}
+      />
+
+      <ConfirmModal
+        open={provinceToSwitchOff !== null}
+        title="Turn delivery off for this province"
+        description={
+          provinceToSwitchOff
+            ? `Turn delivery off for ${provinceToSwitchOff.shortName}? Shoppers won't be able to choose or use addresses in any city in it. Turning it back on restores each city's own setting.`
+            : undefined
+        }
+        confirmLabel="Turn delivery off"
+        destructive
+        isPending={changeDelivery.isPending}
+        onConfirm={confirmProvinceSwitchOff}
+        onCancel={() => setProvinceToSwitchOff(null)}
       />
     </div>
   );

@@ -24,7 +24,7 @@ export const useCreateArea = (parentId: string, onCreated: () => void) => {
 export const useRenameArea = (locationId: string, onRenamed: () => void) => {
   const queryClient = useQueryClient();
   return useApiMutation({
-    mutationFn: (name: string) => locationsApi.updateArea(locationId, { name }),
+    mutationFn: (name: string) => locationsApi.updateLocation(locationId, { name }),
     successMessage: "Area renamed.",
     errorMessage: getErrorMessage,
     onSuccess: async () => {
@@ -38,7 +38,7 @@ export const useSetAreaActive = (onChanged: () => void) => {
   const queryClient = useQueryClient();
   return useApiMutation({
     mutationFn: ({ locationId, isActive }: AreaActiveChange) =>
-      locationsApi.updateArea(locationId, { isActive }),
+      locationsApi.updateLocation(locationId, { isActive }),
     successMessage: (_updatedArea, { isActive }) =>
       isActive ? "Area reactivated." : "Area deactivated.",
     errorMessage: getErrorMessage,

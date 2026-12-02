@@ -2,26 +2,34 @@ import { Badge, Button } from "@outfiqe/design-system";
 
 import type { LocationChild } from "../api/locationsSchemas";
 import { LOCATION_LEVEL_LABELS } from "../constants/location.constants";
+import { hasDeliverySwitch } from "../utils/locationDelivery.utils";
 import { isStaffAddedArea } from "../utils/locationLevels.utils";
+import { LocationDeliveryControl } from "./LocationDeliveryControl";
 
 type LocationRowProps = {
   place: LocationChild;
   canManageAreas: boolean;
+  blockingAncestor: LocationChild | null;
   isChangePending: boolean;
+  isDeliveryChangePending: boolean;
   onOpen: (place: LocationChild) => void;
   onRename: (place: LocationChild) => void;
   onDeactivate: (place: LocationChild) => void;
   onReactivate: (place: LocationChild) => void;
+  onToggleDelivery: (place: LocationChild, isDeliveryEnabled: boolean) => void;
 };
 
 export const LocationRow = ({
   place,
   canManageAreas,
+  blockingAncestor,
   isChangePending,
+  isDeliveryChangePending,
   onOpen,
   onRename,
   onDeactivate,
   onReactivate,
+  onToggleDelivery,
 }: LocationRowProps) => {
   const isInactive = !place.isActive;
   const isArea = isStaffAddedArea(place.level);
@@ -39,6 +47,17 @@ export const LocationRow = ({
           {!isArea && <span className="text-xs text-muted-foreground">Official, read-only</span>}
         </div>
         {place.nameNe && <p className="mt-0.5 text-xs text-muted-foreground">{place.nameNe}</p>}
+        {hasDeliverySwitch(place.level) && (
+          <div className="mt-1">
+            <LocationDeliveryControl
+              place={place}
+              blockingAncestor={blockingAncestor}
+              canManage={canManageAreas}
+              isChangePending={isDeliveryChangePending}
+              onToggle={onToggleDelivery}
+            />
+          </div>
+        )}
       </div>
       <div className="flex shrink-0 gap-2">
         {!isInactive && (

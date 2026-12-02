@@ -29,6 +29,8 @@ export const locationChildSchema = z.object({
   nameNe: z.string().nullable(),
   hasChildren: z.boolean(),
   isActive: z.boolean(),
+  isDeliveryEnabled: z.boolean(),
+  isDeliverable: z.boolean(),
 });
 export type LocationChild = z.infer<typeof locationChildSchema>;
 

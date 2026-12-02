@@ -12,9 +12,14 @@ type LocationChildFixture = {
   nameNe: string | null;
   hasChildren: boolean;
   isActive: boolean;
+  isDeliveryEnabled: boolean;
+  isDeliverable: boolean;
 };
 
-type LocationViewFixture = Omit<LocationChildFixture, "hasChildren" | "isActive"> & {
+type LocationViewFixture = Omit<
+  LocationChildFixture,
+  "hasChildren" | "isActive" | "isDeliveryEnabled" | "isDeliverable"
+> & {
   label: string;
   path: { id: string; level: LocationChildFixture["level"]; shortName: string }[];
 };
@@ -35,6 +40,8 @@ export const locationChild = (
   nameNe: null,
   hasChildren: true,
   isActive: true,
+  isDeliveryEnabled: true,
+  isDeliverable: true,
   ...overrides,
 });
 

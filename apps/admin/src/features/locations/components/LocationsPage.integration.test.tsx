@@ -295,4 +295,125 @@ describe("LocationsPage", () => {
     expect(screen.queryByRole("button", { name: "Rename Jawalakhel" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Deactivate Jawalakhel" })).not.toBeInTheDocument();
   });
+  describe("delivery switch", () => {
+    const BLOCKED_GODAWARI = locationChild({ ...GODAWARI, isDeliverable: false });
+    const patchRecorder = (locationId: string, onChange: (body: unknown) => void) =>
+      http.patch(`${LOCATION_API_BASE}/locations/${locationId}`, async ({ request }) => {
+        onChange(await request.json());
+        return okEnvelope(areaView(locationId, "Godawari"));
+      });
+
+    it("turns a city off immediately and shows the new state", async () => {
+      let godawari = GODAWARI;
+      stubManagedLocationChildren(() => ({ ...TREE_UNDER_GODAWARI, [LALITPUR.id]: [godawari] }));
+      const sentBodies: unknown[] = [];
+      mswServer.use(
+        patchRecorder(GODAWARI.id, (body) => {
+          sentBodies.push(body);
+          godawari = locationChild({ ...godawari, isDeliveryEnabled: false, isDeliverable: false });
+        }),
+      );
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole("button", { name: "Open Bagmati" }));
+      await user.click(await screen.findByRole("button", { name: "Open Lalitpur" }));
+      expect(await screen.findByText("Delivery on")).toBeInTheDocument();
+      await user.click(screen.getByRole("switch", { name: "Delivery in Godawari" }));
+
+      await waitFor(() => expect(sentBodies).toEqual([{ isDeliveryEnabled: false }]));
+      expect(await screen.findByText("Delivery turned off for Godawari.")).toBeInTheDocument();
+      expect(await screen.findByText("Delivery off")).toBeInTheDocument();
+    });
+
+    it("asks for confirmation before turning a province off", async () => {
+      let bagmati = BAGMATI;
+      stubManagedLocationChildren(() => ({ ...TREE_UNDER_GODAWARI, [ROOT_PARENT_KEY]: [bagmati] }));
+      const sentBodies: unknown[] = [];
+      mswServer.use(
+        patchRecorder(BAGMATI.id, (body) => {
+          sentBodies.push(body);
+          bagmati = locationChild({ ...bagmati, isDeliveryEnabled: false, isDeliverable: false });
+        }),
+      );
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole("switch", { name: "Delivery in Bagmati" }));
+      expect(sentBodies).toEqual([]);
+
+      const dialog = await screen.findByRole("dialog", {
+        name: "Turn delivery off for this province",
+      });
+      expect(within(dialog).getByText(/any city in it/)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Turn delivery off" }));
+
+      await waitFor(() => expect(sentBodies).toEqual([{ isDeliveryEnabled: false }]));
+      expect(await screen.findByText("Delivery off")).toBeInTheDocument();
+    });
+
+    it("sends nothing when the province confirmation is cancelled", async () => {
+      stubManagedLocationChildren(() => TREE_UNDER_GODAWARI);
+      const sentBodies: unknown[] = [];
+      mswServer.use(patchRecorder(BAGMATI.id, (body) => sentBodies.push(body)));
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole("switch", { name: "Delivery in Bagmati" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: "Turn delivery off for this province",
+      });
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(sentBodies).toEqual([]);
+    });
+
+    it("explains that a city is off because its province is off", async () => {
+      const switchedOffBagmati = locationChild({
+        ...BAGMATI,
+        isDeliveryEnabled: false,
+        isDeliverable: false,
+      });
+      stubManagedLocationChildren(() => ({
+        [ROOT_PARENT_KEY]: [switchedOffBagmati],
+        [BAGMATI.id]: [locationChild({ ...LALITPUR, isDeliverable: false })],
+        [LALITPUR.id]: [BLOCKED_GODAWARI],
+      }));
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole("button", { name: "Open Bagmati" }));
+      await user.click(await screen.findByRole("button", { name: "Open Lalitpur" }));
+
+      expect(await screen.findByText("Off because Bagmati is off")).toBeInTheDocument();
+      expect(screen.getByRole("switch", { name: "Delivery in Godawari" })).toBeChecked();
+    });
+
+    it("shows the server's reason when the switch fails", async () => {
+      stubManagedLocationChildren(() => TREE_UNDER_GODAWARI);
+      mswServer.use(
+        http.patch(`${LOCATION_API_BASE}/locations/${LALITPUR.id}`, () =>
+          failureEnvelope("Location not found.", 404),
+        ),
+      );
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole("button", { name: "Open Bagmati" }));
+      await user.click(await screen.findByRole("switch", { name: "Delivery in Lalitpur" }));
+
+      expect(await screen.findByText("Location not found.")).toBeInTheDocument();
+      expect(screen.getByRole("switch", { name: "Delivery in Lalitpur" })).toBeChecked();
+    });
+
+    it("shows the state without a switch to someone who can only read orders", async () => {
+      grantOnlyPlatformPermissions("platform:orders:read");
+      stubManagedLocationChildren(() => TREE_UNDER_GODAWARI);
+      renderPage();
+
+      expect(await screen.findByText("Delivery on")).toBeInTheDocument();
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    });
+  });
 });
