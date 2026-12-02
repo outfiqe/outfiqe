@@ -103,7 +103,8 @@ feature layout.
     `@page parcel-label` in `src/index.css` set the page size.
 - `partners/` — delivery partners, against `/api/logistics/admin/partners`.
   - `PartnersPage` (`/logistics/partners`) and `PartnerFormModal` (name, code, connection,
-    parcel-number pattern, cash days, tracking link, collects cash, active). A pattern with no part
+    parcel-number pattern, cash days, tracking link, usual fee per parcel, collects cash, active).
+    The usual fee is optional and feeds the courier cost in the margin report. A pattern with no part
     that changes (`SANSAR-`) would refuse every real number, so the form says so under the field,
     suggests `SANSAR-\d+` and keeps Save off until it's fixed. The API refuses it too, but its
     validation errors only reach this screen as "Invalid request", so the form has to explain it.

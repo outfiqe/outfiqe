@@ -7,6 +7,7 @@ import { MetricLinkRow, MetricRow, MetricSection } from "@/components/MetricPart
 import { financialRollupApi } from "../api/financialRollupApi";
 import type { MoneyBreakdown, RollupRange } from "../api/financialRollupSchemas";
 import { LEDGER_PATH, money } from "../constants/financialRollup.constants";
+import { PlatformProfitBreakdown } from "./PlatformProfitBreakdown";
 
 const BREAKDOWN_RANGE: RollupRange = "30d";
 const FULLY_EXPLAINED = 0;
@@ -135,6 +136,7 @@ const MoneyBreakdownRows = ({ moneyBreakdown }: { moneyBreakdown: MoneyBreakdown
           value={money(unexplained)}
         />
       )}
+      <PlatformProfitBreakdown platformMargin={moneyBreakdown.platformMargin} />
     </>
   );
 };
