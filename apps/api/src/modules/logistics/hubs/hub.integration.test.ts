@@ -9,6 +9,8 @@ import { testApp } from "#test/integration/test-app.js";
 
 const HUBS_PATH = "/api/logistics/admin/hubs";
 
+const INDIA_MOBILE_NUMBER = "9876543210";
+
 const hubBody = {
   name: "Kathmandu Hub",
   countryCode: "NP",
@@ -72,7 +74,7 @@ describe("logistics hub admin endpoints", () => {
     const response = await request(testApp)
       .put(`${HUBS_PATH}/${body.data.id}`)
       .set("Authorization", authHeader)
-      .send({ ...hubBody, countryCode: "IN" });
+      .send({ ...hubBody, countryCode: "IN", phone: INDIA_MOBILE_NUMBER });
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("HUB_HAS_PICKUP_ZONES");
