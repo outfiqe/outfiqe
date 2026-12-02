@@ -1,0 +1,38 @@
+import { apiClient } from "@/lib/apiClient";
+
+import { LOCATION_SEARCH_LIMIT } from "../constants/location.constants";
+import {
+  type LocationChild,
+  locationChildrenResultSchema,
+  locationSearchResultSchema,
+  type LocationView,
+  locationViewSchema,
+} from "./locationsSchemas";
+
+export type AreaUpdateInput = { name?: string; isActive?: boolean };
+
+export const locationsApi = {
+  async listChildren(parentId: string | null): Promise<LocationChild[]> {
+    const res = await apiClient.get("/locations", {
+      params: parentId === null ? {} : { parentId },
+    });
+    return locationChildrenResultSchema.parse(res.data).locations;
+  },
+
+  async search(query: string): Promise<LocationView[]> {
+    const res = await apiClient.get("/locations/search", {
+      params: { q: query, limit: LOCATION_SEARCH_LIMIT },
+    });
+    return locationSearchResultSchema.parse(res.data).locations;
+  },
+
+  async createArea(parentId: string, name: string): Promise<LocationView> {
+    const res = await apiClient.post("/locations", { parentId, name });
+    return locationViewSchema.parse(res.data);
+  },
+
+  async updateArea(locationId: string, input: AreaUpdateInput): Promise<LocationView> {
+    const res = await apiClient.patch(`/locations/${locationId}`, input);
+    return locationViewSchema.parse(res.data);
+  },
+};

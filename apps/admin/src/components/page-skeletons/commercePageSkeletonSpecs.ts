@@ -118,6 +118,23 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
       `${FEATURES_DIR}/delivery-zones/components/DeliveryZoneHistorySection.tsx`,
     ],
   },
+  "/delivery-zones/locations": {
+    title: "Locations",
+    description:
+      "Provinces, districts and municipalities are official and can't be changed. Add the neighbourhoods Outfiqe delivers to as areas under a municipality.",
+    blocks: [
+      {
+        kind: "cardRows",
+        count: ROW_COUNT,
+        hasBadge: true,
+        actionLabels: ["Open"],
+      },
+    ],
+    sourceFiles: [
+      `${FEATURES_DIR}/locations/components/LocationsPage.tsx`,
+      `${FEATURES_DIR}/locations/components/LocationRow.tsx`,
+    ],
+  },
   "/logistics/hubs": {
     title: "Hubs",
     description:

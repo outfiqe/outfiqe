@@ -1,0 +1,90 @@
+import { Badge, Button } from "@outfiqe/design-system";
+
+import type { LocationChild } from "../api/locationsSchemas";
+import { LOCATION_LEVEL_LABELS } from "../constants/location.constants";
+import { isStaffAddedArea } from "../utils/locationLevels.utils";
+
+type LocationRowProps = {
+  place: LocationChild;
+  isInactive: boolean;
+  canManageAreas: boolean;
+  isChangePending: boolean;
+  onOpen: (place: LocationChild) => void;
+  onRename: (place: LocationChild) => void;
+  onDeactivate: (place: LocationChild) => void;
+  onReactivate: (place: LocationChild) => void;
+};
+
+export const LocationRow = ({
+  place,
+  isInactive,
+  canManageAreas,
+  isChangePending,
+  onOpen,
+  onRename,
+  onDeactivate,
+  onReactivate,
+}: LocationRowProps) => {
+  const isArea = isStaffAddedArea(place.level);
+  const canEditArea = canManageAreas && isArea;
+
+  return (
+    <li
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 ${isInactive ? "opacity-60" : ""}`}
+    >
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="font-medium text-foreground">{place.shortName}</p>
+          <Badge showDot={false}>{LOCATION_LEVEL_LABELS[place.level]}</Badge>
+          {isInactive && <Badge showDot={false}>Inactive</Badge>}
+          {!isArea && <span className="text-xs text-muted-foreground">Official, read-only</span>}
+        </div>
+        {place.nameNe && <p className="mt-0.5 text-xs text-muted-foreground">{place.nameNe}</p>}
+      </div>
+      <div className="flex shrink-0 gap-2">
+        {!isInactive && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Open ${place.shortName}`}
+            onClick={() => onOpen(place)}
+          >
+            Open
+          </Button>
+        )}
+        {canEditArea && !isInactive && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Rename ${place.shortName}`}
+            onClick={() => onRename(place)}
+          >
+            Rename
+          </Button>
+        )}
+        {canEditArea && !isInactive && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Deactivate ${place.shortName}`}
+            disabled={isChangePending}
+            onClick={() => onDeactivate(place)}
+          >
+            Deactivate
+          </Button>
+        )}
+        {canEditArea && isInactive && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Reactivate ${place.shortName}`}
+            disabled={isChangePending}
+            onClick={() => onReactivate(place)}
+          >
+            Reactivate
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+};

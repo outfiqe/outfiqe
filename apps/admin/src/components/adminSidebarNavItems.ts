@@ -26,6 +26,7 @@ import {
   LifeBuoy,
   ListChecks,
   MapPin,
+  MapPinned,
   Megaphone,
   MessageSquareWarning,
   Package,
@@ -391,6 +392,14 @@ export const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
     label: "Delivery zones",
     icon: MapPin,
     group: "commerce",
+    items: [
+      {
+        id: "delivery-zones-locations",
+        href: "/delivery-zones/locations",
+        label: "Locations",
+        icon: MapPinned,
+      },
+    ],
   },
   {
     id: "logistics",
