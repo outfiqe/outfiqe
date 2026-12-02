@@ -62,6 +62,12 @@ const mockMoneyBreakdown = (platformMargin: typeof PLATFORM_MARGIN) => {
 const findProfitSection = () =>
   screen.findByRole("region", { name: "What the platform really earns" });
 
+const metricRowValue = (section: ReturnType<typeof within>, label: string) => {
+  const metricRow = section.getByText(label).parentElement?.parentElement;
+  if (!metricRow) throw new Error(`No metric row labelled ${label}`);
+  return within(metricRow);
+};
+
 const renderSection = () => renderWithRouter(<MoneyBreakdownSection />, { path: "/overview" });
 
 describe("MoneyBreakdownSection platform profit", () => {
@@ -73,8 +79,9 @@ describe("MoneyBreakdownSection platform profit", () => {
 
     expect(profitSection.getByText("Platform fees")).toBeInTheDocument();
     expect(profitSection.getByText("Rs. 1,000")).toBeInTheDocument();
-    expect(profitSection.getByText("Payment gateway fees")).toBeInTheDocument();
-    expect(profitSection.getByText("Rs. -300")).toBeInTheDocument();
+    expect(
+      metricRowValue(profitSection, "Payment gateway fees").getByText("Rs. -300"),
+    ).toBeInTheDocument();
     expect(profitSection.getByText(/Rs\. 400 confirmed by the courier/)).toBeInTheDocument();
     expect(profitSection.getByText("Platform profit")).toBeInTheDocument();
     expect(profitSection.getByText("Rs. 2,050")).toBeInTheDocument();

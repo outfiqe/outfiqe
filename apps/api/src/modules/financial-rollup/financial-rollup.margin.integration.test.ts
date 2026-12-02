@@ -178,6 +178,8 @@ const createParcel = async (
         merchantReference: `M-${randomUUID().slice(0, 8)}`,
         connection: DeliveryPartnerConnection.MANUAL,
         status: PartnerBookingStatus.BOOKED,
+        partnerReference: `P-${randomUUID().slice(0, 8)}`,
+        bookedAt: new Date(),
         partnerFee: quotedFee ?? null,
         standardParcelFee: standardFee ?? null,
       },
