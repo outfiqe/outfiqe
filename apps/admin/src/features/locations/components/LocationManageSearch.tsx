@@ -14,6 +14,8 @@ import {
   LOCATION_MANAGE_SEARCH_HINT,
   LOCATION_MANAGE_SEARCH_LABEL,
   LOCATION_MANAGE_SEARCH_LOADING,
+  LOCATION_MANAGE_SEARCH_RESULTS_LABEL,
+  LOCATION_MANAGE_SEARCH_RETRY,
 } from "../constants/locationMessages";
 import { useManagedLocationSearch } from "../hooks/useManagedLocationSearch";
 import { describeWhereLocationSits } from "../utils/locationSearch.utils";
@@ -26,13 +28,14 @@ type LocationManageSearchProps = {
 
 const NO_MATCHES = 0;
 const ESCAPE_KEY = "Escape";
+const EMPTY_SEARCH_TEXT = "";
 
 export const LocationManageSearch = ({
   provinceId,
   isRevealing,
   onChoose,
 }: LocationManageSearchProps) => {
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState(EMPTY_SEARCH_TEXT);
   const typedQuery = searchText.trim();
   const debouncedQuery = useDebouncedValue(typedQuery, LOCATION_SEARCH_DEBOUNCE_MS);
   const isQueryLongEnough = typedQuery.length >= LOCATION_SEARCH_MIN_QUERY_LENGTH;
@@ -49,7 +52,7 @@ export const LocationManageSearch = ({
 
   const isSearching = isQueryLongEnough && (debouncedQuery !== typedQuery || isFetching);
 
-  const clearSearch = () => setSearchText("");
+  const clearSearch = () => setSearchText(EMPTY_SEARCH_TEXT);
 
   const chooseMatch = (place: LocationView) => {
     clearSearch();
@@ -57,7 +60,7 @@ export const LocationManageSearch = ({
   };
 
   const clearOnEscape = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === ESCAPE_KEY && searchText !== "") {
+    if (event.key === ESCAPE_KEY && searchText !== EMPTY_SEARCH_TEXT) {
       event.stopPropagation();
       clearSearch();
     }
@@ -75,7 +78,7 @@ export const LocationManageSearch = ({
         <div role="alert" className="flex items-center gap-3 text-xs text-muted-foreground">
           <span>{LOCATION_MANAGE_SEARCH_ERROR}</span>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            Retry search
+            {LOCATION_MANAGE_SEARCH_RETRY}
           </Button>
         </div>
       );
@@ -88,7 +91,7 @@ export const LocationManageSearch = ({
       );
     }
     return (
-      <ul aria-label="Matching places" className="space-y-1">
+      <ul aria-label={LOCATION_MANAGE_SEARCH_RESULTS_LABEL} className="space-y-1">
         {matches?.map((place) => (
           <li key={place.id}>
             <Button
@@ -117,7 +120,7 @@ export const LocationManageSearch = ({
         placeholder={LOCATION_MANAGE_SEARCH_LABEL}
         ariaLabel={LOCATION_MANAGE_SEARCH_LABEL}
       />
-      {searchText !== "" && (
+      {searchText !== EMPTY_SEARCH_TEXT && (
         <div
           aria-live="polite"
           className="max-h-72 overflow-y-auto rounded-lg border border-border p-2"
