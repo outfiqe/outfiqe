@@ -15,8 +15,9 @@ reference data and the lookups; nothing else uses it yet.
       lower-cased short name contains the query.
     - `GET /?parentId=&countryCode=` — active children of a node; provinces when `parentId` is left out.
     - `GET /:locationId` — one node.
-  - Staff (`platformGuards.ordersManage`, rate-limited per user): `POST /` adds an area,
-    `PATCH /:locationId` renames an area and/or switches a node on or off.
+  - Staff (`platformGuards.ordersManage`, rate-limited per user): `GET /manage?parentId=&countryCode=`
+    lists children including deactivated ones (same shape as `GET /`, every child carries `isActive`),
+    `POST /` adds an area, `PATCH /:locationId` renames an area and/or switches a node on or off.
 - `location.controller.ts` — reads validated input and sends the response.
 - `location.service.ts` — `locationService`. Besides the endpoints' logic it exports the helpers later
   modules build on: `resolveSelectableLocation(locationId)` (`{ locationId, label, countryCode }`, or `422 LOCATION_NOT_SELECTABLE` unless the node exists, is active and is a municipality or area; every write that stores a delivery or pickup place calls it and keeps `locationId` plus the label as `city`), `findChain(locationId)` (ids ordered self, parent, ..., province), `findChains(locationIds)` (the same for many, one query),
@@ -59,5 +60,9 @@ node.
   it unless the municipality has its own.
 - **Search index:** `name_normalized` carries a trigram GIN index (the repo's convention for contains
   searches) instead of a plain btree, because search is a contains match.
+- **Staff listing is a separate route, not a flag.** Public `GET /` has no authentication, so an
+  `includeInactive` flag would need conditional guards that route audits cannot see. `GET /manage` carries
+  the real `ordersManage` guard, and its `hasChildren` counts inactive children too. The admin Locations
+  page uses it so a deactivated area can always be found again and reactivated.
 - **Known follow-up:** search and the children listing filter `isActive` on the node itself only.
   Deactivating a municipality does not hide its areas.

@@ -23,6 +23,7 @@ export type LocationChildView = {
   shortName: string;
   nameNe: string | null;
   hasChildren: boolean;
+  isActive: boolean;
 };
 
 export type LocationDescription = {

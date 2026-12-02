@@ -126,6 +126,68 @@ describe("GET /api/locations", () => {
   });
 });
 
+describe("GET /api/locations/manage", () => {
+  const listManagedChildren = async (authHeader: string, parentId: string) =>
+    request(testApp)
+      .get("/api/locations/manage")
+      .set("Authorization", authHeader)
+      .query({ parentId });
+
+  it("lets staff see a deactivated area that the public listing hides", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
+    const godawari = await findSeededMunicipality("Godawari", "Lalitpur");
+    const hiddenArea = await createArea(godawari.id, "Zzyzx Tole");
+    await prisma.location.update({ where: { id: hiddenArea.id }, data: { isActive: false } });
+
+    const staffResponse = await listManagedChildren(authHeader, godawari.id);
+    const publicResponse = await request(testApp)
+      .get("/api/locations")
+      .query({ parentId: godawari.id });
+
+    expect(staffResponse.status).toBe(200);
+    expect(staffResponse.body.data.locations).toEqual([
+      expect.objectContaining({ id: hiddenArea.id, isActive: false }),
+    ]);
+    expect(publicResponse.body.data.locations).toEqual([]);
+  });
+
+  it("marks active places as active in both listings", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
+    const godawari = await findSeededMunicipality("Godawari", "Lalitpur");
+    const activeArea = await createArea(godawari.id, "Zzyzx Tole");
+
+    const staffResponse = await listManagedChildren(authHeader, godawari.id);
+    const publicResponse = await request(testApp)
+      .get("/api/locations")
+      .query({ parentId: godawari.id });
+
+    expect(staffResponse.body.data.locations).toEqual([
+      expect.objectContaining({ id: activeArea.id, isActive: true }),
+    ]);
+    expect(publicResponse.body.data.locations).toEqual([
+      expect.objectContaining({ id: activeArea.id, isActive: true }),
+    ]);
+  });
+
+  it("refuses staff without the orders-manage permission", async () => {
+    const { authHeader } = await createRoleLimitedStaffSession("platform:orders:read");
+
+    const response = await request(testApp)
+      .get("/api/locations/manage")
+      .set("Authorization", authHeader);
+
+    expect(response.status).toBe(403);
+  });
+
+  it("refuses an anonymous visitor", async () => {
+    const response = await request(testApp).get("/api/locations/manage");
+
+    expect(response.status).toBe(401);
+  });
+});
+
 describe("GET /api/locations/:locationId", () => {
   it("returns one location with its label and path", async () => {
     const godawari = await findSeededMunicipality("Godawari", "Kailali");

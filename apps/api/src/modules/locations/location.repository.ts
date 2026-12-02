@@ -23,10 +23,6 @@ const pathEntrySelect = {
   shortName: true,
 } satisfies Prisma.LocationSelect;
 
-const activeChildCount = {
-  select: { children: { where: { isActive: true } } },
-} satisfies Prisma.LocationCountOutputTypeDefaultArgs;
-
 const selectableMatches = (
   countryCode: string,
   where: Prisma.LocationWhereInput,
@@ -67,13 +63,22 @@ export const locationRepository = {
     return [...prefixMatches, ...infixMatches];
   },
 
-  async listActiveChildren(parentId: string | null, countryCode: string) {
+  async listChildren(
+    parentId: string | null,
+    countryCode: string,
+    { includeInactive }: { includeInactive: boolean },
+  ) {
+    const activeOnly: Prisma.LocationWhereInput = includeInactive ? {} : { isActive: true };
     const children = await prisma.location.findMany({
-      where: { countryCode, parentId, isActive: true },
-      select: { ...nodeSelect, _count: activeChildCount },
+      where: { countryCode, parentId, ...activeOnly },
+      select: {
+        ...nodeSelect,
+        isActive: true,
+        _count: { select: { children: { where: activeOnly } } },
+      },
       orderBy: [{ shortName: "asc" }, { id: "asc" }],
     });
-    return children.map(({ _count, ...node }) => ({ ...node, activeChildCount: _count.children }));
+    return children.map(({ _count, ...node }) => ({ ...node, listedChildCount: _count.children }));
   },
 
   async findById(id: string, client: DbClient = prisma) {

@@ -26,6 +26,12 @@ export const locationController = {
     sendSuccess(res, { locations }, "Locations.");
   },
 
+  async listChildrenIncludingInactive(_req: Request, res: Response) {
+    const query = validated.query<ListLocationsQuery>(res);
+    const locations = await locationService.listChildren(query, { includeInactive: true });
+    sendSuccess(res, { locations }, "Locations.");
+  },
+
   async getById(_req: Request, res: Response) {
     const { locationId } = validated.params<LocationIdParam>(res);
     const location = await locationService.getById(locationId);

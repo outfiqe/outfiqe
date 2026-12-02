@@ -27,7 +27,7 @@ import {
   toLocationView,
 } from "./location.utils.js";
 
-const NO_ACTIVE_CHILDREN = 0;
+const NO_LISTED_CHILDREN = 0;
 const NO_ANCESTORS = 0;
 const NO_LOCATIONS = 0;
 
@@ -75,10 +75,13 @@ export const locationService = {
     return toViews(matches);
   },
 
-  async listChildren({ parentId, countryCode }: ListLocationsQuery): Promise<LocationChildView[]> {
-    const children = await locationRepository.listActiveChildren(parentId ?? null, countryCode);
+  async listChildren(
+    { parentId, countryCode }: ListLocationsQuery,
+    scope: { includeInactive: boolean } = { includeInactive: false },
+  ): Promise<LocationChildView[]> {
+    const children = await locationRepository.listChildren(parentId ?? null, countryCode, scope);
     return children.map((child) =>
-      toLocationChildView(child, child.activeChildCount > NO_ACTIVE_CHILDREN),
+      toLocationChildView(child, child.listedChildCount > NO_LISTED_CHILDREN),
     );
   },
 

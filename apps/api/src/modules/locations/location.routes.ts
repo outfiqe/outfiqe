@@ -34,6 +34,13 @@ const staffWriteRateLimit = rateLimit({
   keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
 });
 
+const staffReadRateLimit = rateLimit({
+  namespace: "locations-staff-read",
+  windowMs: LOOKUP_WINDOW_MS,
+  max: LOOKUP_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+});
+
 export const locationRoutes = Router();
 
 locationRoutes.get(
@@ -48,6 +55,14 @@ locationRoutes.get(
   publicLookupRateLimit,
   validate({ query: listLocationsQuerySchema }),
   locationController.listChildren,
+);
+
+locationRoutes.get(
+  "/manage",
+  ...platformGuards.ordersManage,
+  staffReadRateLimit,
+  validate({ query: listLocationsQuerySchema }),
+  locationController.listChildrenIncludingInactive,
 );
 
 locationRoutes.get(

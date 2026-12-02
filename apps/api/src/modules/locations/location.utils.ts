@@ -67,7 +67,7 @@ export const toLocationView = (
 };
 
 export const toLocationChildView = (
-  node: Omit<LocationNodeRecord, "ancestorIds">,
+  node: Omit<LocationNodeRecord, "ancestorIds"> & { isActive: boolean },
   hasChildren: boolean,
 ): LocationChildView => ({
   id: node.id,
@@ -76,4 +76,5 @@ export const toLocationChildView = (
   shortName: node.shortName,
   nameNe: node.nameNe,
   hasChildren,
+  isActive: node.isActive,
 });
