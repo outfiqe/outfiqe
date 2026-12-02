@@ -9,7 +9,7 @@ choose places. Backs `/api/locations` in `apps/api/src/modules/locations`.
 ## Structure
 
 - `api/locationsSchemas.ts` — Zod mirrors of the location responses and the `SelectedLocation` (`{ id, label }`) shape.
-- `api/locationsApi.ts` — `listChildren`, `search`, `createArea`, `updateArea` (thin `apiClient` calls + `.parse`).
+- `api/locationsApi.ts` — `listChildren` (public, active only), `listManagedChildren` (staff, includes inactive), `search`, `createArea`, `updateArea` (thin `apiClient` calls + `.parse`).
 - `constants/` — query keys, debounce and search limits, level labels, and the user-facing messages.
 - `hooks/useLocationChildren.ts`, `hooks/useLocationSearch.ts` — the two read queries (one cache entry per parent).
 - `hooks/useAreaMutations.ts` — add, rename and (de)activate an area, each toasting the server's message on failure.
@@ -52,8 +52,8 @@ In a zone editor they tick places in the tree or search for them, and see them a
 
 - The page is a sub-route of Delivery zones and inherits its `delivery-zones` navigation access and `orders:manage`
   permission for the write buttons, so no new navigation key was needed.
-- The API's children listing returns active nodes only. After deactivating an area the page keeps that row on screen,
-  dimmed with a Reactivate button, until the staff member navigates elsewhere; once they leave, an inactive area can no
-  longer be listed here, so reactivating later needs the API to expose inactive children.
+- The Locations page reads `GET /api/locations/manage`, which also returns deactivated places with `isActive: false`.
+  Inactive areas always render dimmed with a Reactivate button, so one can be found again later; the picker keeps
+  using the public, active-only listing. Every area mutation invalidates all location queries.
 - Labels for tree selections are built from the browsed ancestors with the same rule as the API, so a chip reads
   "Godawari, Lalitpur" whether it came from the tree or from search.

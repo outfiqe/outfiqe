@@ -5,7 +5,6 @@ import { getErrorMessage } from "@/lib/errorMessages";
 
 import { locationsApi } from "../api/locationsApi";
 import { LOCATION_QUERY_KEY } from "../constants/location.constants";
-import { locationChildrenQueryKey } from "./useLocationChildren";
 
 type AreaActiveChange = { locationId: string; isActive: boolean };
 
@@ -16,7 +15,7 @@ export const useCreateArea = (parentId: string, onCreated: () => void) => {
     successMessage: "Area added.",
     errorMessage: getErrorMessage,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: locationChildrenQueryKey(parentId) });
+      await queryClient.invalidateQueries({ queryKey: [LOCATION_QUERY_KEY] });
       onCreated();
     },
   });
@@ -35,12 +34,17 @@ export const useRenameArea = (locationId: string, onRenamed: () => void) => {
   });
 };
 
-export const useSetAreaActive = (onChanged: (change: AreaActiveChange) => void) =>
-  useApiMutation({
+export const useSetAreaActive = (onChanged: () => void) => {
+  const queryClient = useQueryClient();
+  return useApiMutation({
     mutationFn: ({ locationId, isActive }: AreaActiveChange) =>
       locationsApi.updateArea(locationId, { isActive }),
     successMessage: (_updatedArea, { isActive }) =>
       isActive ? "Area reactivated." : "Area deactivated.",
     errorMessage: getErrorMessage,
-    onSuccess: (_updatedArea, change) => onChanged(change),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [LOCATION_QUERY_KEY] });
+      onChanged();
+    },
   });
+};

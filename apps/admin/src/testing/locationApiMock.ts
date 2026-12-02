@@ -11,6 +11,7 @@ type LocationChildFixture = {
   shortName: string;
   nameNe: string | null;
   hasChildren: boolean;
+  isActive: boolean;
 };
 
 type LocationViewFixture = Omit<LocationChildFixture, "hasChildren"> & {
@@ -33,6 +34,7 @@ export const locationChild = (
   shortName: "Bagmati",
   nameNe: null,
   hasChildren: true,
+  isActive: true,
   ...overrides,
 });
 
@@ -49,12 +51,26 @@ export const locationView = (
   ...overrides,
 });
 
+const childrenListingHandler =
+  (childrenByParentId: () => Record<string, LocationChildFixture[]>) =>
+  ({ request }: { request: Request }) => {
+    const parentId = new URL(request.url).searchParams.get("parentId") ?? ROOT_PARENT_KEY;
+    return okEnvelope({ locations: childrenByParentId()[parentId] ?? [] });
+  };
+
 export const stubLocationChildren = (childrenByParentId: Record<string, LocationChildFixture[]>) =>
   mswServer.use(
-    http.get(`${LOCATION_API_BASE}/locations`, ({ request }) => {
-      const parentId = new URL(request.url).searchParams.get("parentId") ?? ROOT_PARENT_KEY;
-      return okEnvelope({ locations: childrenByParentId[parentId] ?? [] });
-    }),
+    http.get(
+      `${LOCATION_API_BASE}/locations`,
+      childrenListingHandler(() => childrenByParentId),
+    ),
+  );
+
+export const stubManagedLocationChildren = (
+  childrenByParentId: () => Record<string, LocationChildFixture[]>,
+) =>
+  mswServer.use(
+    http.get(`${LOCATION_API_BASE}/locations/manage`, childrenListingHandler(childrenByParentId)),
   );
 
 export const stubLocationSearch = (matches: LocationViewFixture[]) =>

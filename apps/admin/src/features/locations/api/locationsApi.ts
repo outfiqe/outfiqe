@@ -19,6 +19,13 @@ export const locationsApi = {
     return locationChildrenResultSchema.parse(res.data).locations;
   },
 
+  async listManagedChildren(parentId: string | null): Promise<LocationChild[]> {
+    const res = await apiClient.get("/locations/manage", {
+      params: parentId === null ? {} : { parentId },
+    });
+    return locationChildrenResultSchema.parse(res.data).locations;
+  },
+
   async search(query: string): Promise<LocationView[]> {
     const res = await apiClient.get("/locations/search", {
       params: { q: query, limit: LOCATION_SEARCH_LIMIT },

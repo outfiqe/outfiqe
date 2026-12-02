@@ -6,7 +6,6 @@ import { isStaffAddedArea } from "../utils/locationLevels.utils";
 
 type LocationRowProps = {
   place: LocationChild;
-  isInactive: boolean;
   canManageAreas: boolean;
   isChangePending: boolean;
   onOpen: (place: LocationChild) => void;
@@ -17,7 +16,6 @@ type LocationRowProps = {
 
 export const LocationRow = ({
   place,
-  isInactive,
   canManageAreas,
   isChangePending,
   onOpen,
@@ -25,6 +23,7 @@ export const LocationRow = ({
   onDeactivate,
   onReactivate,
 }: LocationRowProps) => {
+  const isInactive = !place.isActive;
   const isArea = isStaffAddedArea(place.level);
   const canEditArea = canManageAreas && isArea;
 

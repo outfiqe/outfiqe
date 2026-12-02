@@ -13,7 +13,7 @@ import {
   LOCATION_BROWSE_ERROR,
 } from "../constants/locationMessages";
 import { useCreateArea, useRenameArea, useSetAreaActive } from "../hooks/useAreaMutations";
-import { useLocationChildren } from "../hooks/useLocationChildren";
+import { useManagedLocationChildren } from "../hooks/useManagedLocationChildren";
 import { canHoldAreas } from "../utils/locationLevels.utils";
 import { AreaNameModal } from "./AreaNameModal";
 import { LocationBreadcrumb } from "./LocationBreadcrumb";
@@ -58,7 +58,6 @@ export const LocationsPage = () => {
   const canManageAreas = canUse(PLATFORM_MANAGE_PERMISSION.ORDERS);
 
   const [trail, setTrail] = useState<LocationChild[]>([]);
-  const [inactiveAreaIds, setInactiveAreaIds] = useState<ReadonlySet<string>>(new Set());
   const [isAddingArea, setIsAddingArea] = useState(false);
   const [renameTarget, setRenameTarget] = useState<LocationChild | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<LocationChild | null>(null);
@@ -69,29 +68,17 @@ export const LocationsPage = () => {
     isLoading,
     isError,
     refetch,
-  } = useLocationChildren(currentPlace?.id ?? null);
+  } = useManagedLocationChildren(currentPlace?.id ?? null);
   const canAddAreaHere =
     canManageAreas && currentPlace !== null && canHoldAreas(currentPlace.level);
 
-  const changeAreaActive = useSetAreaActive(({ locationId, isActive }) => {
-    setInactiveAreaIds((previousIds) => {
-      const nextIds = new Set(previousIds);
-      if (isActive) nextIds.delete(locationId);
-      else nextIds.add(locationId);
-      return nextIds;
-    });
-    setDeactivateTarget(null);
-  });
+  const changeAreaActive = useSetAreaActive(() => setDeactivateTarget(null));
 
-  const openPlace = (place: LocationChild) => {
-    setInactiveAreaIds(new Set());
+  const openPlace = (place: LocationChild) =>
     setTrail((previousTrail) => [...previousTrail, place]);
-  };
 
-  const navigateToTrailLength = (trailLength: number) => {
-    setInactiveAreaIds(new Set());
+  const navigateToTrailLength = (trailLength: number) =>
     setTrail((previousTrail) => previousTrail.slice(ROOT_TRAIL_LENGTH, trailLength));
-  };
 
   const confirmDeactivation = () => {
     if (!deactivateTarget) return;
@@ -146,7 +133,6 @@ export const LocationsPage = () => {
             <LocationRow
               key={place.id}
               place={place}
-              isInactive={inactiveAreaIds.has(place.id)}
               canManageAreas={canManageAreas}
               isChangePending={changeAreaActive.isPending}
               onOpen={openPlace}
