@@ -1,87 +1,93 @@
-import type * as OutfiqeHooks from "@outfiqe/hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { locationApi } from "../api/locationApi";
-import type { LocationChild, LocationSelection, LocationView } from "../schemas/locationSchemas";
+import type {
+  LocationChild,
+  LocationCity,
+  LocationSelection,
+  LocationView,
+} from "../schemas/locationSchemas";
 import { LocationPicker } from "./LocationPicker";
 
-vi.mock("@outfiqe/hooks", async (importOriginal) => ({
-  ...(await importOriginal<typeof OutfiqeHooks>()),
-  useDebouncedValue: <Value,>(value: Value) => value,
-}));
-
 vi.mock("../api/locationApi", () => ({
-  locationApi: { search: vi.fn(), listChildren: vi.fn(), get: vi.fn() },
+  locationApi: { listChildren: vi.fn(), listCities: vi.fn(), get: vi.fn() },
 }));
 
-const GODAWARI_VIEW: LocationView = {
-  id: "location-godawari",
-  level: "MUNICIPALITY",
-  name: "Godawari Municipality",
-  shortName: "Godawari",
-  nameNe: null,
-  label: "Godawari, Lalitpur",
-  path: [],
-};
-
-const BAGMATI: LocationChild = {
-  id: "location-bagmati",
+const buildProvince = (id: string, shortName: string, isDeliverable = true): LocationChild => ({
+  id,
   level: "PROVINCE",
-  name: "Bagmati Province",
-  shortName: "Bagmati",
+  name: `${shortName} Province`,
+  shortName,
   nameNe: null,
   hasChildren: true,
-};
+  isDeliverable,
+});
 
-const LALITPUR_DISTRICT: LocationChild = {
-  id: "location-lalitpur-district",
-  level: "DISTRICT",
-  name: "Lalitpur",
-  shortName: "Lalitpur",
-  nameNe: null,
-  hasChildren: true,
-};
+const buildCity = (
+  overrides: Partial<LocationCity> & Pick<LocationCity, "id" | "shortName">,
+): LocationCity => ({
+  name: `${overrides.shortName} Municipality`,
+  label: overrides.shortName,
+  districtName: "Kathmandu",
+  isDeliverable: true,
+  ...overrides,
+});
 
-const GODAWARI_MUNICIPALITY: LocationChild = {
-  id: GODAWARI_VIEW.id,
-  level: "MUNICIPALITY",
-  name: "Godawari",
+const BAGMATI = buildProvince("province-bagmati", "Bagmati");
+const KOSHI = buildProvince("province-koshi", "Koshi");
+const SUDURPASHCHIM = buildProvince("province-sudurpashchim", "Sudurpashchim", false);
+
+const KATHMANDU_CITY = buildCity({ id: "city-kathmandu", shortName: "Kathmandu" });
+const GODAWARI_LALITPUR = buildCity({
+  id: "city-godawari-lalitpur",
   shortName: "Godawari",
-  nameNe: null,
-  hasChildren: true,
-};
+  label: "Godawari, Lalitpur",
+  districtName: "Lalitpur",
+});
+const GODAWARI_KAILALI = buildCity({
+  id: "city-godawari-kailali",
+  shortName: "Godawari",
+  label: "Godawari, Kailali",
+  districtName: "Kailali",
+});
+const KAKARVITTA = buildCity({
+  id: "city-kakarvitta",
+  shortName: "Kakarvitta",
+  isDeliverable: false,
+});
 
-const JHAMSIKHEL_AREA: LocationChild = {
-  id: "location-jhamsikhel",
-  level: "AREA",
-  name: "Jhamsikhel",
-  shortName: "Jhamsikhel",
-  nameNe: null,
-  hasChildren: false,
-};
-
-const CHILDREN_BY_PARENT_ID = new Map<string | null, LocationChild[]>([
-  [null, [BAGMATI]],
-  [BAGMATI.id, [LALITPUR_DISTRICT]],
-  [LALITPUR_DISTRICT.id, [GODAWARI_MUNICIPALITY]],
-  [GODAWARI_MUNICIPALITY.id, [JHAMSIKHEL_AREA]],
+const CITIES_BY_PROVINCE_ID = new Map<string, LocationCity[]>([
+  [BAGMATI.id, [GODAWARI_LALITPUR, KATHMANDU_CITY, GODAWARI_KAILALI]],
+  [KOSHI.id, [KAKARVITTA]],
 ]);
+
+const KATHMANDU_VIEW: LocationView = {
+  id: KATHMANDU_CITY.id,
+  level: "MUNICIPALITY",
+  name: "Kathmandu Metropolitan City",
+  shortName: "Kathmandu",
+  nameNe: null,
+  label: "Kathmandu",
+  path: [
+    { id: BAGMATI.id, level: "PROVINCE", shortName: "Bagmati" },
+    { id: "district-kathmandu", level: "DISTRICT", shortName: "Kathmandu" },
+  ],
+};
 
 const PickerHarness = ({
   onSelect,
   initialSelection,
 }: {
-  onSelect: (selection: LocationSelection) => void;
+  onSelect: (selection: LocationSelection | null) => void;
   initialSelection: LocationSelection | null;
 }) => {
   const [selection, setSelection] = useState<LocationSelection | null>(initialSelection);
   return (
     <LocationPicker
-      aria-label="Place"
       value={selection}
       onChange={(nextSelection) => {
         setSelection(nextSelection);
@@ -102,16 +108,10 @@ const renderPicker = (initialSelection: LocationSelection | null = null) => {
   return onSelect;
 };
 
-const typePlace = (typed: string) => {
-  const input = screen.getByLabelText("Place");
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: typed } });
-  return input;
-};
-
-const openBrowser = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole("button", { name: "Browse by province" }));
-  return screen.findByRole("dialog");
+const chooseProvince = async (provinceName: string) => {
+  const provinceSelect = await screen.findByLabelText("Province");
+  await waitFor(() => expect(provinceSelect).toBeEnabled());
+  await userEvent.selectOptions(provinceSelect, screen.getByRole("option", { name: provinceName }));
 };
 
 beforeAll(() => {
@@ -119,181 +119,125 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  vi.mocked(locationApi.search).mockReset();
   vi.mocked(locationApi.listChildren).mockReset();
+  vi.mocked(locationApi.listCities).mockReset();
   vi.mocked(locationApi.get).mockReset();
-  vi.mocked(locationApi.listChildren).mockImplementation(
-    async (parentId) => CHILDREN_BY_PARENT_ID.get(parentId) ?? [],
+  vi.mocked(locationApi.listChildren).mockResolvedValue([BAGMATI, KOSHI, SUDURPASHCHIM]);
+  vi.mocked(locationApi.listCities).mockImplementation(
+    async (provinceId) => CITIES_BY_PROVINCE_ID.get(provinceId) ?? [],
   );
-  vi.mocked(locationApi.get).mockResolvedValue(GODAWARI_VIEW);
+  vi.mocked(locationApi.get).mockResolvedValue(KATHMANDU_VIEW);
 });
 
-describe("LocationPicker search", () => {
-  it("lists matching places by their label and selects the clicked one", async () => {
-    vi.mocked(locationApi.search).mockResolvedValue([GODAWARI_VIEW]);
+describe("LocationPicker", () => {
+  it("keeps the city box disabled until a province is chosen", async () => {
+    renderPicker();
+
+    expect(await screen.findByLabelText("City")).toBeDisabled();
+  });
+
+  it("lists the chosen province's cities and selects the clicked one", async () => {
     const onSelect = renderPicker();
 
-    typePlace("God");
-    fireEvent.click(await screen.findByRole("option", { name: "Godawari, Lalitpur" }));
+    await chooseProvince("Bagmati");
+    fireEvent.focus(screen.getByLabelText("City"));
+    fireEvent.click(await screen.findByRole("option", { name: /^Kathmandu/ }));
 
-    expect(onSelect).toHaveBeenCalledWith({
-      locationId: "location-godawari",
-      label: "Godawari, Lalitpur",
-    });
-    expect(screen.getByLabelText("Place")).toHaveValue("Godawari, Lalitpur");
+    expect(locationApi.listCities).toHaveBeenCalledWith(BAGMATI.id);
+    expect(onSelect).toHaveBeenCalledWith({ locationId: KATHMANDU_CITY.id, label: "Kathmandu" });
   });
 
-  it("asks for at least two letters without searching", () => {
+  it("filters the cities as the shopper types", async () => {
     renderPicker();
 
-    typePlace("G");
+    await chooseProvince("Bagmati");
+    const cityInput = screen.getByLabelText("City");
+    fireEvent.focus(cityInput);
+    fireEvent.change(cityInput, { target: { value: "kath" } });
 
-    expect(screen.getByText("Type at least 2 letters, or browse by province.")).toBeInTheDocument();
-    expect(locationApi.search).not.toHaveBeenCalled();
+    expect(await screen.findByRole("option", { name: /^Kathmandu/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /^Godawari/ })).not.toBeInTheDocument();
   });
 
-  it("says when no place matches", async () => {
-    vi.mocked(locationApi.search).mockResolvedValue([]);
+  it("shows the district beside cities that share a short name", async () => {
     renderPicker();
 
-    typePlace("Nowhereville");
+    await chooseProvince("Bagmati");
+    fireEvent.focus(screen.getByLabelText("City"));
 
-    expect(await screen.findByText(/No matching place/)).toBeInTheDocument();
-    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Godawari Lalitpur" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Godawari Kailali" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Kathmandu" })).toBeInTheDocument();
   });
 
-  it("shows an error line when the search fails", async () => {
-    vi.mocked(locationApi.search).mockRejectedValue(new Error("offline"));
+  it("says when no city matches the typed text", async () => {
     renderPicker();
 
-    typePlace("God");
+    await chooseProvince("Bagmati");
+    const cityInput = screen.getByLabelText("City");
+    fireEvent.focus(cityInput);
+    fireEvent.change(cityInput, { target: { value: "zzz" } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "We couldn't load places right now. Please try again",
-    );
+    expect(await screen.findByText("No matching city. Try another spelling.")).toBeInTheDocument();
   });
 
-  it("does not choose unmatched text when the visitor presses Enter", async () => {
-    vi.mocked(locationApi.search).mockResolvedValue([]);
+  it("greys out a city that is not delivered to and does not select it", async () => {
     const onSelect = renderPicker();
 
-    const input = typePlace("Nowhereville");
-    await screen.findByText(/No matching place/);
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Enter" });
+    await chooseProvince("Koshi");
+    fireEvent.focus(screen.getByLabelText("City"));
+    const undeliverableOption = await screen.findByRole("option", { name: /Kakarvitta/ });
+    fireEvent.click(undeliverableOption);
 
+    expect(undeliverableOption).toHaveTextContent("We don't deliver here yet");
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("puts the last chosen place back when the visitor leaves without choosing", () => {
-    renderPicker({ locationId: "location-godawari", label: "Godawari, Lalitpur" });
+  it("disables a province that is not delivered to", async () => {
+    renderPicker();
 
-    const input = typePlace("Nowhereville");
-    fireEvent.blur(input);
-
-    expect(input).toHaveValue("Godawari, Lalitpur");
-  });
-});
-
-describe("LocationPicker browse", () => {
-  it("drills from province to district to municipality and selects it", async () => {
-    const user = userEvent.setup();
-    const onSelect = renderPicker();
-
-    const dialog = await openBrowser(user);
-    await user.click(await within(dialog).findByRole("button", { name: /Bagmati Province/ }));
-    await user.click(await within(dialog).findByRole("button", { name: /Lalitpur/ }));
-    await user.click(await within(dialog).findByRole("button", { name: "Godawari" }));
-
-    expect(locationApi.get).toHaveBeenCalledWith("location-godawari");
-    await vi.waitFor(() =>
-      expect(onSelect).toHaveBeenCalledWith({
-        locationId: "location-godawari",
-        label: "Godawari, Lalitpur",
-      }),
-    );
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("option", { name: "Sudurpashchim (we don't deliver here yet)" }),
+    ).toBeDisabled();
   });
 
-  it("lets a municipality with areas be drilled into and an area chosen", async () => {
+  it("explains an undeliverable province when it is the current one", async () => {
     vi.mocked(locationApi.get).mockResolvedValue({
-      ...GODAWARI_VIEW,
-      id: JHAMSIKHEL_AREA.id,
-      level: "AREA",
-      label: "Jhamsikhel, Lalitpur",
+      ...KATHMANDU_VIEW,
+      path: [{ id: SUDURPASHCHIM.id, level: "PROVINCE", shortName: "Sudurpashchim" }],
     });
-    const user = userEvent.setup();
-    const onSelect = renderPicker();
+    renderPicker({ locationId: KATHMANDU_CITY.id, label: "Kathmandu" });
 
-    const dialog = await openBrowser(user);
-    await user.click(await within(dialog).findByRole("button", { name: /Bagmati Province/ }));
-    await user.click(await within(dialog).findByRole("button", { name: /Lalitpur/ }));
-    await user.click(await within(dialog).findByRole("button", { name: "Areas in Godawari" }));
-    await user.click(await within(dialog).findByRole("button", { name: "Jhamsikhel" }));
-
-    await vi.waitFor(() =>
-      expect(onSelect).toHaveBeenCalledWith({
-        locationId: "location-jhamsikhel",
-        label: "Jhamsikhel, Lalitpur",
-      }),
-    );
-  });
-
-  it("goes back one step and jumps to the top through the breadcrumb", async () => {
-    const user = userEvent.setup();
-    renderPicker();
-
-    const dialog = await openBrowser(user);
-    await user.click(await within(dialog).findByRole("button", { name: /Bagmati Province/ }));
-    expect(await within(dialog).findByRole("button", { name: /Lalitpur/ })).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole("button", { name: "Back" }));
     expect(
-      await within(dialog).findByRole("button", { name: /Bagmati Province/ }),
+      await screen.findByText("We don't deliver anywhere in Sudurpashchim yet."),
     ).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole("button", { name: /Bagmati Province/ }));
-    await user.click(await within(dialog).findByRole("button", { name: "All provinces" }));
-    expect(
-      await within(dialog).findByRole("button", { name: /Bagmati Province/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText("City")).toBeDisabled();
   });
 
-  it("says when a list is empty", async () => {
-    vi.mocked(locationApi.listChildren).mockResolvedValue([]);
-    const user = userEvent.setup();
-    renderPicker();
+  it("preselects the province and city of an existing value", async () => {
+    renderPicker({ locationId: KATHMANDU_CITY.id, label: "Kathmandu" });
 
-    await openBrowser(user);
-
-    expect(await screen.findByText("Nothing is listed here yet.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Province")).toHaveValue(BAGMATI.id));
+    expect(screen.getByLabelText("City")).toHaveValue("Kathmandu");
+    expect(locationApi.get).toHaveBeenCalledWith(KATHMANDU_CITY.id);
   });
 
-  it("shows an error with a retry when a list fails to load", async () => {
-    vi.mocked(locationApi.listChildren).mockRejectedValueOnce(new Error("offline"));
-    const user = userEvent.setup();
+  it("clears the value when the shopper switches to another province", async () => {
+    const onSelect = renderPicker({ locationId: KATHMANDU_CITY.id, label: "Kathmandu" });
+    await waitFor(() => expect(screen.getByLabelText("Province")).toHaveValue(BAGMATI.id));
+
+    await chooseProvince("Koshi");
+
+    expect(onSelect).toHaveBeenCalledWith(null);
+    await waitFor(() => expect(screen.getByLabelText("City")).toHaveValue(""));
+  });
+
+  it("tells the shopper when provinces fail to load", async () => {
+    vi.mocked(locationApi.listChildren).mockRejectedValue(new Error("offline"));
     renderPicker();
 
-    await openBrowser(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "We couldn't load this list. Please try again",
+      "We couldn't load provinces right now. Please try again",
     );
-
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: /Bagmati Province/ })).toBeInTheDocument();
-  });
-
-  it("tells the visitor when the chosen place can't be fetched", async () => {
-    vi.mocked(locationApi.get).mockRejectedValue(new Error("offline"));
-    const user = userEvent.setup();
-    const onSelect = renderPicker();
-
-    const dialog = await openBrowser(user);
-    await user.click(await within(dialog).findByRole("button", { name: /Bagmati Province/ }));
-    await user.click(await within(dialog).findByRole("button", { name: /Lalitpur/ }));
-    await user.click(await within(dialog).findByRole("button", { name: "Godawari" }));
-
-    expect(await within(dialog).findByText(/couldn't select that place/)).toBeInTheDocument();
-    expect(onSelect).not.toHaveBeenCalled();
   });
 });

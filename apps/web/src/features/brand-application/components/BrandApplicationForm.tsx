@@ -146,7 +146,6 @@ export const BrandApplicationForm = () => {
             name="location"
             render={({ field: { ref, name, value, onChange, onBlur } }) => (
               <FormItem>
-                <FormLabel>City or area (optional)</FormLabel>
                 <FormControl>
                   <LocationPicker
                     ref={ref}
@@ -157,7 +156,8 @@ export const BrandApplicationForm = () => {
                   />
                 </FormControl>
                 <p className="mt-1.5 text-xs text-muted-foreground">
-                  Where you pack your orders. It tells us if Outfiqe riders can collect from you.
+                  Optional. Where you pack your orders. It tells us if Outfiqe riders can collect
+                  from you.
                 </p>
                 <FormMessage />
               </FormItem>

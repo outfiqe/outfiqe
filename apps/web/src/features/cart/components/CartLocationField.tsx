@@ -37,9 +37,9 @@ export const CartLocationField = ({ cart }: CartLocationFieldProps) => {
     saveCartLocation(defaultAddressLocationId);
   }, [locationId, defaultAddressLocationId, saveCartLocation]);
 
-  const changeLocation = ({ locationId: chosenLocationId }: LocationSelection) => {
-    if (chosenLocationId === locationId) return;
-    updateLocation.mutate(chosenLocationId);
+  const changeLocation = (chosenLocation: LocationSelection | null) => {
+    if (chosenLocation === null || chosenLocation.locationId === locationId) return;
+    updateLocation.mutate(chosenLocation.locationId);
   };
 
   return (

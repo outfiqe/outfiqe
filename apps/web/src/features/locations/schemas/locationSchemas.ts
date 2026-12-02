@@ -28,11 +28,22 @@ export const locationChildSchema = z.object({
   shortName: z.string(),
   nameNe: z.string().nullable(),
   hasChildren: z.boolean(),
+  isDeliverable: z.boolean(),
 });
 export type LocationChild = z.infer<typeof locationChildSchema>;
 
-export const locationSearchResultSchema = z.object({ locations: z.array(locationViewSchema) });
+export const locationCitySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  shortName: z.string(),
+  label: z.string(),
+  districtName: z.string().nullable(),
+  isDeliverable: z.boolean(),
+});
+export type LocationCity = z.infer<typeof locationCitySchema>;
+
 export const locationChildrenResultSchema = z.object({ locations: z.array(locationChildSchema) });
+export const locationCitiesResultSchema = z.object({ cities: z.array(locationCitySchema) });
 
 export const locationSelectionSchema = z.object({
   locationId: z.string().min(1),

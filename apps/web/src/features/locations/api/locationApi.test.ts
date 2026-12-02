@@ -23,6 +23,16 @@ const bagmatiChild = {
   shortName: "Bagmati",
   nameNe: null,
   hasChildren: true,
+  isDeliverable: true,
+};
+
+const pokharaCity = {
+  id: "location-pokhara",
+  name: "Pokhara Metropolitan City",
+  shortName: "Pokhara",
+  label: "Pokhara, Kaski",
+  districtName: "Kaski",
+  isDeliverable: true,
 };
 
 beforeEach(() => {
@@ -30,19 +40,19 @@ beforeEach(() => {
 });
 
 describe("locationApi", () => {
-  it("searches selectable places with the query and a result limit", async () => {
+  it("lists the cities of a province with their delivery state", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
       success: true,
       message: "OK",
-      data: { locations: [godawariView] },
+      data: { cities: [pokharaCity] },
     });
 
-    const locations = await locationApi.search("God");
+    const cities = await locationApi.listCities("location-gandaki");
 
-    expect(apiClient.get).toHaveBeenCalledWith("/locations/search", {
-      params: { q: "God", limit: 10 },
+    expect(apiClient.get).toHaveBeenCalledWith("/locations/cities", {
+      params: { provinceId: "location-gandaki" },
     });
-    expect(locations).toEqual([godawariView]);
+    expect(cities).toEqual([pokharaCity]);
   });
 
   it("lists the provinces when there is no parent", async () => {

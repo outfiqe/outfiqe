@@ -130,7 +130,7 @@ export const AddressFormModal = ({ address, onClose }: AddressFormModalProps) =>
               <FormItem>
                 <FormLabel>Address</FormLabel>
                 <FormControl>
-                  <Input placeholder="Tole, ward, house no." {...field} />
+                  <Input placeholder="Tole, area and ward (e.g. Baseni, Ward 5)" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -142,8 +142,7 @@ export const AddressFormModal = ({ address, onClose }: AddressFormModalProps) =>
               control={form.control}
               name="location"
               render={({ field: { ref, name, value, onChange, onBlur } }) => (
-                <FormItem>
-                  <FormLabel>City or area</FormLabel>
+                <FormItem className="sm:col-span-2">
                   <FormControl>
                     <LocationPicker
                       ref={ref}

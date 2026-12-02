@@ -57,7 +57,7 @@ export const CheckoutAddressFields = ({ control }: CheckoutAddressFieldsProps) =
         <FormItem>
           <FormLabel>Address</FormLabel>
           <FormControl>
-            <Input placeholder="Tole, ward, landmark" {...field} />
+            <Input placeholder="Tole, area and ward (e.g. Baseni, Ward 5)" {...field} />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -69,8 +69,7 @@ export const CheckoutAddressFields = ({ control }: CheckoutAddressFieldsProps) =
         control={control}
         name="location"
         render={({ field: { ref, name, value, onChange, onBlur } }) => (
-          <FormItem>
-            <FormLabel>City or area</FormLabel>
+          <FormItem className="sm:col-span-2">
             <FormControl>
               <LocationPicker
                 ref={ref}

@@ -1,148 +1,74 @@
 "use client";
 
-import {
-  Autocomplete,
-  AutocompleteContent,
-  AutocompleteInput,
-  AutocompleteItem,
-  Button,
-  Skeleton,
-} from "@outfiqe/design-system";
-import { useDebouncedValue } from "@outfiqe/hooks";
-import { forwardRef, useState } from "react";
+import type { AutocompleteInput } from "@outfiqe/design-system";
+import { Label } from "@outfiqe/design-system";
+import { forwardRef, useId } from "react";
 
-import {
-  LOCATION_MESSAGES,
-  LOCATION_SEARCH_DEBOUNCE_MS,
-  LOCATION_SEARCH_MIN_QUERY_LENGTH,
-  LOCATION_SEARCH_SKELETON_ROW_COUNT,
-} from "../constants/location.constants";
-import { useLocationSearch } from "../hooks/useLocationSearch";
+import { describeUndeliverableProvince, LOCATION_MESSAGES } from "../constants/location.constants";
+import { useLocationPicker } from "../hooks/useLocationPicker";
 import type { LocationSelection } from "../schemas/locationSchemas";
-import { LocationBrowserModal } from "./LocationBrowserModal";
-
-const NO_MATCHES = 0;
+import { CityAutocomplete } from "./CityAutocomplete";
+import { ProvinceSelect } from "./ProvinceSelect";
 
 type LocationPickerProps = Omit<
   React.ComponentPropsWithoutRef<typeof AutocompleteInput>,
   "value" | "onChange" | "defaultValue" | "placeholder"
 > & {
   value: LocationSelection | null;
-  onChange: (selection: LocationSelection) => void;
+  onChange: (selection: LocationSelection | null) => void;
 };
 
-export const LocationPicker = forwardRef<HTMLInputElement, LocationPickerProps>(
-  ({ value, onChange, onBlur, disabled, ...inputProps }, ref) => {
-    const selectedLabel = value?.label ?? "";
-    const [query, setQuery] = useState(selectedLabel);
-    const [isBrowsing, setIsBrowsing] = useState(false);
-
-    const [syncedLabel, setSyncedLabel] = useState(selectedLabel);
-    if (selectedLabel !== syncedLabel) {
-      setSyncedLabel(selectedLabel);
-      setQuery(selectedLabel);
-    }
-
-    const debouncedQuery = useDebouncedValue(query, LOCATION_SEARCH_DEBOUNCE_MS);
-    const trimmedQuery = query.trim();
-    const trimmedDebouncedQuery = debouncedQuery.trim();
-    const isQueryTooShort = trimmedQuery.length < LOCATION_SEARCH_MIN_QUERY_LENGTH;
-    const canSearch = trimmedDebouncedQuery.length >= LOCATION_SEARCH_MIN_QUERY_LENGTH;
-
-    const {
-      data: searchResults,
-      isLoading: isFetchingLocations,
-      isError: hasSearchFailed,
-    } = useLocationSearch(trimmedDebouncedQuery, canSearch);
-    const matchingLocations = searchResults ?? [];
-
-    const isWaitingForResults =
-      !isQueryTooShort && (isFetchingLocations || trimmedQuery !== trimmedDebouncedQuery);
-    const hasNoMatchingLocation =
-      !isQueryTooShort &&
-      !isWaitingForResults &&
-      !hasSearchFailed &&
-      matchingLocations.length === NO_MATCHES;
-
-    const selectLocation = (selection: LocationSelection) => {
-      setQuery(selection.label);
-      onChange(selection);
-    };
-
-    const selectFromBrowser = (selection: LocationSelection) => {
-      setIsBrowsing(false);
-      selectLocation(selection);
-    };
+export const LocationPicker = forwardRef<HTMLSelectElement, LocationPickerProps>(
+  ({ value, onChange, id, disabled, ...cityInputProps }, ref) => {
+    const picker = useLocationPicker({ value, onChange });
+    const fieldIdPrefix = useId();
+    const provinceSelectId = `${fieldIdPrefix}-province`;
+    const cityInputId = id ?? `${fieldIdPrefix}-city`;
+    const { selectedProvince } = picker;
 
     return (
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <Autocomplete>
-            <AutocompleteInput
-              {...inputProps}
+      <div className="space-y-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor={provinceSelectId}>{LOCATION_MESSAGES.PROVINCE_LABEL}</Label>
+            <ProvinceSelect
               ref={ref}
+              id={provinceSelectId}
               disabled={disabled}
-              placeholder={LOCATION_MESSAGES.SEARCH_PLACEHOLDER}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onBlur={(event) => {
-                setQuery(selectedLabel);
-                onBlur?.(event);
-              }}
+              provinces={picker.provinces}
+              provinceId={picker.provinceId}
+              isLoading={picker.isLoadingProvinces}
+              onChooseProvince={picker.chooseProvince}
             />
-
-            <AutocompleteContent className="mt-2">
-              {isQueryTooShort && (
-                <p role="status" className="px-2 py-4 text-center text-xs text-muted-foreground">
-                  {LOCATION_MESSAGES.SEARCH_HINT}
-                </p>
-              )}
-
-              {isWaitingForResults &&
-                Array.from({ length: LOCATION_SEARCH_SKELETON_ROW_COUNT }, (_, index) => (
-                  <Skeleton key={index} className="mx-1.5 my-1 h-7 rounded-md" />
-                ))}
-
-              {!isQueryTooShort &&
-                !isWaitingForResults &&
-                matchingLocations.map(({ id, label }) => (
-                  <AutocompleteItem
-                    key={id}
-                    value={id}
-                    onSelect={() => selectLocation({ locationId: id, label })}
-                  >
-                    <span className="truncate text-[13px] text-foreground">{label}</span>
-                  </AutocompleteItem>
-                ))}
-
-              {hasSearchFailed && !isWaitingForResults && (
-                <p role="alert" className="px-2 py-4 text-center text-xs text-muted-foreground">
-                  {LOCATION_MESSAGES.SEARCH_ERROR}
-                </p>
-              )}
-
-              {hasNoMatchingLocation && (
-                <p role="status" className="px-2 py-4 text-center text-xs text-muted-foreground">
-                  {LOCATION_MESSAGES.SEARCH_EMPTY}
-                </p>
-              )}
-            </AutocompleteContent>
-          </Autocomplete>
+          </div>
+          <div>
+            <Label htmlFor={cityInputId}>{LOCATION_MESSAGES.CITY_LABEL}</Label>
+            <CityAutocomplete
+              {...cityInputProps}
+              id={cityInputId}
+              disabled={disabled}
+              cityRows={picker.cityRows}
+              inputText={picker.cityInputText}
+              canChooseCity={picker.canChooseCity}
+              isLoading={picker.isLoadingCities}
+              hasFailed={picker.hasCitiesFailed}
+              onTypeQuery={picker.typeCityQuery}
+              onResetQuery={picker.resetCityQuery}
+              onChooseCity={picker.chooseCity}
+            />
+          </div>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="shrink-0"
-          aria-label={LOCATION_MESSAGES.BROWSE_BUTTON}
-          disabled={disabled}
-          onClick={() => setIsBrowsing(true)}
-        >
-          {LOCATION_MESSAGES.BROWSE_BUTTON_SHORT}
-        </Button>
+        {picker.hasProvincesFailed && (
+          <p role="alert" className="text-xs text-muted-foreground">
+            {LOCATION_MESSAGES.PROVINCES_ERROR}
+          </p>
+        )}
 
-        {isBrowsing && (
-          <LocationBrowserModal onClose={() => setIsBrowsing(false)} onSelect={selectFromBrowser} />
+        {selectedProvince !== null && !picker.isSelectedProvinceDeliverable && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {describeUndeliverableProvince(selectedProvince.shortName)}
+          </p>
         )}
       </div>
     );
