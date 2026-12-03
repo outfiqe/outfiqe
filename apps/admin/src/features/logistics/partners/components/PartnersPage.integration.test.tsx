@@ -30,6 +30,7 @@ const buildPartner = (overrides: Record<string, unknown> = {}) => ({
   referencePattern: null,
   codRemittanceDays: 7,
   trackingUrlTemplate: null,
+  standardParcelFee: null,
   webhookUrl: null,
   accounts: [
     {
@@ -129,6 +130,40 @@ describe("PartnersPage", () => {
         referencePattern: null,
       }),
     );
+  });
+
+  it("saves the usual fee per parcel, and leaves it empty when none is typed", async () => {
+    const createdBodies: unknown[] = [];
+    mswServer.use(
+      http.get(PARTNERS_URL, () => okJson({ partners: [] })),
+      http.post(PARTNERS_URL, async ({ request }) => {
+        createdBodies.push(await request.json());
+        return okJson(buildPartner(), 201);
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<PartnersPage />, { path: "/logistics/partners" });
+
+    await user.click(await screen.findByRole("button", { name: "Add partner" }));
+    let dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name"), "Valley Courier");
+    await user.type(within(dialog).getByLabelText("Short code"), "valley");
+    await user.type(
+      within(dialog).getByLabelText("Usual fee per parcel, in rupees (optional)"),
+      "150",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save partner" }));
+    await waitFor(() => expect(createdBodies).toHaveLength(1));
+
+    await user.click(await screen.findByRole("button", { name: "Add partner" }));
+    dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name"), "Hill Courier");
+    await user.type(within(dialog).getByLabelText("Short code"), "hill");
+    await user.click(within(dialog).getByRole("button", { name: "Save partner" }));
+    await waitFor(() => expect(createdBodies).toHaveLength(2));
+
+    expect(createdBodies[0]).toMatchObject({ standardParcelFee: 150 });
+    expect(createdBodies[1]).toMatchObject({ standardParcelFee: null });
   });
 
   it("won't save a parcel number pattern that only matches its own text", async () => {

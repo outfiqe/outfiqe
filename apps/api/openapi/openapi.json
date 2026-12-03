@@ -19176,29 +19176,31 @@
                           ]
                         },
                         "feeType": {
+                          "default": "PERCENT",
                           "type": "string",
                           "enum": [
                             "FLAT",
                             "PERCENT"
                           ]
                         },
-                        "flatAmount": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 9007199254740991
-                        },
                         "ratePercent": {
                           "type": "number",
-                          "exclusiveMinimum": 0,
+                          "minimum": 0,
                           "maximum": 100
                         }
                       },
                       "required": [
                         "minPrice",
                         "maxPrice",
-                        "feeType"
+                        "ratePercent"
                       ]
                     }
+                  },
+                  "minimumFeePerUnit": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -71339,6 +71341,19 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "standardParcelFee": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -71980,6 +71995,19 @@
                       {
                         "type": "string",
                         "format": "uri"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "standardParcelFee": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
                       },
                       {
                         "type": "null"

@@ -69,6 +69,26 @@ const MONEY = {
   cancelledNotRefunded: 5_000,
   couponSpend: 0,
   unexplained: 0,
+  platformMargin: {
+    platformFees: 4_000,
+    deliveryIncome: 1_000,
+    codHandlingIncome: 500,
+    refundedOrderFees: 0,
+    gatewayCosts: 300,
+    courierCosts: {
+      total: 600,
+      actual: 0,
+      quoted: 0,
+      standard: 600,
+      bookedParcels: 6,
+      parcelsWithUnknownCost: 0,
+    },
+    museCommissions: 1_500,
+    buildCommissionsToBrands: 0,
+    platformCouponCosts: 0,
+    outfiqeCoveredRefunds: 0,
+    platformProfit: 3_100,
+  },
 };
 
 const okJson = (data: unknown) => HttpResponse.json({ success: true, message: "ok", data });

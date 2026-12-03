@@ -119,6 +119,22 @@ describe("delivery partner setup", () => {
     ]);
   });
 
+  it("saves the standard fee per parcel, clears it, and refuses a negative fee", async () => {
+    const staff = await createStaffForHub();
+
+    const withFee = await createPartner(staff.authHeader, { standardParcelFee: 150 });
+    const partnerId = withFee.body.data.id;
+    const cleared = await request(testApp)
+      .put(`${PARTNERS_PATH}/${partnerId}`)
+      .set("Authorization", staff.authHeader)
+      .send(partnerBody({ code: withFee.body.data.code, standardParcelFee: null }));
+    const negativeFee = await createPartner(staff.authHeader, { standardParcelFee: -1 });
+
+    expect(withFee.body.data.standardParcelFee).toBe(150);
+    expect(cleared.body.data.standardParcelFee).toBeNull();
+    expect(negativeFee.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
+  });
+
   it("refuses an unknown connection, a broken pattern, a taken code and coverage without an account", async () => {
     const staff = await createStaffForHub();
     const hub = await createHub();

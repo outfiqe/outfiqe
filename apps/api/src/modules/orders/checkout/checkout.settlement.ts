@@ -5,7 +5,7 @@ import { AppError } from "#middlewares/error-handler.js";
 import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
 import {
   computeGatewayFee,
-  computeTieredPlatformFee,
+  computePlatformFeeForLine,
 } from "#modules/brand-payouts/brand-payout.utils.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
 
@@ -71,7 +71,7 @@ export const recordItemPayoutsAndCommissions = async (
       const isExemptBrand = exemptBrandIds.has(line.brandId);
       const { fee: platformFee, tierId: platformCommissionTierId } = isExemptBrand
         ? { fee: 0, tierId: null }
-        : computeTieredPlatformFee(grossAmount, commissionRule.tiers);
+        : computePlatformFeeForLine(line.unitPrice, line.qty, commissionRule);
       const gatewayFee = computeGatewayFee(grossAmount, paymentMethod, gatewayFeeRate);
 
       await brandPayoutRepository.createPending(tx, {

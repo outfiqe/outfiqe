@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { BASIS_POINTS_PER_WHOLE } from "#constants/money.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
   BrandPayoutStatus,
@@ -26,7 +27,6 @@ import {
 } from "./order-fixtures.js";
 
 const PLATFORM_FEE_BASIS_POINTS = 1000;
-const BASIS_POINTS_DIVISOR = 10_000;
 const DEFAULT_DELIVERY_FEE = 100;
 const COMMISSION_AMOUNT = 75;
 const NO_DISCOUNT = 0;
@@ -48,8 +48,8 @@ type RefundableOrderOptions = {
   coupon?: { discountAmount: number; platformFundedAmount: number };
 };
 
-const platformFeeFor = (grossAmount: number) =>
-  Math.floor((grossAmount * PLATFORM_FEE_BASIS_POINTS) / BASIS_POINTS_DIVISOR);
+const platformFeeFor = (unitPrice: number, qty: number) =>
+  Math.floor((unitPrice * PLATFORM_FEE_BASIS_POINTS) / BASIS_POINTS_PER_WHOLE) * qty;
 
 const createCoupon = async (
   discountAmount: number,
@@ -144,8 +144,8 @@ export const createRefundableOrder = async ({
         commissionRuleId: rule.id,
         platformCommissionTierId: tier.id,
         grossAmount,
-        platformFee: platformFeeFor(grossAmount),
-        netAmount: grossAmount - platformFeeFor(grossAmount),
+        platformFee: platformFeeFor(line.unitPrice, line.qty),
+        netAmount: grossAmount - platformFeeFor(line.unitPrice, line.qty),
         status: BrandPayoutStatus.PENDING,
       },
     });
