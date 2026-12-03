@@ -18,11 +18,14 @@ import {
   MAX_COD_REMITTANCE_DAYS,
   NO_WEBHOOKS,
   REFERENCE_PATTERN_HINT,
+  STANDARD_PARCEL_FEE_HINT,
   WEBHOOK_VERIFICATION_LABELS,
 } from "../constants/partnerLabels";
 import { useSaveDeliveryPartner } from "../hooks/useSaveDeliveryPartner";
 
 const MIN_COD_REMITTANCE_DAYS = 0;
+const MIN_STANDARD_PARCEL_FEE = 0;
+const WHOLE_RUPEE_STEP = 1;
 
 const readWebhookVerification = (value: string): WebhookVerification =>
   WEBHOOK_VERIFICATIONS.find((verification) => verification === value) ?? NO_WEBHOOKS;
@@ -32,6 +35,11 @@ type PartnerFormModalProps = { partner: DeliveryPartner | null; onClose: () => v
 const toOptionalText = (value: string) => {
   const trimmedValue = value.trim();
   return trimmedValue === "" ? null : trimmedValue;
+};
+
+const toOptionalWholeNumber = (value: string) => {
+  const trimmedValue = value.trim();
+  return trimmedValue === "" ? null : Number(trimmedValue);
 };
 
 const describeReferencePatternProblem = (referencePattern: string): string | null => {
@@ -58,6 +66,9 @@ export const PartnerFormModal = ({ partner, onClose }: PartnerFormModalProps) =>
   const [trackingUrlTemplate, setTrackingUrlTemplate] = useState(
     partner?.trackingUrlTemplate ?? "",
   );
+  const [standardParcelFee, setStandardParcelFee] = useState(
+    String(partner?.standardParcelFee ?? ""),
+  );
   const fieldIdPrefix = useId();
   const referencePatternProblem = describeReferencePatternProblem(referencePattern);
 
@@ -76,6 +87,7 @@ export const PartnerFormModal = ({ partner, onClose }: PartnerFormModalProps) =>
         referencePattern: toOptionalText(referencePattern),
         codRemittanceDays: Number(codRemittanceDays),
         trackingUrlTemplate: toOptionalText(trackingUrlTemplate),
+        standardParcelFee: toOptionalWholeNumber(standardParcelFee),
       },
       { onSuccess: onClose },
     );
@@ -192,6 +204,26 @@ export const PartnerFormModal = ({ partner, onClose }: PartnerFormModalProps) =>
               onChange={(event) => setTrackingUrlTemplate(event.target.value)}
             />
           </div>
+        </div>
+        <div>
+          <Label htmlFor={`${fieldIdPrefix}-standard-fee`}>
+            Usual fee per parcel, in rupees (optional)
+          </Label>
+          <Input
+            id={`${fieldIdPrefix}-standard-fee`}
+            type="number"
+            min={MIN_STANDARD_PARCEL_FEE}
+            step={WHOLE_RUPEE_STEP}
+            value={standardParcelFee}
+            aria-describedby={`${fieldIdPrefix}-standard-fee-hint`}
+            onChange={(event) => setStandardParcelFee(event.target.value)}
+          />
+          <p
+            id={`${fieldIdPrefix}-standard-fee-hint`}
+            className="mt-1 text-xs text-muted-foreground"
+          >
+            {STANDARD_PARCEL_FEE_HINT}
+          </p>
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
           <Checkbox

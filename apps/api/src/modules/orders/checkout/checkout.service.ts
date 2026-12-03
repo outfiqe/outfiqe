@@ -147,6 +147,7 @@ const checkoutOnce = async (
       deliveryFee,
       codFee,
       total,
+      gatewayFeeRateBasisPoints: settlementTerms.gatewayFeeRate?.ratePercentBasisPoints ?? null,
       brandDiscountTotal,
       platformDiscountTotal,
       items,

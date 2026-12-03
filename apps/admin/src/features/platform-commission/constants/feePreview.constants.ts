@@ -1,0 +1,1 @@
+export const SAMPLE_UNIT_PRICES = [900, 2_000, 5_000, 10_000];

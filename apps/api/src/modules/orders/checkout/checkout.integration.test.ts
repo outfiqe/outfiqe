@@ -318,16 +318,17 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
     expect(payout.platformCommissionTierId).not.toBeNull();
   });
 
-  it("applies the correct band of a multi-tier ladder based on the item's price", async () => {
+  it("charges each part of the price its own band's rate", async () => {
     const { authHeader, userId } = await createAdminSession();
     await grantPlatformPermissions(userId, "platform:commissions:manage");
     await request(testApp)
       .post("/api/brand-payouts/commission-rules")
       .set("Authorization", authHeader)
       .send({
+        minimumFeePerUnit: 0,
         tiers: [
-          { minPrice: 0, maxPrice: 1_000, feeType: "FLAT", flatAmount: 30 },
-          { minPrice: 1_000, maxPrice: null, feeType: "PERCENT", ratePercent: 5 },
+          { minPrice: 0, maxPrice: 1_000, ratePercent: 3 },
+          { minPrice: 1_000, maxPrice: null, ratePercent: 5 },
         ],
       });
     await createDefaultDeliveryZone();
@@ -351,7 +352,95 @@ describe("POST /api/orders/checkout — settlement ledger", () => {
     const payout = await prisma.brandPayout.findFirstOrThrow({
       where: { orderItem: { orderId: response.body.data.id } },
     });
-    expect(payout.platformFee).toBe(75);
+    expect(payout.platformFee).toBe(55);
+  });
+
+  it("charges the fee per unit and applies the minimum fee per unit on a multi-unit line", async () => {
+    const { authHeader, userId } = await createAdminSession();
+    await grantPlatformPermissions(userId, "platform:commissions:manage");
+    await request(testApp)
+      .post("/api/brand-payouts/commission-rules")
+      .set("Authorization", authHeader)
+      .send({
+        minimumFeePerUnit: 30,
+        tiers: [
+          { minPrice: 0, maxPrice: 2_000, ratePercent: 5 },
+          { minPrice: 2_000, maxPrice: null, ratePercent: 4 },
+        ],
+      });
+    await createDefaultDeliveryZone();
+    const { product, size } = await createPurchasableProduct(900);
+    const buyer = await createBuyer();
+
+    const response = await request(testApp)
+      .post("/api/orders/checkout")
+      .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
+      .send({
+        fullName: "Test Buyer",
+        phone: "9800000000",
+        address: "123 Test Street",
+        locationId: await checkoutReadyLocationId(),
+        paymentMethod: PaymentMethod.COD,
+        buyNow: { productId: product.id, sizeId: size.id, qty: 2 },
+      });
+
+    expect(response.status).toBe(201);
+
+    const payout = await prisma.brandPayout.findFirstOrThrow({
+      where: { orderItem: { orderId: response.body.data.id } },
+    });
+    expect(payout.grossAmount).toBe(1_800);
+    expect(payout.platformFee).toBe(90);
+    expect(payout.netAmount).toBe(1_710);
+  });
+
+  it("leaves an existing payout's stored fee untouched when the commission rule changes", async () => {
+    const { authHeader, userId } = await createAdminSession();
+    await grantPlatformPermissions(userId, "platform:commissions:manage");
+    await createActiveCommissionRule(userId);
+    await createDefaultDeliveryZone();
+    const { product, size } = await createPurchasableProduct(1_000);
+    const buyer = await createBuyer();
+
+    const response = await request(testApp)
+      .post("/api/orders/checkout")
+      .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
+      .send({
+        fullName: "Test Buyer",
+        phone: "9800000000",
+        address: "123 Test Street",
+        locationId: await checkoutReadyLocationId(),
+        paymentMethod: PaymentMethod.COD,
+        buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
+      });
+    expect(response.status).toBe(201);
+
+    await request(testApp)
+      .post("/api/brand-payouts/commission-rules")
+      .set("Authorization", authHeader)
+      .send({
+        minimumFeePerUnit: 0,
+        tiers: [{ minPrice: 0, maxPrice: null, ratePercent: 1 }],
+      });
+
+    const payout = await prisma.brandPayout.findFirstOrThrow({
+      where: { orderItem: { orderId: response.body.data.id } },
+    });
+    expect(payout.platformFee).toBe(120);
+  });
+
+  it("rejects a flat-fee band when a new commission rule is created", async () => {
+    const { authHeader, userId } = await createAdminSession();
+    await grantPlatformPermissions(userId, "platform:commissions:manage");
+
+    const response = await request(testApp)
+      .post("/api/brand-payouts/commission-rules")
+      .set("Authorization", authHeader)
+      .send({
+        tiers: [{ minPrice: 0, maxPrice: null, feeType: "FLAT", ratePercent: 5 }],
+      });
+
+    expect(response.status).toBe(422);
   });
 });
 

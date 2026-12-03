@@ -107,17 +107,17 @@ export const financePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = {
     blocks: [
       {
         kind: "section",
-        title: "Commission tiers",
+        title: "Commission bands",
         description:
-          "The default take rate a brand pays per sold item, banded by the item's price. Bands must start at Rs. 0, be contiguous, and the top band must be open-ended. Saving replaces the entire ladder as a new version — existing orders keep the rate that applied at checkout.",
+          "Each part of an item's price pays its band's rate. The fee is worked out for one item, raised to the minimum fee if it comes out lower, then multiplied by the quantity. Bands must start at Rs. 0, be contiguous, and the top band must be open-ended.",
         blocks: [
           {
             kind: "formCard",
             fields: [
               { label: "Min price (Rs.)", width: "small" },
               { label: "Max price (Rs.)", width: "small" },
-              { label: "Fee type", width: "small" },
               { label: "Commission (%)", width: "small" },
+              { label: "Minimum fee per item (Rs.)", width: "small" },
             ],
           },
         ],

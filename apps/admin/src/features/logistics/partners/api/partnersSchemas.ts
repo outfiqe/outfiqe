@@ -56,6 +56,7 @@ export const deliveryPartnerSchema = z.object({
   referencePattern: z.string().nullable(),
   codRemittanceDays: z.number(),
   trackingUrlTemplate: z.string().nullable(),
+  standardParcelFee: z.number().nullable(),
   webhookUrl: z.string().nullable(),
   accounts: z.array(
     z.object({
@@ -140,6 +141,7 @@ export type DeliveryPartnerBody = {
   referencePattern: string | null;
   codRemittanceDays: number;
   trackingUrlTemplate: string | null;
+  standardParcelFee: number | null;
 };
 
 export type PartnerAccountBody = {

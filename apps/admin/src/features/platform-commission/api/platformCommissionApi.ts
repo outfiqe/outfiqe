@@ -7,7 +7,6 @@ import {
   brandCommissionExemptionSchema,
   type BrandSearchResult,
   brandSearchResultSchema,
-  type FeeTypeValue,
   type GatewayFeeRate,
   gatewayFeeRateSchema,
   type GatewayPaymentMethodValue,
@@ -22,12 +21,15 @@ const gatewayFeeRateListSchema = z.array(gatewayFeeRateSchema);
 const exemptionListSchema = z.array(brandCommissionExemptionSchema);
 const brandSearchResultListSchema = z.array(brandSearchResultSchema);
 
-export type CreateTierInput = {
+export type CreateBandInput = {
   minPrice: number;
   maxPrice: number | null;
-  feeType: FeeTypeValue;
-  flatAmount?: number;
-  ratePercent?: number;
+  ratePercent: number;
+};
+
+export type CreateCommissionRuleInput = {
+  tiers: CreateBandInput[];
+  minimumFeePerUnit: number;
 };
 
 export type CreateGatewayFeeRateInput = {
@@ -48,10 +50,11 @@ export const platformCommissionApi = {
     return ruleListSchema.parse(res.data);
   },
 
-  async createRule(tiers: CreateTierInput[]): Promise<PlatformCommissionRule> {
-    const res = await apiClient.post<PlatformCommissionRule>("/brand-payouts/commission-rules", {
-      tiers,
-    });
+  async createRule(input: CreateCommissionRuleInput): Promise<PlatformCommissionRule> {
+    const res = await apiClient.post<PlatformCommissionRule>(
+      "/brand-payouts/commission-rules",
+      input,
+    );
     return platformCommissionRuleSchema.parse(res.data);
   },
 
