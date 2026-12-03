@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { type TierRowState, validateLadder } from "./ladder.schema";
+import { type TierRowState, validateLadder, validateMinimumFee } from "./ladder.schema";
 
 const row = (overrides: Partial<TierRowState> = {}): TierRowState => ({
   key: "r1",
   minPrice: "0",
   maxPrice: "",
-  feeType: "PERCENT",
-  flatAmount: "",
   ratePercent: "5",
   ...overrides,
 });
@@ -20,7 +18,7 @@ describe("validateLadder", () => {
   it("accepts contiguous bands with an open top band", () => {
     const rows = [
       row({ key: "a", minPrice: "0", maxPrice: "1000", ratePercent: "8" }),
-      row({ key: "b", minPrice: "1000", maxPrice: "", feeType: "FLAT", flatAmount: "120" }),
+      row({ key: "b", minPrice: "1000", maxPrice: "", ratePercent: "3.5" }),
     ];
 
     expect(validateLadder(rows).ladderError).toBeNull();
@@ -30,13 +28,6 @@ describe("validateLadder", () => {
     const { rowErrorsByKey } = validateLadder([row({ ratePercent: "" })]);
 
     expect(rowErrorsByKey.r1?.ratePercent).toBe("Enter a commission rate.");
-  });
-
-  it("checks the field that matches the band's fee type", () => {
-    const { rowErrorsByKey } = validateLadder([row({ feeType: "FLAT", flatAmount: "" })]);
-
-    expect(rowErrorsByKey.r1?.flatAmount).toBe("Enter a commission amount.");
-    expect(rowErrorsByKey.r1?.ratePercent).toBeUndefined();
   });
 
   it("rejects decimals in prices and a percent above 100", () => {
@@ -66,5 +57,21 @@ describe("validateLadder", () => {
 
     expect(result.ladderError).toBeNull();
     expect(result.rowErrorsByKey.r1?.ratePercent).toBe("Enter a commission rate.");
+  });
+});
+
+describe("validateMinimumFee", () => {
+  it("accepts zero and whole rupees", () => {
+    expect(validateMinimumFee("0")).toBeNull();
+    expect(validateMinimumFee("30")).toBeNull();
+  });
+
+  it("asks for a value when blank", () => {
+    expect(validateMinimumFee("")).toBe("Enter a minimum fee.");
+  });
+
+  it("rejects decimals and minus signs", () => {
+    expect(validateMinimumFee("2.5")).toBe("Use a whole number with no decimals or minus sign.");
+    expect(validateMinimumFee("-5")).toBe("Use a whole number with no decimals or minus sign.");
   });
 });

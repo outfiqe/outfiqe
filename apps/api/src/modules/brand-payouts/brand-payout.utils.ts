@@ -1,9 +1,11 @@
-import { BASIS_POINTS_PER_PERCENT } from "#constants/money.constants.js";
 import {
-  type BrandPayoutStatus,
-  type PaymentMethod,
-  PlatformFeeType,
-} from "#generated/prisma/enums.js";
+  type CommissionBand,
+  computeMarginalPlatformFeeForLine,
+  findHighestBandReached,
+} from "@outfiqe/utils";
+
+import { BASIS_POINTS_PER_PERCENT, BASIS_POINTS_PER_WHOLE } from "#constants/money.constants.js";
+import { type BrandPayoutStatus, type PaymentMethod } from "#generated/prisma/enums.js";
 
 import type {
   BrandCommissionExemptionRecord,
@@ -17,29 +19,29 @@ import type {
   PlatformCommissionTierView,
 } from "./brand-payout.types.js";
 
-const BASIS_POINTS_DIVISOR = BASIS_POINTS_PER_PERCENT * 100;
 const NO_GATEWAY_FEE = 0;
+const NO_RATE = 0;
 
-export const computeTieredPlatformFee = (
-  grossAmount: number,
-  tiers: PlatformCommissionTierRecord[],
-): { fee: number; tierId: string } => {
-  const matchedTier = tiers.find(
-    (tier) =>
-      tier.minPrice <= grossAmount && (tier.maxPrice === null || grossAmount <= tier.maxPrice),
-  );
-  if (!matchedTier) {
-    throw new Error(`No platform commission tier matches gross amount ${grossAmount}.`);
-  }
+const toCommissionBand = (tier: PlatformCommissionTierRecord): CommissionBand => ({
+  minPrice: tier.minPrice,
+  maxPrice: tier.maxPrice,
+  ratePercentBasisPoints: tier.ratePercentBasisPoints ?? NO_RATE,
+});
 
-  const fee =
-    matchedTier.feeType === PlatformFeeType.FLAT
-      ? (matchedTier.flatAmount ?? 0)
-      : Math.round(
-          (grossAmount * (matchedTier.ratePercentBasisPoints ?? 0)) / BASIS_POINTS_DIVISOR,
-        );
-
-  return { fee, tierId: matchedTier.id };
+export const computePlatformFeeForLine = (
+  unitPrice: number,
+  quantity: number,
+  rule: PlatformCommissionRuleRecord,
+): { fee: number; tierId: string | null } => {
+  const bands = rule.tiers.map(toCommissionBand);
+  const highestBandReached = findHighestBandReached(unitPrice, rule.tiers);
+  return {
+    fee: computeMarginalPlatformFeeForLine(unitPrice, quantity, {
+      bands,
+      minimumFeePerUnit: rule.minimumFeePerUnit,
+    }),
+    tierId: highestBandReached?.id ?? null,
+  };
 };
 
 export const computeGatewayFee = (
@@ -51,7 +53,7 @@ export const computeGatewayFee = (
   if (!rate) {
     throw new Error(`No active gateway fee rate configured for ${paymentMethod}.`);
   }
-  return Math.round((grossAmount * rate.ratePercentBasisPoints) / BASIS_POINTS_DIVISOR);
+  return Math.round((grossAmount * rate.ratePercentBasisPoints) / BASIS_POINTS_PER_WHOLE);
 };
 
 export const toPlatformCommissionTierView = (
@@ -73,6 +75,7 @@ export const toPlatformCommissionRuleView = (
 ): PlatformCommissionRuleView => ({
   id: rule.id,
   isActive: rule.isActive,
+  minimumFeePerUnit: rule.minimumFeePerUnit,
   createdAt: rule.createdAt.toISOString(),
   tiers: rule.tiers.map(toPlatformCommissionTierView),
 });

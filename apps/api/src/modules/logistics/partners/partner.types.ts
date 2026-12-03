@@ -56,6 +56,7 @@ export type PartnerView = {
   referencePattern: string | null;
   codRemittanceDays: number;
   trackingUrlTemplate: string | null;
+  standardParcelFee: number | null;
   webhookUrl: string | null;
   accounts: PartnerAccountView[];
   coverage: PartnerCoverageRuleView[];

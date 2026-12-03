@@ -1,6 +1,6 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { BASIS_POINTS_PER_PERCENT } from "#constants/money.constants.js";
-import { BrandPayoutStatus, CommissionStatus, PlatformFeeType } from "#generated/prisma/enums.js";
+import { BrandPayoutStatus, CommissionStatus } from "#generated/prisma/enums.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
@@ -44,13 +44,14 @@ export const brandPayoutService = {
       minPrice: tier.minPrice,
       maxPrice: tier.maxPrice,
       feeType: tier.feeType,
-      flatAmount: tier.feeType === PlatformFeeType.FLAT ? (tier.flatAmount ?? null) : null,
-      ratePercentBasisPoints:
-        tier.feeType === PlatformFeeType.PERCENT
-          ? Math.round((tier.ratePercent ?? 0) * BASIS_POINTS_PER_PERCENT)
-          : null,
+      flatAmount: null,
+      ratePercentBasisPoints: Math.round(tier.ratePercent * BASIS_POINTS_PER_PERCENT),
     }));
-    const rule = await brandPayoutRepository.createActiveRuleVersion(tiers, adminId);
+    const rule = await brandPayoutRepository.createActiveRuleVersion(
+      tiers,
+      input.minimumFeePerUnit,
+      adminId,
+    );
     return toPlatformCommissionRuleView(rule);
   },
 

@@ -2,8 +2,6 @@ import { z } from "zod";
 
 import { optionalWholeNumberText, percentText, wholeNumberText } from "@/lib/formFields";
 
-import type { FeeTypeValue } from "../api/platformCommissionSchemas";
-
 const LADDER_FLOOR_PRICE = 0;
 const MAX_TIER_AMOUNT = 1_000_000_000;
 const MAX_PERCENT = 100;
@@ -12,12 +10,10 @@ export type TierRowState = {
   key: string;
   minPrice: string;
   maxPrice: string;
-  feeType: FeeTypeValue;
-  flatAmount: string;
   ratePercent: string;
 };
 
-export type TierRowField = "minPrice" | "maxPrice" | "flatAmount" | "ratePercent";
+export type TierRowField = "minPrice" | "maxPrice" | "ratePercent";
 export type TierRowErrors = Partial<Record<TierRowField, string>>;
 
 export type LadderValidation = {
@@ -30,23 +26,19 @@ const baseRowSchema = z.object({
   maxPrice: optionalWholeNumberText(),
 });
 
-const flatRowSchema = baseRowSchema.extend({
-  flatAmount: wholeNumberText("a commission amount", { max: MAX_TIER_AMOUNT }).refine(
-    (raw) => raw === "" || Number(raw) > 0,
-    { message: "Commission must be at least Rs. 1." },
-  ),
+const percentRowSchema = baseRowSchema.extend({
+  ratePercent: percentText("a commission rate", { max: MAX_PERCENT }),
 });
 
-const percentRowSchema = baseRowSchema.extend({
-  ratePercent: percentText("a commission rate", { max: MAX_PERCENT }).refine(
-    (raw) => raw === "" || Number(raw) > 0,
-    { message: "Commission must be above 0%." },
-  ),
-});
+const minimumFeeSchema = wholeNumberText("a minimum fee", { max: MAX_TIER_AMOUNT });
+
+export const validateMinimumFee = (minimumFeeText: string): string | null => {
+  const result = minimumFeeSchema.safeParse(minimumFeeText);
+  return result.success ? null : (result.error.issues[0]?.message ?? null);
+};
 
 const validateRow = (tierRow: TierRowState): TierRowErrors => {
-  const schema = tierRow.feeType === "FLAT" ? flatRowSchema : percentRowSchema;
-  const result = schema.safeParse(tierRow);
+  const result = percentRowSchema.safeParse(tierRow);
   if (result.success) return {};
 
   const errors: TierRowErrors = {};

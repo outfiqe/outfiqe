@@ -22,6 +22,9 @@ isDeliverable }] }`: the active municipalities of a province in one call, sorted
     - `GET /:locationId` — one node.
   - Staff (`platformGuards.ordersManage`, rate-limited per user): `GET /manage?parentId=&countryCode=`
     lists children including deactivated ones (same shape as `GET /`, every child carries `isActive`),
+    `GET /manage/search?q=&limit=&provinceId=&countryCode=` is the same match as the public search but also
+    returns deactivated places and, when `provinceId` is given, only places under that province
+    (`ancestor_ids` containment),
     `POST /` adds an area, `PATCH /:locationId` renames an area, switches a node on or off
     (`isActive`) and/or turns delivery to it on or off (`isDeliveryEnabled`, also allowed on seeded
     provinces, districts and municipalities). Manage children carry `isDeliveryEnabled` (the node's

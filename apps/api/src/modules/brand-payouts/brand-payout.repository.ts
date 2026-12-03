@@ -37,6 +37,7 @@ export const brandPayoutRepository = {
 
   async createActiveRuleVersion(
     tiers: PlatformCommissionTierInput[],
+    minimumFeePerUnit: number,
     adminId: string,
   ): Promise<PlatformCommissionRuleRecord> {
     return prisma.$transaction(async (tx) => {
@@ -47,6 +48,7 @@ export const brandPayoutRepository = {
       return tx.platformCommissionRule.create({
         data: {
           isActive: true,
+          minimumFeePerUnit,
           updatedById: adminId,
           tiers: {
             create: tiers.map((tier, index) => ({ ...tier, sortOrder: index })),

@@ -69,6 +69,42 @@ export type PaidOrderMoneyTotals = {
   cancelledItems: number;
   musesOwed: number;
   musesPaid: number;
+  deliveryIncome: number;
+  codHandlingIncome: number;
+  refundedOrderFees: number;
+  gatewayCosts: number;
+  courierActualCosts: number;
+  courierQuotedCosts: number;
+  courierStandardCosts: number;
+  parcelsWithUnknownCourierCost: number;
+  bookedParcels: number;
+  museCommissions: number;
+  buildCommissionsToBrands: number;
+  platformCouponCosts: number;
+  outfiqeCoveredRefunds: number;
+};
+
+export type CourierCostsView = {
+  total: number;
+  actual: number;
+  quoted: number;
+  standard: number;
+  bookedParcels: number;
+  parcelsWithUnknownCost: number;
+};
+
+export type PlatformMarginView = {
+  platformFees: number;
+  deliveryIncome: number;
+  codHandlingIncome: number;
+  refundedOrderFees: number;
+  gatewayCosts: number;
+  courierCosts: CourierCostsView;
+  museCommissions: number;
+  buildCommissionsToBrands: number;
+  platformCouponCosts: number;
+  outfiqeCoveredRefunds: number;
+  platformProfit: number;
 };
 
 export type MoneyBreakdownView = {
@@ -86,6 +122,7 @@ export type MoneyBreakdownView = {
   cancelledNotRefunded: number;
   couponSpend: number;
   unexplained: number;
+  platformMargin: PlatformMarginView;
 };
 
 export type LedgerRow = {

@@ -1,4 +1,5 @@
 import { Badge, Button } from "@outfiqe/design-system";
+import { useEffect, useRef } from "react";
 
 import type { LocationChild } from "../api/locationsSchemas";
 import { LOCATION_LEVEL_LABELS } from "../constants/location.constants";
@@ -6,10 +7,13 @@ import { hasDeliverySwitch } from "../utils/locationDelivery.utils";
 import { isStaffAddedArea } from "../utils/locationLevels.utils";
 import { LocationDeliveryControl } from "./LocationDeliveryControl";
 
+const FOCUSABLE_PROGRAMMATICALLY = -1;
+
 type LocationRowProps = {
   place: LocationChild;
   canManageAreas: boolean;
   blockingAncestor: LocationChild | null;
+  isHighlighted: boolean;
   isChangePending: boolean;
   isDeliveryChangePending: boolean;
   onOpen: (place: LocationChild) => void;
@@ -23,6 +27,7 @@ export const LocationRow = ({
   place,
   canManageAreas,
   blockingAncestor,
+  isHighlighted,
   isChangePending,
   isDeliveryChangePending,
   onOpen,
@@ -34,10 +39,20 @@ export const LocationRow = ({
   const isInactive = !place.isActive;
   const isArea = isStaffAddedArea(place.level);
   const canEditArea = canManageAreas && isArea;
+  const rowRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    if (!isHighlighted) return;
+    rowRef.current?.scrollIntoView?.({ block: "center" });
+    rowRef.current?.focus();
+  }, [isHighlighted]);
 
   return (
     <li
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 ${isInactive ? "opacity-60" : ""}`}
+      ref={rowRef}
+      tabIndex={FOCUSABLE_PROGRAMMATICALLY}
+      data-highlighted={isHighlighted || undefined}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 outline-none transition-shadow ${isHighlighted ? "border-primary ring-2 ring-primary" : "border-border"} ${isInactive ? "opacity-60" : ""}`}
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
