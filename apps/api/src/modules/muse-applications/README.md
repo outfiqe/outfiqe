@@ -120,4 +120,4 @@ event happen only after the commit.
 
 ## Follow-ups
 
-- Web application form and admin review UI.
+- Admin review UI. (The web application form is `apps/web/src/features/muse-application`.)

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { CreatorStatus } from "@/features/auth/types";
 import { ApplyAsCreatorButton } from "@/features/creator-dashboard/components/ApplyAsCreatorButton";
@@ -12,10 +12,13 @@ type ShareTargetComposerProps = {
   creatorStatus: CreatorStatus;
 };
 
-const InfoMessage = ({ title, description }: { title: string; description: string }) => (
+type InfoMessageProps = { title: string; description: string; action?: ReactNode };
+
+const InfoMessage = ({ title, description, action }: InfoMessageProps) => (
   <div className="mx-auto max-w-md px-4 py-10 text-center">
     <h1 className="font-display text-lg font-bold text-foreground">{title}</h1>
     <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+    {action && <div className="mt-4 flex justify-center">{action}</div>}
   </div>
 );
 
@@ -36,6 +39,7 @@ export const ShareTargetComposer = ({ creatorStatus }: ShareTargetComposerProps)
       <InfoMessage
         title="Application under review"
         description="We're looking at your muse application. We'll email you once it's reviewed."
+        action={<ApplyAsCreatorButton label="View application" variant="outline" />}
       />
     );
   }
@@ -49,7 +53,11 @@ export const ShareTargetComposer = ({ creatorStatus }: ShareTargetComposerProps)
           buys through your drop.
         </p>
         <div className="mt-4 flex justify-center">
-          <ApplyAsCreatorButton />
+          {creatorStatus === CreatorStatus.REJECTED ? (
+            <ApplyAsCreatorButton label="See details" variant="outline" />
+          ) : (
+            <ApplyAsCreatorButton />
+          )}
         </div>
       </div>
     );

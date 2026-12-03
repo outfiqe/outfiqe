@@ -272,6 +272,7 @@ export default defineConfig({
         "src/features/brand-dashboard/pickups/**/*.{ts,tsx}",
         "src/features/brand-dashboard/shipments/utils/shipmentStatus.ts",
         "src/features/locations/**/*.{ts,tsx}",
+        "src/features/muse-application/**/*.{ts,tsx}",
         "src/features/delivery-zones/utils/formatDeliveryWindow.ts",
         "src/features/withdraw/components/WithdrawRequestForm.tsx",
         "src/features/withdraw/components/WithdrawRequestStatusBadge.tsx",

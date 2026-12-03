@@ -20,6 +20,7 @@ export const PRIVATE_PATH_PREFIXES = [
   "/wallet",
   "/withdraw",
   "/earnings",
+  "/muse",
   "/payments",
   "/messages",
   "/badges",

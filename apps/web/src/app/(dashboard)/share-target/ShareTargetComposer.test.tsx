@@ -16,7 +16,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/features/pwa", () => ({ useSharedPhoto: vi.fn() }));
 
 vi.mock("@/features/creator-dashboard/components/ApplyAsCreatorButton", () => ({
-  ApplyAsCreatorButton: () => <button type="button">Apply now</button>,
+  ApplyAsCreatorButton: ({ label = "Apply now" }: { label?: string }) => (
+    <button type="button">{label}</button>
+  ),
 }));
 
 vi.mock("@/features/creator-dashboard/looks/components/PostModal", () => ({
@@ -54,6 +56,16 @@ describe("ShareTargetComposer", () => {
     render(<ShareTargetComposer creatorStatus={CreatorStatus.PENDING} />);
 
     expect(screen.getByText("Application under review")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View application" })).toBeInTheDocument();
+  });
+
+  it("points someone whose application was rejected at the details", () => {
+    vi.mocked(useSharedPhoto).mockReturnValue(sharedPhotoQuery());
+
+    render(<ShareTargetComposer creatorStatus={CreatorStatus.REJECTED} />);
+
+    expect(screen.getByRole("button", { name: "See details" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply now" })).not.toBeInTheDocument();
   });
 
   it("asks someone who isn't a muse yet to apply", () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,7 +18,9 @@ vi.mock("@/features/creator-dashboard/looks/components/PostModal", () => ({
   PostModal: ({ open }: { open: boolean }) => (open ? <div>post-modal</div> : null),
 }));
 vi.mock("@/features/creator-dashboard/components/ApplyAsCreatorButton", () => ({
-  ApplyAsCreatorButton: () => <button type="button">apply</button>,
+  ApplyAsCreatorButton: ({ label = "apply" }: { label?: string }) => (
+    <button type="button">{label}</button>
+  ),
 }));
 vi.mock("@outfiqe/design-system", () => ({
   Modal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -98,4 +100,20 @@ describe("AddPostButton", () => {
     expect(button).toHaveClass(DEFAULT_FAB_CLASS);
     expect(button).not.toHaveClass(LIFTED_FAB_CLASS);
   });
+
+  it.each([
+    [CreatorStatus.NONE, "apply"],
+    [CreatorStatus.PENDING, "View application"],
+    [CreatorStatus.REJECTED, "See details"],
+  ])(
+    "shows the right way into the application for a %s shopper",
+    (creatorStatus, expectedActionLabel) => {
+      mockAuth(UserRole.CUSTOMER, creatorStatus);
+      render(<AddPostButton />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Add a drop" }));
+
+      expect(screen.getByRole("button", { name: expectedActionLabel })).toBeInTheDocument();
+    },
+  );
 });

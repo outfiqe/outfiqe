@@ -22,6 +22,16 @@ const FAB_POSITION_ABOVE_CHAT_LAUNCHER =
   "bottom-[calc(9rem+env(safe-area-inset-bottom))] sm:bottom-24 lg:bottom-28";
 const FAB_POSITION_DEFAULT = "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-28";
 
+const renderApplicationLink = (creatorStatus: CreatorStatus) => {
+  if (creatorStatus === CreatorStatus.PENDING) {
+    return <ApplyAsCreatorButton label="View application" variant="outline" />;
+  }
+  if (creatorStatus === CreatorStatus.REJECTED) {
+    return <ApplyAsCreatorButton label="See details" variant="outline" />;
+  }
+  return <ApplyAsCreatorButton />;
+};
+
 type ComposeTarget = (typeof COMPOSE_TARGET)[keyof typeof COMPOSE_TARGET] | null;
 
 export const AddPostButton = () => {
@@ -75,11 +85,7 @@ export const AddPostButton = () => {
               ? "We're looking at your muse application. We'll email you once it's reviewed."
               : "Apply to drop your fits, tag the pieces you're wearing, and get credit when someone buys through your drop."}
           </p>
-          {creatorStatus !== CreatorStatus.PENDING && (
-            <div className="mt-4">
-              <ApplyAsCreatorButton />
-            </div>
-          )}
+          <div className="mt-4">{renderApplicationLink(creatorStatus)}</div>
         </Modal>
       )}
     </>
