@@ -467,7 +467,7 @@ describe("the application form", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Check your application")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("checkbox", { name: /feature my approved content in marketing/ }),
+      screen.getByRole("checkbox", { name: /feature my approved content in its marketing/ }),
     ).not.toBeChecked();
   });
 
@@ -511,7 +511,7 @@ describe("the application form", () => {
     );
     await completeSocialApplication(user);
     await user.click(
-      screen.getByRole("checkbox", { name: /feature my approved content in marketing/ }),
+      screen.getByRole("checkbox", { name: /feature my approved content in its marketing/ }),
     );
     await clickReview(user);
 

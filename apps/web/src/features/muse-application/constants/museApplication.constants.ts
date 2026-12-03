@@ -106,9 +106,10 @@ export type PhotoUploadStatus = (typeof PHOTO_UPLOAD_STATUS)[keyof typeof PHOTO_
 export const STYLE_INTERESTS_LABEL_ID = "muse-style-interests-label";
 
 export const MUSE_TERMS_SUMMARY_POINTS = [
-  "You post your own looks and tag the products you are wearing.",
+  "Muse content is about fashion: outfits, clothing, styling and the products you wear. Unrelated or promotional posts don't count as muse content.",
+  "Your content must be authentic and your own. Don't misrepresent products, brands or outfits, or post someone else's photos without permission.",
+  "Muse status isn't a one-time approval. Repeatedly breaking the content rules can lead to a warning, a suspension or losing muse status.",
+  "You keep ownership of your content. Outfiqe shows it inside the app, and only uses it in outside marketing if you opt in.",
   "You earn commission on qualifying sales made through your tags and links. Buying through your own tag or link never earns commission.",
-  "When commissions are paid, and how, is set out in the full terms.",
   "Faking taps, clicks, sales, reviews or rankings, or hiding that you were paid or gifted a product, is not allowed.",
-  "Outfiqe can change the terms or the programme. We tell you when we do.",
 ];

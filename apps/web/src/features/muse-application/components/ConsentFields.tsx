@@ -48,7 +48,7 @@ export const ConsentFields = () => {
         </p>
         <ConsentCheckbox
           name="marketingOptIn"
-          label="Outfiqe may feature my approved content in marketing."
+          label="Outfiqe may feature my approved content in its marketing outside the app, such as ads and social posts."
         />
         <p className="mt-2 text-xs text-muted-foreground">
           You can still become a muse if you leave this unticked.
