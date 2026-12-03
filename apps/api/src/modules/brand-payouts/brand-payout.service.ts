@@ -4,6 +4,7 @@ import { BrandPayoutStatus, CommissionStatus, PlatformFeeType } from "#generated
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
+import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { brandPayoutRepository } from "./brand-payout.repository.js";
 import type {
@@ -96,9 +97,10 @@ export const brandPayoutService = {
   },
 
   async getSummary(brandId: string): Promise<BrandPayoutSummary> {
-    const [payoutSums, buildCommissionSums] = await Promise.all([
+    const [payoutSums, buildCommissionSums, unspentClaimedAmount] = await Promise.all([
       brandPayoutRepository.sumByStatusForBrand(brandId),
       commissionRepository.sumByStatusForBrand(brandId),
+      withdrawRepository.sumUnspentClaimedAmount({ ownerType: "BUSINESS", brandId }),
     ]);
     const buildCommissionPending =
       (buildCommissionSums[CommissionStatus.PENDING] ?? NO_EARNINGS) +
@@ -108,9 +110,13 @@ export const brandPayoutService = {
 
     const pending = (payoutSums[BrandPayoutStatus.PENDING] ?? NO_EARNINGS) + buildCommissionPending;
     const available =
-      (payoutSums[BrandPayoutStatus.AVAILABLE] ?? NO_EARNINGS) + buildCommissionAvailable;
+      (payoutSums[BrandPayoutStatus.AVAILABLE] ?? NO_EARNINGS) +
+      buildCommissionAvailable +
+      unspentClaimedAmount;
     const withdrawn =
-      (payoutSums[BrandPayoutStatus.WITHDRAWN] ?? NO_EARNINGS) + buildCommissionPaid;
+      (payoutSums[BrandPayoutStatus.WITHDRAWN] ?? NO_EARNINGS) +
+      buildCommissionPaid -
+      unspentClaimedAmount;
 
     return {
       totalPayouts: pending + available + withdrawn,
