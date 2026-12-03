@@ -43,6 +43,7 @@ export type PartnerWriteFields = {
   referencePattern: string | null;
   codRemittanceDays: number;
   trackingUrlTemplate: string | null;
+  standardParcelFee: number | null;
 };
 
 type PartnerAccountWriteFields = {

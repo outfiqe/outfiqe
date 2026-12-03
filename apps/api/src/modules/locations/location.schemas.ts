@@ -19,6 +19,10 @@ export const searchLocationsQuerySchema = z.object({
   countryCode: countryCodeSchema.default(PLATFORM_DEFAULT_COUNTRY_CODE),
 });
 
+export const searchManagedLocationsQuerySchema = searchLocationsQuerySchema.extend({
+  provinceId: z.uuid().optional(),
+});
+
 export const listLocationsQuerySchema = z.object({
   parentId: z.uuid().optional(),
   countryCode: countryCodeSchema.default(PLATFORM_DEFAULT_COUNTRY_CODE),
@@ -49,6 +53,7 @@ export const updateLocationSchema = z
   );
 
 export type SearchLocationsQuery = z.infer<typeof searchLocationsQuerySchema>;
+export type SearchManagedLocationsQuery = z.infer<typeof searchManagedLocationsQuerySchema>;
 export type ListLocationsQuery = z.infer<typeof listLocationsQuerySchema>;
 export type ListCitiesQuery = z.infer<typeof listCitiesQuerySchema>;
 export type LocationIdParam = z.infer<typeof locationIdParamSchema>;

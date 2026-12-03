@@ -88,6 +88,7 @@ export type CreateOrderInput = {
   deliveryFee: number;
   codFee: number;
   total: number;
+  gatewayFeeRateBasisPoints: number | null;
   brandDiscountTotal: number;
   platformDiscountTotal: number;
   items: CreateOrderItemInput[];

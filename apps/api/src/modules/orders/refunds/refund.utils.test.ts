@@ -21,30 +21,36 @@ describe("resizeBrandPayout", () => {
     expect(
       resizeBrandPayout({
         unitPrice: 1000,
-        qty: 3,
         keptQtyBefore: 3,
         keptQtyAfter: 2,
-        fullLinePlatformFee: 105,
+        currentPlatformFee: 150,
         currentGatewayFee: 60,
       }),
-    ).toEqual({ grossAmount: 2000, platformFee: 70, gatewayFee: 40, netAmount: 1930 });
+    ).toEqual({ grossAmount: 2000, platformFee: 100, gatewayFee: 40, netAmount: 1900 });
   });
 
-  it("works the fee out from the full line every time, so repeated refunds don't drift", () => {
+  it("keeps the same fee per unit across repeated refunds, so they don't drift", () => {
+    const afterFirstRefund = resizeBrandPayout({
+      unitPrice: 900,
+      keptQtyBefore: 3,
+      keptQtyAfter: 2,
+      currentPlatformFee: 135,
+      currentGatewayFee: 12,
+    });
     const afterSecondRefund = resizeBrandPayout({
-      unitPrice: 200,
-      qty: 3,
+      unitPrice: 900,
       keptQtyBefore: 2,
       keptQtyAfter: 1,
-      fullLinePlatformFee: 30,
-      currentGatewayFee: 8,
+      currentPlatformFee: afterFirstRefund.platformFee,
+      currentGatewayFee: afterFirstRefund.gatewayFee,
     });
 
+    expect(afterFirstRefund.platformFee).toBe(90);
     expect(afterSecondRefund).toEqual({
-      grossAmount: 200,
-      platformFee: 10,
+      grossAmount: 900,
+      platformFee: 45,
       gatewayFee: 4,
-      netAmount: 190,
+      netAmount: 855,
     });
   });
 
@@ -52,10 +58,9 @@ describe("resizeBrandPayout", () => {
     expect(
       resizeBrandPayout({
         unitPrice: 500,
-        qty: 2,
         keptQtyBefore: 0,
         keptQtyAfter: 0,
-        fullLinePlatformFee: 30,
+        currentPlatformFee: 0,
         currentGatewayFee: 0,
       }),
     ).toEqual({ grossAmount: 0, platformFee: 0, gatewayFee: 0, netAmount: 0 });

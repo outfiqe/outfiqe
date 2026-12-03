@@ -1,1 +1,1 @@
-export const BASIS_POINTS_PER_PERCENT = 100;
+export { BASIS_POINTS_PER_PERCENT, BASIS_POINTS_PER_WHOLE } from "@outfiqe/utils";

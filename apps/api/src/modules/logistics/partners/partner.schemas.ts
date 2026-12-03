@@ -21,6 +21,7 @@ const MAX_RAW_STATUS_LENGTH = 120;
 const MAX_IMPORT_FILE_NAME_LENGTH = 200;
 const MAX_IMPORT_CSV_LENGTH = 80_000;
 const DEFAULT_COD_REMITTANCE_DAYS = 7;
+const MAX_STANDARD_PARCEL_FEE = 100_000;
 
 const PARTNER_STATUS_CODES = [
   TrackingEventCode.HANDED_TO_PARTNER,
@@ -79,6 +80,7 @@ export const partnerBodySchema = z.object({
     .max(MAX_COD_REMITTANCE_DAYS)
     .default(DEFAULT_COD_REMITTANCE_DAYS),
   trackingUrlTemplate: urlTemplateSchema.nullable().default(null),
+  standardParcelFee: z.number().int().min(0).max(MAX_STANDARD_PARCEL_FEE).nullable().default(null),
 });
 
 export const partnerIdParamSchema = z.object({ partnerId: z.uuid() });

@@ -79,21 +79,21 @@ export type ResizedBrandPayout = {
 
 export const resizeBrandPayout = ({
   unitPrice,
-  qty,
   keptQtyBefore,
   keptQtyAfter,
-  fullLinePlatformFee,
+  currentPlatformFee,
   currentGatewayFee,
 }: {
   unitPrice: number;
-  qty: number;
   keptQtyBefore: number;
   keptQtyAfter: number;
-  fullLinePlatformFee: number;
+  currentPlatformFee: number;
   currentGatewayFee: number;
 }): ResizedBrandPayout => {
   const grossAmount = unitPrice * keptQtyAfter;
-  const platformFee = proportionalShare(fullLinePlatformFee, keptQtyAfter, qty);
+  const platformFeePerUnit =
+    keptQtyBefore === NOTHING ? NOTHING : Math.round(currentPlatformFee / keptQtyBefore);
+  const platformFee = platformFeePerUnit * keptQtyAfter;
   const gatewayFee =
     keptQtyBefore === NOTHING
       ? NOTHING

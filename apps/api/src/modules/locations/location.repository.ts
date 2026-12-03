@@ -31,13 +31,20 @@ const pathEntrySelect = {
   shortName: true,
 } satisfies Prisma.LocationSelect;
 
+type SelectableSearchScope = {
+  includeInactive: boolean;
+  provinceId?: string | undefined;
+};
+
 const selectableMatches = (
   countryCode: string,
+  { includeInactive, provinceId }: SelectableSearchScope,
   where: Prisma.LocationWhereInput,
 ): Prisma.LocationWhereInput => ({
   countryCode,
-  isActive: true,
   level: { in: SELECTABLE_LOCATION_LEVELS },
+  ...(includeInactive ? {} : { isActive: true }),
+  ...(provinceId === undefined ? {} : { ancestorIds: { has: provinceId } }),
   ...where,
 });
 
@@ -47,9 +54,14 @@ const alphabetically = [
 ] satisfies Prisma.LocationOrderByWithRelationInput[];
 
 export const locationRepository = {
-  async searchSelectable(query: string, limit: number, countryCode: string) {
+  async searchSelectable(
+    query: string,
+    limit: number,
+    countryCode: string,
+    scope: SelectableSearchScope,
+  ) {
     const prefixMatches = await prisma.location.findMany({
-      where: selectableMatches(countryCode, { nameNormalized: { startsWith: query } }),
+      where: selectableMatches(countryCode, scope, { nameNormalized: { startsWith: query } }),
       select: nodeSelect,
       orderBy: alphabetically,
       take: limit,
@@ -59,7 +71,7 @@ export const locationRepository = {
     if (remainingSlots <= NO_REMAINING_SLOTS) return prefixMatches;
 
     const infixMatches = await prisma.location.findMany({
-      where: selectableMatches(countryCode, {
+      where: selectableMatches(countryCode, scope, {
         nameNormalized: { contains: query },
         NOT: { nameNormalized: { startsWith: query } },
       }),
