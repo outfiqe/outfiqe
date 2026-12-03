@@ -37,6 +37,17 @@ export const locationsApi = {
     return locationSearchResultSchema.parse(res.data).locations;
   },
 
+  async searchManaged(query: string, provinceId: string | null): Promise<LocationView[]> {
+    const res = await apiClient.get("/locations/manage/search", {
+      params: {
+        q: query,
+        limit: LOCATION_SEARCH_LIMIT,
+        ...(provinceId === null ? {} : { provinceId }),
+      },
+    });
+    return locationSearchResultSchema.parse(res.data).locations;
+  },
+
   async createArea(parentId: string, name: string): Promise<LocationView> {
     const res = await apiClient.post("/locations", { parentId, name });
     return locationViewSchema.parse(res.data);

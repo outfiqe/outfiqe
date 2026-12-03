@@ -14,12 +14,16 @@ import {
   LOCATION_BROWSE_ERROR,
 } from "../constants/locationMessages";
 import { useCreateArea, useRenameArea, useSetAreaActive } from "../hooks/useAreaMutations";
+import { useHighlightedPlace } from "../hooks/useHighlightedPlace";
 import { useSetLocationDelivery } from "../hooks/useLocationDeliveryMutation";
 import { useManagedLocationChildren } from "../hooks/useManagedLocationChildren";
+import { type RevealedLocation, useRevealLocation } from "../hooks/useRevealLocation";
 import { findDeliveryBlockingAncestor } from "../utils/locationDelivery.utils";
 import { canHoldAreas } from "../utils/locationLevels.utils";
+import { findProvinceIdOfTrail } from "../utils/locationSearch.utils";
 import { AreaNameModal } from "./AreaNameModal";
 import { LocationBreadcrumb } from "./LocationBreadcrumb";
+import { LocationManageSearch } from "./LocationManageSearch";
 import { LocationRow } from "./LocationRow";
 
 const NO_PLACES = 0;
@@ -81,11 +85,23 @@ export const LocationsPage = () => {
   const changeDelivery = useSetLocationDelivery(() => setProvinceToSwitchOff(null));
   const blockingAncestor = findDeliveryBlockingAncestor(trail);
 
-  const openPlace = (place: LocationChild) =>
-    setTrail((previousTrail) => [...previousTrail, place]);
+  const { highlightedPlaceId, highlightPlace } = useHighlightedPlace();
 
-  const navigateToTrailLength = (trailLength: number) =>
+  const showRevealedPlace = ({ trail: revealedTrail, placeId }: RevealedLocation) => {
+    setTrail(revealedTrail);
+    highlightPlace(placeId);
+  };
+  const revealLocation = useRevealLocation(showRevealedPlace);
+
+  const openPlace = (place: LocationChild) => {
+    highlightPlace(null);
+    setTrail((previousTrail) => [...previousTrail, place]);
+  };
+
+  const navigateToTrailLength = (trailLength: number) => {
+    highlightPlace(null);
     setTrail((previousTrail) => previousTrail.slice(ROOT_TRAIL_LENGTH, trailLength));
+  };
 
   const confirmDeactivation = () => {
     if (!deactivateTarget) return;
@@ -116,6 +132,12 @@ export const LocationsPage = () => {
           neighbourhoods Outfiqe delivers to as areas under a municipality.
         </p>
       </div>
+
+      <LocationManageSearch
+        provinceId={findProvinceIdOfTrail(trail)}
+        isRevealing={revealLocation.isPending}
+        onChoose={revealLocation.mutate}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <LocationBreadcrumb trail={trail} onNavigate={navigateToTrailLength} />
@@ -155,6 +177,7 @@ export const LocationsPage = () => {
               place={place}
               canManageAreas={canManageAreas}
               blockingAncestor={blockingAncestor}
+              isHighlighted={place.id === highlightedPlaceId}
               isChangePending={changeAreaActive.isPending}
               isDeliveryChangePending={changeDelivery.isPending}
               onOpen={openPlace}
