@@ -165,6 +165,7 @@ describe("canReceiveNotificationType", () => {
     expect(types).toContain(NotificationType.REVIEW_REQUESTED);
     expect(types).toContain(NotificationType.COMMENT_REPLIED);
     expect(types).toContain(NotificationType.SUPPORT_TICKET_RESOLVED);
+    expect(types).toContain(NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED);
     expect(types).not.toContain(NotificationType.COMMISSION_EARNED);
     expect(types).not.toContain(NotificationType.LOOK_LIKED);
     expect(types).not.toContain(NotificationType.NEW_ORDER);

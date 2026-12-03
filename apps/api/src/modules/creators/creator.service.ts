@@ -2,15 +2,8 @@ import { millisecondsInSecond } from "date-fns/constants";
 import { LRUCache } from "lru-cache";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
-import {
-  creatorApprovedTemplate,
-  creatorRejectedTemplate,
-} from "#email-templates/account.templates.js";
-import { DomainEvents, eventBus } from "#events/event-bus.js";
-import { CreatorStatus, FollowTargetType } from "#generated/prisma/enums.js";
-import { assertCanBeCreator } from "#lib/creator-guard.utils.js";
-import { sendEmail } from "#lib/email.utils.js";
-import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
+import { FollowTargetType } from "#generated/prisma/enums.js";
+import { decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
 import { toResponsiveImage } from "#lib/responsive-image.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -19,7 +12,6 @@ import { creatorLookRepository } from "#modules/creator-looks/creator-look.repos
 import { followRepository } from "#modules/follows/follow.repository.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 import { productRepository } from "#modules/products/product.repository.js";
-import { productService } from "#modules/products/product.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import { userService } from "#modules/users/user.service.js";
 import type { UserRecord } from "#modules/users/user.types.js";
@@ -30,13 +22,11 @@ import { describeError } from "#redis/redis.utils.js";
 import { AUTOCOMPLETE_LIMIT } from "./creator.constants.js";
 import type {
   AutocompleteQuery,
-  ListCreatorsQuery,
   SearchCreatorsQuery,
   UpdateCreatorProfileBody,
 } from "./creator.schemas.js";
 import type {
   CreatorProfile,
-  CreatorProfilePage,
   CreatorSearchCursor,
   CreatorSearchPage,
   CreatorSearchResult,
@@ -55,18 +45,6 @@ const autocompleteMemoryCache = new LRUCache<string, CreatorSearchResult[]>({
 const requireUser = async (userId: string): Promise<UserRecord> => {
   const user = await userRepository.findById(userId);
   if (!user) throw new AppError("USER_NOT_FOUND", "User not found.", HTTP_STATUS.NOT_FOUND);
-  return user;
-};
-
-const requirePendingCreator = async (userId: string): Promise<UserRecord> => {
-  const user = await requireUser(userId);
-  if (user.creatorStatus !== CreatorStatus.PENDING) {
-    throw new AppError(
-      "NOT_PENDING",
-      "This muse application is not pending review.",
-      HTTP_STATUS.CONFLICT,
-    );
-  }
   return user;
 };
 
@@ -142,20 +120,6 @@ export const creatorService = {
     };
   },
 
-  async list(query: ListCreatorsQuery): Promise<CreatorProfilePage> {
-    const rows = await userRepository.listByCreatorStatus(query.status, {
-      cursor: query.cursor,
-      limit: query.limit,
-    });
-
-    const { items: pagedCreators, nextCursor } = buildCursorPage(
-      rows,
-      query.limit,
-      (row) => row.id,
-    );
-    return { creators: pagedCreators.map(toProfile), nextCursor };
-  },
-
   async search({ q, cursor, limit }: SearchCreatorsQuery): Promise<CreatorSearchPage> {
     const offset = decodeCursor<CreatorSearchCursor>(cursor)?.offset ?? 0;
     const { ids, total } = await userRepository.searchCreatorIds(q, { limit, offset });
@@ -210,47 +174,5 @@ export const creatorService = {
     }
 
     return suggestions;
-  },
-
-  async approve(userId: string, adminUserId: string): Promise<void> {
-    const user = await requirePendingCreator(userId);
-    assertCanBeCreator(user);
-
-    await userRepository.updateCreatorStatus(userId, {
-      creatorStatus: CreatorStatus.APPROVED,
-      isCreator: true,
-      creatorApprovedAt: new Date(),
-    });
-    await productService.recountWornByForCreator(userId);
-    await eventBus.publish(DomainEvents.CREATOR_APPROVED, { userId });
-
-    const { subject, html } = creatorApprovedTemplate();
-    await sendEmail({
-      to: user.email,
-      subject,
-      body: "Your Outfiqe muse account is approved.",
-      html,
-    });
-
-    logger.info(`Muse approved: ${userId} by admin ${adminUserId}`);
-  },
-
-  async reject(userId: string, adminUserId: string): Promise<void> {
-    const user = await requirePendingCreator(userId);
-
-    await userRepository.updateCreatorStatus(userId, {
-      creatorStatus: CreatorStatus.REJECTED,
-      isCreator: false,
-    });
-
-    const { subject, html } = creatorRejectedTemplate();
-    await sendEmail({
-      to: user.email,
-      subject,
-      body: "An update on your Outfiqe muse application.",
-      html,
-    });
-
-    logger.info(`Muse rejected: ${userId} by admin ${adminUserId}`);
   },
 };

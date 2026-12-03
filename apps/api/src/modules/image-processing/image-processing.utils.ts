@@ -111,3 +111,16 @@ export const toImageAssetRecord = (row: ImageProcessingAsset): ImageAssetRecord 
   thumbnailCompletedAt: row.thumbnailCompletedAt,
   errorMessage: row.errorMessage,
 });
+
+export const collectOutputStorageKeys = (asset: ImageAssetRecord): string[] => {
+  const { originalStorageKey, thumbnailStorageKey, resizedVariants, encodedVariants } = asset;
+  const storageKeys = [
+    originalStorageKey,
+    thumbnailStorageKey,
+    ...(resizedVariants ?? []).map(({ storageKey }) => storageKey),
+    ...(encodedVariants ?? []).map(({ storageKey }) => storageKey),
+  ];
+  return [
+    ...new Set(storageKeys.filter((storageKey): storageKey is string => storageKey !== null)),
+  ];
+};

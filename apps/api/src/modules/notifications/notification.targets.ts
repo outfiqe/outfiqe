@@ -33,6 +33,7 @@ const WEB_ROUTES = {
   supportList: "/support",
   buildsList: "/builds",
   offers: "/offers",
+  museApplication: "/muse/apply",
 } as const;
 
 const ADMIN_ROUTES = {
@@ -173,6 +174,8 @@ export const resolveNotificationTarget = ({
       return web(WEB_ROUTES.wallet);
     case NotificationType.ACCOUNT_APPROVED:
       return web(WEB_ROUTES.dashboardOverview);
+    case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
+      return web(WEB_ROUTES.museApplication);
     case NotificationType.NEW_MESSAGE:
       return webEntityTarget(WEB_ROUTES.messagesList, entityId);
     case NotificationType.SUPPORT_TICKET_REPLY:

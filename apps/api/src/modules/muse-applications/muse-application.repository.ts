@@ -1,4 +1,5 @@
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import { CreatorStatus, MuseApplicationStatus } from "#generated/prisma/enums.js";
 
 import {
@@ -16,6 +17,13 @@ import type {
 
 const IMAGES_IN_DISPLAY_ORDER = { orderBy: { sortOrder: "asc" } } as const;
 
+const buildExpiredPhotoApplicationWhere = (cutoff: Date): Prisma.MuseApplicationWhereInput => ({
+  OR: [
+    { status: MuseApplicationStatus.REJECTED, decidedAt: { lt: cutoff } },
+    { status: MuseApplicationStatus.WITHDRAWN, updatedAt: { lt: cutoff } },
+  ],
+});
+
 const toImageRows = (photos: MuseApplicationPhotoInput[]) =>
   photos.map(({ imageAssetId, url, checksum }, index) => ({
     imageAssetId,
@@ -31,6 +39,24 @@ const toSocialColumns = (socialProfile: MuseApplicationSocialProfileInput | null
 });
 
 export const museApplicationRepository = {
+  async findExpiredPhotos(
+    cutoff: Date,
+    batchSize: number,
+  ): Promise<{ id: string; imageAssetId: string | null }[]> {
+    return prisma.museApplicationImage.findMany({
+      where: { application: buildExpiredPhotoApplicationWhere(cutoff) },
+      select: { id: true, imageAssetId: true },
+      take: batchSize,
+    });
+  },
+
+  async deleteExpiredPhotos(photoIds: string[], cutoff: Date): Promise<number> {
+    const { count } = await prisma.museApplicationImage.deleteMany({
+      where: { id: { in: photoIds }, application: buildExpiredPhotoApplicationWhere(cutoff) },
+    });
+    return count;
+  },
+
   async findLatestForUser(userId: string): Promise<MuseApplicationWithImages | null> {
     return prisma.museApplication.findFirst({
       where: { userId },

@@ -82,4 +82,35 @@ export const museApplicationErrors = {
       "This application has already been decided or withdrawn.",
       HTTP_STATUS.CONFLICT,
     ),
+
+  reviewApplicationNotFound: () =>
+    new AppError("APPLICATION_NOT_FOUND", "Muse application not found.", HTTP_STATUS.NOT_FOUND),
+
+  applicationAlreadyDecided: () =>
+    new AppError(
+      "APPLICATION_ALREADY_DECIDED",
+      "This application has already been decided or withdrawn.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  invalidStatusTransition: () =>
+    new AppError(
+      "INVALID_STATUS_TRANSITION",
+      "This action isn't available for the application's current status.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  reopenBlocked: () =>
+    new AppError(
+      "REOPEN_BLOCKED",
+      "This application can't be reopened because the applicant has another application in review or the social profile is now part of another application.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  reopenWindowClosed: () =>
+    new AppError(
+      "REOPEN_WINDOW_CLOSED",
+      "A rejection can only be reopened shortly after it was made.",
+      HTTP_STATUS.CONFLICT,
+    ),
 };

@@ -1,13 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
-import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
-import { grantPlatformStaffMembership } from "#test/integration/crm-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
@@ -40,29 +38,9 @@ const createPlainUser = async (name: string, handle: string) =>
     },
   });
 
-const createPendingCreator = async (name: string, handle: string) =>
-  prisma.user.create({
-    data: {
-      email: `${handle}-${randomUUID()}@outfiqe.test`,
-      name,
-      handle: `${handle}-${randomUUID().slice(0, 6)}`,
-      phone: uniquePhone(),
-      passwordHash: "not-used-in-tests",
-      creatorStatus: CreatorStatus.PENDING,
-    },
-  });
-
 const authHeaderFor = (userId: string, role: UserRole = UserRole.CUSTOMER) => {
   const { accessToken } = generateTokenpair({ sub: userId, role });
   return `Bearer ${accessToken}`;
-};
-
-const adminAuthHeaderFor = (userId: string) => authHeaderFor(userId, UserRole.ADMIN);
-
-const createAdmin = async (name: string, handle: string) => {
-  const admin = await createPlainUser(name, handle);
-  await grantPlatformStaffMembership(admin.id);
-  return admin;
 };
 
 describe("GET /api/creators/autocomplete", () => {
@@ -462,152 +440,5 @@ describe("GET /api/creators/search", () => {
     expect(response.status).toBe(200);
     expect(response.body.data.creators).toEqual([]);
     expect(response.body.data.nextCursor).toBeNull();
-  });
-});
-
-describe("GET /api/creators (admin list)", () => {
-  it("lists muses filtered by status for an admin", async () => {
-    const admin = await createAdmin("List Admin", "list-admin");
-    const pending = await createPendingCreator("Listed Pending", "listed-pending");
-
-    const response = await request(testApp)
-      .get("/api/creators")
-      .query({ status: CreatorStatus.PENDING })
-      .set("Authorization", adminAuthHeaderFor(admin.id));
-
-    expect(response.status).toBe(200);
-    expect(
-      response.body.data.creators.some((entry: { userId: string }) => entry.userId === pending.id),
-    ).toBe(true);
-  });
-
-  it("rejects a non-admin caller", async () => {
-    const creator = await createApprovedCreator("Not Admin", "not-admin");
-
-    const response = await request(testApp)
-      .get("/api/creators")
-      .set("Authorization", authHeaderFor(creator.id));
-
-    expect(response.status).toBe(403);
-  });
-
-  it("requires authentication", async () => {
-    const response = await request(testApp).get("/api/creators");
-
-    expect(response.status).toBe(401);
-  });
-});
-
-describe("POST /api/creators/:userId/approve", () => {
-  it("approves a pending muse", async () => {
-    const admin = await createAdmin("Approving Admin", "approving-admin");
-    const pending = await createPendingCreator("To Be Approved", "to-be-approved");
-    const publishSpy = vi.spyOn(eventBus, "publish");
-
-    const response = await request(testApp)
-      .post(`/api/creators/${pending.id}/approve`)
-      .set("Authorization", adminAuthHeaderFor(admin.id));
-
-    expect(response.status).toBe(200);
-
-    const stored = await prisma.user.findUniqueOrThrow({ where: { id: pending.id } });
-    expect(stored.creatorStatus).toBe(CreatorStatus.APPROVED);
-    expect(stored.isCreator).toBe(true);
-    expect(publishSpy).toHaveBeenCalledWith(DomainEvents.CREATOR_APPROVED, { userId: pending.id });
-    publishSpy.mockRestore();
-  });
-
-  it("rejects approving a muse who isn't pending", async () => {
-    const admin = await createAdmin("Approving Admin Two", "approving-admin-two");
-    const creator = await createApprovedCreator("Already Done", "already-done");
-
-    const response = await request(testApp)
-      .post(`/api/creators/${creator.id}/approve`)
-      .set("Authorization", adminAuthHeaderFor(admin.id));
-
-    expect(response.status).toBe(409);
-  });
-
-  it("returns 404 for a user that doesn't exist", async () => {
-    const admin = await createAdmin("Approving Admin Three", "approving-admin-three");
-
-    const response = await request(testApp)
-      .post(`/api/creators/${randomUUID()}/approve`)
-      .set("Authorization", adminAuthHeaderFor(admin.id));
-
-    expect(response.status).toBe(404);
-  });
-
-  it("rejects a non-admin caller", async () => {
-    const pending = await createPendingCreator("Blocked Approval", "blocked-approval");
-
-    const response = await request(testApp)
-      .post(`/api/creators/${pending.id}/approve`)
-      .set("Authorization", authHeaderFor(pending.id));
-
-    expect(response.status).toBe(403);
-  });
-
-  it("rejects approving a target whose role isn't a customer, even if already pending", async () => {
-    const admin = await createAdmin("Approving Admin Four", "approving-admin-four");
-    const staffApplicant = await prisma.user.create({
-      data: {
-        email: `staff-pending-${randomUUID()}@outfiqe.test`,
-        name: "Staff Pending Legacy",
-        handle: `staff-pending-legacy-${randomUUID().slice(0, 6)}`,
-        phone: uniquePhone(),
-        passwordHash: "not-used-in-tests",
-        role: UserRole.ADMIN,
-        creatorStatus: CreatorStatus.PENDING,
-      },
-    });
-
-    const response = await request(testApp)
-      .post(`/api/creators/${staffApplicant.id}/approve`)
-      .set("Authorization", adminAuthHeaderFor(admin.id));
-
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe("STAFF_CANNOT_APPLY");
-
-    const stored = await prisma.user.findUniqueOrThrow({ where: { id: staffApplicant.id } });
-    expect(stored.isCreator).toBe(false);
-  });
-});
-
-describe("POST /api/creators/:userId/reject", () => {
-  it("rejects a pending muse", async () => {
-    const admin = await createAdmin("Rejecting Admin", "rejecting-admin");
-    const pending = await createPendingCreator("To Be Rejected", "to-be-rejected");
-
-    const response = await request(testApp)
-      .post(`/api/creators/${pending.id}/reject`)
-      .set("Authorization", adminAuthHeaderFor(admin.id));
-
-    expect(response.status).toBe(200);
-
-    const stored = await prisma.user.findUniqueOrThrow({ where: { id: pending.id } });
-    expect(stored.creatorStatus).toBe(CreatorStatus.REJECTED);
-    expect(stored.isCreator).toBe(false);
-  });
-
-  it("rejects rejecting a muse who isn't pending", async () => {
-    const admin = await createAdmin("Rejecting Admin Two", "rejecting-admin-two");
-    const creator = await createApprovedCreator("Not Pending", "not-pending-reject");
-
-    const response = await request(testApp)
-      .post(`/api/creators/${creator.id}/reject`)
-      .set("Authorization", adminAuthHeaderFor(admin.id));
-
-    expect(response.status).toBe(409);
-  });
-
-  it("rejects a non-admin caller", async () => {
-    const pending = await createPendingCreator("Blocked Rejection", "blocked-rejection");
-
-    const response = await request(testApp)
-      .post(`/api/creators/${pending.id}/reject`)
-      .set("Authorization", authHeaderFor(pending.id));
-
-    expect(response.status).toBe(403);
   });
 });

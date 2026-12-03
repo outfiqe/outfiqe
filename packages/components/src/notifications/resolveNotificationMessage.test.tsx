@@ -159,6 +159,13 @@ describe("resolveNotificationMessage", () => {
     expect(message).toContain("Your brand is set up.");
   });
 
+  it("tells an applicant the team has a question about their muse application", () => {
+    const message = resolveNotificationMessage(
+      buildNotification({ type: "MUSE_APPLICATION_MORE_INFO_REQUESTED" }),
+    );
+    expect(message).toBe("We have a question about your muse application. Open it to reply");
+  });
+
   it("names the coupon awaiting approval", () => {
     const message = resolveNotificationMessage(
       buildNotification({ type: "COUPON_APPROVAL_REQUESTED", metadata: { couponCode: "SAVE10" } }),

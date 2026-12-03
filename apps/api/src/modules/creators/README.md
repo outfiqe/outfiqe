@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Creator applications (a `User` opting in to become a creator), the admin approve/reject queue, and public creator profile/discovery reads — `GET /creators/by-handle/:handle`, its posts, `GET /creators/search`, and `GET /creators/autocomplete`. Creator _content_ (posts, likes, comments) is owned by `../creator-looks`; this module owns the creator as a person/account.
+Creator profile reads and edits and public creator discovery. Applying and the staff approve/reject queue live in `../muse-applications`. This module serves `GET /creators/by-handle/:handle`, its posts, `GET /creators/search`, and `GET /creators/autocomplete`. Creator _content_ (posts, likes, comments) is owned by `../creator-looks`; this module owns the creator as a person/account.
 
 ## Structure
 
-- `creator.service.ts` — `getMine`/`updateMe` (a user's own creator profile), `getPublicProfile`/`listLooksByHandle` (public reads), `search` (public discovery), `autocomplete` (typeahead), `list`/`approve`/`reject` (admin queue).
-- `creator.controller.ts`, `creator.routes.ts` — thin HTTP layer. `GET/PATCH /creators/me` need auth; `GET /creators/by-handle/:handle`(`/looks`), `GET /creators/search`, and `GET /creators/autocomplete` are public; `GET /creators` (the admin queue) and `POST /:userId/approve`/`reject` require `ADMIN`.
+- `creator.service.ts` — `getMine`/`updateMe` (a user's own creator profile), `getPublicProfile`/`listLooksByHandle` (public reads), `search` (public discovery), `autocomplete` (typeahead).
+- `creator.controller.ts`, `creator.routes.ts` — thin HTTP layer. `GET/PATCH /creators/me` need auth; `GET /creators/by-handle/:handle`(`/looks`), `GET /creators/search`, and `GET /creators/autocomplete` are public.
 - `creator.schemas.ts` — zod schemas + inferred query/body types.
 - `creator.types.ts`, `creator.utils.ts` — `CreatorProfile` (own profile, includes `email`), `PublicCreatorProfile` (full profile page), `CreatorSearchResult` (search-card shape, also reused as the autocomplete suggestion shape) and the `UserRecord → *` mappers (`toProfile`, `toSearchResult`).
 - `creator.constants.ts` — `AUTOCOMPLETE_LIMIT`, `MIN_HEIGHT_CM`/`MAX_HEIGHT_CM` (bounds enforced on `updateCreatorProfileSchema`'s `heightCm`).
@@ -15,7 +15,7 @@ Creator applications (a `User` opting in to become a creator), the admin approve
 
 ## Funnel
 
-**User-facing:** a signed-in customer applies through the muse application form (`../muse-applications`, which replaced the old one-click `POST /creators/apply`) → `creatorStatus` goes `NONE → PENDING`, sitting in the admin's approve/reject queue → once `APPROVED`, `isCreator` flips true and their `/creator/:handle` profile and posts become publicly visible. On approval they get two messages: the "You're an approved Outfiqe muse" email (`creatorApprovedTemplate`), and a welcome in their notification bell. `approve()` publishes `DomainEvents.CREATOR_APPROVED`, which `notifications/notification.events.ts` turns into an `ACCOUNT_APPROVED` notification linking to `/overview`. Anyone (signed in or not) can search for a creator by name or handle from `/explore/search`, with live suggestions appearing as they type in the nav search box (see `apps/web/src/features/search/README.md`).
+**User-facing:** a signed-in customer applies through the muse application form (`../muse-applications`, which replaced the old one-click `POST /creators/apply`) → `creatorStatus` goes `NONE → PENDING`, sitting in the staff review queue (`../muse-applications`) → once `APPROVED`, `isCreator` flips true and their `/creator/:handle` profile and posts become publicly visible. On approval they get two messages: the "You're an approved Outfiqe muse" email (`creatorApprovedTemplate`), and a welcome in their notification bell. Approving (in `../muse-applications`) publishes `DomainEvents.CREATOR_APPROVED`, which `notifications/notification.events.ts` turns into an `ACCOUNT_APPROVED` notification linking to `/overview`. Anyone (signed in or not) can search for a creator by name or handle from `/explore/search`, with live suggestions appearing as they type in the nav search box (see `apps/web/src/features/search/README.md`).
 
 **Technical:** `creator.service.search` calls `userRepository.searchCreatorIds` (`Prisma.$queryRaw` against the hand-written `search_creators` Postgres function — see `../products/README.md` for the general pg_trgm/full-text pattern this follows), then `userRepository.findManyByIds` to hydrate full rows in ranked order, same ids-then-hydrate shape `../products/product.service.ts` and `../creator-looks/creator-look.repository.ts` (`searchLooks`) both use. Offset-based pagination via `encodeCursor`/`decodeCursor` (`#lib/pagination.utils.js`), same as product search — rank isn't a stable column to keyset-paginate on. `creator.service.autocomplete` calls the same `searchCreatorIds`, just capped at `AUTOCOMPLETE_LIMIT` (4) with no offset.
 

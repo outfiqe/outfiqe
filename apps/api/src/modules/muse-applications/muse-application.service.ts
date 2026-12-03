@@ -1,6 +1,7 @@
 import { MUSE_TERMS_VERSION, normalizeMuseSocialProfile } from "@outfiqe/utils";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { museApplicationReceivedTemplate } from "#email-templates/account.templates.js";
 import {
   ImageProcessingStatus,
   MuseApplicationMethod,
@@ -16,6 +17,7 @@ import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 
 import { MUSE_APPLY_BLOCK_REASON } from "./muse-application.constants.js";
+import { emailApplicant, runAfterCommit } from "./muse-application.delivery.js";
 import { museApplicationErrors } from "./muse-application.errors.js";
 import { museApplicationRepository } from "./muse-application.repository.js";
 import type {
@@ -110,6 +112,21 @@ const resolvePhotos = async (
   });
 };
 
+const notifyApplicationReceived = async (
+  applicationId: string,
+  applicantEmail: string,
+): Promise<void> => {
+  const { subject, html } = museApplicationReceivedTemplate();
+  await runAfterCommit("received email", () =>
+    emailApplicant(applicationId, {
+      to: applicantEmail,
+      subject,
+      body: "We received your Outfiqe muse application and will review it soon.",
+      html,
+    }),
+  );
+};
+
 const translateUniqueViolation = async (userId: string, error: unknown): Promise<never> => {
   if (!isUniqueConstraintError(error)) throw error;
   if (await museApplicationRepository.hasActiveApplication(userId)) {
@@ -169,6 +186,7 @@ export const museApplicationService = {
         submittedAt,
       });
       logger.info(`Muse application submitted: ${application.id} by ${userId}`);
+      await notifyApplicationReceived(application.id, user.email);
       return toPublicMuseApplication(application);
     } catch (error) {
       return translateUniqueViolation(userId, error);

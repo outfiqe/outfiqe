@@ -57,6 +57,7 @@ export const NotificationType = {
   LOGISTICS_STAFF_ALERT: "LOGISTICS_STAFF_ALERT",
   LOGISTICS_BRAND_NOTICE: "LOGISTICS_BRAND_NOTICE",
   ORDER_DELIVERY_LATE: "ORDER_DELIVERY_LATE",
+  MUSE_APPLICATION_MORE_INFO_REQUESTED: "MUSE_APPLICATION_MORE_INFO_REQUESTED",
 } as const;
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];

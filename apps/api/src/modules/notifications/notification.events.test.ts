@@ -47,6 +47,20 @@ describe("account-approved welcome notifications", () => {
     });
   });
 
+  it("tells an applicant when the team asks for more information", async () => {
+    await handlerFor(DomainEvents.MUSE_APPLICATION_MORE_INFO_REQUESTED)(
+      { userId: "user-3", applicationId: "application-1" },
+      { eventId: "event-3" },
+    );
+
+    expect(notificationService.notifyIndividual).toHaveBeenCalledWith({
+      recipientId: "user-3",
+      type: NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED,
+      sourceEventId: "event-3",
+      metadata: {},
+    });
+  });
+
   it("welcomes a brand owner by brand name once they finish registering", async () => {
     vi.mocked(notificationRepository.findBrandName).mockResolvedValue("Meridian Apparel");
 

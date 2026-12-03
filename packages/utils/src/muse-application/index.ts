@@ -14,6 +14,13 @@ export const MUSE_STYLE_INTEREST_MIN = 1;
 export const MUSE_STYLE_INTEREST_MAX = 6;
 
 export const MUSE_REAPPLY_COOLDOWN_DAYS = 30;
+export const MUSE_REOPEN_WINDOW_DAYS = 14;
+export const MUSE_APPLICATION_PHOTO_RETENTION_DAYS = 90;
+
+export const MUSE_REVIEW_MESSAGE_MIN_LENGTH = 10;
+export const MUSE_REVIEW_MESSAGE_MAX_LENGTH = 500;
+export const MUSE_INTERNAL_NOTE_MIN_LENGTH = 1;
+export const MUSE_INTERNAL_NOTE_MAX_LENGTH = 2000;
 
 export const MUSE_STYLE_INTERESTS = [
   { value: "streetwear", label: "Streetwear" },

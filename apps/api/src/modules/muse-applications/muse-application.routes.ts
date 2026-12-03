@@ -4,6 +4,7 @@ import { rateLimit } from "#middlewares/rate-limit.js";
 import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { requireAuth, requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
+import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 
 import {
   MUSE_APPLICATION_SUBMIT_MAX_PER_WINDOW,
@@ -11,8 +12,14 @@ import {
   MUSE_APPLICATION_SUBMIT_WINDOW_MS,
 } from "./muse-application.constants.js";
 import { museApplicationController } from "./muse-application.controller.js";
+import { museApplicationReviewController } from "./muse-application.review.controller.js";
 import {
+  addMuseApplicationNoteSchema,
   createMuseApplicationSchema,
+  listMuseApplicationsQuerySchema,
+  museApplicationIdParamSchema,
+  rejectMuseApplicationSchema,
+  requestMuseApplicationInfoSchema,
   updateMuseApplicationSchema,
 } from "./muse-application.schemas.js";
 
@@ -44,3 +51,59 @@ museApplicationRoutes.patch(
 );
 
 museApplicationRoutes.post("/me/withdraw", requireAuth, museApplicationController.withdrawMine);
+
+museApplicationRoutes.get(
+  "/",
+  ...platformGuards.creatorsRead,
+  validate({ query: listMuseApplicationsQuerySchema }),
+  museApplicationReviewController.list,
+);
+
+museApplicationRoutes.get(
+  "/:id",
+  ...platformGuards.creatorsRead,
+  validate({ params: museApplicationIdParamSchema }),
+  museApplicationReviewController.getDetail,
+);
+
+museApplicationRoutes.post(
+  "/:id/start-review",
+  ...platformGuards.creatorsManage,
+  validate({ params: museApplicationIdParamSchema }),
+  museApplicationReviewController.startReview,
+);
+
+museApplicationRoutes.post(
+  "/:id/approve",
+  ...platformGuards.creatorsManage,
+  validate({ params: museApplicationIdParamSchema }),
+  museApplicationReviewController.approve,
+);
+
+museApplicationRoutes.post(
+  "/:id/reject",
+  ...platformGuards.creatorsManage,
+  validate({ params: museApplicationIdParamSchema, body: rejectMuseApplicationSchema }),
+  museApplicationReviewController.reject,
+);
+
+museApplicationRoutes.post(
+  "/:id/request-info",
+  ...platformGuards.creatorsManage,
+  validate({ params: museApplicationIdParamSchema, body: requestMuseApplicationInfoSchema }),
+  museApplicationReviewController.requestInfo,
+);
+
+museApplicationRoutes.post(
+  "/:id/reopen",
+  ...platformGuards.creatorsManage,
+  validate({ params: museApplicationIdParamSchema }),
+  museApplicationReviewController.reopen,
+);
+
+museApplicationRoutes.post(
+  "/:id/notes",
+  ...platformGuards.creatorsManage,
+  validate({ params: museApplicationIdParamSchema, body: addMuseApplicationNoteSchema }),
+  museApplicationReviewController.addNote,
+);

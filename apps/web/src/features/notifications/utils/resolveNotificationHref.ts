@@ -78,6 +78,8 @@ export const resolveNotificationHref = (
       return WEB_NOTIFICATION_ROUTES.wallet;
     case NotificationType.ACCOUNT_APPROVED:
       return WEB_NOTIFICATION_ROUTES.dashboardOverview;
+    case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
+      return WEB_NOTIFICATION_ROUTES.museApplication;
     case NotificationType.NEW_MESSAGE:
       return entityId ? conversationPath(entityId) : WEB_NOTIFICATION_ROUTES.messagesList;
     case NotificationType.SUPPORT_TICKET_REPLY:

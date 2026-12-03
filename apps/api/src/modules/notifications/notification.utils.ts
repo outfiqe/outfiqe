@@ -168,6 +168,7 @@ const RECEIVING_AUDIENCE_BY_TYPE: Record<NotificationType, AudienceRule> = {
   ),
   [NotificationType.LOGISTICS_BRAND_NOTICE]: businessAccounts,
   [NotificationType.ORDER_DELIVERY_LATE]: shopperAccounts,
+  [NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED]: shopperAccounts,
 };
 
 export const canReceiveNotificationType = (

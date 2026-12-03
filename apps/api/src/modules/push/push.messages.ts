@@ -317,6 +317,10 @@ const COPY_BY_TYPE: Record<NotificationType, MessageCopy> = {
     title: "Sorry, your order is late",
     body: () => "We're on it and will keep you posted",
   },
+  [NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED]: {
+    title: "A question about your muse application",
+    body: () => "Our team needs a little more from you. Open your application to reply",
+  },
   [NotificationType.ACCOUNT_APPROVED]: {
     title: "Welcome to Outfiqe",
     body: (payload) =>
@@ -361,6 +365,8 @@ const urlFor = (payload: NotificationBroadcastPayload): string => {
       return "/wallet";
     case NotificationType.ACCOUNT_APPROVED:
       return "/overview";
+    case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
+      return "/muse/apply";
     case NotificationType.NEW_MESSAGE:
       return "/messages";
     case NotificationType.OUTFIT_OFFER_RECEIVED:
