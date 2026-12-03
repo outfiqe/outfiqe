@@ -10,6 +10,7 @@ import type {
   ListLocationsQuery,
   LocationIdParam,
   SearchLocationsQuery,
+  SearchManagedLocationsQuery,
   UpdateLocationBody,
 } from "./location.schemas.js";
 import { locationService } from "./location.service.js";
@@ -18,6 +19,12 @@ export const locationController = {
   async search(_req: Request, res: Response) {
     const query = validated.query<SearchLocationsQuery>(res);
     const locations = await locationService.search(query);
+    sendSuccess(res, { locations }, "Matching locations.");
+  },
+
+  async searchIncludingInactive(_req: Request, res: Response) {
+    const query = validated.query<SearchManagedLocationsQuery>(res);
+    const locations = await locationService.searchIncludingInactive(query);
     sendSuccess(res, { locations }, "Matching locations.");
   },
 

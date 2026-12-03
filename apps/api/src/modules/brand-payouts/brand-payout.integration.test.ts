@@ -129,12 +129,18 @@ const createBrandPayout = async (
   });
 };
 
-const SINGLE_FLAT_TIER = [{ minPrice: 0, maxPrice: null, feeType: "FLAT", flatAmount: 30 }];
+const SINGLE_BAND = {
+  minimumFeePerUnit: 30,
+  tiers: [{ minPrice: 0, maxPrice: null, ratePercent: 5 }],
+};
 
-const TWO_TIER_LADDER = [
-  { minPrice: 0, maxPrice: 1_000, feeType: "FLAT", flatAmount: 30 },
-  { minPrice: 1_000, maxPrice: null, feeType: "PERCENT", ratePercent: 5 },
-];
+const TWO_BAND_LADDER = {
+  minimumFeePerUnit: 0,
+  tiers: [
+    { minPrice: 0, maxPrice: 1_000, ratePercent: 3 },
+    { minPrice: 1_000, maxPrice: null, ratePercent: 5 },
+  ],
+};
 
 describe("platform commission rules (admin)", () => {
   it("requires admin", async () => {
@@ -143,7 +149,7 @@ describe("platform commission rules (admin)", () => {
     const response = await request(testApp)
       .post("/api/brand-payouts/commission-rules")
       .set("Authorization", authHeaderFor(user.id, UserRole.BRAND_OWNER))
-      .send({ tiers: SINGLE_FLAT_TIER });
+      .send(SINGLE_BAND);
 
     expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
   });
@@ -153,15 +159,16 @@ describe("platform commission rules (admin)", () => {
     const first = await request(testApp)
       .post("/api/brand-payouts/commission-rules")
       .set("Authorization", authHeader)
-      .send({ tiers: SINGLE_FLAT_TIER });
+      .send(SINGLE_BAND);
     expect(first.status).toBe(HTTP_STATUS.CREATED);
     expect(first.body.data.tiers).toHaveLength(1);
-    expect(first.body.data.tiers[0]).toMatchObject({ feeType: "FLAT", flatAmount: 30 });
+    expect(first.body.data.minimumFeePerUnit).toBe(30);
+    expect(first.body.data.tiers[0]).toMatchObject({ feeType: "PERCENT", ratePercent: 5 });
 
     const second = await request(testApp)
       .post("/api/brand-payouts/commission-rules")
       .set("Authorization", authHeader)
-      .send({ tiers: TWO_TIER_LADDER });
+      .send(TWO_BAND_LADDER);
     expect(second.status).toBe(HTTP_STATUS.CREATED);
     expect(second.body.data.tiers).toHaveLength(2);
     expect(second.body.data.isActive).toBe(true);
@@ -188,10 +195,37 @@ describe("platform commission rules (admin)", () => {
       .set("Authorization", authHeader)
       .send({
         tiers: [
-          { minPrice: 0, maxPrice: 1_000, feeType: "FLAT", flatAmount: 30 },
-          { minPrice: 1_500, maxPrice: null, feeType: "PERCENT", ratePercent: 5 },
+          { minPrice: 0, maxPrice: 1_000, ratePercent: 3 },
+          { minPrice: 1_500, maxPrice: null, ratePercent: 5 },
         ],
       });
+
+    expect(response.status).toBe(422);
+  });
+
+  it("rejects bands that overlap", async () => {
+    const { authHeader } = await createBrandPayoutAdmin();
+
+    const response = await request(testApp)
+      .post("/api/brand-payouts/commission-rules")
+      .set("Authorization", authHeader)
+      .send({
+        tiers: [
+          { minPrice: 0, maxPrice: 1_500, ratePercent: 3 },
+          { minPrice: 1_000, maxPrice: null, ratePercent: 5 },
+        ],
+      });
+
+    expect(response.status).toBe(422);
+  });
+
+  it("rejects a flat-fee band", async () => {
+    const { authHeader } = await createBrandPayoutAdmin();
+
+    const response = await request(testApp)
+      .post("/api/brand-payouts/commission-rules")
+      .set("Authorization", authHeader)
+      .send({ tiers: [{ minPrice: 0, maxPrice: null, feeType: "FLAT", ratePercent: 5 }] });
 
     expect(response.status).toBe(422);
   });
@@ -202,7 +236,7 @@ describe("platform commission rules (admin)", () => {
     const response = await request(testApp)
       .post("/api/brand-payouts/commission-rules")
       .set("Authorization", authHeader)
-      .send({ tiers: [{ minPrice: 100, maxPrice: null, feeType: "FLAT", flatAmount: 30 }] });
+      .send({ tiers: [{ minPrice: 100, maxPrice: null, ratePercent: 3 }] });
 
     expect(response.status).toBe(422);
   });
@@ -213,7 +247,7 @@ describe("platform commission rules (admin)", () => {
     const response = await request(testApp)
       .post("/api/brand-payouts/commission-rules")
       .set("Authorization", authHeader)
-      .send({ tiers: [{ minPrice: 0, maxPrice: 1_000, feeType: "FLAT", flatAmount: 30 }] });
+      .send({ tiers: [{ minPrice: 0, maxPrice: 1_000, ratePercent: 3 }] });
 
     expect(response.status).toBe(422);
   });
@@ -368,7 +402,7 @@ describe("brand-payout mutations require platform:commissions:manage", () => {
     const commissionRuleResponse = await request(testApp)
       .post("/api/brand-payouts/commission-rules")
       .set("Authorization", authHeader)
-      .send({ tiers: SINGLE_FLAT_TIER });
+      .send(SINGLE_BAND);
     expect(commissionRuleResponse.status).toBe(HTTP_STATUS.FORBIDDEN);
 
     const gatewayFeeResponse = await request(testApp)

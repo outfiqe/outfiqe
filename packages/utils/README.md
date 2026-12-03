@@ -78,6 +78,8 @@ to any one app.
   `resolveNotificationMessage.ts`.
 - `uuid/` — `generateUuid`, an RFC 4122 v4 UUID generator that falls back to
   `crypto.getRandomValues` when `crypto.randomUUID` isn't available.
+- `platform-commission/` — `computeMarginalPlatformFeePerUnit`, `computeMarginalPlatformFeeForLine` and `findHighestBandReached`, the one formula for what Outfiqe takes from a brand's sale. Each part of one unit's price pays the rate of the band it falls in (income-tax style); the sum is rounded to whole rupees, raised to the rule's `minimumFeePerUnit`, and capped at the unit price. A line's fee is the per-unit fee times the quantity. `apps/api` records payouts with it at checkout and `apps/admin` uses the same code for the live preview in the commission editor, so the preview cannot disagree with what is charged.
+- `money` — `BASIS_POINTS_PER_PERCENT` and `BASIS_POINTS_PER_WHOLE`, the one definition of basis points shared by the API (re-exported from `#constants/money.constants`), the admin fee preview and the commission formula.
 - `size-fit/` — `recommendFitSize`, the one rule for which of a product's sizes fits a shopper's
   height and weight, using the ranges the brand set on each size. The API runs it to label each
   result on the "Find what fits me" page, and the web product page runs it in the browser for the

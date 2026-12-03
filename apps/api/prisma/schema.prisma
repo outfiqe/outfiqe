@@ -1442,12 +1442,13 @@ model Order {
   fulfilmentStatus  FulfilmentStatus       @default(PLACED) @map("fulfilment_status")
   fulfilmentSummary OrderFulfilmentSummary @default(UNFULFILLED) @map("fulfilment_summary")
 
-  subtotal              Int
-  deliveryFee           Int @map("delivery_fee")
-  codFee                Int @default(0) @map("cod_fee")
-  total                 Int
-  platformDiscountTotal Int @default(0) @map("platform_discount_total")
-  brandDiscountTotal    Int @default(0) @map("brand_discount_total")
+  subtotal                  Int
+  deliveryFee               Int  @map("delivery_fee")
+  codFee                    Int  @default(0) @map("cod_fee")
+  total                     Int
+  gatewayFeeRateBasisPoints Int? @map("gateway_fee_rate_basis_points")
+  platformDiscountTotal     Int  @default(0) @map("platform_discount_total")
+  brandDiscountTotal        Int  @default(0) @map("brand_discount_total")
 
   /**
    * Set when a gateway payment settles as PAID but the atomic stock
@@ -1708,6 +1709,7 @@ model DeliveryPartner {
   referencePattern        String?                    @map("reference_pattern")
   codRemittanceDays       Int                        @default(7) @map("cod_remittance_days")
   trackingUrlTemplate     String?                    @map("tracking_url_template")
+  standardParcelFee       Int?                       @map("standard_parcel_fee")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1794,6 +1796,7 @@ model ShipmentPartnerBooking {
   partnerLabelUrl    String?                   @map("partner_label_url")
   partnerTrackingUrl String?                   @map("partner_tracking_url")
   partnerFee         Int?                      @map("partner_fee")
+  standardParcelFee  Int?                      @map("standard_parcel_fee")
   failureReason      String?                   @map("failure_reason")
   bookingAttempts    Int                       @default(0) @map("booking_attempts")
   lastAttemptAt      DateTime?                 @map("last_attempt_at")
@@ -2870,12 +2873,13 @@ model BrandBankAccountAccessLog {
 }
 
 model PlatformCommissionRule {
-  id          String   @id @default(uuid()) @db.Uuid
-  isActive    Boolean  @default(true) @map("is_active")
-  updatedById String?  @map("updated_by_id") @db.Uuid
-  updatedBy   User?    @relation("PlatformCommissionRuleUpdatedBy", fields: [updatedById], references: [id])
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id                String   @id @default(uuid()) @db.Uuid
+  isActive          Boolean  @default(true) @map("is_active")
+  minimumFeePerUnit Int      @default(0) @map("minimum_fee_per_unit")
+  updatedById       String?  @map("updated_by_id") @db.Uuid
+  updatedBy         User?    @relation("PlatformCommissionRuleUpdatedBy", fields: [updatedById], references: [id])
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
 
   tiers   PlatformCommissionTier[]
   payouts BrandPayout[]
@@ -4543,14 +4547,15 @@ model OrderRefund {
 }
 
 model OrderRefundLine {
-  id          String      @id @default(uuid()) @db.Uuid
-  refundId    String      @map("refund_id") @db.Uuid
-  refund      OrderRefund @relation(fields: [refundId], references: [id], onDelete: Cascade)
-  orderItemId String      @map("order_item_id") @db.Uuid
-  orderItem   OrderItem   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  qty         Int
-  amount      Int
-  couponShare Int         @default(0) @map("coupon_share")
+  id               String      @id @default(uuid()) @db.Uuid
+  refundId         String      @map("refund_id") @db.Uuid
+  refund           OrderRefund @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  orderItemId      String      @map("order_item_id") @db.Uuid
+  orderItem        OrderItem   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  qty              Int
+  amount           Int
+  couponShare      Int         @default(0) @map("coupon_share")
+  coveredByOutfiqe Boolean     @default(false) @map("covered_by_outfiqe")
 
   @@unique([refundId, orderItemId])
   @@index([orderItemId])

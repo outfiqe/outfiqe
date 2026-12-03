@@ -8,7 +8,7 @@ platform-funded coupon applied at checkout. Owns the pure money math `products`,
 against its ceiling, valuing a coupon against a cap, splitting a cart-level coupon across the
 order's line items without losing or inventing a rupee, and asserting that an order's totals stay
 internally consistent. No I/O, no schema, no Prisma types — every export is a pure function over
-plain numbers, mirroring how `brand-payouts` isolates its fee math (`computeTieredPlatformFee`,
+plain numbers, mirroring how `brand-payouts` isolates its fee math (`computePlatformFeeForLine`,
 `computeGatewayFee`) in `*.utils.ts` ahead of anything that calls it.
 
 ## Structure

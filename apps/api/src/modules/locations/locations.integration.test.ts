@@ -11,6 +11,7 @@ import {
   createArea,
   findSeededDistrict,
   findSeededMunicipality,
+  setLocationDeliveryEnabled,
 } from "#test/integration/location-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
@@ -183,6 +184,81 @@ describe("GET /api/locations/manage", () => {
 
   it("refuses an anonymous visitor", async () => {
     const response = await request(testApp).get("/api/locations/manage");
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("GET /api/locations/manage/search", () => {
+  const searchManaged = async (authHeader: string, query: Record<string, string>) =>
+    request(testApp)
+      .get("/api/locations/manage/search")
+      .set("Authorization", authHeader)
+      .query(query);
+
+  const labelsOf = (response: { body: { data: { locations: { label: string }[] } } }) =>
+    response.body.data.locations.map(({ label }) => label);
+
+  it("finds deactivated areas that the public search hides", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
+    const godawari = await findSeededMunicipality("Godawari", "Lalitpur");
+    const area = await createArea(godawari.id, "Zzyzx Tole");
+    await prisma.location.update({ where: { id: area.id }, data: { isActive: false } });
+
+    const staffResponse = await searchManaged(authHeader, { q: "zzyzx" });
+
+    expect(staffResponse.status).toBe(200);
+    expect(labelsOf(staffResponse)).toEqual(["Zzyzx Tole, Lalitpur"]);
+    expect(await searchLabels("zzyzx")).toEqual([]);
+  });
+
+  it("finds places whose delivery is switched off", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
+    const godawari = await findSeededMunicipality("Godawari", "Lalitpur");
+    await setLocationDeliveryEnabled(godawari.id, false);
+
+    const response = await searchManaged(authHeader, { q: "godawari" });
+
+    expect(labelsOf(response)).toContain("Godawari, Lalitpur");
+  });
+
+  it("limits matches to the given province", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
+    const lalitpur = await findSeededDistrict("Lalitpur");
+    const [bagmatiId] = lalitpur.ancestorIds;
+
+    const response = await searchManaged(authHeader, {
+      q: "godawari",
+      provinceId: bagmatiId ?? "",
+    });
+
+    expect(labelsOf(response)).toEqual(["Godawari, Lalitpur"]);
+  });
+
+  it("rejects a one-character query", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:orders:manage");
+
+    const response = await searchManaged(authHeader, { q: "g" });
+
+    expect(response.status).toBe(422);
+  });
+
+  it("refuses staff without the orders-manage permission", async () => {
+    const { authHeader } = await createRoleLimitedStaffSession("platform:orders:read");
+
+    const response = await searchManaged(authHeader, { q: "godawari" });
+
+    expect(response.status).toBe(403);
+  });
+
+  it("refuses an anonymous visitor", async () => {
+    const response = await request(testApp)
+      .get("/api/locations/manage/search")
+      .query({ q: "godawari" });
 
     expect(response.status).toBe(401);
   });

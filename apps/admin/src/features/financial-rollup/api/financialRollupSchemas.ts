@@ -54,6 +54,30 @@ export const financialRollupSchema = z.object({
 });
 export type FinancialRollup = z.infer<typeof financialRollupSchema>;
 
+const courierCostsSchema = z.object({
+  total: z.number(),
+  actual: z.number(),
+  quoted: z.number(),
+  standard: z.number(),
+  bookedParcels: z.number(),
+  parcelsWithUnknownCost: z.number(),
+});
+
+export const platformMarginSchema = z.object({
+  platformFees: z.number(),
+  deliveryIncome: z.number(),
+  codHandlingIncome: z.number(),
+  refundedOrderFees: z.number(),
+  gatewayCosts: z.number(),
+  courierCosts: courierCostsSchema,
+  museCommissions: z.number(),
+  buildCommissionsToBrands: z.number(),
+  platformCouponCosts: z.number(),
+  outfiqeCoveredRefunds: z.number(),
+  platformProfit: z.number(),
+});
+export type PlatformMargin = z.infer<typeof platformMarginSchema>;
+
 export const moneyBreakdownSchema = z.object({
   range: rollupRangeSchema,
   collected: z.number(),
@@ -69,6 +93,7 @@ export const moneyBreakdownSchema = z.object({
   cancelledNotRefunded: z.number(),
   couponSpend: z.number(),
   unexplained: z.number(),
+  platformMargin: platformMarginSchema,
 });
 export type MoneyBreakdown = z.infer<typeof moneyBreakdownSchema>;
 

@@ -610,6 +610,16 @@ hubId, brandId, label, detail }] }`. Kinds:
 
     The rules, hubs, zone assignments and brand pickup places are loaded once and every place is
     judged in memory, so the cost does not grow with the 753 municipalities.
+- **Courier cost per parcel is recorded for the margin report, in three tiers.** Staff set an
+  optional `DeliveryPartner.standardParcelFee` on the partner page. When a booking is created
+  (`createBooking` in `shipment-booking.repository.ts`) the fee in force is copied onto
+  `ShipmentPartnerBooking.standardParcelFee`, so changing the partner's fee later never rewrites
+  history. The margin report (`financial-rollup`) prefers, per parcel, the COD remittance line's
+  `partnerFeeAmount` (what the partner actually kept), then the booking's `partnerFee` (the
+  partner's quote), then the snapshotted standard fee. A booked parcel with none of the three is
+  counted as "courier cost not set" instead of being guessed. Known gaps: the return leg of a
+  refused or returned parcel has no cost field of its own (only a COD remittance line carries
+  one), and rider-delivered parcels are paid through `rider-pay`, which the report does not read.
 
 - **Brand reliability uses a rate and a grace period, not a flat count.** It started as "warned at 3
   problems in 30 days". That is excellent for a brand with 300 pickups and alarming for one with 5,

@@ -84,3 +84,12 @@ export const stubLocationSearch = (matches: LocationViewFixture[]) =>
   mswServer.use(
     http.get(`${LOCATION_API_BASE}/locations/search`, () => okEnvelope({ locations: matches })),
   );
+
+export const stubManagedLocationSearch = (
+  matchesFor: (searchParams: URLSearchParams) => LocationViewFixture[],
+) =>
+  mswServer.use(
+    http.get(`${LOCATION_API_BASE}/locations/manage/search`, ({ request }) =>
+      okEnvelope({ locations: matchesFor(new URL(request.url).searchParams) }),
+    ),
+  );
