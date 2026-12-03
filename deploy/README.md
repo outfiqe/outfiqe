@@ -95,7 +95,7 @@ Copy `.env.prod.example` and replace every `######`. Notes:
 - `DIRECT_DATABASE_URL` — Supabase **direct** string (port 5432). Used only for `prisma migrate deploy`, never at runtime.
 - `REDIS_URL` / `IMAGE_QUEUE_REDIS_HOST` — both point at the internal `redis` service.
 - `UPLOADS_DIR` / `IMAGE_STORAGE_ROOT_DIR` / `IMAGE_TEMP_UPLOAD_DIR` — keep under `/data`; they map to the shared volumes.
-- `ALLOWED_ORIGINS` — every frontend origin, comma-separated. Tenant subdomains are matched against `TENANT_BASE_DOMAIN`.
+- `ALLOWED_ORIGINS` — every frontend origin, comma-separated. Tenant subdomains are matched against `TENANT_BASE_DOMAIN`, and when `APP_ENV` is `dev` or `prod` they are only accepted over `https`. An `http` origin works in a deployed environment only when it is listed here.
 
 ## CI/CD
 

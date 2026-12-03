@@ -115,9 +115,11 @@ feature only picks back up if that redirect instead lands on `/auth/oauth-callba
 
 - The mount bootstrap in `AuthContext` calls `authApi.session()` (`POST /auth/session`), **not**
   `/auth/refresh`, and it is the same endpoint `api/serverAuth.ts` uses server-side. `/auth/refresh`
-  rotates the refresh token and is gated by a CSRF header check and a per-IP rate limit
-  (`apps/api/src/modules/auth/auth.routes.ts`); `/auth/session` is a read-only validate with none of
-  that. Using `/auth/refresh` for the bootstrap meant a rate-limit (easy to trip in dev — React
+  rotates the refresh token and has a per-IP rate limit
+  (`apps/api/src/modules/auth/auth.routes.ts`); `/auth/session` is a read-only validate with neither.
+  Both need the CSRF header to match the `csrf_token` cookie: the browser client adds it on every
+  request, and `api/serverAuth.ts` forwards the cookie and header itself, treating a missing
+  `csrf_token` cookie as signed out. Using `/auth/refresh` for the bootstrap meant a rate-limit (easy to trip in dev — React
   Strict Mode double-mounts the provider, and every Fast Refresh remounts it), a stale CSRF cookie,
   or a rotation race would fail the client check while the server still saw a valid session — the
   header showed "Log in / Sign up" and `DashboardSidebar` rendered nothing, on a page the server had

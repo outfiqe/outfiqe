@@ -125,7 +125,7 @@ authRoutes.post(
   authController.login,
 );
 authRoutes.post("/refresh", refreshIpRateLimit, requireCsrfHeader, authController.refresh);
-authRoutes.post("/session", authController.session);
+authRoutes.post("/session", requireCsrfHeader, authController.session);
 authRoutes.post("/logout", requireCsrfHeader, authController.logout);
 authRoutes.post(
   "/forgot-password",

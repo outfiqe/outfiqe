@@ -25,6 +25,41 @@ describe("isTenantOrigin", () => {
   });
 });
 
+describe("tenant origins when https is required", () => {
+  const requiresHttps = true;
+
+  it("allows the base domain and its subdomains over https", () => {
+    expect(isTenantOrigin("https://outfiqe.com", "outfiqe.com", requiresHttps)).toBe(true);
+    expect(isTenantOrigin("https://acme.outfiqe.com", "outfiqe.com", requiresHttps)).toBe(true);
+  });
+
+  it("rejects the base domain and its subdomains over plain http", () => {
+    expect(isTenantOrigin("http://outfiqe.com", "outfiqe.com", requiresHttps)).toBe(false);
+    expect(isTenantOrigin("http://acme.outfiqe.com", "outfiqe.com", requiresHttps)).toBe(false);
+  });
+
+  it("keeps accepting http subdomains for local development", () => {
+    expect(isTenantOrigin("http://acme.localhost:3000", "localhost", false)).toBe(true);
+  });
+
+  it("still honours an explicitly listed http origin", () => {
+    expect(
+      isAllowedOrigin(
+        "http://localhost:5173",
+        ["http://localhost:5173"],
+        "outfiqe.com",
+        requiresHttps,
+      ),
+    ).toBe(true);
+  });
+
+  it("applies the https requirement through isAllowedOrigin", () => {
+    expect(isAllowedOrigin("http://acme.outfiqe.com", [], "outfiqe.com", requiresHttps)).toBe(
+      false,
+    );
+  });
+});
+
 describe("isAllowedOrigin", () => {
   const allowedOrigins = ["http://localhost:5173"];
   const tenantBaseDomain = "outfiqe.local";
