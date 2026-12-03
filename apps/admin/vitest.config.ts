@@ -19,6 +19,7 @@ export default defineConfig({
         "src/features/brand-applications/api/brandApplicationsApi.ts",
         "src/features/brand-applications/hooks/useInfiniteBrandApplications.ts",
         "src/features/brand-applications/components/BrandApplicationsPage.tsx",
+        "src/features/creators/**/*.{ts,tsx}",
         "src/features/commissions/components/CommissionsListSection.tsx",
         "src/features/commissions/components/TierPriceTestBox.tsx",
         "src/features/commissions/components/TierChangeHistory.tsx",
