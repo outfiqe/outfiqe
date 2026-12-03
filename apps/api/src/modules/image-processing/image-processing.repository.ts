@@ -29,6 +29,13 @@ export type CreateImageProcessingAssetInput = {
 
 export type AssetShapeRow = { id: string } & ImageAssetShape;
 
+export type OwnedPhotoSource = {
+  id: string;
+  checksum: string;
+  status: ImageProcessingStatus;
+  sourceUrl: string | null;
+};
+
 export type StoredImageAsset = ImageAssetRecord & ImageAssetShape;
 
 const toStoredImageAsset = (row: Parameters<typeof toImageAssetRecord>[0]): StoredImageAsset => ({
@@ -63,6 +70,16 @@ export const imageProcessingRepository = {
 
   async countOwnedByIds(assetIds: string[], ownerId: string): Promise<number> {
     return prisma.imageProcessingAsset.count({ where: { id: { in: assetIds }, ownerId } });
+  },
+
+  async findPhotoSourcesByIdsForOwner(
+    assetIds: string[],
+    ownerId: string,
+  ): Promise<OwnedPhotoSource[]> {
+    return prisma.imageProcessingAsset.findMany({
+      where: { id: { in: assetIds }, ownerId },
+      select: { id: true, checksum: true, status: true, sourceUrl: true },
+    });
   },
 
   async fillMissingShape(

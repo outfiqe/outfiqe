@@ -7,7 +7,8 @@ import {
   creatorRejectedTemplate,
 } from "#email-templates/account.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
-import { CreatorStatus, FollowTargetType, UserRole } from "#generated/prisma/enums.js";
+import { CreatorStatus, FollowTargetType } from "#generated/prisma/enums.js";
+import { assertCanBeCreator } from "#lib/creator-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
 import { toResponsiveImage } from "#lib/responsive-image.utils.js";
@@ -69,40 +70,7 @@ const requirePendingCreator = async (userId: string): Promise<UserRecord> => {
   return user;
 };
 
-const assertCanBeCreator = (user: UserRecord): void => {
-  if (user.role !== UserRole.CUSTOMER) {
-    throw new AppError(
-      "STAFF_CANNOT_APPLY",
-      "Staff and brand accounts can't apply to become a muse.",
-      HTTP_STATUS.FORBIDDEN,
-    );
-  }
-};
-
 export const creatorService = {
-  async apply(userId: string): Promise<CreatorProfile> {
-    const user = await requireUser(userId);
-    assertCanBeCreator(user);
-
-    if (
-      user.creatorStatus === CreatorStatus.PENDING ||
-      user.creatorStatus === CreatorStatus.APPROVED
-    ) {
-      throw new AppError(
-        "ALREADY_APPLIED",
-        "You've already applied to become a muse.",
-        HTTP_STATUS.CONFLICT,
-      );
-    }
-
-    const updated = await userRepository.updateCreatorStatus(userId, {
-      creatorStatus: CreatorStatus.PENDING,
-    });
-
-    logger.info(`Muse application submitted: ${userId}`);
-    return toProfile(updated);
-  },
-
   async getMine(userId: string): Promise<CreatorProfile> {
     return toProfile(await requireUser(userId));
   },

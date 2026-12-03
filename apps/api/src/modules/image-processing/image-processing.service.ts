@@ -6,6 +6,7 @@ import { enqueueImageProcessingJob } from "./image-processing.queue.js";
 import {
   type AssetShapeRow,
   imageProcessingRepository,
+  type OwnedPhotoSource,
   prismaImageAssetRepository,
 } from "./image-processing.repository.js";
 import { imageOutputStorageAdapter, imageTempStorageAdapter } from "./image-processing.storage.js";
@@ -88,6 +89,18 @@ export const imageProcessingService = {
     if (ownedCount !== uniqueAssetIds.length) {
       throw imageProcessingErrors.imageAssetNotFound();
     }
+  },
+
+  async findOwnedPhotoSources(assetIds: string[], ownerId: string): Promise<OwnedPhotoSource[]> {
+    const uniqueAssetIds = [...new Set(assetIds)];
+    const photoSources = await imageProcessingRepository.findPhotoSourcesByIdsForOwner(
+      uniqueAssetIds,
+      ownerId,
+    );
+    if (photoSources.length !== uniqueAssetIds.length) {
+      throw imageProcessingErrors.imageAssetNotFound();
+    }
+    return photoSources;
   },
 
   async findOwnedAssetShapes(

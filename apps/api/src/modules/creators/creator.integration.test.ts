@@ -40,18 +40,6 @@ const createPlainUser = async (name: string, handle: string) =>
     },
   });
 
-const createUserWithRole = async (name: string, handle: string, role: UserRole) =>
-  prisma.user.create({
-    data: {
-      email: `${handle}-${randomUUID()}@outfiqe.test`,
-      name,
-      handle: `${handle}-${randomUUID().slice(0, 6)}`,
-      phone: uniquePhone(),
-      passwordHash: "not-used-in-tests",
-      role,
-    },
-  });
-
 const createPendingCreator = async (name: string, handle: string) =>
   prisma.user.create({
     data: {
@@ -400,77 +388,6 @@ describe("GET /api/creators/by-handle/:handle/looks", () => {
     );
 
     expect(response.status).toBe(404);
-  });
-});
-
-describe("POST /api/creators/apply", () => {
-  it("moves a plain user into PENDING", async () => {
-    const user = await createPlainUser("Applying User", "applying-user");
-
-    const response = await request(testApp)
-      .post("/api/creators/apply")
-      .set("Authorization", authHeaderFor(user.id));
-
-    expect(response.status).toBe(200);
-    expect(response.body.data.creatorStatus).toBe(CreatorStatus.PENDING);
-
-    const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    expect(stored.creatorStatus).toBe(CreatorStatus.PENDING);
-  });
-
-  it("rejects applying again once already PENDING", async () => {
-    const user = await createPendingCreator("Already Pending", "already-pending");
-
-    const response = await request(testApp)
-      .post("/api/creators/apply")
-      .set("Authorization", authHeaderFor(user.id));
-
-    expect(response.status).toBe(409);
-  });
-
-  it("rejects applying again once already APPROVED", async () => {
-    const creator = await createApprovedCreator("Already Approved", "already-approved");
-
-    const response = await request(testApp)
-      .post("/api/creators/apply")
-      .set("Authorization", authHeaderFor(creator.id));
-
-    expect(response.status).toBe(409);
-  });
-
-  it("requires authentication", async () => {
-    const response = await request(testApp).post("/api/creators/apply");
-
-    expect(response.status).toBe(401);
-  });
-
-  it("rejects a platform admin applying to become a muse", async () => {
-    const admin = await createUserWithRole("Admin Applicant", "admin-applicant", UserRole.ADMIN);
-
-    const response = await request(testApp)
-      .post("/api/creators/apply")
-      .set("Authorization", authHeaderFor(admin.id, UserRole.ADMIN));
-
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe("STAFF_CANNOT_APPLY");
-
-    const stored = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
-    expect(stored.creatorStatus).toBe(CreatorStatus.NONE);
-  });
-
-  it("rejects a brand owner applying to become a muse", async () => {
-    const brandOwner = await createUserWithRole(
-      "Brand Owner Applicant",
-      "brand-owner-applicant",
-      UserRole.BRAND_OWNER,
-    );
-
-    const response = await request(testApp)
-      .post("/api/creators/apply")
-      .set("Authorization", authHeaderFor(brandOwner.id, UserRole.BRAND_OWNER));
-
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe("STAFF_CANNOT_APPLY");
   });
 });
 

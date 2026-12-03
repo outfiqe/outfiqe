@@ -17,13 +17,6 @@ import type {
 import { creatorService } from "./creator.service.js";
 
 export const creatorController = {
-  async apply(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const profile = await creatorService.apply(userId);
-
-    sendSuccess(res, profile, "Muse application submitted.");
-  },
-
   async me(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
     const profile = await creatorService.getMine(userId);

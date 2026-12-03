@@ -1,0 +1,245 @@
+import { MUSE_TERMS_VERSION, normalizeMuseSocialProfile } from "@outfiqe/utils";
+
+import { HTTP_STATUS } from "#constants/http.constants.js";
+import {
+  ImageProcessingStatus,
+  MuseApplicationMethod,
+  MuseApplicationStatus,
+  type MuseSocialPlatform,
+} from "#generated/prisma/enums.js";
+import { assertCanBeCreator } from "#lib/creator-guard.utils.js";
+import { isUniqueConstraintError } from "#lib/prisma.utils.js";
+import logger from "#lib/winston.utils.js";
+import { AppError } from "#middlewares/error-handler.js";
+import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
+import { userRepository } from "#modules/users/user.repository.js";
+import type { UserRecord } from "#modules/users/user.types.js";
+
+import { MUSE_APPLY_BLOCK_REASON } from "./muse-application.constants.js";
+import { museApplicationErrors } from "./muse-application.errors.js";
+import { museApplicationRepository } from "./muse-application.repository.js";
+import type {
+  CreateMuseApplicationBody,
+  UpdateMuseApplicationBody,
+} from "./muse-application.schemas.js";
+import type {
+  MuseApplicationAnswers,
+  MuseApplicationPhotoInput,
+  MuseApplicationSocialProfileInput,
+  MuseApplicationWithImages,
+  MuseApplyBlockReason,
+  MyMuseApplicationState,
+  PublicMuseApplication,
+} from "./muse-application.types.js";
+import {
+  emptyToNull,
+  isActiveMuseApplicationStatus,
+  resolveApplyBlock,
+  toPublicMuseApplication,
+} from "./muse-application.utils.js";
+
+const requireUser = async (userId: string): Promise<UserRecord> => {
+  const user = await userRepository.findById(userId);
+  if (!user) throw new AppError("USER_NOT_FOUND", "User not found.", HTTP_STATUS.NOT_FOUND);
+  return user;
+};
+
+const throwForApplyBlock = (
+  blockReason: MuseApplyBlockReason,
+  latestApplication: MuseApplicationWithImages | null,
+): never => {
+  if (blockReason === MUSE_APPLY_BLOCK_REASON.ALREADY_A_MUSE) {
+    throw museApplicationErrors.alreadyAMuse();
+  }
+  if (
+    blockReason === MUSE_APPLY_BLOCK_REASON.REAPPLY_COOLDOWN &&
+    latestApplication?.reapplyAllowedAt
+  ) {
+    throw museApplicationErrors.reapplyCooldown(latestApplication.reapplyAllowedAt);
+  }
+  throw museApplicationErrors.activeApplicationExists();
+};
+
+const resolveSocialProfile = async (
+  platform: MuseSocialPlatform,
+  socialProfileInput: string,
+  ownApplicationId: string | null,
+): Promise<MuseApplicationSocialProfileInput> => {
+  const normalizedProfile = normalizeMuseSocialProfile(platform, socialProfileInput);
+  if (!normalizedProfile) throw museApplicationErrors.invalidSocialProfile();
+
+  const socialProfile: MuseApplicationSocialProfileInput = {
+    socialPlatform: platform,
+    socialHandle: normalizedProfile.handle,
+    socialProfileUrl: normalizedProfile.profileUrl,
+  };
+  if (
+    await museApplicationRepository.isSocialProfileClaimedByAnother(socialProfile, ownApplicationId)
+  ) {
+    throw museApplicationErrors.socialProfileAlreadySubmitted();
+  }
+  return socialProfile;
+};
+
+const resolvePhotos = async (
+  userId: string,
+  imageAssetIds: string[],
+): Promise<MuseApplicationPhotoInput[]> => {
+  const photoSources = await imageProcessingService.findOwnedPhotoSources(imageAssetIds, userId);
+  const sourcesByAssetId = new Map(
+    photoSources.map((photoSource) => [photoSource.id, photoSource]),
+  );
+
+  const checksums = new Set<string>();
+  return imageAssetIds.map((imageAssetId) => {
+    const photoSource = sourcesByAssetId.get(imageAssetId);
+    if (
+      !photoSource ||
+      photoSource.status === ImageProcessingStatus.FAILED ||
+      photoSource.sourceUrl === null
+    ) {
+      throw museApplicationErrors.photoUnusable();
+    }
+    if (checksums.has(photoSource.checksum)) throw museApplicationErrors.duplicatePhoto();
+    checksums.add(photoSource.checksum);
+    return {
+      imageAssetId,
+      url: photoSource.sourceUrl,
+      checksum: photoSource.checksum,
+    };
+  });
+};
+
+const translateUniqueViolation = async (userId: string, error: unknown): Promise<never> => {
+  if (!isUniqueConstraintError(error)) throw error;
+  if (await museApplicationRepository.hasActiveApplication(userId)) {
+    throw museApplicationErrors.activeApplicationExists();
+  }
+  throw museApplicationErrors.socialProfileAlreadySubmitted();
+};
+
+const pickAnswerChanges = (body: UpdateMuseApplicationBody): Partial<MuseApplicationAnswers> => {
+  const { introduction, whyMuse, styleInterests, contentExperience, preferredChannel } = body;
+  return {
+    ...(introduction !== undefined ? { introduction } : {}),
+    ...(whyMuse !== undefined ? { whyMuse } : {}),
+    ...(styleInterests !== undefined ? { styleInterests } : {}),
+    ...(contentExperience !== undefined
+      ? { contentExperience: emptyToNull(contentExperience) }
+      : {}),
+    ...(preferredChannel !== undefined ? { preferredChannel: emptyToNull(preferredChannel) } : {}),
+  };
+};
+
+export const museApplicationService = {
+  async submit(userId: string, body: CreateMuseApplicationBody): Promise<PublicMuseApplication> {
+    const user = await requireUser(userId);
+    assertCanBeCreator(user);
+    if (body.termsVersion !== MUSE_TERMS_VERSION) throw museApplicationErrors.termsOutdated();
+
+    const latestApplication = await museApplicationRepository.findLatestForUser(userId);
+    const submittedAt = new Date();
+    const blockReason = resolveApplyBlock(user, latestApplication, submittedAt);
+    if (blockReason) throwForApplyBlock(blockReason, latestApplication);
+
+    const socialProfile =
+      body.method === MuseApplicationMethod.SOCIAL_PROFILE
+        ? await resolveSocialProfile(body.socialPlatform, body.socialProfile, null)
+        : null;
+    const photos =
+      body.method === MuseApplicationMethod.OUTFIT_PHOTOS
+        ? await resolvePhotos(userId, body.imageAssetIds)
+        : [];
+
+    try {
+      const application = await museApplicationRepository.createSubmission({
+        userId,
+        method: body.method,
+        answers: {
+          introduction: body.introduction,
+          whyMuse: body.whyMuse,
+          styleInterests: body.styleInterests,
+          contentExperience: emptyToNull(body.contentExperience),
+          preferredChannel: emptyToNull(body.preferredChannel),
+        },
+        socialProfile,
+        photos,
+        termsVersion: body.termsVersion,
+        marketingOptIn: body.marketingOptIn ?? false,
+        submittedAt,
+      });
+      logger.info(`Muse application submitted: ${application.id} by ${userId}`);
+      return toPublicMuseApplication(application);
+    } catch (error) {
+      return translateUniqueViolation(userId, error);
+    }
+  },
+
+  async getMine(userId: string): Promise<MyMuseApplicationState> {
+    const user = await requireUser(userId);
+    const latestApplication = await museApplicationRepository.findLatestForUser(userId);
+    const blockReason = resolveApplyBlock(user, latestApplication, new Date());
+
+    return {
+      application: latestApplication ? toPublicMuseApplication(latestApplication) : null,
+      canApply: blockReason === null,
+      cannotApplyReason: blockReason,
+    };
+  },
+
+  async updateMine(
+    userId: string,
+    body: UpdateMuseApplicationBody,
+  ): Promise<PublicMuseApplication> {
+    const latestApplication = await museApplicationRepository.findLatestForUser(userId);
+    if (!latestApplication) throw museApplicationErrors.applicationNotFound();
+    if (latestApplication.status !== MuseApplicationStatus.MORE_INFO_REQUIRED) {
+      throw museApplicationErrors.applicationNotEditable();
+    }
+
+    const isSocialProfileMethod = latestApplication.method === MuseApplicationMethod.SOCIAL_PROFILE;
+    const isChangingSocialProfile = body.socialPlatform !== undefined;
+    const isChangingPhotos = body.imageAssetIds !== undefined;
+    if (
+      (isChangingSocialProfile && !isSocialProfileMethod) ||
+      (isChangingPhotos && isSocialProfileMethod)
+    ) {
+      throw museApplicationErrors.fieldNotApplicable();
+    }
+
+    const socialProfile =
+      body.socialPlatform !== undefined && body.socialProfile !== undefined
+        ? await resolveSocialProfile(body.socialPlatform, body.socialProfile, latestApplication.id)
+        : null;
+    const photos = body.imageAssetIds ? await resolvePhotos(userId, body.imageAssetIds) : null;
+
+    try {
+      const application = await museApplicationRepository.resubmitAfterMoreInfo({
+        applicationId: latestApplication.id,
+        userId,
+        answerChanges: pickAnswerChanges(body),
+        socialProfile,
+        photos,
+      });
+      logger.info(`Muse application resubmitted: ${application.id} by ${userId}`);
+      return toPublicMuseApplication(application);
+    } catch (error) {
+      return translateUniqueViolation(userId, error);
+    }
+  },
+
+  async withdrawMine(userId: string): Promise<PublicMuseApplication> {
+    const latestApplication = await museApplicationRepository.findLatestForUser(userId);
+    if (!latestApplication) throw museApplicationErrors.applicationNotFound();
+    if (!isActiveMuseApplicationStatus(latestApplication.status)) {
+      throw museApplicationErrors.applicationNotWithdrawable();
+    }
+
+    const withdrawnApplication = await museApplicationRepository.withdraw(
+      latestApplication.id,
+      userId,
+    );
+    logger.info(`Muse application withdrawn: ${withdrawnApplication.id} by ${userId}`);
+    return toPublicMuseApplication(withdrawnApplication);
+  },
+};

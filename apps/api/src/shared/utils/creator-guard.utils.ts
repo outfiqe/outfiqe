@@ -22,6 +22,16 @@ const rejectStaffAndBrandAccounts = (user: GuardedUser): void => {
   }
 };
 
+export const assertCanBeCreator = (user: { role: UserRole }): void => {
+  if (user.role !== UserRole.CUSTOMER) {
+    throw new AppError(
+      "STAFF_CANNOT_APPLY",
+      "Staff and brand accounts can't apply to become a muse.",
+      HTTP_STATUS.FORBIDDEN,
+    );
+  }
+};
+
 export const requireApprovedCreator = async (
   userId: string,
   message = DEFAULT_MESSAGE,

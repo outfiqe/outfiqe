@@ -19,7 +19,6 @@ import {
 
 export const creatorRoutes = Router();
 
-creatorRoutes.post("/apply", requireAuth, creatorController.apply);
 creatorRoutes.get("/me", requireAuth, creatorController.me);
 creatorRoutes.patch(
   "/me",

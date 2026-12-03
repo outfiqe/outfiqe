@@ -276,6 +276,10 @@
       "description": "Outfiqe-run delivery. Brands press \"Ready for pickup\". An Outfiqe rider collects the items with a scan. The Outfiqe hub checks them and combines each order into one parcel. Any delivery partner takes the parcel to the customer. Every step is a recorded tracking event. The full behaviour is in `docs/PRD-ORDER-LOGISTICS.md`."
     },
     {
+      "name": "Muse applications",
+      "description": "The application a shopper fills in to become a muse (creator). It replaces the old one-click `POST /creators/apply`: the applicant now explains who they are, proves their style either with a public social profile or with outfit photos, accepts the muse terms, and then waits for review."
+    },
+    {
       "name": "Nepal banks",
       "description": "Read-only reference data: the list of Nepali commercial banks, development banks, and finance companies a user or brand can pick from when adding a payout bank account. The list itself is never entered by a user — it's seeded once and cached."
     },
@@ -42842,159 +42846,6 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/creators/apply": {
-      "post": {
-        "operationId": "post-api-creators-apply",
-        "summary": "Apply",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/creators/creator.routes.ts`.",
-        "tags": [
-          "Creators"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "userId": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "email": {
-                          "type": "string"
-                        },
-                        "handle": {
-                          "type": "string"
-                        },
-                        "avatarUrl": {
-                          "type": "null"
-                        },
-                        "heightCm": {
-                          "type": "null"
-                        },
-                        "showHeight": {
-                          "type": "boolean"
-                        },
-                        "hideFromLeaderboards": {
-                          "type": "boolean"
-                        },
-                        "isCreator": {
-                          "type": "boolean"
-                        },
-                        "creatorStatus": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                },
-                "example": {
-                  "success": true,
-                  "message": "Muse application submitted.",
-                  "data": {
-                    "userId": "00000000-0000-4000-8000-000000000001",
-                    "name": "Applying User",
-                    "email": "person1@example.com",
-                    "handle": "applying-user-6aa826",
-                    "avatarUrl": null,
-                    "heightCm": null,
-                    "showHeight": false,
-                    "hideFromLeaderboards": false,
-                    "isCreator": false,
-                    "creatorStatus": "PENDING"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "UNAUTHORIZED": {
-                    "summary": "Authentication required.",
-                    "value": {
-                      "success": false,
-                      "message": "Authentication required.",
-                      "code": "UNAUTHORIZED"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "STAFF_CANNOT_APPLY": {
-                    "summary": "Staff and brand accounts can't apply to become a muse.",
-                    "value": {
-                      "success": false,
-                      "message": "Staff and brand accounts can't apply to become a muse.",
-                      "code": "STAFF_CANNOT_APPLY"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "ALREADY_APPLIED": {
-                    "summary": "You've already applied to become a muse.",
-                    "value": {
-                      "success": false,
-                      "message": "You've already applied to become a muse.",
-                      "code": "ALREADY_APPLIED"
                     }
                   }
                 }
@@ -86089,6 +85940,683 @@
                       "success": false,
                       "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/muse-applications": {
+      "post": {
+        "operationId": "post-api-muse-applications",
+        "summary": "Submit muse applications",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Rate limit: 5 requests per 1 day.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "const": "SOCIAL_PROFILE"
+                      },
+                      "socialPlatform": {
+                        "type": "string",
+                        "enum": [
+                          "INSTAGRAM",
+                          "FACEBOOK",
+                          "YOUTUBE",
+                          "TIKTOK",
+                          "OTHER"
+                        ]
+                      },
+                      "socialProfile": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "profileIsPublic": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "profileHasFashionContent": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "ownsProfile": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "introduction": {
+                        "type": "string",
+                        "minLength": 30,
+                        "maxLength": 600
+                      },
+                      "whyMuse": {
+                        "type": "string",
+                        "minLength": 30,
+                        "maxLength": 600
+                      },
+                      "styleInterests": {
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "streetwear",
+                            "ethnic-traditional",
+                            "minimal",
+                            "thrift-vintage",
+                            "formal",
+                            "sporty",
+                            "boho",
+                            "party"
+                          ]
+                        }
+                      },
+                      "contentExperience": {
+                        "type": "string",
+                        "maxLength": 600
+                      },
+                      "preferredChannel": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "termsVersion": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      },
+                      "acceptsTerms": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "confirmsAccuracy": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "confirmsContentRights": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "consentsToReview": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "marketingOptIn": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "socialPlatform",
+                      "socialProfile",
+                      "profileIsPublic",
+                      "profileHasFashionContent",
+                      "ownsProfile",
+                      "introduction",
+                      "whyMuse",
+                      "styleInterests",
+                      "termsVersion",
+                      "acceptsTerms",
+                      "confirmsAccuracy",
+                      "confirmsContentRights",
+                      "consentsToReview"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "const": "OUTFIT_PHOTOS"
+                      },
+                      "imageAssetIds": {
+                        "minItems": 3,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "introduction": {
+                        "type": "string",
+                        "minLength": 30,
+                        "maxLength": 600
+                      },
+                      "whyMuse": {
+                        "type": "string",
+                        "minLength": 30,
+                        "maxLength": 600
+                      },
+                      "styleInterests": {
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "streetwear",
+                            "ethnic-traditional",
+                            "minimal",
+                            "thrift-vintage",
+                            "formal",
+                            "sporty",
+                            "boho",
+                            "party"
+                          ]
+                        }
+                      },
+                      "contentExperience": {
+                        "type": "string",
+                        "maxLength": 600
+                      },
+                      "preferredChannel": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "termsVersion": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      },
+                      "acceptsTerms": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "confirmsAccuracy": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "confirmsContentRights": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "consentsToReview": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "marketingOptIn": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "imageAssetIds",
+                      "introduction",
+                      "whyMuse",
+                      "styleInterests",
+                      "termsVersion",
+                      "acceptsTerms",
+                      "confirmsAccuracy",
+                      "confirmsContentRights",
+                      "consentsToReview"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCOUNT_SUSPENDED": {
+                    "summary": "This account has been suspended.",
+                    "value": {
+                      "success": false,
+                      "message": "This account has been suspended.",
+                      "code": "ACCOUNT_SUSPENDED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/muse-applications/me": {
+      "get": {
+        "operationId": "get-api-muse-applications-me",
+        "summary": "Get mine",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch-api-muse-applications-me",
+        "summary": "Update mine",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "introduction": {
+                    "type": "string",
+                    "minLength": 30,
+                    "maxLength": 600
+                  },
+                  "whyMuse": {
+                    "type": "string",
+                    "minLength": 30,
+                    "maxLength": 600
+                  },
+                  "styleInterests": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "streetwear",
+                        "ethnic-traditional",
+                        "minimal",
+                        "thrift-vintage",
+                        "formal",
+                        "sporty",
+                        "boho",
+                        "party"
+                      ]
+                    }
+                  },
+                  "contentExperience": {
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "preferredChannel": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "socialPlatform": {
+                    "type": "string",
+                    "enum": [
+                      "INSTAGRAM",
+                      "FACEBOOK",
+                      "YOUTUBE",
+                      "TIKTOK",
+                      "OTHER"
+                    ]
+                  },
+                  "socialProfile": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "profileIsPublic": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "profileHasFashionContent": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "ownsProfile": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "imageAssetIds": {
+                    "minItems": 3,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCOUNT_SUSPENDED": {
+                    "summary": "This account has been suspended.",
+                    "value": {
+                      "success": false,
+                      "message": "This account has been suspended.",
+                      "code": "ACCOUNT_SUSPENDED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/muse-applications/me/withdraw": {
+      "post": {
+        "operationId": "post-api-muse-applications-me-withdraw",
+        "summary": "Withdraw mine",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
                     }
                   }
                 }
