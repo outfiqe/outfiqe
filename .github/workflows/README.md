@@ -131,13 +131,30 @@ How a run works:
 
 **Two required checks: `CI` and `Branch Naming`.** The `outfiqe` ruleset on `dev` and `main`
 requires only these two. `CI` is a fan-in job at the end of `ci.yml` -- it `needs` `changes`,
-`lint`, `typecheck`, `build`, `unit`, `integration` and `api-boot`, and runs `if: always()`. When
+`lint`, `audit`, `typecheck`, `build`, `unit`, `integration` and `api-boot`, and runs `if: always()`. When
 code changed, it fails unless every one of them reported `success` (a `skipped` or `cancelled`
 upstream job fails it too, so a skipped lint can't sneak a merge through). So requiring `CI`
 already requires all of them. `browser` and `lighthouse` still run on every code PR but are not
 required; `lighthouse` is `continue-on-error` regardless. To make a new job required, add it to
 the `CI` job's `needs` list, not to the ruleset. If you rename the `CI` job, update the ruleset at
 the same time, or PRs stop being mergeable.
+
+**`audit` blocks a merge on any high or critical advisory.** It runs
+`pnpm audit --audit-level=high` against the lockfile. The accepted trade-off: an advisory published
+today can fail a pull request that never touched dependencies. Fix it by upgrading, or add a narrow
+`overrides` entry in `pnpm-workspace.yaml` when a parent pins the old version. Moderate and low
+advisories are reported but do not fail the job.
+
+**Third-party actions are pinned to a commit SHA, not a tag.** A tag can be moved to new code; a
+commit cannot, which matters most for the steps that receive the deploy SSH key. Dependabot opens
+the PRs that move the pins forward.
+
+**Dependabot (`.github/dependabot.yml`) opens weekly update PRs into `dev`.** GitHub reads that
+file from the default branch, so it takes effect only once it reaches `main`. Its branch names and
+commit messages do not follow this repo's conventions, so `validate-branch.yml` lets
+`dependabot[bot]` branches into `dev` and commitlint ignores commits it signs off. Runs started by
+Dependabot cannot read Actions secrets: any `CI_*` secret those runs need must also be stored as a
+Dependabot secret.
 
 **`api-boot` starts the real API before anything merges.** It applies the migrations to an empty
 Postgres, starts the API with the exact command the production image runs (`node --import tsx

@@ -15,8 +15,14 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           echo "Checking branch: $BRANCH -> $BASE"
+
+          if [[ "$AUTHOR" == "dependabot[bot]" && "$BRANCH" == dependabot/* && "$BASE" == "dev" ]]; then
+            echo "Dependabot update into dev."
+            exit 0
+          fi
 
           if [[ "$BASE" == "main" ]]; then
             if [[ "$BRANCH" == "dev" ]]; then
