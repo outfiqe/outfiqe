@@ -7,8 +7,10 @@ import {
   SupportStatus,
   SupportVisibility,
 } from "#generated/prisma/enums.js";
+import { storage } from "#storage/storage.js";
 
 import {
+  ATTACHMENT_URL_MAX_LENGTH,
   DEFAULT_SUPPORT_PAGE_SIZE,
   MAX_ATTACHMENTS_PER_MESSAGE,
   MAX_SUPPORT_PAGE_SIZE,
@@ -22,8 +24,18 @@ export const supportStatusSchema = z.enum(SupportStatus);
 export const supportPrioritySchema = z.enum(SupportPriority);
 export const supportSegmentSchema = z.enum(SupportSegment);
 
+const storedAttachmentUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(ATTACHMENT_URL_MAX_LENGTH)
+  .refine(
+    (attachmentUrl) => storage.keyFromPublicUrl(attachmentUrl) !== null,
+    "Attachments must be files uploaded to Outfiqe.",
+  );
+
 const attachmentUrlsSchema = z
-  .array(z.string().trim().min(1).max(2048))
+  .array(storedAttachmentUrlSchema)
   .max(MAX_ATTACHMENTS_PER_MESSAGE)
   .default([]);
 
