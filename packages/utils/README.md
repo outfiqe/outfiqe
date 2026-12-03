@@ -53,6 +53,12 @@ to any one app.
   order), `ORDER_TRACKING_STAGE_MESSAGES` (the words for each, used by in-app and push
   notifications) and `isOrderTrackingStage`. It lives here rather than in `@outfiqe/types` because
   `@outfiqe/types` depends on this package, so the messages and the stage must sit together here.
+- `redirect/` — `isSameOriginRelativePath`, the one rule for whether a redirect value taken from a
+  URL stays on this site, used by `apps/web`'s `getSafeRedirect` and the API's sign-in redirect. It
+  needs a single leading slash and rejects backslashes and control characters (URL parsing drops
+  tabs and line breaks, so `/<tab>/host` reads as `//host`), and paths whose dot segments resolve to
+  a `//` prefix. This package's `tsconfig.json` includes the `DOM` library for the standard `URL`
+  type.
 - `product-sort/` — `PRODUCT_SORT_VALUES`/`PRODUCT_SORT`/`ProductSort`, the shop's sort-order enum.
 - `public-build-sort/` — `PUBLIC_BUILD_SORT`/`PublicBuildSort`, the public Builds feed's sort
   orders (newest, most cheriqed, price low to high, price high to low). The API validates the

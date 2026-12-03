@@ -20,6 +20,7 @@ export default defineConfig({
         "src/phone/index.ts",
         "src/order-reference/index.ts",
         "src/order-notification-copy/index.ts",
+        "src/redirect/index.ts",
       ],
       thresholds: {
         lines: COVERAGE_THRESHOLD,
