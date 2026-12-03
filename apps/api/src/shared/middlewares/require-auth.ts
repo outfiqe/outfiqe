@@ -2,50 +2,16 @@ import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
-import { prisma } from "#db/prisma.js";
 import { describeRouteHandler } from "#lib/route-docs.utils.js";
-import { isJWTPayload, verifyToken } from "#lib/verify-token.utils.js";
-import type {
-  AuthPrincipal,
-  ImpersonationActor,
-  ImpersonationContext,
-} from "#types/token.types.js";
+import { isAccessTokenPayload, verifyToken } from "#lib/verify-token.utils.js";
+import type { AuthPrincipal } from "#types/token.types.js";
 
 import { AppError } from "./error-handler.js";
+import { resolveImpersonation } from "./resolve-impersonation.js";
 
 const BEARER_PREFIX = "Bearer ";
 const UNAUTHORIZED_MESSAGE = "Authentication required.";
 const SAFE_HTTP_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-
-const resolveImpersonation = async (
-  actor: ImpersonationActor,
-  tokenSubject: string,
-): Promise<ImpersonationContext> => {
-  const session = await prisma.impersonationSession.findUnique({
-    where: { id: actor.sid },
-    select: { revokedAt: true, expiresAt: true, organizationId: true, targetUserId: true },
-  });
-
-  if (
-    !session ||
-    session.revokedAt !== null ||
-    session.expiresAt <= new Date() ||
-    session.targetUserId !== tokenSubject
-  ) {
-    throw new AppError(
-      "IMPERSONATION_ENDED",
-      "This impersonation session is no longer valid.",
-      HTTP_STATUS.UNAUTHORIZED,
-    );
-  }
-
-  return {
-    sessionId: actor.sid,
-    byUserId: actor.sub,
-    organizationId: session.organizationId,
-    scope: actor.scope,
-  };
-};
 
 export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
@@ -75,7 +41,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
     return next(new AppError("UNAUTHORIZED", UNAUTHORIZED_MESSAGE, HTTP_STATUS.UNAUTHORIZED));
   }
 
-  if (!isJWTPayload(decoded) || !decoded.role) {
+  if (!isAccessTokenPayload(decoded) || !decoded.role) {
     return next(new AppError("UNAUTHORIZED", UNAUTHORIZED_MESSAGE, HTTP_STATUS.UNAUTHORIZED));
   }
 

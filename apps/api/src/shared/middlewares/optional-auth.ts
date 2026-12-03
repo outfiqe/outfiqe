@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 import { describeRouteHandler } from "#lib/route-docs.utils.js";
-import { isJWTPayload, verifyToken } from "#lib/verify-token.utils.js";
+import { isAccessTokenPayload, verifyToken } from "#lib/verify-token.utils.js";
 import type { AuthPrincipal } from "#types/token.types.js";
 
 const BEARER_PREFIX = "Bearer ";
@@ -17,7 +17,7 @@ export const optionalAuth = (req: Request, res: Response, next: NextFunction) =>
 
   try {
     const decoded = verifyToken(token);
-    if (isJWTPayload(decoded) && decoded.role) {
+    if (isAccessTokenPayload(decoded) && decoded.role) {
       res.locals.auth = { userId: decoded.sub, role: decoded.role } satisfies AuthPrincipal;
     }
   } catch {

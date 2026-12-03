@@ -75,6 +75,8 @@ _OWASP Forgot Password Cheat Sheet; ASVS V2.5_
 - On use, the `jti` is checked against (and, in the same transaction as the state change, inserted into) a `UsedPurposeToken` table — a second use of the same link fails with the generic `INVALID_TOKEN` response (§3).
 - The DB's primary key on `jti` closes the race window on **concurrent** replay of the same token: exactly one request wins the insert, the other gets a clean `INVALID_TOKEN` instead of a raw constraint-violation error.
 - Completing a password reset also invalidates every outstanding refresh token for that user (ASVS V2.5.5, V3.3 — see §4).
+- A link token is never accepted as a sign-in token: any bearer token carrying a `purpose` claim is rejected by one shared guard (`isAccessTokenPayload`, `apps/api/src/shared/utils/verify-token.utils.ts`) used by `requireAuth`, `optionalAuth` and the socket handshake.
+- Message bodies (which carry these links) are written to logs only in local development. A deployed environment (`APP_ENV` `dev` or `prod`) with no email transport logs the subject alone and reports the message as not delivered.
 
 ## 6. Rate limiting
 
@@ -85,7 +87,8 @@ Redis-backed, fail-open on Redis errors (`apps/api/src/shared/middlewares/rate-l
 | Route                                                                        | Keying                                                                                                                                                          |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/auth/login`                                                                | IP **and** per-account (email) — two independent limiters, since a distributed credential-stuffing attempt and a targeted single-account attempt look different |
-| `/auth/register`                                                             | IP                                                                                                                                                              |
+| `/auth/register` and the invite registrations (`/auth/register/*`)           | IP, one shared bucket                                                                                                                                           |
+| `/auth/verify-email`                                                         | IP                                                                                                                                                              |
 | `/auth/refresh`                                                              | IP                                                                                                                                                              |
 | `/auth/reset-password`, `/auth/forgot-password`, `/auth/resend-verification` | IP (and per-email for forgot-password/resend-verification)                                                                                                      |
 | `/auth/oauth/:provider/start`, `/link/start`                                 | IP                                                                                                                                                              |
@@ -139,6 +142,7 @@ _ASVS V9_
 
 - `helmet()` in `apps/api/src/app.ts`: HSTS (1 year, `includeSubDomains`, `preload`), a restrictive `Content-Security-Policy`, and `frameguard` (`deny`) against clickjacking.
 - `apps/web/next.config.ts` sets the equivalent headers at the Next.js layer, including `frame-ancestors 'self'` on auth pages and, in production, `upgrade-insecure-requests` and HSTS.
+- `apps/admin/vercel.json` sets `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and HSTS on the admin deployment. The values must stay identical to the web app's headers for `/admin`, because the web app proxies that path to this deployment.
 - CSP is deliberately narrow (`default-src 'self'`) with named exceptions only for what's actually needed: Cloudflare Turnstile's script/frame/connect origins, and Sentry's DSN origin for error reporting.
 
 ## 13. OAuth 2.0 / PKCE
