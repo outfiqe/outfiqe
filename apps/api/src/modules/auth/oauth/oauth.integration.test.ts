@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { millisecondsInSecond } from "date-fns/constants";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +15,7 @@ import { uniquePhone } from "#test/integration/unique-values.js";
 
 import {
   OAUTH_START_IP_RATE_LIMIT_MAX_REQUESTS,
+  OAUTH_STATE_TTL_MS,
   OAUTH_UNLINK_RATE_LIMIT_MAX_REQUESTS,
 } from "./oauth.constants.js";
 
@@ -74,22 +76,45 @@ const redirectLocationOf = (response: request.Response): URL => {
   return new URL(location);
 };
 
-const startGoogleFlow = async (redirectAfter?: string): Promise<{ state: string }> => {
+type StartedFlow = { state: string; browserCookie: string };
+
+const OAUTH_BROWSER_COOKIE_PREFIX = "oauth_flow_";
+
+const readStartedFlow = (response: request.Response, authorizationUrl: string): StartedFlow => {
+  const state = new URL(authorizationUrl).searchParams.get("state");
+  if (!state) throw new Error(`No state param found in authorization url: ${authorizationUrl}`);
+
+  const cookieName = `${OAUTH_BROWSER_COOKIE_PREFIX}${state}`;
+  const browserSecret = extractCookieValue(response, cookieName);
+  if (!browserSecret) throw new Error(`Expected the ${cookieName} cookie to be set`);
+
+  return { state, browserCookie: `${cookieName}=${browserSecret}` };
+};
+
+const startGoogleFlow = async (redirectAfter?: string): Promise<StartedFlow> => {
   const response = await request(testApp)
     .get("/api/auth/oauth/google/start")
     .query(redirectAfter !== undefined ? { redirect: redirectAfter } : {});
 
   expect(response.status).toBe(302);
-  const location = redirectLocationOf(response);
-  const state = location.searchParams.get("state");
-  if (!state)
-    throw new Error(`No state param found in redirect location: ${response.headers.location}`);
-
-  return { state };
+  return readStartedFlow(response, redirectLocationOf(response).toString());
 };
 
-const callGoogleCallback = (query: Record<string, string>) =>
-  request(testApp).get("/api/auth/oauth/google/callback").query(query);
+const callCallback = (provider: string, { state, browserCookie }: StartedFlow) =>
+  request(testApp)
+    .get(`/api/auth/oauth/${provider}/callback`)
+    .set("Cookie", [browserCookie])
+    .query({ code: "test-code", state });
+
+const callGoogleCallback = (flow: StartedFlow) => callCallback("google", flow);
+
+const expectStateRejection = (response: request.Response): void => {
+  expect(response.status).toBe(302);
+  const location = redirectLocationOf(response);
+  expect(location.pathname).toBe("/auth/oauth-callback");
+  expect(location.searchParams.get("error")).toBe("OAUTH_STATE_INVALID");
+  expectNoSessionCookies(response);
+};
 
 const createPasswordUser = async (password = "correct-horse-battery") => {
   const user = await prisma.user.create({
@@ -122,18 +147,16 @@ const bearer = (accessToken: string): [string, string] => [
   `Bearer ${accessToken}`,
 ];
 
-const startGoogleLinkFlow = async (accessToken: string): Promise<{ state: string }> => {
-  const response = await request(testApp)
-    .get("/api/auth/oauth/google/link/start")
+const requestLinkStart = (provider: string, accessToken: string) =>
+  request(testApp)
+    .post(`/api/auth/oauth/${provider}/link/start`)
     .set(...bearer(accessToken));
 
-  expect(response.status).toBe(302);
-  const location = redirectLocationOf(response);
-  const state = location.searchParams.get("state");
-  if (!state)
-    throw new Error(`No state param found in redirect location: ${response.headers.location}`);
+const startLinkFlow = async (provider: string, accessToken: string): Promise<StartedFlow> => {
+  const response = await requestLinkStart(provider, accessToken);
 
-  return { state };
+  expect(response.status).toBe(200);
+  return readStartedFlow(response, response.body.data.authorizationUrl as string);
 };
 
 describe("GET /api/auth/oauth/:provider/start", () => {
@@ -195,8 +218,8 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
     });
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow("/dashboard");
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow("/dashboard");
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe(`${env.FRONTEND_URL}/dashboard`);
@@ -206,12 +229,66 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
     expect(response.headers.location).not.toContain("accessToken");
   });
 
+  it("sets a short-lived httpOnly SameSite=Lax cookie that ties the flow to this browser", async () => {
+    const response = await request(testApp).get("/api/auth/oauth/google/start");
+
+    const state = redirectLocationOf(response).searchParams.get("state");
+    const browserCookie = findSetCookie(response, `${OAUTH_BROWSER_COOKIE_PREFIX}${state}`);
+    expect(browserCookie).toMatch(/HttpOnly/i);
+    expect(browserCookie).toMatch(/SameSite=Lax/i);
+    expect(browserCookie).toContain("Path=/api/auth/oauth;");
+    expect(browserCookie).toContain(`Max-Age=${OAUTH_STATE_TTL_MS / millisecondsInSecond}`);
+  });
+
+  it("rejects a callback without the browser cookie and leaves the state usable", async () => {
+    googleExchangeMock.mockResolvedValue(mockGoogleProfile());
+    const flow = await startGoogleFlow();
+
+    const response = await request(testApp)
+      .get("/api/auth/oauth/google/callback")
+      .query({ code: "test-code", state: flow.state });
+
+    expectStateRejection(response);
+    expect(googleExchangeMock).not.toHaveBeenCalled();
+    expect(await redis.get(redisKeys.oauthState(flow.state))).toBeTruthy();
+  });
+
+  it("rejects a callback whose browser cookie belongs to a different flow", async () => {
+    const flow = await startGoogleFlow();
+    const otherFlow = await startGoogleFlow();
+    const otherBrowserSecret = otherFlow.browserCookie.split("=").at(1);
+
+    const response = await callGoogleCallback({
+      state: flow.state,
+      browserCookie: `${OAUTH_BROWSER_COOKIE_PREFIX}${flow.state}=${otherBrowserSecret}`,
+    });
+
+    expectStateRejection(response);
+    expect(googleExchangeMock).not.toHaveBeenCalled();
+    expect(await redis.get(redisKeys.oauthState(flow.state))).toBeTruthy();
+  });
+
+  it("completes two flows started side by side and clears each flow's cookie", async () => {
+    googleExchangeMock.mockResolvedValue(mockGoogleProfile());
+    const firstTabFlow = await startGoogleFlow("/dashboard");
+    const secondTabFlow = await startGoogleFlow("/wishlist");
+
+    const firstResponse = await callGoogleCallback(firstTabFlow);
+    const secondResponse = await callGoogleCallback(secondTabFlow);
+
+    expect(firstResponse.headers.location).toBe(`${env.FRONTEND_URL}/dashboard`);
+    expect(secondResponse.headers.location).toBe(`${env.FRONTEND_URL}/wishlist`);
+    expect(
+      extractCookieValue(firstResponse, `${OAUTH_BROWSER_COOKIE_PREFIX}${firstTabFlow.state}`),
+    ).toBe("");
+  });
+
   it("issues the refresh cookie as SameSite=Lax so it survives the cross-site redirect back from the provider", async () => {
     const profile = mockGoogleProfile();
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow("/dashboard");
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow("/dashboard");
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     expect(findSetCookie(response, "refresh_token")).toMatch(/SameSite=Lax/i);
@@ -221,8 +298,8 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
     const profile = mockGoogleProfile();
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow();
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     expect(extractCookieValue(response, "refresh_token")).toBeTruthy();
@@ -257,8 +334,8 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
     const profile = mockGoogleProfile({ email: existingUser.email });
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow();
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     const location = redirectLocationOf(response);
@@ -282,8 +359,8 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
     const profile = mockGoogleProfile({ emailVerified: false });
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow();
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     const location = redirectLocationOf(response);
@@ -296,7 +373,10 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
   });
 
   it("rejects a callback with a missing or invalid state", async () => {
-    const response = await callGoogleCallback({ code: "test-code", state: "never-issued-state" });
+    const response = await callGoogleCallback({
+      state: "never-issued-state",
+      browserCookie: "unrelated=value",
+    });
 
     expect(response.status).toBe(302);
     const location = redirectLocationOf(response);
@@ -310,11 +390,11 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
     const profile = mockGoogleProfile();
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow();
-    const firstResponse = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const firstResponse = await callGoogleCallback(flow);
     expect(extractCookieValue(firstResponse, "refresh_token")).toBeTruthy();
 
-    const replayedResponse = await callGoogleCallback({ code: "test-code", state });
+    const replayedResponse = await callGoogleCallback(flow);
 
     expect(replayedResponse.status).toBe(302);
     const location = redirectLocationOf(replayedResponse);
@@ -324,11 +404,9 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
   });
 
   it("rejects a callback whose provider does not match the state's stored provider", async () => {
-    const { state } = await startGoogleFlow();
+    const flow = await startGoogleFlow();
 
-    const response = await request(testApp)
-      .get("/api/auth/oauth/facebook/callback")
-      .query({ code: "test-code", state });
+    const response = await callCallback("facebook", flow);
 
     expect(response.status).toBe(302);
     const location = redirectLocationOf(response);
@@ -338,7 +416,9 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
   });
 
   it("redirects with an error when the provider reports an oauth error or omits code/state", async () => {
-    const response = await callGoogleCallback({ error: "access_denied" });
+    const response = await request(testApp)
+      .get("/api/auth/oauth/google/callback")
+      .query({ error: "access_denied" });
 
     expect(response.status).toBe(302);
     const location = redirectLocationOf(response);
@@ -352,36 +432,34 @@ describe("GET /api/auth/oauth/:provider/callback", () => {
     const profile = mockGoogleProfile();
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow("https://evil.example/steal");
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow("https://evil.example/steal");
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe(`${env.FRONTEND_URL}/`);
   });
 });
 
-describe("GET /api/auth/oauth/:provider/link/start", () => {
+describe("POST /api/auth/oauth/:provider/link/start", () => {
   it("requires authentication", async () => {
-    const response = await request(testApp).get("/api/auth/oauth/google/link/start");
+    const response = await request(testApp).post("/api/auth/oauth/google/link/start");
 
     expect(response.status).toBe(401);
   });
 
-  it("redirects to the provider's authorization endpoint for an authenticated user", async () => {
+  it("returns the provider's authorization url and ties the flow to this browser", async () => {
     const { user, password } = await createPasswordUser();
     const accessToken = await loginAndGetAccessToken(user.email, password);
 
-    const response = await request(testApp)
-      .get("/api/auth/oauth/google/link/start")
-      .set(...bearer(accessToken));
+    const response = await requestLinkStart("google", accessToken);
 
-    expect(response.status).toBe(302);
-    const location = redirectLocationOf(response);
-    expect(location.origin + location.pathname).toBe(
+    expect(response.status).toBe(200);
+    const authorizationUrl = new URL(response.body.data.authorizationUrl as string);
+    expect(authorizationUrl.origin + authorizationUrl.pathname).toBe(
       "https://accounts.google.com/o/oauth2/v2/auth",
     );
-    expect(location.searchParams.get("state")).toBeTruthy();
-    expect(location.searchParams.get("prompt")).toBe("select_account");
+    expect(authorizationUrl.searchParams.get("prompt")).toBe("select_account");
+    expect(readStartedFlow(response, authorizationUrl.toString()).state).toBeTruthy();
   });
 });
 
@@ -392,8 +470,8 @@ describe("GET /api/auth/oauth/:provider/callback (link intent)", () => {
     const profile = mockGoogleProfile();
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleLinkFlow(accessToken);
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startLinkFlow("google", accessToken);
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     const location = redirectLocationOf(response);
@@ -413,6 +491,20 @@ describe("GET /api/auth/oauth/:provider/callback (link intent)", () => {
     expect(identity.revokedAt).toBeNull();
   });
 
+  it("does not connect the provider when the callback arrives without the browser cookie", async () => {
+    const { user, password } = await createPasswordUser();
+    const accessToken = await loginAndGetAccessToken(user.email, password);
+    googleExchangeMock.mockResolvedValue(mockGoogleProfile());
+    const flow = await startLinkFlow("google", accessToken);
+
+    const response = await request(testApp)
+      .get("/api/auth/oauth/google/callback")
+      .query({ code: "test-code", state: flow.state });
+
+    expectStateRejection(response);
+    expect(await prisma.oAuthIdentity.count({ where: { userId: user.id } })).toBe(0);
+  });
+
   it("rejects connecting a provider identity that's already linked to a different account", async () => {
     const otherOwner = await createPasswordUser();
     const profile = mockGoogleProfile();
@@ -429,8 +521,8 @@ describe("GET /api/auth/oauth/:provider/callback (link intent)", () => {
     const accessToken = await loginAndGetAccessToken(user.email, password);
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleLinkFlow(accessToken);
-    const response = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startLinkFlow("google", accessToken);
+    const response = await callGoogleCallback(flow);
 
     expect(response.status).toBe(302);
     const location = redirectLocationOf(response);
@@ -454,8 +546,8 @@ describe("POST /api/auth/oauth/:provider/link/confirm", () => {
     const profile = mockGoogleProfile({ email: user.email });
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow();
-    const collisionResponse = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const collisionResponse = await callGoogleCallback(flow);
     const linkToken = redirectLocationOf(collisionResponse).searchParams.get("linkToken");
     if (!linkToken) throw new Error("Expected a linkToken from the collision redirect");
 
@@ -486,8 +578,8 @@ describe("POST /api/auth/oauth/:provider/link/confirm", () => {
     const profile = mockGoogleProfile({ email: user.email });
     googleExchangeMock.mockResolvedValue(profile);
 
-    const { state } = await startGoogleFlow();
-    const collisionResponse = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const collisionResponse = await callGoogleCallback(flow);
     const linkToken = redirectLocationOf(collisionResponse).searchParams.get("linkToken");
     if (!linkToken) throw new Error("Expected a linkToken from the collision redirect");
 
@@ -565,8 +657,8 @@ describe("DELETE /api/auth/oauth/:provider/link", () => {
   it("blocks unlinking the sole auth method for a password-less oauth-only account", async () => {
     const profile = mockGoogleProfile();
     googleExchangeMock.mockResolvedValue(profile);
-    const { state } = await startGoogleFlow();
-    const signInResponse = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const signInResponse = await callGoogleCallback(flow);
     const refreshToken = extractCookieValue(signInResponse, "refresh_token");
     if (!refreshToken) throw new Error("Expected the auto-created user to be signed in");
     const accessToken = await bootstrapAccessTokenFromRefreshCookie(refreshToken);
@@ -583,22 +675,16 @@ describe("DELETE /api/auth/oauth/:provider/link", () => {
   it("allows unlinking a password-less account's provider once a second provider is connected", async () => {
     const profile = mockGoogleProfile();
     googleExchangeMock.mockResolvedValue(profile);
-    const { state } = await startGoogleFlow();
-    const signInResponse = await callGoogleCallback({ code: "test-code", state });
+    const flow = await startGoogleFlow();
+    const signInResponse = await callGoogleCallback(flow);
     const refreshToken = extractCookieValue(signInResponse, "refresh_token");
     if (!refreshToken) throw new Error("Expected the auto-created user to be signed in");
     const accessToken = await bootstrapAccessTokenFromRefreshCookie(refreshToken);
 
     const facebookProfile = { ...mockGoogleProfile(), providerUserId: `facebook-${randomUUID()}` };
     facebookExchangeMock.mockResolvedValue(facebookProfile);
-    const linkStartResponse = await request(testApp)
-      .get("/api/auth/oauth/facebook/link/start")
-      .set(...bearer(accessToken));
-    const linkState = redirectLocationOf(linkStartResponse).searchParams.get("state");
-    if (!linkState) throw new Error("Expected a state param from the link/start redirect");
-    await request(testApp)
-      .get("/api/auth/oauth/facebook/callback")
-      .query({ code: "test-code", state: linkState });
+    const linkFlow = await startLinkFlow("facebook", accessToken);
+    await callCallback("facebook", linkFlow);
 
     const response = await request(testApp)
       .delete("/api/auth/oauth/google/link")

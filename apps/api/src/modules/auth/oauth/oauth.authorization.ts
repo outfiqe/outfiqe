@@ -2,13 +2,14 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { env } from "#config/env.config.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
-import { generateOpaqueToken } from "#lib/opaque-token.utils.js";
+import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
+import { isSameSecretValue } from "#lib/secret-compare.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { redis } from "#redis/redis.client.js";
 import { redisKeys } from "#redis/redis.keys.js";
 
 import { GOOGLE_OAUTH_PROMPT, OAUTH_STATE_TTL_MS, OAuthProviderParam } from "./oauth.constants.js";
-import type { OAuthProfile, OAuthStateRecord } from "./oauth.types.js";
+import type { OAuthAuthorizationRequest, OAuthProfile, OAuthStateRecord } from "./oauth.types.js";
 import { exchangeFacebookAuthorizationCode } from "./providers/facebook.provider.js";
 import { exchangeGoogleAuthorizationCode } from "./providers/google.provider.js";
 
@@ -63,8 +64,9 @@ const buildAuthorizationUrl = (
 export const startAuthorizationRequest = async (
   provider: OAuthProviderParam,
   buildStateRecord: (codeVerifier: string) => OAuthStateRecord,
-): Promise<string> => {
-  const state = generateOpaqueToken();
+): Promise<OAuthAuthorizationRequest> => {
+  const browserSecret = generateOpaqueToken();
+  const state = hashToken(browserSecret);
   const codeVerifier = generateCodeVerifier();
   const codeChallenge = deriveCodeChallenge(codeVerifier);
   const stateRecord = buildStateRecord(codeVerifier);
@@ -76,7 +78,22 @@ export const startAuthorizationRequest = async (
     OAUTH_STATE_TTL_MS,
   );
 
-  return buildAuthorizationUrl(provider, state, codeChallenge);
+  const authorizationUrl = buildAuthorizationUrl(provider, state, codeChallenge);
+
+  return { authorizationUrl, state, browserSecret };
+};
+
+export const assertFlowStartedInThisBrowser = (
+  state: string,
+  browserSecret: string | undefined,
+): void => {
+  if (browserSecret && isSameSecretValue(hashToken(browserSecret), state)) return;
+
+  throw new AppError(
+    "OAUTH_STATE_INVALID",
+    "This sign-in attempt has expired or was started in another browser. Please try again.",
+    HTTP_STATUS.BAD_REQUEST,
+  );
 };
 
 export const consumeOAuthState = async (

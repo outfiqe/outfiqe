@@ -33,6 +33,7 @@ export default defineConfig({
         "src/features/auth/components/CaptchaChallenge.tsx",
         "src/features/auth/hooks/**/*.{ts,tsx}",
         "src/features/auth/oauth/api/oauthApi.ts",
+        "src/features/auth/oauth/hooks/useStartOAuthLink.ts",
         "src/features/auth/api/serverAuth.ts",
         "src/features/auth/oauth/components/ConnectedAccounts.tsx",
         "src/features/auth/oauth/components/UnlinkAccountModal.tsx",
