@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
 import { env } from "#config/env.config.js";
 
@@ -48,7 +48,7 @@ const deliverViaResend = async ({ to, subject, body, html }: SendEmailInput): Pr
   }
 };
 
-const deliverViaSmtp = async (transporter: nodemailer.Transporter, input: SendEmailInput) => {
+const deliverViaSmtp = async (transporter: Transporter, input: SendEmailInput) => {
   await transporter.sendMail({
     from: env.MAIL_FROM,
     to: input.to,
