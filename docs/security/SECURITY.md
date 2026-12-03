@@ -76,6 +76,7 @@ _OWASP Forgot Password Cheat Sheet; ASVS V2.5_
 - The DB's primary key on `jti` closes the race window on **concurrent** replay of the same token: exactly one request wins the insert, the other gets a clean `INVALID_TOKEN` instead of a raw constraint-violation error.
 - Completing a password reset also invalidates every outstanding refresh token for that user (ASVS V2.5.5, V3.3 — see §4).
 - A link token is never accepted as a sign-in token: any bearer token carrying a `purpose` claim is rejected by one shared guard (`isAccessTokenPayload`, `apps/api/src/shared/utils/verify-token.utils.ts`) used by `requireAuth`, `optionalAuth` and the socket handshake.
+- Wherever signing in is optional (`optionalAuth` and the socket handshake), an impersonation token is checked against its session exactly as `requireAuth` does; an ended session, a failed lookup, or a write under read-only scope continues as a guest.
 - Message bodies (which carry these links) are written to logs only in local development. A deployed environment (`APP_ENV` `dev` or `prod`) with no email transport logs the subject alone and reports the message as not delivered.
 
 ## 6. Rate limiting

@@ -14,8 +14,9 @@ token subject matches the session target), and stamps
 downstream (`requirePermission`, controllers) is unchanged because `sub` is the tenant user.
 
 The session check lives in `#middlewares/resolve-impersonation.js`, shared with the socket
-handshake (`#socket/socket.auth.js`): a token whose session is ended, or whose lookup fails,
-connects as a guest. The check runs at connect time only.
+handshake and `optionalAuth` through `#middlewares/resolve-optional-principal.js`: a token whose
+session is ended, or whose lookup fails, is treated as a guest. `optionalAuth` also treats a write
+under a `read` scope as a guest. The socket check runs at connect time only.
 
 The same `act` branch is also the read-bias guard: any non-`GET`/`HEAD`/`OPTIONS` request under a
 `scope !== "write"` session gets `403 IMPERSONATION_READ_ONLY` before it reaches any route

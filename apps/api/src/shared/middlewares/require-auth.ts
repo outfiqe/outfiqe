@@ -7,11 +7,11 @@ import { isAccessTokenPayload, verifyToken } from "#lib/verify-token.utils.js";
 import type { AuthPrincipal } from "#types/token.types.js";
 
 import { AppError } from "./error-handler.js";
+import { isBlockedByReadOnlyImpersonation } from "./impersonation-access.js";
 import { resolveImpersonation } from "./resolve-impersonation.js";
 
 const BEARER_PREFIX = "Bearer ";
 const UNAUTHORIZED_MESSAGE = "Authentication required.";
-const SAFE_HTTP_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
@@ -54,7 +54,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
       return next(error);
     }
 
-    if (principal.impersonation.scope !== "write" && !SAFE_HTTP_METHODS.has(req.method)) {
+    if (isBlockedByReadOnlyImpersonation(principal, req.method)) {
       return next(
         new AppError(
           "IMPERSONATION_READ_ONLY",
