@@ -67,6 +67,24 @@ describe("POST /api/image-processing", () => {
     expect(response.status).toBe(422);
   });
 
+  it("rejects content that is not a supported image despite its declared type", async () => {
+    const user = await createUser();
+
+    const response = await request(testApp)
+      .post("/api/image-processing")
+      .set("Authorization", authHeaderFor(user.id))
+      .attach("file", Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'></svg>"), {
+        filename: "photo.png",
+        contentType: "image/png",
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("INVALID_FILE");
+    await expect(prisma.imageProcessingAsset.count({ where: { ownerId: user.id } })).resolves.toBe(
+      0,
+    );
+  });
+
   it("accepts a valid image, persists it, and queues it for processing", async () => {
     const user = await createUser();
 

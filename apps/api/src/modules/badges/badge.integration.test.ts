@@ -779,6 +779,21 @@ describe("POST /api/badges/admin/icon-image (admin)", () => {
     expect(response.status).toBe(422);
   });
 
+  it.each([
+    ["SVG", "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'></svg>"],
+    ["GIF", "GIF89a"],
+  ])("rejects %s content declared as a PNG", async (_format, contents) => {
+    const admin = await createAdmin();
+
+    const response = await request(testApp)
+      .post("/api/badges/admin/icon-image")
+      .set("Authorization", admin.header)
+      .attach("file", Buffer.from(contents), { filename: "icon.png", contentType: "image/png" });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("INVALID_FILE");
+  });
+
   it("rejects a file larger than the size limit", async () => {
     const admin = await createAdmin();
     const oversized = Buffer.alloc(2 * 1024 * 1024 + 1, 1);
