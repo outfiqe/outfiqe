@@ -105,6 +105,11 @@ paginated, has no reliable "upload time" without extra metadata, and isn't a con
 promises to abstract). This is a stated, scoped exception, not an oversight: every other read/write
 in the pipeline (originals, resized/encoded variants, thumbnails) stays behind `StorageAdapter`.
 
+**The temp staging directory must stay outside any publicly served directory.** It holds uploads
+that have not been processed yet, so the `IMAGE_TEMP_UPLOAD_DIR` default (`image-pipeline-temp`,
+relative to the working directory) sits beside the app's `uploads` folder, not inside it. An
+override must follow the same rule.
+
 **The temp original is deleted only once _both_ `optimize` and `thumbnail` finish** —
 `maybeCleanupTempFile` checks `isImageAssetFullyComplete` (both `optimizeCompletedAt` and
 `thumbnailCompletedAt` set) before deleting, and is called from both workers' success paths. Since
