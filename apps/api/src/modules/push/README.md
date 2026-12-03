@@ -15,7 +15,8 @@ those browsers whenever the user gets a notification.
 - `push.repository.ts` — the upsert, the per-user cap, the delete, and the delivery bookkeeping
   (mark delivered, drop a gone subscription, count a failure and disable after too many).
 - `push.schemas.ts` — validates the subscription the browser sends and the endpoint to unsubscribe.
-- `push.constants.ts` — the per-user device cap, the rate-limit and field-length limits, the
+- `push.utils.ts` — whether an endpoint belongs to a known browser push service.
+- `push.constants.ts` — the allowed push service hosts, the per-user device cap, the rate-limit and field-length limits, the
   consumer group name, the message time-to-live, the failure count that disables a subscription,
   and the Nepal quiet-hours window.
 - `push.events.ts` — subscribes to the `notification.created` stream with its own consumer group
@@ -65,6 +66,23 @@ for that one event but the notification is still in their list. Revisit if this 
 **Quiet hours are a fixed Nepal window, not per-user.** The audience is Nepal, which is a single
 timezone, and we do not store a per-user timezone. A notification that lands at 3am is held back
 from the phone but still shows in the app in the morning. There is no overnight digest yet.
+
+**Only known browser push services can be subscribed.** The server later sends requests to whatever
+endpoint it stored, so subscribing needs an `https` URL, with no port or credentials, on a host
+listed in `PUSH_SERVICE_HOSTNAMES` (exact match) or under `PUSH_SERVICE_HOSTNAME_SUFFIXES`:
+
+| Host                          | Used by                                               |
+| ----------------------------- | ----------------------------------------------------- |
+| `fcm.googleapis.com`          | Chrome and most Chromium browsers (including Android) |
+| `jmt17.google.com`            | Chrome Beta, Dev, Canary and unbranded Chromium       |
+| `*.push.services.mozilla.com` | Firefox                                               |
+| `*.notify.windows.com`        | Edge on Windows                                       |
+| `*.push.apple.com`            | Safari on macOS and iOS                               |
+
+**A browser that moves to a new push host, or a newly supported browser, must be added to
+`push.constants.ts`**, otherwise turning notifications on fails with a `422` on that browser.
+Removing a subscription does not apply the list, so an endpoint saved earlier can always be removed,
+and delivery to rows already stored is unchanged.
 
 **`endpoint` is unique across the whole table, not per user.** A browser's push endpoint is
 globally unique. If one person signs out and someone else signs in on the same browser, the

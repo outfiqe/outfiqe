@@ -35,8 +35,10 @@ const authHeaderFor = (userId: string) => {
   return `Bearer ${accessToken}`;
 };
 
+const anEndpoint = () => `https://fcm.googleapis.com/fcm/send/${randomUUID()}`;
+
 const aSubscription = (overrides: Record<string, unknown> = {}) => ({
-  endpoint: `https://push.example.com/${randomUUID()}`,
+  endpoint: anEndpoint(),
   keys: { p256dh: `p256dh-${randomUUID()}`, auth: `auth-${randomUUID()}` },
   platform: PushPlatform.ANDROID,
   userAgent: "Mozilla/5.0 (Linux; Android 14)",
@@ -56,9 +58,22 @@ describe("POST /api/push/subscriptions", () => {
     const response = await request(testApp)
       .post("/api/push/subscriptions")
       .set("Authorization", authHeaderFor(user.id))
-      .send({ endpoint: "https://push.example.com/abc" });
+      .send({ endpoint: anEndpoint() });
 
     expect(response.status).toBe(422);
+  });
+
+  it("rejects an endpoint outside the known browser push services", async () => {
+    const user = await createUser();
+    const body = aSubscription({ endpoint: `https://push.example.com/${randomUUID()}` });
+
+    const response = await request(testApp)
+      .post("/api/push/subscriptions")
+      .set("Authorization", authHeaderFor(user.id))
+      .send(body);
+
+    expect(response.status).toBe(422);
+    expect(await prisma.pushSubscription.count({ where: { userId: user.id } })).toBe(0);
   });
 
   it("stores a new subscription against the signed-in user", async () => {
@@ -85,7 +100,7 @@ describe("POST /api/push/subscriptions", () => {
 
   it("updates the existing row when the same endpoint is sent again, rather than duplicating it", async () => {
     const user = await createUser();
-    const endpoint = `https://push.example.com/${randomUUID()}`;
+    const endpoint = anEndpoint();
 
     await request(testApp)
       .post("/api/push/subscriptions")
@@ -105,7 +120,7 @@ describe("POST /api/push/subscriptions", () => {
   it("reassigns an endpoint to whoever most recently signed in on that device", async () => {
     const firstUser = await createUser();
     const secondUser = await createUser();
-    const endpoint = `https://push.example.com/${randomUUID()}`;
+    const endpoint = anEndpoint();
 
     await request(testApp)
       .post("/api/push/subscriptions")
@@ -123,7 +138,7 @@ describe("POST /api/push/subscriptions", () => {
 
   it("clears a disabled flag and failure count when a device re-subscribes", async () => {
     const user = await createUser();
-    const endpoint = `https://push.example.com/${randomUUID()}`;
+    const endpoint = anEndpoint();
     await prisma.pushSubscription.create({
       data: {
         userId: user.id,
