@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { AUTHENTICATED_WRITE_LIMIT } from "#constants/request-limits.constants.js";
+
 import {
   API_SOURCE_ROOT,
   DOCUMENTED_HTTP_METHODS,
@@ -31,6 +33,10 @@ const API_DESCRIPTION = [
   "",
   "- Success: `{ success: true, message, data }`",
   "- Error: `{ success: false, message, code, details? }`",
+  "",
+  `Signed-in changes (any method other than GET, HEAD or OPTIONS) are limited to ${AUTHENTICATED_WRITE_LIMIT.MAX_REQUESTS} a minute ` +
+    "for each account, counted across every route. Past that the API answers `429` with code " +
+    "`RATE_LIMITED` and a `Retry-After` header.",
 ].join("\n");
 
 const readPurposeParagraph = (readmePath: string): string | undefined => {

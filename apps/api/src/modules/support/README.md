@@ -42,7 +42,9 @@ This is **not** `crm-tickets` — that module is a CRM _tenant's_ support desk, 
 - `support.emails.ts` templates live in `#email-templates/support.templates.ts` alongside every other
   transactional template (`supportRequestReceivedTemplate`, `supportStaffReplyTemplate`,
   `supportResolvedTemplate`).
-- `support.rate-limit.ts` — `supportCreateRateLimit` (5 / 24h per user) and `supportReplyRateLimit`.
+- `support.rate-limit.ts` — `supportCreateRateLimit` (5 / 24h per user), `supportReplyRateLimit`,
+  and `supportReopenRateLimit` (20 / 15 min per client address) for the reopen link, which needs no
+  sign-in. The browser calls it directly, so the address is the visitor's own.
 - `support.lifecycle.ts` — `runSupportAutoCloseSweep`, wired into `src/jobs/scheduled-jobs.ts`:
   closes `RESOLVED` requests older than 14 days and clears their reopen token.
 - `requester/requester.integration.test.ts` and `agent/agent.integration.test.ts` (shared setup in

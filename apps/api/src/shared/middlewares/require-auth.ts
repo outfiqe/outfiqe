@@ -6,6 +6,7 @@ import { describeRouteHandler } from "#lib/route-docs.utils.js";
 import { isAccessTokenPayload, verifyToken } from "#lib/verify-token.utils.js";
 import type { AuthPrincipal } from "#types/token.types.js";
 
+import { limitAuthenticatedWrite } from "./authenticated-write-limit.js";
 import { AppError } from "./error-handler.js";
 import { isBlockedByReadOnlyImpersonation } from "./impersonation-access.js";
 import { resolveImpersonation } from "./resolve-impersonation.js";
@@ -66,7 +67,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
   }
 
   res.locals.auth = principal;
-  next();
+  await limitAuthenticatedWrite(req, res, next);
 };
 
 describeRouteHandler(requireAuth, { kind: "auth", isRequired: true });

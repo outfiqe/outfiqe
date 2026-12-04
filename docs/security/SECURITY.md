@@ -23,6 +23,7 @@ For the user-facing and technical flows these measures protect, see [`docs/WORKF
 15. [OAuth account disconnection](#15-oauth-account-disconnection)
 16. [Facebook webhook signature verification](#16-facebook-webhook-signature-verification)
 17. [Error handling & information disclosure](#17-error-handling--information-disclosure)
+18. [Request and capacity limits](#18-request-and-capacity-limits)
 
 ---
 
@@ -189,6 +190,27 @@ Meta's Deauthorize and Data Deletion Request callbacks (`POST /api/webhooks/face
 
 No response body, `AppError`, or rendered UI text ever includes a raw stack trace, a database/Prisma error object, an internal file path, or SQL. Every route returns a short, safe, generic message on failure and logs the real error server-side only (`logger`, `describeError`).
 
+## 18. Request and capacity limits
+
+_ASVS V11.1, V12.1_
+
+Limits that protect the capacity of a single small server. Values are named constants in
+`apps/api/src/shared/constants/request-limits.constants.ts` and
+`apps/api/src/shared/socket/socket.keys.ts`; the reasoning is in the `README.md` files under
+`apps/api/src/shared/middlewares` and `apps/api/src/shared/socket`.
+
+| Area                | Limit                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Signed-in changes   | 200 a minute for each account, across all routes                                                       |
+| Uploads             | 120 requests an hour; 200 MB an hour and 600 MB a day for each account; 2048 MB a day for each address |
+| Uploads in progress | 3 for each account, 10 for each API process                                                            |
+| Disk space          | uploads pause below 4096 MB free (configurable)                                                        |
+| Support reopen link | 20 every 15 minutes for each address                                                                   |
+| Sockets             | 60 connections a minute for each address; 100 events every 10 seconds, 100 rooms, 16 KB messages       |
+
+Redis-backed limits fail open, so an outage of Redis does not stop the product. The disk space floor
+and the limits on uploads and events in progress do not depend on Redis.
+
 ---
 
 ## Standards mapping
@@ -207,3 +229,4 @@ No response body, `AppError`, or rendered UI text ever includes a raw stack trac
 | OAuth / PKCE              | RFC 9700, ASVS V3                              |
 | Transport                 | ASVS V9                                        |
 | Audit logging             | ASVS V7                                        |
+| Request and file limits   | ASVS V11.1, V12.1                              |

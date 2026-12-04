@@ -61,6 +61,10 @@ persisting progress back to the same `ImageProcessingAsset` row via `prismaImage
 
 ## Non-obvious rationale
 
+- **`POST /` shares the upload capacity protection with `/api/uploads`**
+  (`#middlewares/upload-capacity.js`, see `shared/middlewares/README.md`), on top of its own
+  per-minute limit. A refused upload's temp file is deleted before the error is returned.
+
 - **The file's bytes decide its format, and a failed submit leaves no temp file.** The route's
   content-type allowlist is only a first filter; `validateImageBuffer` rejects any file whose leading
   bytes are not a supported raster format (`422 INVALID_FILE`). `submitUploadForOwner` deletes the
