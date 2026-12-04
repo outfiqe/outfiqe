@@ -37158,7 +37158,7 @@
       "post": {
         "operationId": "post-api-creator-links-token-click",
         "summary": "Record click",
-        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n\nDefined in `apps/api/src/modules/creator-links/creator-link.routes.ts`.",
+        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/creator-links/creator-link.routes.ts`.",
         "tags": [
           "Creator links"
         ],
@@ -37286,6 +37286,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -40718,7 +40738,7 @@
       "post": {
         "operationId": "post-api-creator-looks-lookId-tags-productId-click",
         "summary": "Record tag click",
-        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
+        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
         "tags": [
           "Creator looks"
         ],
@@ -40866,6 +40886,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }

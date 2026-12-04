@@ -8,6 +8,11 @@ export const AUTHENTICATED_WRITE_LIMIT = {
   MAX_REQUESTS: 200,
 } as const;
 
+export const CLICK_TRACKING_LIMIT = {
+  WINDOW_MS: millisecondsInMinute,
+  MAX_REQUESTS: 120,
+} as const;
+
 export const UPLOAD_REQUEST_LIMIT = {
   NAMESPACE: "upload-requests",
   WINDOW_MS: millisecondsInHour,
