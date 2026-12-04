@@ -20,6 +20,7 @@ export default defineConfig({
         "src/phone/index.ts",
         "src/order-reference/index.ts",
         "src/order-notification-copy/index.ts",
+        "src/redirect/index.ts",
         "src/platform-commission/index.ts",
       ],
       thresholds: {

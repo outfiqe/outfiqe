@@ -9186,8 +9186,8 @@
       }
     },
     "/api/auth/oauth/{provider}/link/start": {
-      "get": {
-        "operationId": "get-api-auth-oauth-provider-link-start",
+      "post": {
+        "operationId": "post-api-auth-oauth-provider-link-start",
         "summary": "Link start",
         "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 20 requests per 15 minutes.\n\nDefined in `apps/api/src/modules/auth/oauth/oauth.routes.ts`.",
         "tags": [
