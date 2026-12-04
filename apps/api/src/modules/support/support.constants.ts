@@ -47,6 +47,7 @@ export const SUBJECT_MAX_LENGTH = 140;
 export const MESSAGE_MIN_LENGTH = 20;
 export const MESSAGE_MAX_LENGTH = 8000;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 5;
+export const ATTACHMENT_URL_MAX_LENGTH = 2048;
 
 export const SUPPORT_AUTO_CLOSE_JOB_INTERVAL_MS = millisecondsInHour;
 

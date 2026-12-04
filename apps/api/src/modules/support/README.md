@@ -82,6 +82,11 @@ CLOSED`, with reopen paths). An illegal jump is `409 INVALID_SUPPORT_TRANSITION`
   `apps/admin/src/features/support/hooks.ts`) and rolls back to the pre-mutation ticket if the
   server rejects it, so a conflict shows as "your change didn't take, here's what's actually
   there" rather than a silent no-op or a stale value sitting in the UI.
+- **An attachment link must point at a file this app stored.** Staff see attachments as clickable
+  links, so `support.schemas.ts` accepts only URLs that `storage.keyFromPublicUrl` recognises (the
+  URLs `/api/uploads` returns), on new tickets, requester replies and staff replies. The check runs
+  on write only: messages saved earlier are returned unchanged. Neither the web nor the admin app
+  has an attachment picker yet; one should upload through `/api/uploads` and send the returned URL.
 - **`reference` is derived, not stored** — the model has `ticketNumber Int @unique
 @default(autoincrement())`; the human `OFQ-1042` is computed in the mapper. Search-by-reference
   parses the integer back out.

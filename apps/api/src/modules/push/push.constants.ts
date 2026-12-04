@@ -7,6 +7,17 @@ export const PUSH_WRITE_RATE_LIMIT_MAX_REQUESTS = 30;
 
 export const MAX_PUSH_ENDPOINT_LENGTH = 2048;
 
+export const PUSH_SERVICE_HOSTNAMES: ReadonlySet<string> = new Set([
+  "fcm.googleapis.com",
+  "jmt17.google.com",
+]);
+
+export const PUSH_SERVICE_HOSTNAME_SUFFIXES: readonly string[] = [
+  ".push.services.mozilla.com",
+  ".notify.windows.com",
+  ".push.apple.com",
+];
+
 export const MAX_PUSH_KEY_LENGTH = 256;
 
 export const MAX_USER_AGENT_LENGTH = 512;

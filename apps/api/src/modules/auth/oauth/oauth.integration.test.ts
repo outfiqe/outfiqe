@@ -10,6 +10,7 @@ import { OAuthProvider } from "#generated/prisma/enums.js";
 import { hashPassword } from "#lib/password.utils.js";
 import { redis } from "#redis/redis.client.js";
 import { redisKeys } from "#redis/redis.keys.js";
+import { CSRF_HEADER_NAME, csrfCookie, TEST_CSRF_TOKEN } from "#test/integration/auth-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
@@ -138,7 +139,8 @@ const loginAndGetAccessToken = async (email: string, password: string): Promise<
 const bootstrapAccessTokenFromRefreshCookie = async (refreshToken: string): Promise<string> => {
   const response = await request(testApp)
     .post("/api/auth/session")
-    .set("Cookie", [`refresh_token=${refreshToken}`]);
+    .set("Cookie", [`refresh_token=${refreshToken}`, csrfCookie()])
+    .set(CSRF_HEADER_NAME, TEST_CSRF_TOKEN);
   return response.body.data.accessToken as string;
 };
 

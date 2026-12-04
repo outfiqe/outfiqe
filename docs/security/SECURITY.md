@@ -117,13 +117,13 @@ _ASVS V2.2; OWASP Top 10 A07:2021_
 
 _ASVS V4.2.2; OWASP CSRF Prevention Cheat Sheet_
 
-A double-submit cookie, scoped to the only two cookie-authenticated, state-changing routes: `POST /auth/refresh` and `POST /auth/logout`.
+A double-submit cookie, scoped to the only three cookie-authenticated routes: `POST /auth/refresh`, `POST /auth/session` and `POST /auth/logout`.
 
 - `setRefreshCookie` sets a non-httpOnly `csrf_token` cookie alongside `refresh_token`.
 - `requireCsrfHeader` (`apps/api/src/shared/middlewares/csrf.ts`) rejects the request with `403 CSRF_MISMATCH` unless the `X-CSRF-Token` header matches the cookie exactly.
 - Gated on the `refresh_token` cookie actually being present, so `/logout`'s existing "no session, succeed silently" behavior is untouched.
 - Every _other_ state-changing route in the app authenticates via a `Bearer` access token, not a cookie — a cross-site request can't forge that header, so those routes don't need this.
-- `packages/client`'s shared API client reads the cookie and attaches the header automatically on every request (including the raw `axios.post` inside its own token-refresh logic, which bypasses its normal interceptors) — this one change covers `apps/web` and `apps/admin` for free.
+- `packages/client`'s shared API client reads the cookie and attaches the header automatically on every request (including the raw `axios.post` inside its own token-refresh logic, which bypasses its normal interceptors) — this covers `apps/web` and `apps/admin` for free. The web app's server-side session check forwards the cookie and sets the header itself.
 - `SameSite=Lax` on these cookies (§10) already withholds them from cross-site `POST` requests; this is defense-in-depth for what it doesn't cover (same-site script injection, older browsers, proxies that don't fully honor `SameSite`).
 
 ## 10. Cookie flags
@@ -145,6 +145,7 @@ Every login-adjacent outcome — register/login success and failure, lockout, ca
 _ASVS V9_
 
 - `helmet()` in `apps/api/src/app.ts`: HSTS (1 year, `includeSubDomains`, `preload`), a restrictive `Content-Security-Policy`, and `frameguard` (`deny`) against clickjacking.
+- Cross-origin requests and Socket.IO connections are accepted from `ALLOWED_ORIGINS` and from subdomains of `TENANT_BASE_DOMAIN` (`apps/api/src/shared/utils/cors.utils.ts`). Deployed environments require `https` for the subdomain match.
 - `apps/web/next.config.ts` sets the equivalent headers at the Next.js layer, including `frame-ancestors 'self'` on auth pages and, in production, `upgrade-insecure-requests` and HSTS.
 - `apps/admin/vercel.json` sets `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and HSTS on the admin deployment. The values must stay identical to the web app's headers for `/admin`, because the web app proxies that path to this deployment.
 - CSP is deliberately narrow (`default-src 'self'`) with named exceptions only for what's actually needed: Cloudflare Turnstile's script/frame/connect origins, and Sentry's DSN origin for error reporting.
