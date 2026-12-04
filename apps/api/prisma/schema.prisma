@@ -3020,6 +3020,7 @@ model WithdrawRequest {
   policy   WithdrawPolicy @relation(fields: [policyId], references: [id])
 
   amount          Int
+  claimedAmount   Int?                  @map("claimed_amount")
   status          WithdrawRequestStatus @default(PENDING)
   rejectionReason String?               @map("rejection_reason")
   referenceNote   String?               @map("reference_note")

@@ -13,6 +13,7 @@ import { AppError } from "#middlewares/error-handler.js";
 import { outfitOfferRepository } from "#modules/outfit-offers/outfit-offer.repository.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
+import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { COMMISSION_TIER_AUDIT_TARGET_TYPE } from "./commission.constants.js";
 import { commissionRepository } from "./commission.repository.js";
@@ -111,18 +112,22 @@ export const commissionService = {
 
   async getEarningsSummary(userId: string): Promise<CreatorEarningsSummary> {
     await requireCommissionEarner(userId, NOT_AN_EARNER_MESSAGE);
-    const [commissionSums, offerPayoutSums, postedOfferTotal] = await Promise.all([
-      commissionRepository.sumByStatusForCreator(userId),
-      outfitOfferRepository.sumPayoutsByStatusForCreator(userId),
-      outfitOfferRepository.sumPostedForCreator(userId),
-    ]);
+    const [commissionSums, offerPayoutSums, postedOfferTotal, unspentClaimedAmount] =
+      await Promise.all([
+        commissionRepository.sumByStatusForCreator(userId),
+        outfitOfferRepository.sumPayoutsByStatusForCreator(userId),
+        outfitOfferRepository.sumPostedForCreator(userId),
+        withdrawRepository.sumUnspentClaimedAmount({ ownerType: "CREATOR", creatorId: userId }),
+      ]);
     const commissionSummary = summarizeEarnings(commissionSums);
     const pending = commissionSummary.pending + postedOfferTotal;
     const available =
       commissionSummary.available +
-      (offerPayoutSums[OutfitOfferPayoutStatus.AVAILABLE] ?? NO_EARNINGS);
-    const paid =
+      (offerPayoutSums[OutfitOfferPayoutStatus.AVAILABLE] ?? NO_EARNINGS) +
+      unspentClaimedAmount;
+    const claimedAsPaid =
       commissionSummary.paid + (offerPayoutSums[OutfitOfferPayoutStatus.PAID] ?? NO_EARNINGS);
+    const paid = Math.max(NO_EARNINGS, claimedAsPaid - unspentClaimedAmount);
     return { totalEarnings: pending + available + paid, pending, available, paid };
   },
 

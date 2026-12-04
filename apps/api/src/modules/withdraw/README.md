@@ -117,6 +117,15 @@ UNDER_REVIEW, APPROVED))`. A `PAID` request doesn't need subtracting separately 
   `WHERE status = AVAILABLE` guard somehow raced. If the claim can't find enough rows, the whole
   transaction aborts with `INSUFFICIENT_LEDGER_ROWS` (`409`) and the request stays `APPROVED` —
   no silent partial payout; an admin has to reject or adjust.
+- **A claimed row can be worth more than the withdrawal, and the difference stays spendable.**
+  Money rows are never split, so `mark-paid` stores the total of the rows it claimed in
+  `WithdrawRequest.claimedAmount`. `sumUnspentClaimedAmount` (claimed minus paid out, over `PAID`
+  requests) is part of the owner's balance, and the next `mark-paid` spends it before claiming new
+  rows, sometimes claiming none. `mark-paid` runs `Serializable` so two payments to one owner
+  cannot both spend the same leftover. The migration filled `claimedAmount` for requests paid
+  earlier, which returned past leftovers to those balances. The muse and brand earning summaries
+  add the leftover to "available" and take it off "paid"; the rider earnings summary and the admin
+  financial rollup still count each claimed row in full.
 - **`WithdrawRequest.paidById` exists separately from `reviewedById`** — `reviewedById` is stamped
   by whichever admin action moved the request to `APPROVED` or `REJECTED`; `paidById` is stamped
   by whichever admin executed `mark-paid`. Two different actions, two different actors to audit,
