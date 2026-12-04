@@ -1,42 +1,28 @@
-import {
-  LEADERBOARD_CATEGORY,
-  type LeaderboardCategory,
-} from "#constants/leaderboard.constants.js";
 import { subscribeToDomainEvent } from "#events/event-bus.consumer.js";
 import { DomainEvents } from "#events/event-bus.js";
 import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
+import { joinRoomWithinLimit } from "#socket/socket.guards.js";
 import { leaderboardRoom, SOCKET_EVENTS } from "#socket/socket.keys.js";
 import { getIO } from "#socket/socket.server.js";
-import type {
-  LeaderboardSubscriptionPayload,
-  LeaderboardUpdatedPayload,
-} from "#socket/socket.types.js";
+import type { LeaderboardUpdatedPayload } from "#socket/socket.types.js";
 
+import { leaderboardSubscriptionSchema } from "./leaderboard.schemas.js";
 import { leaderboardService } from "./leaderboard.service.js";
-
-const LEADERBOARD_CATEGORIES: readonly LeaderboardCategory[] = Object.values(LEADERBOARD_CATEGORY);
-
-const isLeaderboardCategory = (value: string): value is LeaderboardCategory =>
-  LEADERBOARD_CATEGORIES.some((category) => category === value);
 
 export const registerLeaderboardSocketHandlers = (): void => {
   getIO().on("connection", (socket) => {
-    socket.on(
-      SOCKET_EVENTS.LEADERBOARD_SUBSCRIBE,
-      ({ category }: LeaderboardSubscriptionPayload) => {
-        if (!isLeaderboardCategory(category)) return;
-        void socket.join(leaderboardRoom(category));
-      },
-    );
+    socket.on(SOCKET_EVENTS.LEADERBOARD_SUBSCRIBE, (rawPayload: unknown) => {
+      const parsed = leaderboardSubscriptionSchema.safeParse(rawPayload);
+      if (parsed.success) {
+        void joinRoomWithinLimit(socket, leaderboardRoom(parsed.data.category));
+      }
+    });
 
-    socket.on(
-      SOCKET_EVENTS.LEADERBOARD_UNSUBSCRIBE,
-      ({ category }: LeaderboardSubscriptionPayload) => {
-        if (!isLeaderboardCategory(category)) return;
-        void socket.leave(leaderboardRoom(category));
-      },
-    );
+    socket.on(SOCKET_EVENTS.LEADERBOARD_UNSUBSCRIBE, (rawPayload: unknown) => {
+      const parsed = leaderboardSubscriptionSchema.safeParse(rawPayload);
+      if (parsed.success) void socket.leave(leaderboardRoom(parsed.data.category));
+    });
   });
 };
 

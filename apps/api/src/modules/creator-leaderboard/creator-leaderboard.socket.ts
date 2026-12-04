@@ -1,41 +1,28 @@
 import { subscribeToDomainEvent } from "#events/event-bus.consumer.js";
 import { DomainEvents } from "#events/event-bus.js";
-import { CreatorLeaderboardCategory } from "#generated/prisma/enums.js";
 import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
+import { joinRoomWithinLimit } from "#socket/socket.guards.js";
 import { creatorLeaderboardRoom, SOCKET_EVENTS } from "#socket/socket.keys.js";
 import { getIO } from "#socket/socket.server.js";
-import type {
-  CreatorLeaderboardSubscriptionPayload,
-  CreatorLeaderboardUpdatedPayload,
-} from "#socket/socket.types.js";
+import type { CreatorLeaderboardUpdatedPayload } from "#socket/socket.types.js";
 
+import { creatorLeaderboardSubscriptionSchema } from "./creator-leaderboard.schemas.js";
 import { creatorLeaderboardService } from "./creator-leaderboard.service.js";
-
-const CREATOR_LEADERBOARD_CATEGORIES: readonly CreatorLeaderboardCategory[] = Object.values(
-  CreatorLeaderboardCategory,
-);
-
-const isCreatorLeaderboardCategory = (value: string): value is CreatorLeaderboardCategory =>
-  CREATOR_LEADERBOARD_CATEGORIES.some((category) => category === value);
 
 export const registerCreatorLeaderboardSocketHandlers = (): void => {
   getIO().on("connection", (socket) => {
-    socket.on(
-      SOCKET_EVENTS.CREATOR_LEADERBOARD_SUBSCRIBE,
-      ({ category }: CreatorLeaderboardSubscriptionPayload) => {
-        if (!isCreatorLeaderboardCategory(category)) return;
-        void socket.join(creatorLeaderboardRoom(category));
-      },
-    );
+    socket.on(SOCKET_EVENTS.CREATOR_LEADERBOARD_SUBSCRIBE, (rawPayload: unknown) => {
+      const parsed = creatorLeaderboardSubscriptionSchema.safeParse(rawPayload);
+      if (parsed.success) {
+        void joinRoomWithinLimit(socket, creatorLeaderboardRoom(parsed.data.category));
+      }
+    });
 
-    socket.on(
-      SOCKET_EVENTS.CREATOR_LEADERBOARD_UNSUBSCRIBE,
-      ({ category }: CreatorLeaderboardSubscriptionPayload) => {
-        if (!isCreatorLeaderboardCategory(category)) return;
-        void socket.leave(creatorLeaderboardRoom(category));
-      },
-    );
+    socket.on(SOCKET_EVENTS.CREATOR_LEADERBOARD_UNSUBSCRIBE, (rawPayload: unknown) => {
+      const parsed = creatorLeaderboardSubscriptionSchema.safeParse(rawPayload);
+      if (parsed.success) void socket.leave(creatorLeaderboardRoom(parsed.data.category));
+    });
   });
 };
 

@@ -21,6 +21,10 @@ export const listConversationsQuerySchema = z.object({
   q: z.string().trim().min(1).optional(),
 });
 
+export const conversationSubscriptionSchema = z.object({
+  conversationId: z.uuid(),
+});
+
 export type StartConversationBody = z.infer<typeof startConversationBodySchema>;
 export type ConversationIdParam = z.infer<typeof conversationIdParamSchema>;
 export type ListConversationsQuery = z.infer<typeof listConversationsQuerySchema>;

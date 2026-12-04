@@ -111,13 +111,12 @@ import { userRoutes } from "./modules/users/user.routes.js";
 import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 import { withdrawRoutes } from "./modules/withdraw/withdraw.routes.js";
 import { xpRoutes } from "./modules/xp/xp.routes.js";
-import { resolveClientIp } from "./shared/middlewares/client-ip.js";
+import { resolveClientIp, TRUSTED_PROXY_HOPS } from "./shared/middlewares/client-ip.js";
 import { errorHandler } from "./shared/middlewares/error-handler.js";
 import { httpLogger } from "./shared/middlewares/http-logger.js";
 import { resolvedUploadsDir } from "./shared/storage/storage.factory.js";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
-const TRUSTED_PROXY_HOPS = 1;
 const LOCAL_STORAGE_DRIVER = "local";
 const CROSS_ORIGIN_RESOURCE_POLICY_HEADER = "Cross-Origin-Resource-Policy";
 const CROSS_ORIGIN_RESOURCE_POLICY = "cross-origin";

@@ -33,6 +33,7 @@ const connectSocket = (userId: string | null) => {
   const listeners = new Map<string, Listener>();
   const socket = {
     data: { auth: userId ? { userId } : undefined },
+    rooms: new Set<string>(),
     on: (event: string, listener: Listener) => listeners.set(event, listener),
     join: vi.fn().mockResolvedValue(undefined),
     leave: vi.fn().mockResolvedValue(undefined),
