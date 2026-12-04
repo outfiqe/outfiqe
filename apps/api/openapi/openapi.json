@@ -355,7 +355,8 @@
       "description": "Lets a platform admin suspend, ban, or restore an individual `User` account or a `Brand` — the moderation primitive this platform previously had none of (`creatorStatus` only gates the creator-approval flow, not login/access, and `Brand` had no status field at all). A suspended or banned user is rejected at login, cut off mid-session on every gated route within one request, kicked off any live Socket.IO connection, and emailed. A suspended brand disappears from the storefront, has its order fulfilment and withdrawals frozen, and stays that way until an admin lifts it or a temporary suspension expires on its own. The admin UI to drive any of this from `apps/admin` is the one piece not built yet (see Follow-ups)."
     },
     {
-      "name": "Policies"
+      "name": "Policies",
+      "description": "Versioned platform documents (terms, privacy policy, seller agreement, creator terms and the informational policies), the record of who accepted which version, and the server-side gate that asks for acceptance before an account takes on a new obligation."
     },
     {
       "name": "Product analytics",
