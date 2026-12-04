@@ -65864,7 +65864,7 @@
       "post": {
         "operationId": "post-api-image-processing",
         "summary": "Upload image processing",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network, and 3 uploads at once for each account. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/image-processing/image-processing.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/image-processing/image-processing.routes.ts`.",
         "tags": [
           "Image processing"
         ],
@@ -140576,7 +140576,7 @@
       "post": {
         "operationId": "post-api-uploads",
         "summary": "Upload",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Shares one upload allowance with every other upload route: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network, and 3 uploads at once for each account. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
         "tags": [
           "Uploads"
         ],
@@ -140751,7 +140751,7 @@
       "post": {
         "operationId": "post-api-uploads-pipeline",
         "summary": "Upload through pipeline",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network, and 3 uploads at once for each account. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
         "tags": [
           "Uploads"
         ],

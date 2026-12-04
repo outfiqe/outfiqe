@@ -1,5 +1,7 @@
 import { unlink } from "node:fs/promises";
 
+import { isStaffUserRole } from "@outfiqe/utils";
+import { formatDistanceStrict } from "date-fns";
 import { millisecondsInSecond } from "date-fns/constants";
 import type { NextFunction, Request, Response } from "express";
 
@@ -12,6 +14,7 @@ import {
   UPLOAD_REQUEST_LIMIT,
   UPLOAD_VOLUME_LIMIT,
 } from "#constants/request-limits.constants.js";
+import { UserRole } from "#generated/prisma/enums.js";
 import { createConcurrencySlots } from "#lib/concurrency-slots.utils.js";
 import { readFreeDiskMegabytes } from "#lib/disk-space.utils.js";
 import { describeRouteHandler } from "#lib/route-docs.utils.js";
@@ -20,6 +23,7 @@ import { redis } from "#redis/redis.client.js";
 import { redisKeys } from "#redis/redis.keys.js";
 import { describeError } from "#redis/redis.utils.js";
 import { resolvedUploadsDir } from "#storage/storage.factory.js";
+import type { AuthPrincipal } from "#types/token.types.js";
 
 import { AppError } from "./error-handler.js";
 import { rateLimit } from "./rate-limit.js";
@@ -118,18 +122,30 @@ const discardTempFiles = async (files: Express.Multer.File[]): Promise<void> => 
   );
 };
 
-const listVolumeAllowances = (userId: string, clientIp: string | undefined) => [
-  { ...UPLOAD_VOLUME_LIMIT.USER_HOURLY, identifier: userId },
-  { ...UPLOAD_VOLUME_LIMIT.USER_DAILY, identifier: userId },
-  ...(clientIp ? [{ ...UPLOAD_VOLUME_LIMIT.NETWORK_DAILY, identifier: clientIp }] : []),
-];
+const listVolumeAllowances = ({ userId, role }: AuthPrincipal, clientIp: string | undefined) => {
+  const isVerifiedAccount = role === UserRole.BRAND_OWNER || isStaffUserRole(role);
+  const { USER_HOURLY, USER_DAILY, NETWORK_DAILY } = isVerifiedAccount
+    ? UPLOAD_VOLUME_LIMIT.VERIFIED
+    : UPLOAD_VOLUME_LIMIT.STANDARD;
+
+  return [
+    { ...USER_HOURLY, identifier: userId },
+    { ...USER_DAILY, identifier: userId },
+    ...(clientIp ? [{ ...NETWORK_DAILY, identifier: clientIp }] : []),
+  ];
+};
+
+const describeRefusal = (limitMessage: string, retryAfterMs: number): string => {
+  const wait = formatDistanceStrict(0, retryAfterMs, { roundingMethod: "ceil" });
+  return `${limitMessage} Please try again in ${wait}.`;
+};
 
 const findExceededAllowance = async (
   receivedBytes: number,
-  userId: string,
+  principal: AuthPrincipal,
   clientIp: string | undefined,
 ) => {
-  const allowances = listVolumeAllowances(userId, clientIp);
+  const allowances = listVolumeAllowances(principal, clientIp);
   const keys = allowances.map(({ namespace, identifier }) =>
     redisKeys.rateLimit(namespace, identifier),
   );
@@ -147,7 +163,9 @@ const findExceededAllowance = async (
     if (!exceeded) return null;
     return { ...exceeded, retryAfterMs: ttlMs > 0 ? ttlMs : exceeded.windowMs };
   } catch (error) {
-    logger.error(`Upload volume check failed for user ${userId}: ${describeError(error)}`);
+    logger.error(
+      `Upload volume check failed for user ${principal.userId}: ${describeError(error)}`,
+    );
     return null;
   }
 };
@@ -157,14 +175,18 @@ export const enforceUploadVolume = async (req: Request, res: Response, next: Nex
   const receivedBytes = receivedFiles.reduce((total, { size }) => total + size, NO_BYTES);
   if (receivedBytes === NO_BYTES) return next();
 
-  const { userId } = requireAuthPrincipal(res);
-  const exceeded = await findExceededAllowance(receivedBytes, userId, req.ip);
+  const principal = requireAuthPrincipal(res);
+  const exceeded = await findExceededAllowance(receivedBytes, principal, req.ip);
   if (!exceeded) return next();
 
   await discardTempFiles(receivedFiles);
   res.setHeader(RETRY_AFTER_HEADER, Math.ceil(exceeded.retryAfterMs / millisecondsInSecond));
   next(
-    new AppError(UPLOAD_ERROR.LIMIT_REACHED.code, exceeded.message, HTTP_STATUS.TOO_MANY_REQUESTS),
+    new AppError(
+      UPLOAD_ERROR.LIMIT_REACHED.code,
+      describeRefusal(exceeded.message, exceeded.retryAfterMs),
+      HTTP_STATUS.TOO_MANY_REQUESTS,
+    ),
   );
 };
 

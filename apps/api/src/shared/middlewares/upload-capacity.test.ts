@@ -41,6 +41,7 @@ const { UPLOAD_CONCURRENCY_LIMIT, UPLOAD_VOLUME_LIMIT } =
   await import("#constants/request-limits.constants.js");
 
 const USER_HEADER = "x-test-user";
+const ROLE_HEADER = "x-test-role";
 
 const fileOfSize = (size: number): Express.Multer.File => ({
   fieldname: "files",
@@ -59,7 +60,10 @@ const buildApp = () => {
   const heldResponses: Response[] = [];
   const app = express();
   app.use((req, res, next) => {
-    res.locals.auth = { userId: req.get(USER_HEADER) ?? "user-1" };
+    res.locals.auth = {
+      userId: req.get(USER_HEADER) ?? "user-1",
+      role: req.get(ROLE_HEADER) ?? "CUSTOMER",
+    };
     next();
   });
   app.post("/disk", refuseUploadsWhenDiskIsLow, (_req, res) => {
@@ -201,9 +205,9 @@ describe("enforceUploadVolume", () => {
     const [keyCount, hourKey, dayKey, networkKey, receivedBytes] =
       mocks.consumeAllowances.mock.calls[0] ?? [];
     expect(keyCount).toBe(3);
-    expect(hourKey).toBe(`ratelimit:${UPLOAD_VOLUME_LIMIT.USER_HOURLY.namespace}:user-1`);
-    expect(dayKey).toBe(`ratelimit:${UPLOAD_VOLUME_LIMIT.USER_DAILY.namespace}:user-1`);
-    expect(networkKey).toContain(UPLOAD_VOLUME_LIMIT.NETWORK_DAILY.namespace);
+    expect(hourKey).toBe(`ratelimit:${UPLOAD_VOLUME_LIMIT.STANDARD.USER_HOURLY.namespace}:user-1`);
+    expect(dayKey).toBe(`ratelimit:${UPLOAD_VOLUME_LIMIT.STANDARD.USER_DAILY.namespace}:user-1`);
+    expect(networkKey).toContain(UPLOAD_VOLUME_LIMIT.STANDARD.NETWORK_DAILY.namespace);
     expect(receivedBytes).toBe(1234);
   });
 
@@ -214,9 +218,26 @@ describe("enforceUploadVolume", () => {
 
     expect(response.status).toBe(429);
     expect(response.body.code).toBe("UPLOAD_LIMIT_REACHED");
-    expect(response.body.message).toBe(UPLOAD_VOLUME_LIMIT.USER_DAILY.message);
+    expect(response.body.message).toBe(
+      `${UPLOAD_VOLUME_LIMIT.STANDARD.USER_DAILY.message} Please try again in 2 minutes.`,
+    );
     expect(response.headers["retry-after"]).toBe("90");
   });
+
+  it.each(["BRAND_OWNER", "ADMIN", "TENANT_STAFF"])(
+    "uses the larger allowances for a %s account",
+    async (role) => {
+      await request(buildApp().app).post("/volume?bytes=1").set(ROLE_HEADER, role);
+
+      const [, hourKey, dayKey, networkKey, , hourLimit] =
+        mocks.consumeAllowances.mock.calls[0] ?? [];
+      const { USER_HOURLY, USER_DAILY, NETWORK_DAILY } = UPLOAD_VOLUME_LIMIT.VERIFIED;
+      expect(hourKey).toContain(USER_HOURLY.namespace);
+      expect(dayKey).toContain(USER_DAILY.namespace);
+      expect(networkKey).toContain(NETWORK_DAILY.namespace);
+      expect(hourLimit).toBe(USER_HOURLY.maxBytes);
+    },
+  );
 
   it("lets the upload through when Redis is unavailable", async () => {
     mocks.consumeAllowances.mockRejectedValue(new Error("redis down"));

@@ -19,24 +19,50 @@ export const UPLOAD_REQUEST_LIMIT = {
   MAX_REQUESTS: 120,
 } as const;
 
+const HOURLY_VOLUME_MESSAGE = "You've uploaded a lot in the last hour.";
+const DAILY_VOLUME_MESSAGE = "You've reached the daily upload limit.";
+const NETWORK_VOLUME_MESSAGE = "Uploads from this network have reached the daily limit.";
+
 export const UPLOAD_VOLUME_LIMIT = {
-  USER_HOURLY: {
-    namespace: "upload-bytes-user-hour",
-    windowMs: millisecondsInHour,
-    maxBytes: 200 * BYTES_PER_MEGABYTE,
-    message: "You've uploaded a lot in the last hour. Please try again later.",
+  STANDARD: {
+    USER_HOURLY: {
+      namespace: "upload-bytes-user-hour",
+      windowMs: millisecondsInHour,
+      maxBytes: 200 * BYTES_PER_MEGABYTE,
+      message: HOURLY_VOLUME_MESSAGE,
+    },
+    USER_DAILY: {
+      namespace: "upload-bytes-user-day",
+      windowMs: millisecondsInDay,
+      maxBytes: 600 * BYTES_PER_MEGABYTE,
+      message: DAILY_VOLUME_MESSAGE,
+    },
+    NETWORK_DAILY: {
+      namespace: "upload-bytes-network-day",
+      windowMs: millisecondsInDay,
+      maxBytes: 2048 * BYTES_PER_MEGABYTE,
+      message: NETWORK_VOLUME_MESSAGE,
+    },
   },
-  USER_DAILY: {
-    namespace: "upload-bytes-user-day",
-    windowMs: millisecondsInDay,
-    maxBytes: 600 * BYTES_PER_MEGABYTE,
-    message: "You've reached today's upload limit. Please try again tomorrow.",
-  },
-  NETWORK_DAILY: {
-    namespace: "upload-bytes-network-day",
-    windowMs: millisecondsInDay,
-    maxBytes: 2048 * BYTES_PER_MEGABYTE,
-    message: "Uploads from this network have reached today's limit. Please try again tomorrow.",
+  VERIFIED: {
+    USER_HOURLY: {
+      namespace: "upload-bytes-verified-user-hour",
+      windowMs: millisecondsInHour,
+      maxBytes: 1024 * BYTES_PER_MEGABYTE,
+      message: HOURLY_VOLUME_MESSAGE,
+    },
+    USER_DAILY: {
+      namespace: "upload-bytes-verified-user-day",
+      windowMs: millisecondsInDay,
+      maxBytes: 3072 * BYTES_PER_MEGABYTE,
+      message: DAILY_VOLUME_MESSAGE,
+    },
+    NETWORK_DAILY: {
+      namespace: "upload-bytes-verified-network-day",
+      windowMs: millisecondsInDay,
+      maxBytes: 10_240 * BYTES_PER_MEGABYTE,
+      message: NETWORK_VOLUME_MESSAGE,
+    },
   },
 } as const;
 

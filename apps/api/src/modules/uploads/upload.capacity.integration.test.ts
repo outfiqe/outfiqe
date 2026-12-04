@@ -105,14 +105,15 @@ describe("upload capacity limits", () => {
   it.each(UPLOAD_ROUTES)("shares one hourly volume allowance with $path", async (route) => {
     const userId = await createUserId();
     const storageUpload = vi.spyOn(storage, "upload");
-    const { namespace, maxBytes, message } = UPLOAD_VOLUME_LIMIT.USER_HOURLY;
+    const { namespace, maxBytes, message } = UPLOAD_VOLUME_LIMIT.STANDARD.USER_HOURLY;
     await recordUsage(namespace, userId, maxBytes);
 
     const response = await uploadPhoto(userId, route);
 
     expect(response.status).toBe(429);
     expect(response.body.code).toBe("UPLOAD_LIMIT_REACHED");
-    expect(response.body.message).toBe(message);
+    expect(response.body.message).toContain(message);
+    expect(response.body.message).toContain("Please try again in");
     expect(Number(response.headers["retry-after"])).toBeGreaterThan(0);
     expect(storageUpload).not.toHaveBeenCalled();
     expect(await countStoredAssets(userId)).toBe(0);
@@ -127,7 +128,7 @@ describe("upload capacity limits", () => {
     }
 
     const expectedBytes = TINY_PNG.length * UPLOAD_ROUTES.length;
-    const { USER_HOURLY, USER_DAILY } = UPLOAD_VOLUME_LIMIT;
+    const { USER_HOURLY, USER_DAILY } = UPLOAD_VOLUME_LIMIT.STANDARD;
     expect(await readUsage(USER_HOURLY.namespace, userId)).toBe(expectedBytes);
     expect(await readUsage(USER_DAILY.namespace, userId)).toBe(expectedBytes);
     expect(await redis.pttl(redisKeys.rateLimit(USER_DAILY.namespace, userId))).toBeGreaterThan(0);
@@ -135,19 +136,19 @@ describe("upload capacity limits", () => {
 
   it("does not use up the hourly allowance when the daily one refuses the upload", async () => {
     const userId = await createUserId();
-    const { namespace, maxBytes } = UPLOAD_VOLUME_LIMIT.USER_DAILY;
+    const { namespace, maxBytes } = UPLOAD_VOLUME_LIMIT.STANDARD.USER_DAILY;
     await recordUsage(namespace, userId, maxBytes);
 
     const response = await uploadPhoto(userId, MULTIPLE_FILE_ROUTE);
 
     expect(response.status).toBe(429);
-    expect(await readUsage(UPLOAD_VOLUME_LIMIT.USER_HOURLY.namespace, userId)).toBe(0);
+    expect(await readUsage(UPLOAD_VOLUME_LIMIT.STANDARD.USER_HOURLY.namespace, userId)).toBe(0);
   });
 
   it("deletes the temp file of a refused disk-stored upload", async () => {
     const userId = await createUserId();
     const markerExtension = `.refused-${randomUUID().slice(0, 8)}`;
-    const { namespace, maxBytes } = UPLOAD_VOLUME_LIMIT.USER_HOURLY;
+    const { namespace, maxBytes } = UPLOAD_VOLUME_LIMIT.STANDARD.USER_HOURLY;
     await recordUsage(namespace, userId, maxBytes);
 
     const response = await uploadPhoto(userId, IMAGE_PROCESSING_ROUTE, `photo${markerExtension}`);

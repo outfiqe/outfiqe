@@ -35,16 +35,19 @@ in progress, requests per hour) &rarr; multer &rarr; `enforceUploadVolume` &rarr
 
 ## Limits
 
-| Limit                          | Value          | Counted per    |
-| ------------------------------ | -------------- | -------------- |
-| Signed-in changes              | 200 a minute   | account        |
-| Upload requests                | 120 an hour    | account        |
-| Upload volume                  | 200 MB an hour | account        |
-| Upload volume                  | 600 MB a day   | account        |
-| Upload volume                  | 2048 MB a day  | client address |
-| Uploads in progress            | 3              | account        |
-| Uploads in progress            | 10             | API process    |
-| Free disk space before uploads | 4096 MB        | uploads volume |
+| Limit                          | Value           | Counted per    |
+| ------------------------------ | --------------- | -------------- |
+| Signed-in changes              | 200 a minute    | account        |
+| Upload requests                | 120 an hour     | account        |
+| Upload volume, brand and staff | 1024 MB an hour | account        |
+| Upload volume, brand and staff | 3072 MB a day   | account        |
+| Upload volume, brand and staff | 10240 MB a day  | client address |
+| Upload volume, everyone else   | 200 MB an hour  | account        |
+| Upload volume, everyone else   | 600 MB a day    | account        |
+| Upload volume, everyone else   | 2048 MB a day   | client address |
+| Uploads in progress            | 3               | account        |
+| Uploads in progress            | 10              | API process    |
+| Free disk space before uploads | 4096 MB         | uploads volume |
 
 ## Non-obvious rationale
 
@@ -57,6 +60,11 @@ in progress, requests per hour) &rarr; multer &rarr; `enforceUploadVolume` &rarr
 - **Uploads are checked twice.** The checks that need no body run before it is read. The volume
   check runs after parsing, on the bytes actually received (a `Content-Length` header can be absent
   or wrong), and before anything is stored.
+- **Brand owner and staff accounts get a larger volume allowance.** They are invited or approved
+  by Outfiqe, and adding a catalogue means many full-size photos in one sitting. Their per-address
+  counter is separate, so their uploads do not use up the allowance of others on the same network.
+- **A volume refusal says how long to wait**, taken from the counter that was exceeded. A window
+  starts at the first upload counted in it, not at midnight.
 - **The volume counters are checked together and only then increased**, in one Redis script. A
   refused upload uses up none of the allowances.
 - **Slots in progress are kept in memory**, because what they protect is this process's memory:

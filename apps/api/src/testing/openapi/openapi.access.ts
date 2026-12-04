@@ -40,12 +40,20 @@ const formatRateLimitWindow = (windowMs: number): string =>
 
 const formatMegabytes = (bytes: number): string => `${bytes / BYTES_PER_MEGABYTE} MB`;
 
+const describeUploadVolume = ({
+  USER_HOURLY,
+  USER_DAILY,
+  NETWORK_DAILY,
+}: (typeof UPLOAD_VOLUME_LIMIT)[keyof typeof UPLOAD_VOLUME_LIMIT]): string =>
+  `${formatMegabytes(USER_HOURLY.maxBytes)} an hour and ` +
+  `${formatMegabytes(USER_DAILY.maxBytes)} a day for each account, ` +
+  `${formatMegabytes(NETWORK_DAILY.maxBytes)} a day for each network`;
+
 const UPLOAD_CAPACITY_ACCESS_NOTE =
-  "Shares one upload allowance with every other upload route: " +
-  `${formatMegabytes(UPLOAD_VOLUME_LIMIT.USER_HOURLY.maxBytes)} an hour and ` +
-  `${formatMegabytes(UPLOAD_VOLUME_LIMIT.USER_DAILY.maxBytes)} a day for each account, ` +
-  `${formatMegabytes(UPLOAD_VOLUME_LIMIT.NETWORK_DAILY.maxBytes)} a day for each network, ` +
-  `and ${UPLOAD_CONCURRENCY_LIMIT.MAX_PER_USER} uploads at once for each account. ` +
+  "Shares one upload allowance with every other upload route. " +
+  `Brand owner and staff accounts: ${describeUploadVolume(UPLOAD_VOLUME_LIMIT.VERIFIED)}. ` +
+  `Other accounts: ${describeUploadVolume(UPLOAD_VOLUME_LIMIT.STANDARD)}. ` +
+  `Each account can have ${UPLOAD_CONCURRENCY_LIMIT.MAX_PER_USER} uploads at once. ` +
   "Uploads pause while the server is short of disk space.";
 
 const NAMED_GUARD_DOCS: Record<string, NamedGuardDocs> = {
