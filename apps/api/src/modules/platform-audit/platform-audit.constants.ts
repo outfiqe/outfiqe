@@ -65,5 +65,14 @@ export const PLATFORM_AUDIT_ACTION = {
   POLICY_DRAFT_UPDATED: "policy-version.draft-updated",
   POLICY_DRAFT_DELETED: "policy-version.draft-deleted",
   POLICY_VERSION_PUBLISHED: "policy-version.published",
+  BRAND_APPLICATION_APPROVED: "brand-application.approved",
+  BRAND_APPLICATION_REJECTED: "brand-application.rejected",
+  PRODUCT_APPROVED: "product.approved",
+  PRODUCT_REJECTED: "product.rejected",
+  BRAND_VERIFICATION_APPROVED: "brand-verification.approved",
+  BRAND_VERIFICATION_REJECTED: "brand-verification.rejected",
+  BRAND_VERIFICATION_REOPENED: "brand-verification.reopened",
+  BRAND_VERIFICATION_DOCUMENT_DOWNLOADED: "brand-verification.document-downloaded",
+  SELLING_REQUIREMENTS_CHANGED: "selling-requirements.changed",
 } as const;
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

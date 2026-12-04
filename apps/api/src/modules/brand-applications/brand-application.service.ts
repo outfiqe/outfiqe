@@ -14,6 +14,7 @@ import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { sellingHoldService } from "#modules/brand-compliance/selling-hold.service.js";
 import { locationService } from "#modules/locations/location.service.js";
 import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
@@ -109,7 +110,10 @@ export const brandApplicationService = {
     return { applications, nextCursor };
   },
 
-  async approve(applicationId: string, adminUserId: string): Promise<BrandInviteDeliveryResult> {
+  async approve(
+    applicationId: string,
+    adminUserId: string,
+  ): Promise<BrandInviteDeliveryResult & { brandName: string }> {
     const application = await requirePendingApplication(applicationId);
     const { email } = application;
 
@@ -123,16 +127,17 @@ export const brandApplicationService = {
     }
 
     const inviteToken = generateOpaqueToken();
-    await brandApplicationRepository.approve(application, {
+    const { brandId } = await brandApplicationRepository.approve(application, {
       reviewedById: adminUserId,
       tokenHash: hashToken(inviteToken),
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
     });
+    await sellingHoldService.refresh(brandId);
 
     const isInviteDelivered = await emailBrandInvite(application, inviteToken);
 
     logger.info(`Brand application approved: ${applicationId} by admin ${adminUserId}`);
-    return { isInviteDelivered };
+    return { isInviteDelivered, brandName: application.brandName };
   },
 
   async resendInvite(
@@ -163,7 +168,11 @@ export const brandApplicationService = {
     return { isInviteDelivered };
   },
 
-  async reject(applicationId: string, adminUserId: string, reason?: string): Promise<void> {
+  async reject(
+    applicationId: string,
+    adminUserId: string,
+    reason?: string,
+  ): Promise<{ brandName: string }> {
     const application = await requirePendingApplication(applicationId);
 
     await brandApplicationRepository.reject(applicationId, adminUserId);
@@ -179,5 +188,6 @@ export const brandApplicationService = {
     });
 
     logger.info(`Brand application rejected: ${applicationId} by admin ${adminUserId}`);
+    return { brandName };
   },
 };

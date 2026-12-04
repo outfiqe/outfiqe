@@ -17,7 +17,7 @@ The product catalogue: brands list, edit, discount and restock products; the adm
 - `catalog/` — public browsing: `catalog.service.ts` (`productCatalogService`: listing with filters and sort, search, `autocomplete`, the trending/sale/new-arrival rails, brand storefronts, the product page with its size chart, `listFitting` for `GET /products/fits`, batched `isSaved` flags) and `catalog.repository.ts` (`productCatalogRepository`: the public filters including the fit-range condition, the thrift sold-out exclusion, per-page sales stats).
 - `discounts/` — brand-funded discounts: `discount.service.ts` (set/update/remove with the discount ceiling) and `discount.repository.ts`.
 - `inventory/` — stock: `inventory.service.ts` (`decrementStockForItems`/`restoreStockForItems` for orders, `adjustStock` for brands, and the ledger writes) and `inventory.repository.ts`.
-- `review/` — admin moderation: `review.service.ts` (`listForReview`, `approve`, `reject`, and the brand notification).
+- `review/` — admin moderation: `review.service.ts` (`listForReview`, `approve`, `reject`, and the brand notification). The controller writes a platform audit entry for each approval and rejection.
 - `social-proof/` — `social-proof.service.ts` and `social-proof.repository.ts`: the worn-by count, "seen on creators", and the rating summary.
 
 Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `inventory/`); the thrift and image-asset tests cover create, update and listing together, so they stay at the root.

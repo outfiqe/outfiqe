@@ -107,6 +107,17 @@ export const brandPayoutRepository = {
     return new Set(rows.map((row) => row.brandId));
   },
 
+  async listUnexpiredExemptions(
+    brandId: string,
+    at: Date,
+  ): Promise<{ id: string; startsAt: Date; endsAt: Date }[]> {
+    return prisma.brandCommissionExemption.findMany({
+      where: { brandId, endsAt: { gte: at }, revokedAt: null },
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      select: { id: true, startsAt: true, endsAt: true },
+    });
+  },
+
   async listExemptions(brandId?: string): Promise<BrandCommissionExemptionRecord[]> {
     const rows = await prisma.brandCommissionExemption.findMany({
       where: brandId ? { brandId } : undefined,

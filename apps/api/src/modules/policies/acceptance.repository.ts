@@ -148,6 +148,24 @@ export const acceptanceRepository = {
     return { acceptances: items.map(toOwnAcceptance), nextCursor };
   },
 
+  async listForBrand(brandId: string, limit: number): Promise<OwnAcceptanceRecord[]> {
+    const rows = await prisma.policyAcceptance.findMany({
+      where: { brandId },
+      orderBy: newestFirst,
+      take: limit,
+      select: ownAcceptanceSelect,
+    });
+    return rows.map(toOwnAcceptance);
+  },
+
+  async hasBrandAcceptance(brandId: string, versionIds: string[]): Promise<boolean> {
+    const acceptance = await prisma.policyAcceptance.findFirst({
+      where: { brandId, policyVersionId: { in: versionIds } },
+      select: { id: true },
+    });
+    return acceptance !== null;
+  },
+
   async listForAdmin({
     documentType,
     versionId,

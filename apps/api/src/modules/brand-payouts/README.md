@@ -22,7 +22,7 @@ payable snapshot (`BrandPayout`) that a brand's withdrawable balance is summed f
 - `brand-payout.service.ts` — summary/ledger listing for a brand; creates a new active commission
   rule (percent input converted to basis points per tier), gateway fee rate versions, and brand
   exemptions.
-- `brand-payout.repository.ts` — Prisma queries: rule + tier CRUD, gateway fee rate CRUD, exemption
+- `brand-payout.repository.ts` — `listUnexpiredExemptions` also serves the brand compliance overview. Prisma queries: rule + tier CRUD, gateway fee rate CRUD, exemption
   CRUD and the batched `findActiveExemptBrandIds` lookup, the checkout-time `createPending`, the
   lifecycle-sweep queries (`findApprovableIds`/`findVoidableFor*Ids`, `approve`, `void`), the
   cancel-transaction `voidForOrder`, the return-transaction `voidUnwithdrawnForOrder` /

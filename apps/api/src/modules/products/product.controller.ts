@@ -4,6 +4,9 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { getAuthPrincipal, requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { getPlatformPrincipal } from "#modules/platform-access/platform-access.middleware.js";
+import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
+import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 
 import type {
   AdjustStockBody,
@@ -20,6 +23,24 @@ import type {
   UpdateSizeChartBody,
 } from "./product.schemas.js";
 import { productService } from "./product.service.js";
+
+const PRODUCT_AUDIT_TARGET_TYPE = "product";
+
+type ProductReviewAudit = { action: string; summary: string; productId: string };
+
+const recordProductReviewAudit = (
+  req: Request,
+  res: Response,
+  { action, summary, productId }: ProductReviewAudit,
+) =>
+  platformAudit.record({
+    actorUserId: getPlatformPrincipal(res).actorUserId,
+    action,
+    summary,
+    targetType: PRODUCT_AUDIT_TARGET_TYPE,
+    targetId: productId,
+    ipAddress: req.ip ?? null,
+  });
 
 export const productController = {
   async create(_req: Request, res: Response) {
@@ -148,19 +169,29 @@ export const productController = {
     sendSuccess(res, product, "Product.");
   },
 
-  async approve(_req: Request, res: Response) {
+  async approve(req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
     const { id } = validated.params<ProductIdParam>(res);
 
-    await productService.approve(id, userId);
+    const { name } = await productService.approve(id, userId);
+    await recordProductReviewAudit(req, res, {
+      action: PLATFORM_AUDIT_ACTION.PRODUCT_APPROVED,
+      summary: `Approved the product ${name}`,
+      productId: id,
+    });
     sendSuccess(res, null, "Product approved.");
   },
 
-  async reject(_req: Request, res: Response) {
+  async reject(req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
     const { id } = validated.params<ProductIdParam>(res);
 
-    await productService.reject(id, userId);
+    const { name } = await productService.reject(id, userId);
+    await recordProductReviewAudit(req, res, {
+      action: PLATFORM_AUDIT_ACTION.PRODUCT_REJECTED,
+      summary: `Rejected the product ${name}`,
+      productId: id,
+    });
     sendSuccess(res, null, "Product rejected.");
   },
 };

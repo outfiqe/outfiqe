@@ -121,6 +121,30 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
       `/api/platform/policies/versions/${SOME_ID}/publish`,
       "platform:compliance:manage",
     ),
+    route("get", "/api/platform/brand-compliance/verifications", ...COMPLIANCE_READ),
+    route("get", "/api/platform/brand-compliance/enforcement", ...COMPLIANCE_READ),
+    route("put", "/api/platform/brand-compliance/enforcement", "platform:compliance:manage"),
+    route("get", `/api/platform/brand-compliance/brands/${SOME_ID}`, ...COMPLIANCE_READ),
+    route(
+      "get",
+      `/api/platform/brand-compliance/brands/${SOME_ID}/documents/${SOME_ID}`,
+      ...COMPLIANCE_READ,
+    ),
+    route(
+      "post",
+      `/api/platform/brand-compliance/brands/${SOME_ID}/approve`,
+      "platform:compliance:manage",
+    ),
+    route(
+      "post",
+      `/api/platform/brand-compliance/brands/${SOME_ID}/reject`,
+      "platform:compliance:manage",
+    ),
+    route(
+      "post",
+      `/api/platform/brand-compliance/brands/${SOME_ID}/reopen`,
+      "platform:compliance:manage",
+    ),
   ],
   commissions: [
     route("get", "/api/commissions/tiers", ...COMMISSIONS_READ),

@@ -1,9 +1,11 @@
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { BrandVerificationStatus, PolicyDocumentType } from "#generated/prisma/enums.js";
+import logger from "#lib/winston.utils.js";
 import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
 import { policyRepository } from "#modules/policies/policy.repository.js";
 import { resolveDocumentRequirements } from "#modules/policies/policy.utils.js";
+import { describeError } from "#redis/redis.utils.js";
 
 import { BRAND_SELLING_ENFORCEMENT_KEY } from "./selling-hold.constants.js";
 
@@ -48,7 +50,17 @@ export const sellingHoldService = {
       create: { key: BRAND_SELLING_ENFORCEMENT_KEY, value: enforced, updatedById },
       update: { value: enforced, updatedById },
     });
-    await this.recompute();
+    await this.refresh();
+  },
+
+  async refresh(brandId?: string): Promise<void> {
+    try {
+      await this.recompute(brandId);
+    } catch (error) {
+      logger.error(
+        `Selling hold refresh failed for ${brandId ?? "all brands"}: ${describeError(error)}`,
+      );
+    }
   },
 
   async recompute(brandId?: string): Promise<{ held: number; released: number }> {

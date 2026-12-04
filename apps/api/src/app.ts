@@ -30,6 +30,8 @@ import { bankAccountRoutes } from "./modules/bank-accounts/bank-account.routes.j
 import { bankQrVerificationRoutes } from "./modules/bank-qr-verification/bank-qr-verification.routes.js";
 import { brandApplicationRoutes } from "./modules/brand-applications/brand-application.routes.js";
 import { brandBankAccountRoutes } from "./modules/brand-bank-accounts/brand-bank-account.routes.js";
+import { brandComplianceAdminRoutes } from "./modules/brand-compliance/brand-compliance.admin.routes.js";
+import { brandComplianceRoutes } from "./modules/brand-compliance/brand-compliance.routes.js";
 import { brandOverviewRoutes } from "./modules/brand-overview/brand-overview.routes.js";
 import { brandPayoutRoutes } from "./modules/brand-payouts/brand-payout.routes.js";
 import { brandRoutes } from "./modules/brands/brand.routes.js";
@@ -213,6 +215,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/commissions", commissionRoutes);
   app.use("/api/collections", collectionRoutes);
   app.use("/api/policies", policyRoutes);
+  app.use("/api/brand-compliance", brandComplianceRoutes);
 };
 
 const mountCrmRoutes = (app: Express): void => {
@@ -242,6 +245,7 @@ const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", platformRolesRoutes);
   app.use("/api/platform", platformSuspensionsRoutes);
   app.use("/api/platform", policyAdminRoutes);
+  app.use("/api/platform", brandComplianceAdminRoutes);
 };
 
 const mountCommunityAndFinanceRoutes = (app: Express): void => {

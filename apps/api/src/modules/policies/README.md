@@ -83,3 +83,5 @@ between paragraphs.
   happens to an account ever needs to update a published row.
 - **An admin impersonating an account cannot accept for it.**
 - **Body length is capped** so a draft stays within the API's JSON body limit.
+- **Brand selling hold.** A brand accepting an agreement, and publishing a seller agreement version,
+  refresh the hold described in `../brand-compliance/README.md`.
