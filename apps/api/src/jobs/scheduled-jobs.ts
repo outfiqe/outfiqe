@@ -10,6 +10,8 @@ import { ANNOUNCEMENT_SCHEDULE_SWEEP_INTERVAL_MS } from "#modules/announcements/
 import { runAnnouncementScheduledDispatch } from "#modules/announcements/announcement.lifecycle.js";
 import { AUTH_RETENTION_SWEEP_INTERVAL_MS } from "#modules/auth/auth.constants.js";
 import { runAuthRetentionSweep } from "#modules/auth/auth.retention.js";
+import { SELLING_HOLD_SWEEP_INTERVAL_MS } from "#modules/brand-compliance/selling-hold.constants.js";
+import { sellingHoldService } from "#modules/brand-compliance/selling-hold.service.js";
 import { runBrandPayoutLifecycleSweep } from "#modules/brand-payouts/brand-payout.lifecycle.js";
 import { COMMISSION_SWEEP_INTERVAL_MS } from "#modules/commissions/commission.constants.js";
 import { runCommissionLifecycleSweep } from "#modules/commissions/commission.lifecycle.js";
@@ -283,6 +285,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "refund-details-reminder",
     run: runRefundDetailsReminder,
     intervalMs: REFUND_DETAILS_REMINDER_INTERVAL_MS,
+  },
+  {
+    name: "brand-selling-hold-sweep",
+    run: () => sellingHoldService.recompute(),
+    intervalMs: SELLING_HOLD_SWEEP_INTERVAL_MS,
   },
   {
     name: "suspension-expiry-sweep",

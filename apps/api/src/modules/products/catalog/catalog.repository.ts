@@ -1,5 +1,6 @@
 import { type FitMeasurements, PRODUCT_SORT, type ProductSort } from "@outfiqe/utils";
 
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { AccountStatus, ProductStatus } from "#generated/prisma/enums.js";
@@ -81,7 +82,7 @@ const buildPublicWhere = (filter: PublicFilter): Prisma.ProductWhereInput => ({
   AND: filter.fitMeasurements ? [buildFittingSizeWhere(filter.fitMeasurements)] : undefined,
   status: ProductStatus.APPROVED,
   deletedAt: null,
-  brand: { accountStatus: AccountStatus.ACTIVE },
+  brand: SELLABLE_BRAND_WHERE,
   categories: filter.categoryId ? { some: { id: filter.categoryId } } : undefined,
   productTypeId: filter.productTypeId,
   brandId: filter.brandId,
@@ -215,7 +216,7 @@ export const productCatalogRepository = {
       where: {
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
         NOT: excludeSoldOutThrift,
       },
       include: { ...withBrandAndCategories, ...withFirstImageAsset, ...withActiveDiscount() },
@@ -233,7 +234,7 @@ export const productCatalogRepository = {
         id: { in: ids },
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
         NOT: excludeSoldOutThrift,
       },
       include: { ...withBrandAndCategories, ...withFirstImageAsset, ...withActiveDiscount() },
@@ -251,7 +252,7 @@ export const productCatalogRepository = {
       where: {
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
         createdAt: { gte: new Date(Date.now() - NEW_ARRIVAL_WINDOW_MS) },
         NOT: excludeSoldOutThrift,
       },
@@ -276,7 +277,7 @@ export const productCatalogRepository = {
         id,
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
       },
       include: {
         brand: { select: { name: true } },

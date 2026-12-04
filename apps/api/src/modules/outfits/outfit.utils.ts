@@ -15,6 +15,7 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { toFitRange } from "#lib/fit-range.utils.js";
+import { type BrandSellingState, isBrandSellable } from "#lib/sellable-brand.utils.js";
 import {
   resolveBrandFundedUnitPrice,
   toActiveBrandDiscount,
@@ -64,13 +65,11 @@ export const hasStock = (sizes: readonly { stock: number }[]): boolean =>
 type ProductListingFacts = {
   status: ProductStatus;
   deletedAt: Date | null;
-  brand: { accountStatus: AccountStatus };
+  brand: BrandSellingState;
 };
 
 export const isStillSold = ({ status, deletedAt, brand }: ProductListingFacts): boolean =>
-  status === ProductStatus.APPROVED &&
-  deletedAt === null &&
-  brand.accountStatus === AccountStatus.ACTIVE;
+  status === ProductStatus.APPROVED && deletedAt === null && isBrandSellable(brand);
 
 export const isBuyableNow = (
   product: ProductListingFacts & { sizes: readonly { stock: number }[] },

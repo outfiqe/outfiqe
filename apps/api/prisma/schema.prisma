@@ -337,6 +337,7 @@ model Brand {
   suspendedBy         String?       @map("suspended_by") @db.Uuid
   suspensionReason    String?       @map("suspension_reason")
   suspensionExpiresAt DateTime?     @map("suspension_expires_at")
+  sellingHeldAt       DateTime?     @map("selling_held_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

@@ -33,7 +33,7 @@ export const boardProductSelect = () =>
     isStretchable: true,
     status: true,
     deletedAt: true,
-    brand: { select: { id: true, name: true, accountStatus: true } },
+    brand: { select: { id: true, name: true, accountStatus: true, sellingHeldAt: true } },
     sizes: {
       select: { label: true, stock: true, ...SIZE_FIT_COLUMNS_SELECT },
       orderBy: { sortOrder: "asc" },

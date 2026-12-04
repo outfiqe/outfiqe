@@ -1,3 +1,4 @@
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { AccountStatus, ProductStatus } from "#generated/prisma/enums.js";
 import { toFitColumns } from "#lib/fit-range.utils.js";
@@ -125,6 +126,13 @@ export const productRepository = {
     return prisma.product.findUnique({ where: { id } });
   },
 
+  async findForCheckout(id: string) {
+    return prisma.product.findUnique({
+      where: { id },
+      include: { brand: { select: { accountStatus: true, sellingHeldAt: true } } },
+    });
+  },
+
   async softDelete(id: string): Promise<void> {
     await prisma.product.update({ where: { id }, data: { deletedAt: new Date() } });
   },
@@ -143,7 +151,7 @@ export const productRepository = {
         id: { in: ids },
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
       },
     });
   },

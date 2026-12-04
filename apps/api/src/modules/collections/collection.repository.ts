@@ -1,3 +1,4 @@
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { CollectionStatus, ProductStatus } from "#generated/prisma/enums.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT } from "#lib/responsive-image.utils.js";
@@ -11,7 +12,13 @@ import type {
 } from "./collection.types.js";
 
 const withCountAndImageAsset = {
-  _count: { select: { products: { where: { product: { status: ProductStatus.APPROVED } } } } },
+  _count: {
+    select: {
+      products: {
+        where: { product: { status: ProductStatus.APPROVED, brand: SELLABLE_BRAND_WHERE } },
+      },
+    },
+  },
   imageAsset: { select: RESPONSIVE_IMAGE_ASSET_SELECT },
 };
 
@@ -96,7 +103,10 @@ export const collectionRepository = {
     limit: number;
   }): Promise<ProductWithBrand[]> {
     const rows = await prisma.collectionProduct.findMany({
-      where: { collectionId: params.collectionId, product: { status: ProductStatus.APPROVED } },
+      where: {
+        collectionId: params.collectionId,
+        product: { status: ProductStatus.APPROVED, brand: SELLABLE_BRAND_WHERE },
+      },
       include: withProductAndBrand,
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       take: params.limit + 1,
@@ -117,7 +127,10 @@ export const collectionRepository = {
 
   async countPublicProducts(collectionId: string): Promise<number> {
     return prisma.collectionProduct.count({
-      where: { collectionId, product: { status: ProductStatus.APPROVED } },
+      where: {
+        collectionId,
+        product: { status: ProductStatus.APPROVED, brand: SELLABLE_BRAND_WHERE },
+      },
     });
   },
 

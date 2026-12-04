@@ -52,7 +52,7 @@ describe("stock and price", () => {
   const listedProduct = {
     status: ProductStatus.APPROVED,
     deletedAt: null,
-    brand: { accountStatus: AccountStatus.ACTIVE },
+    brand: { accountStatus: AccountStatus.ACTIVE, sellingHeldAt: null },
   };
 
   it("describes availability in words, including low stock", () => {
@@ -72,7 +72,7 @@ describe("stock and price", () => {
       { ...listedProduct, status: ProductStatus.REJECTED },
       { ...listedProduct, status: ProductStatus.PENDING },
       { ...listedProduct, deletedAt: new Date() },
-      { ...listedProduct, brand: { accountStatus: AccountStatus.SUSPENDED } },
+      { ...listedProduct, brand: { accountStatus: AccountStatus.SUSPENDED, sellingHeldAt: null } },
     ];
     for (const delistedProduct of delistedProducts) {
       expect(isStillSold(delistedProduct)).toBe(false);

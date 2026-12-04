@@ -1,3 +1,4 @@
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { ProductStatus } from "#generated/prisma/enums.js";
 import { CURSOR_ROW_SKIP, NEXT_PAGE_PROBE_ROWS } from "#lib/pagination.utils.js";
@@ -32,7 +33,7 @@ export const wishlistRepository = {
 
   async count(userId: string): Promise<number> {
     return prisma.savedProduct.count({
-      where: { userId, product: { status: ProductStatus.APPROVED } },
+      where: { userId, product: { status: ProductStatus.APPROVED, brand: SELLABLE_BRAND_WHERE } },
     });
   },
 
@@ -58,7 +59,7 @@ export const wishlistRepository = {
     { cursor, limit }: { cursor?: string; limit: number },
   ): Promise<{ product: ProductWithBrand; productId: string }[]> {
     return prisma.savedProduct.findMany({
-      where: { userId, product: { status: ProductStatus.APPROVED } },
+      where: { userId, product: { status: ProductStatus.APPROVED, brand: SELLABLE_BRAND_WHERE } },
       orderBy: [{ createdAt: "desc" }, { productId: "desc" }],
       take: limit + NEXT_PAGE_PROBE_ROWS,
       ...(cursor
