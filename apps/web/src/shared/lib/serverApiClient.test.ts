@@ -41,6 +41,21 @@ describe("serverApiRequest", () => {
     expect(init.next).toBeUndefined();
   });
 
+  it("sends the CSRF token as a header alongside the forwarded cookies", async () => {
+    const fetchMock = stubFetch(okEnvelope(null));
+
+    await serverApiRequest("/auth/session", {
+      method: "POST",
+      cookie: "refresh_token=abc; csrf_token=def",
+      csrfToken: "def",
+    });
+
+    expect(initOf(fetchMock).headers).toMatchObject({
+      Cookie: "refresh_token=abc; csrf_token=def",
+      "X-CSRF-Token": "def",
+    });
+  });
+
   it("caches with a revalidate window and tags when asked to", async () => {
     const fetchMock = stubFetch(okEnvelope(["a"]));
 

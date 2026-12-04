@@ -6,7 +6,7 @@ import type { z } from "zod";
 
 import { serverApiRequest } from "@/shared/lib/serverApiClient";
 
-import { REFRESH_COOKIE_NAME } from "../constants/sessionCookies";
+import { CSRF_COOKIE_NAME, REFRESH_COOKIE_NAME } from "../constants/sessionCookies";
 import type { TokenPurpose, UserSession } from "../types";
 import {
   type BrandInviteInfo,
@@ -28,14 +28,19 @@ export type ServerSession = { user: UserSession; accessToken: string };
 const fetchServerSession = cache(async (): Promise<SessionResponse | null> => {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
-  if (!refreshToken) return null;
+  const csrfToken = cookieStore.get(CSRF_COOKIE_NAME)?.value;
+  if (!refreshToken || !csrfToken) return null;
 
-  const cookieHeader = `${REFRESH_COOKIE_NAME}=${refreshToken}`;
+  const cookieHeader = [
+    `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+    `${CSRF_COOKIE_NAME}=${encodeURIComponent(csrfToken)}`,
+  ].join("; ");
 
   try {
     const raw = await serverApiRequest<SessionResponse>("/auth/session", {
       method: "POST",
       cookie: cookieHeader,
+      csrfToken,
     });
     return sessionResponseSchema.parse(raw);
   } catch {

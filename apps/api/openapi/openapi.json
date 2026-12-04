@@ -10933,12 +10933,22 @@
       "post": {
         "operationId": "post-api-auth-session",
         "summary": "Session",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Browser sessions that send the refresh-token cookie must also send the `X-CSRF-Token` header. Calls that only send a Bearer token can leave it out.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
         "tags": [
           "Auth"
         ],
         "security": [],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "description": "The value of the CSRF cookie. Only needed with the refresh-token cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -11066,6 +11076,26 @@
                       "success": false,
                       "message": "No refresh token provided.",
                       "code": "MISSING_TOKEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CSRF_MISMATCH": {
+                    "summary": "This request could not be verified. Please retry.",
+                    "value": {
+                      "success": false,
+                      "message": "This request could not be verified. Please retry.",
+                      "code": "CSRF_MISMATCH"
                     }
                   }
                 }
