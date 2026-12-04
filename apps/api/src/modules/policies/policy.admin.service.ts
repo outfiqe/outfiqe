@@ -1,5 +1,6 @@
-import type { PolicyDocumentType } from "#generated/prisma/enums.js";
+import { PolicyDocumentType } from "#generated/prisma/enums.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
+import { sellingHoldService } from "#modules/brand-compliance/selling-hold.service.js";
 
 import { acceptanceRepository } from "./acceptance.repository.js";
 import {
@@ -95,7 +96,11 @@ export const policyAdminService = {
       publishedById: actorUserId,
     });
     await requireAppliedToDraft(versionId, wasPublished);
-    return requireVersion(versionId);
+    const version = await requireVersion(versionId);
+    if (version.documentType === PolicyDocumentType.SELLER_AGREEMENT) {
+      await sellingHoldService.refresh();
+    }
+    return version;
   },
 
   listAcceptances(query: AdminAcceptancesQuery): Promise<AcceptancePage<AdminAcceptanceRecord>> {

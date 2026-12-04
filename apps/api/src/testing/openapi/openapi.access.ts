@@ -19,7 +19,11 @@ const FORBIDDEN_ERROR: GuardError = {
   code: "FORBIDDEN",
   message: "You do not have permission to do this.",
 };
-const MULTIPART_HANDLER_NAMES = new Set(["handleUpload", "handleIconImageUpload"]);
+const MULTIPART_HANDLER_NAMES = new Set([
+  "handleUpload",
+  "handleIconImageUpload",
+  "handleDocumentUpload",
+]);
 
 const SINGLE_KEY_COUNT = 1;
 

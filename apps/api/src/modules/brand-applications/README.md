@@ -70,3 +70,6 @@ with `acceptedPoliciesAt`, because the applicant has no account to attach them t
 **The place is an optional selectable location.** An application may carry a `locationId`. It runs
 `locationService.resolveSelectableLocation` (`422 LOCATION_NOT_SELECTABLE` unless the node is an
 active municipality or area) and the row keeps `locationId` plus the location's label in `city`.
+
+- Approving and rejecting each write a platform audit entry. A newly created brand has its selling
+  hold refreshed straight away (see `../brand-compliance/README.md`).

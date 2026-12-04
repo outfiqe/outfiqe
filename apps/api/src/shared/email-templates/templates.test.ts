@@ -16,6 +16,8 @@ import {
   brandRejectedTemplate,
   brandRestoredTemplate,
   brandSuspendedTemplate,
+  brandVerificationApprovedTemplate,
+  brandVerificationRejectedTemplate,
   productApprovedTemplate,
   productRejectedTemplate,
   staleShipmentReminderTemplate,
@@ -343,5 +345,25 @@ describe("account moderation templates", () => {
 
   it("accountRestoredTemplate returns a fixed subject", () => {
     expect(accountRestoredTemplate().subject).toBe("Your Outfiqe account is active again");
+  });
+});
+
+describe("brand verification templates", () => {
+  it("links the approval to the compliance page", () => {
+    const { subject, html } = brandVerificationApprovedTemplate(
+      "Example Brand",
+      "https://outfiqe.com/compliance",
+    );
+    expect(subject).toContain("Example Brand");
+    expect(html).toContain("https://outfiqe.com/compliance");
+  });
+
+  it("quotes the rejection reason with markup escaped", () => {
+    const { html } = brandVerificationRejectedTemplate(
+      "Example Brand",
+      "<b>Wrong number</b>",
+      "https://outfiqe.com/compliance",
+    );
+    expect(html).toContain("&lt;b&gt;Wrong number&lt;/b&gt;");
   });
 });

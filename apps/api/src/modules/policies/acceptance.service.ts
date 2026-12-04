@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { BrandRole, type PolicyAcceptanceSource } from "#generated/prisma/enums.js";
+import { sellingHoldService } from "#modules/brand-compliance/selling-hold.service.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { DbClient } from "#types/db.types.js";
@@ -154,6 +155,7 @@ export const policyAcceptanceService = {
         source,
       })),
     );
+    if (profile) await sellingHoldService.refresh(profile.brand.id);
 
     return getStatus(principal);
   },
