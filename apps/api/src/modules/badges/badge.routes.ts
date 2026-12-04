@@ -11,6 +11,7 @@ import { requirePlatformNavItem } from "#modules/platform-nav-access/platform-na
 
 import { ICON_IMAGE_MIME_TYPES, MAX_ICON_IMAGE_BYTES } from "./badge.constants.js";
 import { badgeController } from "./badge.controller.js";
+import { badgeErrors } from "./badge.errors.js";
 import {
   awardBadgeSchema,
   badgeIdParamSchema,
@@ -40,13 +41,7 @@ const iconImageUpload = multer({
   limits: { fileSize: MAX_ICON_IMAGE_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => {
     if (!allowedIconImageMimeTypes.has(file.mimetype)) {
-      cb(
-        new AppError(
-          "INVALID_FILE",
-          "Only PNG, JPEG or WebP images are allowed.",
-          INVALID_FILE_STATUS,
-        ),
-      );
+      cb(badgeErrors.unsupportedIconImage());
       return;
     }
     cb(null, true);

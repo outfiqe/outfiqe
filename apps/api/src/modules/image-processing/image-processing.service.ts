@@ -1,6 +1,9 @@
 import type { ImageAssetRecord, QualityTier } from "@outfiqe/image-pipeline";
 import { computeChecksum } from "@outfiqe/image-pipeline";
 
+import logger from "#lib/winston.utils.js";
+import { describeError } from "#redis/redis.utils.js";
+
 import { imageProcessingErrors } from "./image-processing.errors.js";
 import { enqueueImageProcessingJob } from "./image-processing.queue.js";
 import {
@@ -30,6 +33,12 @@ export type SubmitUploadForOwnerInput = {
   tempStorageKey: string;
   qualityTier: QualityTier;
   sourceUrl?: string;
+};
+
+const discardTempUpload = async (tempStorageKey: string): Promise<void> => {
+  await imageTempStorageAdapter.delete(tempStorageKey).catch((deleteError: unknown) => {
+    logger.warn(`Temp upload "${tempStorageKey}" was not deleted: ${describeError(deleteError)}`);
+  });
 };
 
 export const imageProcessingService = {
@@ -77,8 +86,13 @@ export const imageProcessingService = {
   },
 
   async submitUploadForOwner(input: SubmitUploadForOwnerInput): Promise<UploadedImageAsset> {
-    const uploader = await imageProcessingRepository.findUploaderProfile(input.ownerId);
-    return imageProcessingService.submitUpload({ ...input, uploader });
+    try {
+      const uploader = await imageProcessingRepository.findUploaderProfile(input.ownerId);
+      return await imageProcessingService.submitUpload({ ...input, uploader });
+    } catch (submitError) {
+      await discardTempUpload(input.tempStorageKey);
+      throw submitError;
+    }
   },
 
   async assertAssetsOwnedBy(assetIds: (string | null)[], ownerId: string): Promise<void> {
