@@ -38,3 +38,7 @@ minimumReleaseAgeExclude:
   - "@turbo/windows-64@2.10.11"
   - "@turbo/windows-arm64@2.10.11"
   - turbo@2.10.11
+
+overrides:
+  "@prisma/config>effect": "^3.22.1"
+  "engine.io-client>ws": "^8.23.0"

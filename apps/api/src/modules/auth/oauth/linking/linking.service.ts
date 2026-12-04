@@ -21,6 +21,7 @@ import {
 import { oauthRepository } from "../oauth.repository.js";
 import type {
   LinkedOAuthAccount,
+  OAuthAuthorizationRequest,
   OAuthIdentityResolution,
   OAuthLinkPendingRecord,
   OAuthProfile,
@@ -83,7 +84,10 @@ export const resolveLinkIdentity = async (
 };
 
 export const oauthLinkingService = {
-  async startOAuthLinkFlow(provider: OAuthProviderParam, linkForUserId: string): Promise<string> {
+  async startOAuthLinkFlow(
+    provider: OAuthProviderParam,
+    linkForUserId: string,
+  ): Promise<OAuthAuthorizationRequest> {
     return startAuthorizationRequest(provider, (codeVerifier) => ({
       intent: OAuthFlowIntent.LINK,
       provider,

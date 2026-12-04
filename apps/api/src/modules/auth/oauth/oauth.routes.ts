@@ -66,7 +66,7 @@ oauthRoutes.get(
   oauthController.start,
 );
 
-oauthRoutes.get(
+oauthRoutes.post(
   "/:provider/link/start",
   requireAuth,
   oauthLinkStartIpRateLimit,

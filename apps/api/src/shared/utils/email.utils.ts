@@ -1,5 +1,6 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
+import { IS_DEPLOYED } from "#config/app-env.js";
 import { env } from "#config/env.config.js";
 
 import logger from "./winston.utils.js";
@@ -48,7 +49,7 @@ const deliverViaResend = async ({ to, subject, body, html }: SendEmailInput): Pr
   }
 };
 
-const deliverViaSmtp = async (transporter: nodemailer.Transporter, input: SendEmailInput) => {
+const deliverViaSmtp = async (transporter: Transporter, input: SendEmailInput) => {
   await transporter.sendMail({
     from: env.MAIL_FROM,
     to: input.to,
@@ -58,6 +59,12 @@ const deliverViaSmtp = async (transporter: nodemailer.Transporter, input: SendEm
   });
 };
 
+const reportMissingTransport = ({ subject }: SendEmailInput): void => {
+  logger.error(
+    `No email transport configured (RESEND_API_KEY / SMTP_*) — email not sent (subject="${subject}")`,
+  );
+};
+
 const logToConsoleStub = ({ to, subject, body }: SendEmailInput): void => {
   logger.warn(
     "No email transport configured (RESEND_API_KEY / SMTP_*) — logging the message to the console instead.",
@@ -65,16 +72,26 @@ const logToConsoleStub = ({ to, subject, body }: SendEmailInput): void => {
   logger.info(`[email] from=${env.MAIL_FROM} to=${to} subject="${subject}"\n${body}`);
 };
 
-const deliver = async (input: SendEmailInput): Promise<void> => {
-  if (env.RESEND_API_KEY) return deliverViaResend(input);
-  if (smtpTransporter) return deliverViaSmtp(smtpTransporter, input);
+const deliver = async (input: SendEmailInput): Promise<boolean> => {
+  if (env.RESEND_API_KEY) {
+    await deliverViaResend(input);
+    return EMAIL_DELIVERED;
+  }
+  if (smtpTransporter) {
+    await deliverViaSmtp(smtpTransporter, input);
+    return EMAIL_DELIVERED;
+  }
+  if (IS_DEPLOYED) {
+    reportMissingTransport(input);
+    return EMAIL_NOT_DELIVERED;
+  }
   logToConsoleStub(input);
+  return EMAIL_DELIVERED;
 };
 
 export const sendEmail = async (input: SendEmailInput): Promise<boolean> => {
   try {
-    await deliver(input);
-    return EMAIL_DELIVERED;
+    return await deliver(input);
   } catch (err) {
     logger.error(`Email send failed (to=${input.to}, subject="${input.subject}"): ${String(err)}`);
     return EMAIL_NOT_DELIVERED;

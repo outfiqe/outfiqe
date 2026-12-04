@@ -22,6 +22,11 @@ export type ClaimedLedgerRows = {
   riderEarningIds: string[];
 };
 
+export type LedgerClaim = {
+  claimedRows: ClaimedLedgerRows;
+  claimedAmount: number;
+};
+
 export type WithdrawPolicyRecord = {
   id: string;
   ownerType: WithdrawOwnerType;

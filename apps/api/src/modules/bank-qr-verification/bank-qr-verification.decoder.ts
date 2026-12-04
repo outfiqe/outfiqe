@@ -1,7 +1,13 @@
 import jsQrModule from "jsqr";
 import sharp from "sharp";
 
-import { QR_DECODE_PASSES, RGBA_CHANNEL_COUNT } from "./bank-qr-verification.constants.js";
+import { detectImageMimeType } from "#lib/image-type.utils.js";
+
+import {
+  QR_DECODE_PASSES,
+  RGBA_CHANNEL_COUNT,
+  UNSUPPORTED_QR_IMAGE_MESSAGE,
+} from "./bank-qr-verification.constants.js";
 import type { QrDecodePass } from "./bank-qr-verification.types.js";
 
 const { default: scanQrCodeInPixels } = jsQrModule;
@@ -35,6 +41,10 @@ const decodeQrTextInPass = async (
 };
 
 export const decodeQrTextFromImage = async (imageBuffer: Buffer): Promise<string | null> => {
+  if (!detectImageMimeType(imageBuffer)) {
+    throw new Error(UNSUPPORTED_QR_IMAGE_MESSAGE);
+  }
+
   for (const decodePass of QR_DECODE_PASSES) {
     const qrText = await decodeQrTextInPass(imageBuffer, decodePass);
     if (qrText) return qrText;

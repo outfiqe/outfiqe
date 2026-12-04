@@ -50,7 +50,7 @@ const resolveOwner = async (
   return { ownerType, brandId };
 };
 
-const getAvailableLedgerBalance = async (owner: OwnerContext): Promise<number> => {
+const sumAvailableLedgerRows = async (owner: OwnerContext): Promise<number> => {
   if (owner.ownerType === "CREATOR") {
     const [commissionSums, offerPayoutSums, availableRiderEarnings] = await Promise.all([
       commissionRepository.sumByStatusForCreator(owner.creatorId),
@@ -71,6 +71,14 @@ const getAvailableLedgerBalance = async (owner: OwnerContext): Promise<number> =
     (payoutSums[BrandPayoutStatus.AVAILABLE] ?? 0) +
     (buildCommissionSums[CommissionStatus.AVAILABLE] ?? 0)
   );
+};
+
+const getAvailableLedgerBalance = async (owner: OwnerContext): Promise<number> => {
+  const [availableRowTotal, unspentClaimedAmount] = await Promise.all([
+    sumAvailableLedgerRows(owner),
+    withdrawRepository.sumUnspentClaimedAmount(owner),
+  ]);
+  return availableRowTotal + unspentClaimedAmount;
 };
 
 const hasVerifiedBankAccount = async (

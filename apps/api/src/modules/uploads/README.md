@@ -22,7 +22,8 @@ link to the eventual multi-format variants.
   method (`upload` → `uploadFiles`, `uploadThroughPipeline` → `uploadFilesThroughPipeline`).
 - `upload.service.ts` — both methods first re-check each buffer's real type with
   `detectImageMimeType` (`#lib/image-type.utils.js`) and reject anything that is not a genuine
-  JPEG/PNG/WebP (`INVALID_FILE`, `422`). `uploadFiles` then maps each `Express.Multer.File` to a
+  JPEG/PNG/WebP (`INVALID_FILE`, `422`). The signature bytes themselves live in
+  `@outfiqe/image-pipeline` (`detectImageSignatureFormat`). `uploadFiles` then maps each `Express.Multer.File` to a
   `storage.upload` call, passing the **detected** mime type; `uploadFilesThroughPipeline`
   additionally writes the buffer to the pipeline's temp store (its key extension also comes from the
   detected type) and calls `imageProcessingService.submitUploadForOwner`, returning

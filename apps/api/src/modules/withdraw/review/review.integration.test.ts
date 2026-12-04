@@ -37,6 +37,8 @@ import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
+import { withdrawRepository } from "../withdraw.repository.js";
+
 beforeEach(async () => {
   await redis.flushdb();
 });
@@ -570,6 +572,50 @@ describe("PATCH /api/withdraw/admin/requests/:id/mark-paid", () => {
     expect(ledgerEntries.find(({ outfitOfferId }) => outfitOfferId)?.outfitOfferId).toBe(
       releasedOffer.id,
     );
+  });
+
+  it("keeps the unpaid part of a claimed row spendable by the next withdrawals", async () => {
+    const { authHeader } = await createAdminSessionWithPlatformPermissions(
+      "platform:withdraw:manage",
+    );
+    const policy = await createOpenPolicy(WithdrawOwnerType.CREATOR);
+    const creator = await createUser();
+    const bankAccount = await createVerifiedBankAccount(creator.id);
+    const olderCommission = await grantAvailableCommission(creator.id, 1000);
+    const newerCommission = await grantAvailableCommission(creator.id, 1000);
+    const payApprovedWithdrawal = async (amount: number) => {
+      const withdrawRequest = await createWithdrawRequest(
+        creator,
+        bankAccount.id,
+        policy.id,
+        amount,
+        { status: WithdrawRequestStatus.APPROVED },
+      );
+      const response = await request(testApp)
+        .patch(`/api/withdraw/admin/requests/${withdrawRequest.id}/mark-paid`)
+        .set("Authorization", authHeader)
+        .send({ referenceNote: "TXN-PARTIAL" });
+      expect(response.status).toBe(HTTP_STATUS.OK);
+      return prisma.withdrawRequest.findUniqueOrThrow({ where: { id: withdrawRequest.id } });
+    };
+    const findCommissionStatus = async (id: string) =>
+      (await prisma.creatorCommission.findUniqueOrThrow({ where: { id } })).status;
+    const owner = { ownerType: "CREATOR", creatorId: creator.id } as const;
+
+    const firstPaid = await payApprovedWithdrawal(600);
+    expect(firstPaid.claimedAmount).toBe(1000);
+    expect(await withdrawRepository.sumUnspentClaimedAmount(owner)).toBe(400);
+    expect(await findCommissionStatus(newerCommission.id)).toBe(CommissionStatus.AVAILABLE);
+
+    const secondPaid = await payApprovedWithdrawal(400);
+    expect(secondPaid.claimedAmount).toBe(0);
+    expect(await findCommissionStatus(olderCommission.id)).toBe(CommissionStatus.PAID);
+    expect(await findCommissionStatus(newerCommission.id)).toBe(CommissionStatus.AVAILABLE);
+    expect(await withdrawRepository.sumUnspentClaimedAmount(owner)).toBe(0);
+
+    const thirdPaid = await payApprovedWithdrawal(1000);
+    expect(thirdPaid.claimedAmount).toBe(1000);
+    expect(await findCommissionStatus(newerCommission.id)).toBe(CommissionStatus.PAID);
   });
 
   it("fails cleanly when there aren't enough available rows, leaving the request APPROVED", async () => {
