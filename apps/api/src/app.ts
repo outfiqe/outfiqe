@@ -93,6 +93,8 @@ import { platformNavAccessRoutes } from "./modules/platform-nav-access/platform-
 import { platformRolesRoutes } from "./modules/platform-roles/platform-roles.routes.js";
 import { platformSettingsRoutes } from "./modules/platform-settings/platform-settings.routes.js";
 import { platformSuspensionsRoutes } from "./modules/platform-suspensions/platform-suspensions.routes.js";
+import { policyAdminRoutes } from "./modules/policies/policy.admin.routes.js";
+import { policyRoutes } from "./modules/policies/policy.routes.js";
 import { productAnalyticsRoutes } from "./modules/product-analytics/product-analytics.routes.js";
 import { productReviewRoutes } from "./modules/product-reviews/product-review.routes.js";
 import { productTypeRoutes } from "./modules/product-types/product-type.routes.js";
@@ -210,6 +212,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/payments", paymentRoutes);
   app.use("/api/commissions", commissionRoutes);
   app.use("/api/collections", collectionRoutes);
+  app.use("/api/policies", policyRoutes);
 };
 
 const mountCrmRoutes = (app: Express): void => {
@@ -238,6 +241,7 @@ const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", platformNavAccessRoutes);
   app.use("/api/platform", platformRolesRoutes);
   app.use("/api/platform", platformSuspensionsRoutes);
+  app.use("/api/platform", policyAdminRoutes);
 };
 
 const mountCommunityAndFinanceRoutes = (app: Express): void => {

@@ -215,6 +215,7 @@ export default defineConfig({
         "src/modules/feature-flags/**/*.ts",
         "src/modules/products/product.jobs.ts",
         "src/modules/orders/checkout/checkout.utils.ts",
+        "src/modules/policies/**/*.ts",
       ],
       thresholds: {
         lines: 80,

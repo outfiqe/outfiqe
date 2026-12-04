@@ -15,11 +15,14 @@ export const CONTENT_REPORT_RESOLUTION_ACTION = {
   REMOVE_CONTENT: "REMOVE_CONTENT",
 } as const;
 
+const submittableTargetSchema = z.enum(ContentReportTarget).exclude(["PRODUCT"]);
+const submittableReasonSchema = z.enum(ContentReportReason).exclude(["COUNTERFEIT"]);
+
 export const submitContentReportSchema = z
   .object({
-    targetType: z.enum(ContentReportTarget),
+    targetType: submittableTargetSchema,
     targetId: z.uuid(),
-    reason: z.enum(ContentReportReason),
+    reason: submittableReasonSchema,
     note: z.string().trim().min(1).max(NOTE_MAX).optional(),
   })
   .refine((body) => body.reason !== ContentReportReason.OTHER || Boolean(body.note), {

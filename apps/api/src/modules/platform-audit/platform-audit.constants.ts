@@ -61,5 +61,9 @@ export const PLATFORM_AUDIT_ACTION = {
   OUTFIT_OFFER_RELEASED_BY_ADMIN: "outfit-offer.released-by-admin",
   OUTFIT_OFFER_REFUNDED_BY_ADMIN: "outfit-offer.refunded-by-admin",
   OUTFIT_OFFER_MARKED_REFUNDED: "outfit-offer.marked-refunded",
+  POLICY_DRAFT_CREATED: "policy-version.draft-created",
+  POLICY_DRAFT_UPDATED: "policy-version.draft-updated",
+  POLICY_DRAFT_DELETED: "policy-version.draft-deleted",
+  POLICY_VERSION_PUBLISHED: "policy-version.published",
 } as const;
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

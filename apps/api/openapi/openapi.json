@@ -355,6 +355,9 @@
       "description": "Lets a platform admin suspend, ban, or restore an individual `User` account or a `Brand` — the moderation primitive this platform previously had none of (`creatorStatus` only gates the creator-approval flow, not login/access, and `Brand` had no status field at all). A suspended or banned user is rejected at login, cut off mid-session on every gated route within one request, kicked off any live Socket.IO connection, and emailed. A suspended brand disappears from the storefront, has its order fulfilment and withdrawals frozen, and stays that way until an admin lifts it or a temporary suspension expires on its own. The admin UI to drive any of this from `apps/admin` is the one piece not built yet (see Follow-ups)."
     },
     {
+      "name": "Policies"
+    },
+    {
       "name": "Product analytics",
       "description": "Two jobs, both around PostHog:"
     },
@@ -9691,6 +9694,15 @@
                   "captchaToken": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "acceptedPolicyVersionIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   }
                 },
                 "required": [
@@ -9846,6 +9858,15 @@
                   "inviteToken": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "acceptedPolicyVersionIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   },
                   "phone": {
                     "type": "string",
@@ -10072,6 +10093,15 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "acceptedPolicyVersionIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 2,
@@ -10202,6 +10232,15 @@
                   "inviteToken": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "acceptedPolicyVersionIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   },
                   "name": {
                     "type": "string",
@@ -10445,6 +10484,15 @@
                   "inviteToken": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "acceptedPolicyVersionIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   },
                   "phone": {
                     "type": "string",
@@ -17383,6 +17431,15 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "acceptedPolicyVersionIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   }
                 },
                 "required": [
@@ -37995,7 +38052,7 @@
       "post": {
         "operationId": "post-api-creator-looks",
         "summary": "Create creator looks",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Accounts must have accepted the current published agreements for: `USER`, `CREATOR`.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
         "tags": [
           "Creator looks"
         ],
@@ -38222,6 +38279,14 @@
                       "success": false,
                       "message": "Muse features are for shopper accounts. Staff, brand and rider accounts can't use them.",
                       "code": "STAFF_CANNOT_BE_CREATOR"
+                    }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
                     }
                   }
                 }
@@ -42945,7 +43010,7 @@
       "post": {
         "operationId": "post-api-creators-apply",
         "summary": "Apply",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/creators/creator.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Accounts must have accepted the current published agreements for: `USER`, `CREATOR`.\n\nDefined in `apps/api/src/modules/creators/creator.routes.ts`.",
         "tags": [
           "Creators"
         ],
@@ -43065,6 +43130,14 @@
                       "success": false,
                       "message": "Staff and brand accounts can't apply to become a muse.",
                       "code": "STAFF_CANNOT_APPLY"
+                    }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
                     }
                   }
                 }
@@ -94363,7 +94436,7 @@
       "post": {
         "operationId": "post-api-orders-checkout",
         "summary": "Checkout",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `CUSTOMER`.\n- Rate limit: 5 requests per 1 minute.\n- Rate limit: 10 requests per 5 minutes.\n\nDefined in `apps/api/src/modules/orders/order.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `CUSTOMER`.\n- Accounts must have accepted the current published agreements for: `USER`.\n- Rate limit: 5 requests per 1 minute.\n- Rate limit: 10 requests per 5 minutes.\n\nDefined in `apps/api/src/modules/orders/order.routes.ts`.",
         "tags": [
           "Orders"
         ],
@@ -94737,6 +94810,14 @@
                       "success": false,
                       "message": "This account has been suspended.",
                       "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
                     }
                   }
                 }
@@ -96085,7 +96166,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-offerId-payment",
         "summary": "Retry payment",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -96168,6 +96249,14 @@
                       "success": false,
                       "message": "This account has been suspended.",
                       "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
                     }
                   }
                 }
@@ -97606,7 +97695,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-builds-id",
         "summary": "Send build",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -97935,6 +98024,14 @@
                       "success": false,
                       "message": "This account has been suspended.",
                       "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
                     }
                   }
                 }
@@ -123251,6 +123348,1159 @@
         }
       }
     },
+    "/api/platform/policies/{documentType}/versions": {
+      "get": {
+        "operationId": "get-api-platform-policies-documentType-versions",
+        "summary": "List versions",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:compliance:read`, `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "documentType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TERMS_OF_SERVICE",
+                "PRIVACY_POLICY",
+                "SELLER_AGREEMENT",
+                "CREATOR_TERMS",
+                "RETURNS_POLICY",
+                "SHIPPING_POLICY",
+                "COOKIE_POLICY",
+                "COMMUNITY_GUIDELINES"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post-api-platform-policies-documentType-versions",
+        "summary": "Create draft",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "documentType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TERMS_OF_SERVICE",
+                "PRIVACY_POLICY",
+                "SELLER_AGREEMENT",
+                "CREATOR_TERMS",
+                "RETURNS_POLICY",
+                "SHIPPING_POLICY",
+                "COOKIE_POLICY",
+                "COMMUNITY_GUIDELINES"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60000
+                  },
+                  "changeSummary": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "requiresReacceptance": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "body",
+                  "requiresReacceptance"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/policies/acceptance-counts": {
+      "get": {
+        "operationId": "get-api-platform-policies-acceptance-counts",
+        "summary": "Count acceptances",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:compliance:read`, `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/policies/acceptances": {
+      "get": {
+        "operationId": "get-api-platform-policies-acceptances",
+        "summary": "List acceptances",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:compliance:read`, `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "documentType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TERMS_OF_SERVICE",
+                "PRIVACY_POLICY",
+                "SELLER_AGREEMENT",
+                "CREATOR_TERMS",
+                "RETURNS_POLICY",
+                "SHIPPING_POLICY",
+                "COOKIE_POLICY",
+                "COMMUNITY_GUIDELINES"
+              ]
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "userEmail",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/policies/versions/{versionId}": {
+      "get": {
+        "operationId": "get-api-platform-policies-versions-versionId",
+        "summary": "Get version (GET /api/platform/policies/versions/{versionId})",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:compliance:read`, `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch-api-platform-policies-versions-versionId",
+        "summary": "Update draft",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60000
+                  },
+                  "changeSummary": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "requiresReacceptance": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete-api-platform-policies-versions-versionId",
+        "summary": "Delete draft",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/policies/versions/{versionId}/publish": {
+      "post": {
+        "operationId": "post-api-platform-policies-versions-versionId-publish",
+        "summary": "Publish",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/policies/policy.admin.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "effectiveAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/roles": {
       "get": {
         "operationId": "get-api-platform-roles",
@@ -125497,6 +126747,687 @@
         }
       }
     },
+    "/api/policies/{documentType}": {
+      "get": {
+        "operationId": "get-api-policies-documentType",
+        "summary": "Get current",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/policies/policy.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "documentType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TERMS_OF_SERVICE",
+                "PRIVACY_POLICY",
+                "SELLER_AGREEMENT",
+                "CREATOR_TERMS",
+                "RETURNS_POLICY",
+                "SHIPPING_POLICY",
+                "COOKIE_POLICY",
+                "COMMUNITY_GUIDELINES"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/{documentType}/versions": {
+      "get": {
+        "operationId": "get-api-policies-documentType-versions",
+        "summary": "List history",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/policies/policy.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "documentType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TERMS_OF_SERVICE",
+                "PRIVACY_POLICY",
+                "SELLER_AGREEMENT",
+                "CREATOR_TERMS",
+                "RETURNS_POLICY",
+                "SHIPPING_POLICY",
+                "COOKIE_POLICY",
+                "COMMUNITY_GUIDELINES"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/{documentType}/versions/{versionNumber}": {
+      "get": {
+        "operationId": "get-api-policies-documentType-versions-versionNumber",
+        "summary": "Get version (GET /api/policies/{documentType}/versions/{versionNumber})",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/policies/policy.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "documentType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TERMS_OF_SERVICE",
+                "PRIVACY_POLICY",
+                "SELLER_AGREEMENT",
+                "CREATOR_TERMS",
+                "RETURNS_POLICY",
+                "SHIPPING_POLICY",
+                "COOKIE_POLICY",
+                "COMMUNITY_GUIDELINES"
+              ]
+            }
+          },
+          {
+            "name": "versionNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/current": {
+      "get": {
+        "operationId": "get-api-policies-current",
+        "summary": "List current",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/policies/policy.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/me/acceptances": {
+      "get": {
+        "operationId": "get-api-policies-me-acceptances",
+        "summary": "List my acceptances",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/policies/policy.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post-api-policies-me-acceptances",
+        "summary": "Accept acceptances",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 30 requests per 15 minutes.\n\nDefined in `apps/api/src/modules/policies/policy.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "versionIds": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "signatoryName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "signatoryRole": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "source": {
+                    "default": "PROMPT",
+                    "type": "string",
+                    "enum": [
+                      "PROMPT",
+                      "SETTINGS",
+                      "SOCIAL_SIGN_IN"
+                    ]
+                  }
+                },
+                "required": [
+                  "versionIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/me/status": {
+      "get": {
+        "operationId": "get-api-policies-me-status",
+        "summary": "Get my status",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/policies/policy.routes.ts`.",
+        "tags": [
+          "Policies"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/product-types": {
       "get": {
         "operationId": "get-api-product-types",
@@ -126820,7 +128751,7 @@
       "post": {
         "operationId": "post-api-products",
         "summary": "Create products",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
         "tags": [
           "Products"
         ],
@@ -127300,6 +129231,14 @@
                       "message": "You do not have permission to do this.",
                       "code": "FORBIDDEN"
                     }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
+                    }
                   }
                 }
               }
@@ -127637,7 +129576,7 @@
       "patch": {
         "operationId": "patch-api-products-id",
         "summary": "Update product",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
         "tags": [
           "Products"
         ],
@@ -128091,6 +130030,14 @@
                       "message": "You do not have permission to do this.",
                       "code": "FORBIDDEN"
                     }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
+                    }
                   }
                 }
               }
@@ -128419,7 +130366,7 @@
       "post": {
         "operationId": "post-api-products-id-discount",
         "summary": "Set discount",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
         "tags": [
           "Products"
         ],
@@ -128611,6 +130558,14 @@
                       "message": "You do not have permission to do this.",
                       "code": "FORBIDDEN"
                     }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
+                    }
                   }
                 }
               }
@@ -128668,7 +130623,7 @@
       "patch": {
         "operationId": "patch-api-products-id-discount",
         "summary": "Update discount",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
         "tags": [
           "Products"
         ],
@@ -128853,6 +130808,14 @@
                       "success": false,
                       "message": "You do not have permission to do this.",
                       "code": "FORBIDDEN"
+                    }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
                     }
                   }
                 }
@@ -129219,7 +131182,7 @@
       "put": {
         "operationId": "put-api-products-id-size-chart",
         "summary": "Update size chart",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
         "tags": [
           "Products"
         ],
@@ -129610,6 +131573,14 @@
                       "message": "You do not have permission to do this.",
                       "code": "FORBIDDEN"
                     }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
+                    }
                   }
                 }
               }
@@ -129680,7 +131651,7 @@
       "patch": {
         "operationId": "patch-api-products-id-stock",
         "summary": "Adjust stock",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `BRAND_OWNER`.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n\nDefined in `apps/api/src/modules/products/product.routes.ts`.",
         "tags": [
           "Products"
         ],
@@ -129865,6 +131836,14 @@
                       "success": false,
                       "message": "You do not have permission to do this.",
                       "code": "FORBIDDEN"
+                    }
+                  },
+                  "AGREEMENT_REQUIRED": {
+                    "summary": "Please accept the latest agreements to continue.",
+                    "value": {
+                      "success": false,
+                      "message": "Please accept the latest agreements to continue.",
+                      "code": "AGREEMENT_REQUIRED"
                     }
                   }
                 }

@@ -38,6 +38,12 @@ Editing an existing product isn't blocked. The pickup-location rules in the logi
 the main address covered while products are listed. `productRepository.hasListedProducts`
 answers that for them.
 
+## Agreements before changing a product
+
+Create, update, size chart, stock and discount writes run `requireAcceptedPolicies` for the user
+and brand documents (`../policies`). Reading, deleting a product and removing a discount are not
+gated.
+
 ## Stock decrement is atomic, not check-then-write
 
 `decrementStock` runs a single conditional `UPDATE ... WHERE stock >= qty`. Postgres's row lock on that statement is the only correctness mechanism — there's no separate `SELECT` beforehand, so two concurrent buyers of the last unit can't both pass a check and then both write. Verified under real concurrent load: 20 parallel requests against a size with 12 in stock resolved to exactly 12 successes, 0 oversold.

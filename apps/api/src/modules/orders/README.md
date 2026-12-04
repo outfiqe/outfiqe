@@ -52,6 +52,11 @@ Shared integration-test setup lives in `src/testing/integration/order-fixtures.t
 
 **Technical:** `order.routes.ts` → `order.controller.ts` → `orderService` (or the topic service it spreads in: `checkout/`, `cancellation/`, `returns/`, `fulfilment-groups/`) → `orderRepository` / `orderFulfilmentGroupRepository` → Postgres via Prisma, inside one transaction per write. Checkout and payment confirmation publish domain events over Redis Streams for XP, notifications and commissions.
 
+## Agreements before checkout
+
+`POST /checkout` (cart and Buy Now) runs `requireAcceptedPolicies` for the user documents
+(`../policies`). Reading, cancelling, refunds and delivery disputes are not gated.
+
 ## Only shoppers can buy
 
 The buyer-facing routes — `POST /orders/checkout`, `GET /orders`, `GET /orders/:orderId`,

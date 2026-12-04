@@ -35,6 +35,7 @@ const ANNOUNCEMENTS_READ = [
 const BRANDS_READ = ["platform:brands:read", "platform:brands:manage"] as const;
 const BUILDS_READ = ["platform:builds:read", "platform:builds:manage"] as const;
 const CATALOG_READ = ["platform:catalog:read", "platform:catalog:manage"] as const;
+const COMPLIANCE_READ = ["platform:compliance:read", "platform:compliance:manage"] as const;
 const COMMISSIONS_READ = ["platform:commissions:read", "platform:commissions:manage"] as const;
 const COUPONS_READ = ["platform:coupons:read", "platform:coupons:manage"] as const;
 const CREATORS_READ = ["platform:creators:read", "platform:creators:manage"] as const;
@@ -106,6 +107,20 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
     route("get", "/api/brand-applications", ...BRANDS_READ),
     route("post", `/api/brand-applications/${SOME_ID}/approve`, "platform:brands:manage"),
     route("post", `/api/brand-applications/${SOME_ID}/reject`, "platform:brands:manage"),
+  ],
+  compliance: [
+    route("get", "/api/platform/policies/acceptances", ...COMPLIANCE_READ),
+    route("get", "/api/platform/policies/acceptance-counts", ...COMPLIANCE_READ),
+    route("get", "/api/platform/policies/TERMS_OF_SERVICE/versions", ...COMPLIANCE_READ),
+    route("get", `/api/platform/policies/versions/${SOME_ID}`, ...COMPLIANCE_READ),
+    route("post", "/api/platform/policies/TERMS_OF_SERVICE/versions", "platform:compliance:manage"),
+    route("patch", `/api/platform/policies/versions/${SOME_ID}`, "platform:compliance:manage"),
+    route("delete", `/api/platform/policies/versions/${SOME_ID}`, "platform:compliance:manage"),
+    route(
+      "post",
+      `/api/platform/policies/versions/${SOME_ID}/publish`,
+      "platform:compliance:manage",
+    ),
   ],
   commissions: [
     route("get", "/api/commissions/tiers", ...COMMISSIONS_READ),

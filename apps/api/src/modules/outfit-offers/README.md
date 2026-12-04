@@ -76,6 +76,9 @@ when released and `PAID` when a withdrawal claims it.
 
 ## Non-obvious rationale
 
+- **Agreements.** Sending an offer and retrying its payment run `requireAcceptedPolicies` for the
+  user and brand documents (`../policies`). Verifying a payment already made is not gated.
+
 - **Every status change is a conditional update guarded by the status it leaves.** Two clicks,
   or a click racing the sweep, can't both win; the loser gets `409`.
 - **One open offer per creator per build** is a partial unique index, not a read-then-write

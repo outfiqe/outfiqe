@@ -100,6 +100,9 @@ different moderator deleted it directly moments earlier), it marks the report `A
 a build photo's author is the person who added it. Only shared or public, not-removed builds (and
 their photos) can be reported.
 
+**The database also defines a `PRODUCT` target and a `COUNTERFEIT` reason.** The public submit
+schema does not accept either, so no report of that kind can be created through this module.
+
 ## Automatic content check
 
 `assertContentAllowed(text)` refuses text with `422 CONTENT_NOT_ALLOWED` and a `reason` of:

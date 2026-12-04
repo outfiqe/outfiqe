@@ -6,6 +6,8 @@ import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
 import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import {
   COMMENT_RATE_LIMIT_MAX_REQUESTS,
@@ -93,6 +95,7 @@ creatorLookRoutes.get(
 creatorLookRoutes.post(
   "/",
   requireAuth,
+  requireAcceptedPolicies([POLICY_AUDIENCE.USER, POLICY_AUDIENCE.CREATOR]),
   validate({ body: createCreatorLookSchema }),
   creatorLookController.create,
 );

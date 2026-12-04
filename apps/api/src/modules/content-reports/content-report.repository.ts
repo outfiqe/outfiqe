@@ -262,6 +262,7 @@ const hydrateTargetsByType = async (
     [ContentReportTarget.OUTFIT_BUILD]: buildTargets,
     [ContentReportTarget.OUTFIT_BUILD_COMMENT]: buildCommentTargets,
     [ContentReportTarget.OUTFIT_PHOTO]: photoTargets,
+    [ContentReportTarget.PRODUCT]: new Map(),
   };
 };
 
@@ -335,6 +336,8 @@ export const contentReportRepository = {
         });
         return photo?.uploaderId ? { authorId: photo.uploaderId } : null;
       }
+      case ContentReportTarget.PRODUCT:
+        return null;
     }
   },
 

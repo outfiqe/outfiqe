@@ -8,6 +8,8 @@ import { getAuthPrincipal } from "#middlewares/require-auth.js";
 import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import { orderCancellationRequestRoutes } from "./cancellation-requests/cancellation-request.routes.js";
 import { orderController } from "./order.controller.js";
@@ -173,6 +175,7 @@ orderRoutes.get(
 orderRoutes.post(
   "/checkout",
   ...requireShopper,
+  requireAcceptedPolicies([POLICY_AUDIENCE.USER]),
   checkoutBurstRateLimit,
   checkoutRateLimit,
   validate({ body: checkoutBodySchema }),

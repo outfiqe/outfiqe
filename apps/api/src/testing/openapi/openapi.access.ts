@@ -147,6 +147,15 @@ const describeGuardAccess = (docs: RouteDocsInfo): Omit<NamedGuardDocs, "header"
           message: "Not found.",
         },
       };
+    case "policy-agreement":
+      return {
+        accessNote: `Accounts must have accepted the current published agreements for: ${formatCodeList(docs.audiences)}.`,
+        guardError: {
+          status: HTTP_STATUS.FORBIDDEN,
+          code: "AGREEMENT_REQUIRED",
+          message: "Please accept the latest agreements to continue.",
+        },
+      };
     case "auth":
     case "validation":
       return undefined;

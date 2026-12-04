@@ -42,6 +42,10 @@ half-provisioned.
 
 ## Non-obvious rationale
 
+**Agreements on the application.** While terms or a privacy policy are published, the form must
+send their ids in `acceptedPolicyVersionIds` (`../policies`). They are stored on the application
+with `acceptedPoliciesAt`, because the applicant has no account to attach them to yet.
+
 - **An invite email can fail after approval.** The approval is already saved by then, and the brand has no other way in, so the admin is told when it did not send and can use Resend invite. Resending replaces the token on the same invite, so the older link stops working and the seven days start again.
 
 - `approve` rejects (409 `ALREADY_REVIEWED`) if the application isn't `PENDING` — this guards

@@ -10,6 +10,8 @@ import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 import { AUDIT_TARGET_TYPE } from "#modules/crm-audit/crm-audit.constants.js";
 import { crmAudit } from "#modules/crm-audit/crm-audit.service.js";
+import type { AccountCreationAcceptance } from "#modules/policies/policy.types.js";
+import { toAcceptanceRequestContext } from "#modules/policies/policy.utils.js";
 
 import type {
   AdminInviteQuery,
@@ -36,9 +38,18 @@ const QUERY_PURPOSE_TO_TOKEN_PURPOSE: Record<ValidateTokenQuery["purpose"], Toke
   "password-reset": TokenPurpose.PASSWORD_RESET,
 };
 
+const toAccountCreationAcceptance = (
+  req: Request,
+  acceptedPolicyVersionIds: string[] | undefined,
+): AccountCreationAcceptance => ({
+  ...toAcceptanceRequestContext(req),
+  versionIds: acceptedPolicyVersionIds,
+});
+
 export const authController = {
   async register(req: Request, res: Response) {
-    const { name, email, phone, password, captchaToken } = validated.body<RegisterBody>(res);
+    const { name, email, phone, password, captchaToken, acceptedPolicyVersionIds } =
+      validated.body<RegisterBody>(res);
     const { userId } = await authService.register({
       name,
       email,
@@ -46,6 +57,7 @@ export const authController = {
       password,
       captchaToken,
       remoteIp: req.ip,
+      acceptance: toAccountCreationAcceptance(req, acceptedPolicyVersionIds),
     });
 
     sendSuccess(
@@ -137,10 +149,17 @@ export const authController = {
     sendSuccess(res, null, "Password updated. Other devices have been signed out.");
   },
 
-  async registerBrand(_req: Request, res: Response) {
-    const { inviteToken, name, phone, password } = validated.body<RegisterBrandBody>(res);
+  async registerBrand(req: Request, res: Response) {
+    const { inviteToken, name, phone, password, acceptedPolicyVersionIds } =
+      validated.body<RegisterBrandBody>(res);
     const { accessToken, refreshToken, refreshTokenTtlSeconds, user } =
-      await authService.registerBrand({ inviteToken, name, phone, password });
+      await authService.registerBrand({
+        inviteToken,
+        name,
+        phone,
+        password,
+        acceptance: toAccountCreationAcceptance(req, acceptedPolicyVersionIds),
+      });
 
     setRefreshCookie(res, refreshToken, refreshTokenTtlSeconds);
     sendSuccess(res, { accessToken, user }, "Brand account created.", HTTP_STATUS.CREATED);
@@ -153,10 +172,16 @@ export const authController = {
     sendSuccess(res, invite, "Invite is valid.");
   },
 
-  async registerAdmin(_req: Request, res: Response) {
-    const { inviteToken, phone, password } = validated.body<RegisterAdminBody>(res);
+  async registerAdmin(req: Request, res: Response) {
+    const { inviteToken, phone, password, acceptedPolicyVersionIds } =
+      validated.body<RegisterAdminBody>(res);
     const { accessToken, refreshToken, refreshTokenTtlSeconds, user } =
-      await authService.registerAdmin({ inviteToken, phone, password });
+      await authService.registerAdmin({
+        inviteToken,
+        phone,
+        password,
+        acceptance: toAccountCreationAcceptance(req, acceptedPolicyVersionIds),
+      });
 
     setRefreshCookie(res, refreshToken, refreshTokenTtlSeconds);
     sendSuccess(res, { accessToken, user }, "Admin account created.", HTTP_STATUS.CREATED);
@@ -176,10 +201,16 @@ export const authController = {
     sendSuccess(res, invite, "Invite is valid.");
   },
 
-  async registerRider(_req: Request, res: Response) {
-    const { inviteToken, phone, password } = validated.body<RegisterRiderBody>(res);
+  async registerRider(req: Request, res: Response) {
+    const { inviteToken, phone, password, acceptedPolicyVersionIds } =
+      validated.body<RegisterRiderBody>(res);
     const { accessToken, refreshToken, refreshTokenTtlSeconds, user } =
-      await authService.registerRider({ inviteToken, phone, password });
+      await authService.registerRider({
+        inviteToken,
+        phone,
+        password,
+        acceptance: toAccountCreationAcceptance(req, acceptedPolicyVersionIds),
+      });
 
     setRefreshCookie(res, refreshToken, refreshTokenTtlSeconds);
     sendSuccess(res, { accessToken, user }, "Rider account created.", HTTP_STATUS.CREATED);
@@ -193,9 +224,16 @@ export const authController = {
   },
 
   async registerFromCrmInvite(req: Request, res: Response) {
-    const { inviteToken, name, phone, password } = validated.body<RegisterCrmInviteBody>(res);
+    const { inviteToken, name, phone, password, acceptedPolicyVersionIds } =
+      validated.body<RegisterCrmInviteBody>(res);
     const { accessToken, refreshToken, refreshTokenTtlSeconds, user, crmMembership } =
-      await authService.registerFromCrmInvite({ inviteToken, name, phone, password });
+      await authService.registerFromCrmInvite({
+        inviteToken,
+        name,
+        phone,
+        password,
+        acceptance: toAccountCreationAcceptance(req, acceptedPolicyVersionIds),
+      });
 
     setRefreshCookie(res, refreshToken, refreshTokenTtlSeconds);
     await crmAudit.record({

@@ -15,6 +15,7 @@ export type RouteDocsInfo =
   | { kind: "tenant" }
   | { kind: "rate-limit"; windowMs: number; max: number }
   | { kind: "idempotency" }
-  | { kind: "feature-flag"; key: string };
+  | { kind: "feature-flag"; key: string }
+  | { kind: "policy-agreement"; audiences: readonly string[] };
 
 export type RouteDocsKind = RouteDocsInfo["kind"];

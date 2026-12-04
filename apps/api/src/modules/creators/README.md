@@ -21,6 +21,9 @@ Creator applications (a `User` opting in to become a creator), the admin approve
 
 ## Non-obvious rationale
 
+`POST /apply` runs `requireAcceptedPolicies` for the user and creator documents (`../policies`),
+so it answers `403 AGREEMENT_REQUIRED` while a published one is still unaccepted.
+
 `search_creators` (migration `20260818150000_add_creator_and_look_search`, tuned in `20260818153000_tune_creator_search_trigram_threshold`) only matches `handle`/`name`, filtered to `is_creator = true AND creator_status = 'APPROVED'` — there's no bio/description field on `User` to weight in, unlike products' brand/category join. It uses a **higher** trigram threshold (`0.5`) than product search's `0.4`: names and handles are short, mostly single tokens, so the same threshold that correctly separated real product typos from noise let through real false positives here — searching "kastha" matched "Sabin **Shrestha**" at a `word_similarity` of `0.43`, well above product search's `0.4` cutoff but nowhere near a genuine typo match (`0.75`+ in this same dataset for an actual near-miss spelling). Mismatching a person's account reads worse than mismatching a product, so this module errs further toward precision.
 
 Creator search results don't carry `isFollowing` or a Follow button (`../follows` already has a _different_ existing endpoint, `GET /follows/suggested-creators`, for the "who to follow" sidebar rail, which by construction excludes people you already follow — search doesn't have that guarantee). Adding a Follow action here needs `isFollowing` threaded through `search_creators`/`CreatorSearchResult` first, which hasn't been done — the search card links to the creator's profile instead, where following already works correctly.

@@ -219,6 +219,16 @@ export const PLATFORM_PERMISSION_CATALOG = [
     label: "See background jobs and retry failed ones",
     group: "Platform",
   },
+  {
+    key: "platform:compliance:read",
+    label: "View agreements, brand verification and account closure requests",
+    group: "Compliance",
+  },
+  {
+    key: "platform:compliance:manage",
+    label: "Publish agreements, review brand verification and handle account closure requests",
+    group: "Compliance",
+  },
 ] as const;
 
 export type PlatformPermissionKey = (typeof PLATFORM_PERMISSION_CATALOG)[number]["key"];

@@ -27,4 +27,6 @@ export const platformGuards = {
   withdrawManage: requirePlatformRole("platform:withdraw:manage"),
   teamManage: requirePlatformRole("platform:team:manage"),
   analyticsRead: requirePlatformRole("platform:analytics:read"),
+  complianceRead: requirePlatformRole("platform:compliance:read", "platform:compliance:manage"),
+  complianceManage: requirePlatformRole("platform:compliance:manage"),
 } as const;

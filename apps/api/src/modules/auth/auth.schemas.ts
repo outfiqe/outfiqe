@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { phoneSchema } from "#lib/phone.utils.js";
+import { acceptedPolicyVersionIdsSchema } from "#modules/policies/policy.schemas.js";
 
 const NAME_MIN = 2;
 const NAME_MAX = 100;
@@ -9,6 +10,8 @@ const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
 
 const passwordField = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
+
+const acceptedPolicyVersionIds = acceptedPolicyVersionIdsSchema.optional();
 
 const passwordsMatch = (passwordFields: { password: string; confirmPassword: string }) =>
   passwordFields.password === passwordFields.confirmPassword;
@@ -26,6 +29,7 @@ export const registerSchema = z
     password: passwordField,
     confirmPassword: z.string(),
     captchaToken: z.string().min(1).optional(),
+    acceptedPolicyVersionIds,
   })
   .refine(passwordsMatch, CONFIRM_PASSWORD_ISSUE);
 
@@ -65,6 +69,7 @@ export const changePasswordSchema = z
 export const registerBrandSchema = z
   .object({
     inviteToken: z.string().min(1),
+    acceptedPolicyVersionIds,
     name: z.string().min(NAME_MIN).max(NAME_MAX),
     phone: phoneSchema,
     password: passwordField,
@@ -79,6 +84,7 @@ export const brandInviteQuerySchema = z.object({
 export const registerAdminSchema = z
   .object({
     inviteToken: z.string().min(1),
+    acceptedPolicyVersionIds,
     phone: phoneSchema,
     password: passwordField,
     confirmPassword: z.string(),
@@ -100,6 +106,7 @@ export const riderInviteQuerySchema = z.object({
 export const registerRiderSchema = z
   .object({
     inviteToken: z.string().min(1),
+    acceptedPolicyVersionIds,
     phone: phoneSchema,
     password: passwordField,
     confirmPassword: z.string(),
@@ -109,6 +116,7 @@ export const registerRiderSchema = z
 export const registerCrmInviteSchema = z
   .object({
     inviteToken: z.string().min(1),
+    acceptedPolicyVersionIds,
     name: z.string().min(NAME_MIN).max(NAME_MAX),
     phone: phoneSchema,
     password: passwordField,

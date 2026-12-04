@@ -15,6 +15,7 @@ import { buildCursorPage } from "#lib/pagination.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { locationService } from "#modules/locations/location.service.js";
+import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
 import { brandApplicationErrors } from "./brand-application.errors.js";
@@ -24,7 +25,7 @@ import type {
   BrandApplicationPage,
   BrandApplicationRecord,
   BrandInviteDeliveryResult,
-  CreateBrandApplicationInput,
+  SubmitBrandApplicationInput,
 } from "./brand-application.types.js";
 
 const INVITE_TTL_MS = 7 * millisecondsInDay;
@@ -60,7 +61,12 @@ const emailBrandInvite = async (
 };
 
 export const brandApplicationService = {
-  async submit(input: CreateBrandApplicationInput): Promise<BrandApplicationRecord> {
+  async submit({
+    acceptedPolicyVersionIds: offeredVersionIds,
+    ...input
+  }: SubmitBrandApplicationInput): Promise<BrandApplicationRecord> {
+    const acceptedPolicyVersionIds =
+      await policyAcceptanceService.assertUserAgreementsAccepted(offeredVersionIds);
     const location = input.locationId
       ? await locationService.findSelectableLocation(input.locationId)
       : null;
@@ -68,6 +74,8 @@ export const brandApplicationService = {
       ...input,
       locationId: location?.locationId ?? null,
       city: location?.label ?? null,
+      acceptedPolicyVersionIds,
+      acceptedPoliciesAt: acceptedPolicyVersionIds.length > 0 ? new Date() : null,
     });
 
     const { subject, html } = brandApplicationReceivedInternalTemplate({

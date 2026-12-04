@@ -55,6 +55,8 @@ const removeReportedContent = async (
     case ContentReportTarget.OUTFIT_PHOTO:
       await outfitPhotoService.removeReportedPhoto(principal, targetId);
       return;
+    case ContentReportTarget.PRODUCT:
+      return;
   }
 };
 

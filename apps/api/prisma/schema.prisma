@@ -175,6 +175,10 @@ model User {
   voidedRiderEarnings                      RiderEarning[]              @relation("RiderEarningVoider")
   partnerStatusImports                     PartnerStatusImport[]       @relation("PartnerStatusImportUploader")
   decidedBrandUnavailables                 BrandUnavailableRequest[]   @relation("BrandUnavailableDecider")
+  policyAcceptances                        PolicyAcceptance[]          @relation("PolicyAcceptanceUser")
+  reviewedBrandVerifications               BrandVerification[]         @relation("BrandVerificationReviewer")
+  accountClosureRequests                   AccountClosureRequest[]     @relation("AccountClosureRequester")
+  resolvedAccountClosureRequests           AccountClosureRequest[]     @relation("AccountClosureResolver")
 
   @@index([isCreator, creatorStatus, followerCount])
   @@index([handle(ops: raw("gin_trgm_ops"))], type: Gin, map: "users_handle_trgm_idx")
@@ -285,6 +289,9 @@ model BrandApplication {
   reviewedBy     User?                  @relation("BrandApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   createdAt      DateTime               @default(now()) @map("created_at")
 
+  acceptedPolicyVersionIds String[]  @default([]) @map("accepted_policy_version_ids") @db.Uuid
+  acceptedPoliciesAt       DateTime? @map("accepted_policies_at")
+
   brand Brand?
 
   @@index([locationId])
@@ -355,6 +362,8 @@ model Brand {
   logisticsAlerts          LogisticsAlert[]
   fulfilmentIncidents      BrandFulfilmentIncident[]
   brandReturns             BrandReturn[]
+  verification             BrandVerification?
+  policyAcceptances        PolicyAcceptance[]
 
   @@index([bannerImageAssetId])
   @@index([avatarImageAssetId])
@@ -364,24 +373,30 @@ model Brand {
 }
 
 model Product {
-  id            String        @id @default(uuid()) @db.Uuid
-  brandId       String        @map("brand_id") @db.Uuid
-  brand         Brand         @relation(fields: [brandId], references: [id], onDelete: Cascade)
-  name          String
-  price         Int
-  productTypeId String        @map("product_type_id") @db.Uuid
-  productType   ProductType   @relation(fields: [productTypeId], references: [id])
-  categories    Category[]
-  imageUrl      String?       @map("image_url")
-  lowStock      Boolean       @default(false) @map("low_stock")
-  status        ProductStatus @default(PENDING)
-  reviewedAt    DateTime?     @map("reviewed_at")
-  reviewedById  String?       @map("reviewed_by_id") @db.Uuid
-  reviewedBy    User?         @relation("ProductReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  createdAt     DateTime      @default(now()) @map("created_at")
-  updatedAt     DateTime      @updatedAt @map("updated_at")
-  wornByCount   Int           @default(0) @map("worn_by_count")
-  deletedAt     DateTime?     @map("deleted_at")
+  id               String        @id @default(uuid()) @db.Uuid
+  brandId          String        @map("brand_id") @db.Uuid
+  brand            Brand         @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  name             String
+  price            Int
+  productTypeId    String        @map("product_type_id") @db.Uuid
+  productType      ProductType   @relation(fields: [productTypeId], references: [id])
+  categories       Category[]
+  imageUrl         String?       @map("image_url")
+  lowStock         Boolean       @default(false) @map("low_stock")
+  status           ProductStatus @default(PENDING)
+  reviewedAt       DateTime?     @map("reviewed_at")
+  reviewedById     String?       @map("reviewed_by_id") @db.Uuid
+  reviewedBy       User?         @relation("ProductReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  wornByCount      Int           @default(0) @map("worn_by_count")
+  deletedAt        DateTime?     @map("deleted_at")
+  description      String?
+  material         String?
+  countryOfOrigin  String?       @map("country_of_origin")
+  careInstructions String?       @map("care_instructions")
+  warrantyTerms    String?       @map("warranty_terms")
+  manufacturerName String?       @map("manufacturer_name")
 
   sizeStandardId String?            @map("size_standard_id") @db.Uuid
   sizeStandard   BrandSizeStandard? @relation(fields: [sizeStandardId], references: [id], onDelete: SetNull)
@@ -1045,6 +1060,7 @@ enum ContentReportTarget {
   OUTFIT_BUILD
   OUTFIT_BUILD_COMMENT
   OUTFIT_PHOTO
+  PRODUCT
 }
 
 enum ContentReportReason {
@@ -1056,6 +1072,7 @@ enum ContentReportReason {
   SCAM_OR_MISLEADING
   INTELLECTUAL_PROPERTY
   OTHER
+  COUNTERFEIT
 }
 
 enum ContentReportStatus {
@@ -4914,4 +4931,175 @@ model Location {
   @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "locations_name_normalized_trgm_idx")
   @@index([ancestorIds], type: Gin, map: "locations_ancestor_ids_idx")
   @@map("locations")
+}
+
+enum PolicyDocumentType {
+  TERMS_OF_SERVICE
+  PRIVACY_POLICY
+  SELLER_AGREEMENT
+  CREATOR_TERMS
+  RETURNS_POLICY
+  SHIPPING_POLICY
+  COOKIE_POLICY
+  COMMUNITY_GUIDELINES
+}
+
+enum PolicyVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum PolicyAcceptanceSource {
+  REGISTRATION
+  SOCIAL_SIGN_IN
+  INVITE
+  PROMPT
+  SETTINGS
+  BRAND_APPLICATION
+}
+
+model PolicyVersion {
+  id                   String              @id @default(uuid()) @db.Uuid
+  documentType         PolicyDocumentType  @map("document_type")
+  versionNumber        Int                 @map("version_number")
+  title                String
+  body                 String
+  changeSummary        String?             @map("change_summary")
+  requiresReacceptance Boolean             @default(false) @map("requires_reacceptance")
+  status               PolicyVersionStatus @default(DRAFT)
+  effectiveAt          DateTime?           @map("effective_at")
+  publishedAt          DateTime?           @map("published_at")
+  publishedById        String?             @map("published_by_id") @db.Uuid
+  createdById          String              @map("created_by_id") @db.Uuid
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  acceptances PolicyAcceptance[]
+
+  @@unique([documentType, versionNumber])
+  @@map("policy_versions")
+}
+
+model PolicyAcceptance {
+  id              String                 @id @default(uuid()) @db.Uuid
+  policyVersionId String                 @map("policy_version_id") @db.Uuid
+  policyVersion   PolicyVersion          @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
+  userId          String                 @map("user_id") @db.Uuid
+  user            User                   @relation("PolicyAcceptanceUser", fields: [userId], references: [id], onDelete: Restrict)
+  brandId         String?                @map("brand_id") @db.Uuid
+  brand           Brand?                 @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  signatoryName   String?                @map("signatory_name")
+  signatoryRole   String?                @map("signatory_role")
+  source          PolicyAcceptanceSource
+  ipAddress       String?                @map("ip_address")
+  userAgent       String?                @map("user_agent")
+  acceptedAt      DateTime               @default(now()) @map("accepted_at")
+
+  @@index([userId, acceptedAt])
+  @@index([brandId])
+  @@index([policyVersionId])
+  @@index([acceptedAt])
+  @@map("policy_acceptances")
+}
+
+enum BrandVerificationStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+}
+
+enum BrandBusinessType {
+  SOLE_PROPRIETORSHIP
+  PARTNERSHIP
+  PRIVATE_LIMITED
+  PUBLIC_LIMITED
+  COOPERATIVE
+  OTHER
+}
+
+enum BrandVerificationDocumentKind {
+  BUSINESS_REGISTRATION
+  TAX_REGISTRATION
+  REPRESENTATIVE_AUTHORITY
+  OTHER
+}
+
+model BrandVerification {
+  id                    String                  @id @default(uuid()) @db.Uuid
+  brandId               String                  @unique @map("brand_id") @db.Uuid
+  brand                 Brand                   @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  status                BrandVerificationStatus @default(SUBMITTED)
+  legalName             String                  @map("legal_name")
+  businessType          BrandBusinessType       @map("business_type")
+  registrationNumber    String                  @map("registration_number")
+  registrationAuthority String                  @map("registration_authority")
+  panNumber             String                  @map("pan_number")
+  isVatRegistered       Boolean                 @default(false) @map("is_vat_registered")
+  vatNumber             String?                 @map("vat_number")
+  registeredAddress     String                  @map("registered_address")
+  representativeName    String                  @map("representative_name")
+  representativeRole    String                  @map("representative_role")
+  representativePhone   String                  @map("representative_phone")
+  representativeEmail   String                  @map("representative_email")
+  complaintContact      String                  @map("complaint_contact")
+  returnTerms           String                  @map("return_terms")
+  submittedAt           DateTime                @default(now()) @map("submitted_at")
+  reviewedAt            DateTime?               @map("reviewed_at")
+  reviewedById          String?                 @map("reviewed_by_id") @db.Uuid
+  reviewedBy            User?                   @relation("BrandVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  rejectionReason       String?                 @map("rejection_reason")
+  createdAt             DateTime                @default(now()) @map("created_at")
+  updatedAt             DateTime                @updatedAt @map("updated_at")
+
+  documents BrandVerificationDocument[]
+
+  @@index([status, submittedAt])
+  @@map("brand_verifications")
+}
+
+model BrandVerificationDocument {
+  id                  String                        @id @default(uuid()) @db.Uuid
+  brandVerificationId String                        @map("brand_verification_id") @db.Uuid
+  brandVerification   BrandVerification             @relation(fields: [brandVerificationId], references: [id], onDelete: Cascade)
+  kind                BrandVerificationDocumentKind
+  fileName            String                        @map("file_name")
+  mimeType            String                        @map("mime_type")
+  sizeBytes           Int                           @map("size_bytes")
+  content             Bytes
+  uploadedById        String                        @map("uploaded_by_id") @db.Uuid
+  createdAt           DateTime                      @default(now()) @map("created_at")
+  removedAt           DateTime?                     @map("removed_at")
+
+  @@index([brandVerificationId, removedAt])
+  @@map("brand_verification_documents")
+}
+
+enum AccountClosureSource {
+  SELF_SERVICE
+  FACEBOOK_DATA_DELETION
+}
+
+enum AccountClosureStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model AccountClosureRequest {
+  id               String               @id @default(uuid()) @db.Uuid
+  userId           String               @map("user_id") @db.Uuid
+  user             User                 @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
+  source           AccountClosureSource
+  reason           String?
+  status           AccountClosureStatus @default(PENDING)
+  confirmationCode String               @unique @map("confirmation_code")
+  requestedAt      DateTime             @default(now()) @map("requested_at")
+  resolvedAt       DateTime?            @map("resolved_at")
+  resolvedById     String?              @map("resolved_by_id") @db.Uuid
+  resolvedBy       User?                @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote   String?              @map("resolution_note")
+
+  @@index([userId, requestedAt])
+  @@index([status, requestedAt])
+  @@map("account_closure_requests")
 }
