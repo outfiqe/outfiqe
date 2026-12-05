@@ -6,7 +6,11 @@ import { requirePlatformRole } from "#modules/platform-access/platform-access.mi
 
 import { SUPPORT_PERMISSION, SUPPORT_READ_PERMISSIONS } from "./support.constants.js";
 import { supportController } from "./support.controller.js";
-import { supportCreateRateLimit, supportReplyRateLimit } from "./support.rate-limit.js";
+import {
+  supportCreateRateLimit,
+  supportReopenRateLimit,
+  supportReplyRateLimit,
+} from "./support.rate-limit.js";
 import {
   adminAssignSchema,
   adminChangeStatusSchema,
@@ -54,6 +58,7 @@ supportRoutes.post(
 
 supportRoutes.post(
   "/reopen/:token",
+  supportReopenRateLimit,
   validate({ params: reopenTokenParamsSchema }),
   supportController.reopen,
 );

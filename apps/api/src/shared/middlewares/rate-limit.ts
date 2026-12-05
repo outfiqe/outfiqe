@@ -16,9 +16,11 @@ type RateLimitOptions = {
   max: number;
   keyGenerator: (req: Request, res: Response) => string | undefined;
   message?: string;
+  errorCode?: string;
 };
 
 const DEFAULT_MESSAGE = "Too many requests. Please try again later.";
+const DEFAULT_ERROR_CODE = "RATE_LIMITED";
 
 export const rateLimit = ({
   namespace,
@@ -26,6 +28,7 @@ export const rateLimit = ({
   max,
   keyGenerator,
   message,
+  errorCode,
 }: RateLimitOptions) => {
   const enforceRateLimit = async (req: Request, res: Response, next: NextFunction) => {
     const identifier = keyGenerator(req, res);
@@ -44,7 +47,11 @@ export const rateLimit = ({
         );
 
         return next(
-          new AppError("RATE_LIMITED", message ?? DEFAULT_MESSAGE, HTTP_STATUS.TOO_MANY_REQUESTS),
+          new AppError(
+            errorCode ?? DEFAULT_ERROR_CODE,
+            message ?? DEFAULT_MESSAGE,
+            HTTP_STATUS.TOO_MANY_REQUESTS,
+          ),
         );
       }
 
@@ -55,5 +62,10 @@ export const rateLimit = ({
     }
   };
 
-  return describeRouteHandler(enforceRateLimit, { kind: "rate-limit", windowMs, max });
+  return describeRouteHandler(enforceRateLimit, {
+    kind: "rate-limit",
+    windowMs,
+    max,
+    ...(errorCode ? { errorCode, errorMessage: message ?? DEFAULT_MESSAGE } : {}),
+  });
 };

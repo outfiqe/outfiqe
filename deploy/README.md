@@ -95,6 +95,7 @@ Copy `.env.prod.example` and replace every `######`. Notes:
 - `DIRECT_DATABASE_URL` — Supabase **direct** string (port 5432). Used only for `prisma migrate deploy`, never at runtime.
 - `REDIS_URL` / `IMAGE_QUEUE_REDIS_HOST` — both point at the internal `redis` service.
 - `UPLOADS_DIR` / `IMAGE_STORAGE_ROOT_DIR` / `IMAGE_TEMP_UPLOAD_DIR` — keep under `/data`; they map to the shared volumes.
+- `UPLOADS_MIN_FREE_DISK_MEGABYTES` — uploads are paused while the filesystem holding uploads has less free space than this. Default `4096`, deliberately above the 3072 MB a deploy needs, so user uploads cannot take the space the next deploy needs.
 - `ALLOWED_ORIGINS` — every frontend origin, comma-separated. Tenant subdomains are matched against `TENANT_BASE_DOMAIN`, and when `APP_ENV` is `dev` or `prod` they are only accepted over `https`. An `http` origin works in a deployed environment only when it is listed here.
 
 ## CI/CD
@@ -131,6 +132,8 @@ The free-space preflight then fails loudly with `docker system df` output if cle
 Other things sharing that disk, worth checking first when space runs short: the `app-uploads` / `app-image-assets` / `app-image-temp` volumes (`STORAGE_DRIVER=local` puts every user upload on the droplet), the Redis AOF, and container logs — every service caps its logs via the `x-container-logging` anchor, which is what keeps a long-lived JSON log from becoming the next outage.
 
 When clearing space by hand, never pass `--volumes` to `docker system prune`. It would destroy `app-uploads`, `app-image-assets`, and `redis-data`. Plain `docker image prune -af` leaves volumes alone.
+
+If uploads are paused (`UPLOADS_UNAVAILABLE`, with an "Uploads paused" line in the API log), free space on the droplet or move uploads off it; lowering `UPLOADS_MIN_FREE_DISK_MEGABYTES` below what a deploy needs only moves the failure to the next deploy.
 
 ## Known gotchas
 

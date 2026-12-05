@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { CLICK_TRACKING_LIMIT } from "#constants/request-limits.constants.js";
 import { optionalAuth } from "#middlewares/optional-auth.js";
 import { rateLimit } from "#middlewares/rate-limit.js";
 import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
@@ -37,6 +38,13 @@ const recordViewRateLimit = rateLimit({
   namespace: "creator-look-view",
   windowMs: VIEW_RATE_LIMIT_WINDOW_MS,
   max: VIEW_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (req) => req.ip,
+});
+
+const tagClickRateLimit = rateLimit({
+  namespace: "creator-look-tag-click",
+  windowMs: CLICK_TRACKING_LIMIT.WINDOW_MS,
+  max: CLICK_TRACKING_LIMIT.MAX_REQUESTS,
   keyGenerator: (req) => req.ip,
 });
 
@@ -181,6 +189,7 @@ creatorLookRoutes.post(
 
 creatorLookRoutes.post(
   "/:lookId/tags/:productId/click",
+  tagClickRateLimit,
   optionalAuth,
   validate({ params: tagClickParamsSchema, body: tagClickSchema }),
   creatorLookController.recordTagClick,

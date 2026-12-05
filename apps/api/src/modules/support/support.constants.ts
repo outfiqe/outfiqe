@@ -1,4 +1,4 @@
-import { millisecondsInDay, millisecondsInHour } from "date-fns/constants";
+import { millisecondsInDay, millisecondsInHour, millisecondsInMinute } from "date-fns/constants";
 
 import { SupportStatus } from "#generated/prisma/enums.js";
 
@@ -40,6 +40,8 @@ export const SUPPORT_TICKET_CREATE_WINDOW_MS = millisecondsInDay;
 export const MAX_SUPPORT_TICKETS_PER_WINDOW = 5;
 export const SUPPORT_REPLY_WINDOW_MS = millisecondsInHour;
 export const MAX_SUPPORT_REPLIES_PER_WINDOW = 30;
+export const SUPPORT_REOPEN_WINDOW_MS = 15 * millisecondsInMinute;
+export const MAX_SUPPORT_REOPENS_PER_WINDOW = 20;
 
 export const SUBJECT_MAX_LENGTH = 140;
 export const MESSAGE_MIN_LENGTH = 20;

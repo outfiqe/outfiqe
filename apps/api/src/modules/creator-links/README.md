@@ -1,6 +1,12 @@
 # creator-links
 
-n## Errors
+n## Click limit
+
+`POST /:token/click` works without signing in, so each visitor address is limited to
+`CLICK_TRACKING_LIMIT` (also applied to tag clicks on posts). The limit is generous because a
+refused click also stops the visitor reaching the linked page.
+
+## Errors
 
 `creator-link.errors.ts` holds the errors this module raises from more than one place.
 
