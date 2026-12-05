@@ -36,6 +36,7 @@ const DETAIL_FORM_PATHS = new Set([
 
 const DETAIL_FORM_PATH_PATTERNS = [
   /^\/orders\/(?!refunds$|unavailable-items$)[^/]+$/,
+  /^\/compliance\/brands\/[^/]+$/,
   /^\/support\/[^/]+$/,
   /^\/crm\/customers\/[^/]+$/,
   /^\/crm\/partners\/[^/]+$/,
@@ -51,6 +52,12 @@ const LIST_PATHS = new Set([
   "/categories",
   "/collections",
   "/commissions",
+  "/compliance",
+  "/compliance/acceptances",
+  "/compliance/account-closures",
+  "/compliance/agreements",
+  "/compliance/business-details",
+  "/compliance/selling-requirements",
   "/content-browser",
   "/content-reports",
   "/coupons",
