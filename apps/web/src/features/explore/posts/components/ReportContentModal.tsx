@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import type { ContentReportReasonValue } from "../../feed/api/exploreFeedSchemas";
 
 type ReportContentModalProps = {
-  targetLabel: "drop" | "chime" | "build" | "photo";
+  targetLabel: "drop" | "chime" | "build" | "photo" | "product";
   isPending: boolean;
   onConfirm: (input: { reason: ContentReportReasonValue; note?: string }) => void;
   onCancel: () => void;
@@ -23,6 +23,11 @@ const REASON_OPTIONS: { value: ContentReportReasonValue; label: string }[] = [
   { value: "OTHER", label: "Something else" },
 ];
 
+const COUNTERFEIT_OPTION: (typeof REASON_OPTIONS)[number] = {
+  value: "COUNTERFEIT",
+  label: "Fake or counterfeit item",
+};
+
 const NOTE_MAX = 500;
 
 export const ReportContentModal = ({
@@ -37,6 +42,8 @@ export const ReportContentModal = ({
 
   const noteRequired = reason === "OTHER";
   const canSubmit = !noteRequired || note.trim().length > 0;
+  const reasonOptions =
+    targetLabel === "product" ? [COUNTERFEIT_OPTION, ...REASON_OPTIONS] : REASON_OPTIONS;
 
   return (
     <Modal
@@ -61,7 +68,7 @@ export const ReportContentModal = ({
       <div className="space-y-4">
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-foreground">What&apos;s wrong?</legend>
-          {REASON_OPTIONS.map((option) => (
+          {reasonOptions.map((option) => (
             <label key={option.value} className="flex items-center gap-2 text-sm text-foreground">
               <input
                 type="radio"

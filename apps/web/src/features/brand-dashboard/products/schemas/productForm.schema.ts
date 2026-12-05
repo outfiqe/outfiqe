@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { thriftConditionSchema } from "@/features/products/api/productSchemas";
 
+import { productDisclosureFormShape } from "./productDisclosure.schema";
 import { fitRangeDraftSchema, toFitRange } from "./sizeChart.schema";
 
 const NAME_MIN = 2;
@@ -55,6 +56,7 @@ export const productFormSchema = z
       .min(THRIFT_CONDITION_NOTES_MIN)
       .max(THRIFT_CONDITION_NOTES_MAX)
       .optional(),
+    ...productDisclosureFormShape,
   })
   .refine(thriftConditionFieldsPresentWhenThrift, {
     message: THRIFT_CONDITION_REQUIRED_MESSAGE,
@@ -84,6 +86,7 @@ export const buildEditProductFormSchema = (originalType: string) =>
         .min(THRIFT_CONDITION_NOTES_MIN)
         .max(THRIFT_CONDITION_NOTES_MAX)
         .optional(),
+      ...productDisclosureFormShape,
     })
     .refine((data) => data.type === originalType || (data.sizes && data.sizes.length > 0), {
       message: "Add at least one size for the new type",
