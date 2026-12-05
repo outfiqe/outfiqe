@@ -1,4 +1,4 @@
-import { parsePolicyMarkup } from "../utils/parsePolicyMarkup";
+import { parsePolicyMarkup } from "@outfiqe/utils";
 
 export const PolicyMarkup = ({ body }: { body: string }) => (
   <>

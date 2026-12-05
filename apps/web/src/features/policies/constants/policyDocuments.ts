@@ -1,23 +1,16 @@
 import type { PolicyDocumentType } from "@outfiqe/types";
+import {
+  buildPolicyDocumentPath,
+  POLICY_DOCUMENT_SLUGS,
+  SIGNUP_POLICY_DOCUMENT_TYPES,
+} from "@outfiqe/utils";
 
-export const POLICY_DOCUMENT_SLUGS: Record<PolicyDocumentType, string> = {
-  TERMS_OF_SERVICE: "terms",
-  PRIVACY_POLICY: "privacy",
-  SELLER_AGREEMENT: "brand-terms",
-  CREATOR_TERMS: "creator-terms",
-  RETURNS_POLICY: "returns-policy",
-  SHIPPING_POLICY: "shipping-policy",
-  COOKIE_POLICY: "cookies",
-  COMMUNITY_GUIDELINES: "community-guidelines",
-};
+export { POLICY_DOCUMENT_SLUGS };
 
-export const SIGNUP_DOCUMENT_TYPES: readonly PolicyDocumentType[] = [
-  "TERMS_OF_SERVICE",
-  "PRIVACY_POLICY",
-];
+export const SIGNUP_DOCUMENT_TYPES: readonly PolicyDocumentType[] = SIGNUP_POLICY_DOCUMENT_TYPES;
 
 export const buildPolicyPath = (documentType: PolicyDocumentType): string =>
-  `/legal/${POLICY_DOCUMENT_SLUGS[documentType]}`;
+  buildPolicyDocumentPath(documentType);
 
 export const buildPolicyVersionPath = (
   documentType: PolicyDocumentType,
