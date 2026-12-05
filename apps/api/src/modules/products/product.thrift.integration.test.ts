@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { BrandRole, ProductStatus, UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import {
   createSizeStandard,
   ensureProductType,
@@ -26,8 +27,8 @@ const createUser = async (role: UserRole) =>
     },
   });
 
-const createBrand = () =>
-  prisma.brand.create({
+const createBrand = async () => {
+  const brand = await prisma.brand.create({
     data: {
       name: `Thrift Brand ${randomUUID().slice(0, 6)}`,
       contactName: "Contact",
@@ -36,6 +37,9 @@ const createBrand = () =>
       instagram: `@${randomUUID().slice(0, 8)}`,
     },
   });
+  await makeBrandPickupReady(brand.id);
+  return brand;
+};
 
 const createBrandOwner = async (brandId: string) => {
   const owner = await createUser(UserRole.BRAND_OWNER);

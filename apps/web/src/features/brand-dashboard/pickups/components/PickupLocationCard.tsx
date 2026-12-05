@@ -64,7 +64,7 @@ export const PickupLocationCard = ({ pickupLocation }: PickupLocationCardProps) 
           </Badge>
         )}
         <Badge tone={isCoveredByOutfiqePickup ? "success" : "neutral"} showDot={false}>
-          {isCoveredByOutfiqePickup ? "Outfiqe pickup" : "You ship"}
+          {isCoveredByOutfiqePickup ? "Outfiqe pickup" : "No pickup here yet"}
         </Badge>
       </div>
       <p className="mt-1 text-sm text-foreground">

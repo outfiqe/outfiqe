@@ -6,6 +6,8 @@ import { isForeignKeyConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { categoryService } from "#modules/categories/category.service.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
+import { logisticsErrors } from "#modules/logistics/logistics.errors.js";
+import { logisticsPickupCoverage } from "#modules/logistics/logistics.pickup-coverage.js";
 import { productTypeService } from "#modules/product-types/product-type.service.js";
 import { sizeStandardService } from "#modules/size-standards/size-standard.service.js";
 
@@ -149,6 +151,9 @@ export const productService = {
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
     const brandId = await requireBrandId(userId);
+    if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
+      throw logisticsErrors.pickupAddressRequired();
+    }
     if (imageAssetIds?.length) {
       await imageProcessingService.assertAssetsOwnedBy(imageAssetIds, userId);
     }

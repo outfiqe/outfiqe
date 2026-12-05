@@ -13,10 +13,7 @@ import {
 } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
-import {
-  enableOrderLogisticsForBrands,
-  requireFixtureId,
-} from "#test/integration/logistics-fixtures.js";
+import { requireFixtureId } from "#test/integration/logistics-fixtures.js";
 import { authHeaderFor } from "#test/integration/order-fixtures.js";
 import { createRefundableOrder } from "#test/integration/refund-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -38,7 +35,6 @@ describe("marking an order returned after cancelling one item", () => {
         { unitPrice: 300, qty: 2 },
       ],
     });
-    await enableOrderLogisticsForBrands(items.map(({ group }) => group.brandId));
     const twoUnitSizeId = requireFixtureId(items[1]?.size.id);
     const stockBefore = await readStock(twoUnitSizeId);
 

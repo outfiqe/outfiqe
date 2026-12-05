@@ -7,6 +7,7 @@ import { CreatorStatus, NotificationType } from "#generated/prisma/enums.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import { OUTBOX_TOPIC } from "#outbox/outbox.constants.js";
 import { redis } from "#redis/redis.client.js";
+import { buildUploadedPhotoFields } from "#test/integration/creator-look-fixtures.js";
 import {
   createOutfitProduct,
   createOutfitUser,
@@ -20,8 +21,6 @@ import {
 import { testApp } from "#test/integration/test-app.js";
 
 import { notifyOutfitActivity } from "../outfit.notifications.js";
-
-const LOOK_IMAGE_URL = "https://cdn.outfiqe.test/looks/dashain.jpg";
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -62,8 +61,11 @@ const lockedBuild = async (owner: OutfitTestUser) => {
   return { outfitId, shirt, trousers };
 };
 
-const lookBody = (sizesWorn: { productId: string; sizeWorn: string }[]) => ({
-  imageUrls: [LOOK_IMAGE_URL],
+const lookBody = async (
+  poster: OutfitTestUser,
+  sizesWorn: { productId: string; sizeWorn: string }[],
+) => ({
+  ...(await buildUploadedPhotoFields(poster.id)),
   caption: "Dashain look",
   sizesWorn,
 });
@@ -81,7 +83,7 @@ describe("posting a build as a Creator Look", () => {
   it("posts the locked version, tagged with every item, and returns the same look when repeated", async () => {
     const owner = await makeApprovedCreator(await createOutfitUser("Sita"));
     const { outfitId, shirt, trousers } = await lockedBuild(owner);
-    const body = lookBody([
+    const body = await lookBody(owner, [
       { productId: shirt.id, sizeWorn: "M" },
       { productId: trousers.id, sizeWorn: "M" },
     ]);
@@ -103,17 +105,48 @@ describe("posting a build as a Creator Look", () => {
     );
   });
 
+  it("rejects a build photo that doesn't match the look's shape or isn't an upload of the poster", async () => {
+    const owner = await makeApprovedCreator(await createOutfitUser("Sita"));
+    const { outfitId, shirt, trousers } = await lockedBuild(owner);
+    const sizes = [
+      { productId: shirt.id, sizeWorn: "M" },
+      { productId: trousers.id, sizeWorn: "M" },
+    ];
+    const squarePhotos = await buildUploadedPhotoFields(owner.id, { layout: "SQUARE" });
+
+    const wrongShape = await postLook(owner, outfitId, {
+      ...squarePhotos,
+      layout: "PORTRAIT",
+      sizesWorn: sizes,
+    });
+    const rawUrl = await postLook(owner, outfitId, {
+      imageUrls: ["https://cdn.outfiqe.test/looks/raw.jpg"],
+      sizesWorn: sizes,
+    });
+    const matching = await postLook(owner, outfitId, {
+      ...squarePhotos,
+      layout: "SQUARE",
+      sizesWorn: sizes,
+    });
+
+    expect(wrongShape.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    expect(wrongShape.body.code).toBe("PHOTO_SHAPE_MISMATCH");
+    expect(rawUrl.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    expect(rawUrl.body.code).toBe("PHOTO_ASSET_REQUIRED");
+    expect(matching.status).toBe(HTTP_STATUS.CREATED);
+  });
+
   it("needs a locked build, a size for every item, a member and an approved creator", async () => {
     const owner = await makeApprovedCreator(await createOutfitUser("Sita"));
     const outsider = await makeApprovedCreator(await createOutfitUser("Hari"));
     const shopper = await createOutfitUser("Gita");
     const { outfitId, shirt, trousers } = await lockedBuild(owner);
     const shopperBuild = await lockedBuild(shopper);
-    const fullSizes = lookBody([
+    const fullSizes = await lookBody(owner, [
       { productId: shirt.id, sizeWorn: "M" },
       { productId: trousers.id, sizeWorn: "M" },
     ]);
-    const shopperSizes = lookBody([
+    const shopperSizes = await lookBody(shopper, [
       { productId: shopperBuild.shirt.id, sizeWorn: "M" },
       { productId: shopperBuild.trousers.id, sizeWorn: "M" },
     ]);
@@ -121,7 +154,7 @@ describe("posting a build as a Creator Look", () => {
     const missingSize = await postLook(
       owner,
       outfitId,
-      lookBody([{ productId: shirt.id, sizeWorn: "M" }]),
+      await lookBody(owner, [{ productId: shirt.id, sizeWorn: "M" }]),
     );
     const asOutsider = await postLook(outsider, outfitId, fullSizes);
     const asShopper = await postLook(shopper, shopperBuild.outfitId, shopperSizes);
@@ -150,7 +183,7 @@ describe("posting a build as a Creator Look", () => {
       { productId: shirt.id, sizeWorn: "M" },
       { productId: trousers.id, sizeWorn: "M" },
     ];
-    const firstLook = await postLook(creator, outfitId, lookBody(sizes));
+    const firstLook = await postLook(creator, outfitId, await lookBody(creator, sizes));
     expect((await readMyLook(creator, outfitId)).body.data).toMatchObject({
       lookId: firstLook.body.data.id,
       isOutdated: false,
@@ -180,7 +213,7 @@ describe("posting a build as a Creator Look", () => {
       }),
     ).toBe(1);
 
-    const secondLook = await postLook(creator, outfitId, lookBody(sizes));
+    const secondLook = await postLook(creator, outfitId, await lookBody(creator, sizes));
     expect(secondLook.status).toBe(HTTP_STATUS.CREATED);
     expect(secondLook.body.data.id).not.toBe(firstLook.body.data.id);
     expect((await readMyLook(creator, outfitId)).body.data).toMatchObject({

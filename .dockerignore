@@ -21,5 +21,6 @@ GRAPH_REPORT.md
 **/.DS_Store
 apps/api/src/storage/logs
 apps/api/uploads
+apps/api/image-pipeline-temp
 apps/web/.next
 apps/admin/dist

@@ -22,7 +22,8 @@ link to the eventual multi-format variants.
   method (`upload` → `uploadFiles`, `uploadThroughPipeline` → `uploadFilesThroughPipeline`).
 - `upload.service.ts` — both methods first re-check each buffer's real type with
   `detectImageMimeType` (`#lib/image-type.utils.js`) and reject anything that is not a genuine
-  JPEG/PNG/WebP (`INVALID_FILE`, `422`). `uploadFiles` then maps each `Express.Multer.File` to a
+  JPEG/PNG/WebP (`INVALID_FILE`, `422`). The signature bytes themselves live in
+  `@outfiqe/image-pipeline` (`detectImageSignatureFormat`). `uploadFiles` then maps each `Express.Multer.File` to a
   `storage.upload` call, passing the **detected** mime type; `uploadFilesThroughPipeline`
   additionally writes the buffer to the pipeline's temp store (its key extension also comes from the
   detected type) and calls `imageProcessingService.submitUploadForOwner`, returning
@@ -42,6 +43,15 @@ For `/pipeline`, the service also hands the buffer to `image-processing` (temp s
 persists the returned `assetId` on its `ProductImage` / `CreatorLookImage` row.
 
 ## Non-obvious rationale
+
+- **Both routes, and `POST /api/image-processing`, share one capacity protection**
+  (`#middlewares/upload-capacity.js`): free disk space, uploads in progress, requests per hour and
+  volume per hour and day. The values and the reasoning are in `shared/middlewares/README.md`. The
+  multer parser also allows only a few small text fields, since clients send files only.
+- **A file multer refuses is not counted in the volume allowances**, only in the request count.
+- `/pipeline` decodes each image before storing anything, so an unreadable file is rejected (422)
+  without leaving a stored copy. If a later step fails after the file was stored, the stored file and
+  its temp copy are deleted before the error is returned.
 
 - **multer's own error strings never reach the client.** `LIMIT_FILE_SIZE` → `"File too large"`,
   `LIMIT_FILE_COUNT` → `"Too many files"` — neither says what the limit is. `messageForMulterError`

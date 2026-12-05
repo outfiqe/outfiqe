@@ -3,7 +3,7 @@
   "info": {
     "title": "Outfiqe API",
     "version": "1.0.0",
-    "description": "The Outfiqe REST API. Every response is JSON.\n\n- Success: `{ success: true, message, data }`\n- Error: `{ success: false, message, code, details? }`"
+    "description": "The Outfiqe REST API. Every response is JSON.\n\n- Success: `{ success: true, message, data }`\n- Error: `{ success: false, message, code, details? }`\n\nSigned-in changes (any method other than GET, HEAD or OPTIONS) are limited to 200 a minute for each account, counted across every route. Past that the API answers `429` with code `RATE_LIMITED` and a `Retry-After` header."
   },
   "servers": [
     {
@@ -22,7 +22,7 @@
     },
     {
       "name": "Addresses",
-      "description": "A per-user address book. A shopper saves one or more delivery addresses, marks one as the default, and reuses them at checkout instead of retyping name / phone / street / city / landmark every time. The `Order` row still snapshots the delivery fields it always did (see `../orders/README.md`); this module only persists reusable copies."
+      "description": "A per-user address book. A shopper saves one or more delivery addresses, marks one as the default, and reuses them at checkout instead of retyping name / phone / street / place / landmark every time. The `Order` row still snapshots the delivery fields it always did (see `../orders/README.md`); this module only persists reusable copies."
     },
     {
       "name": "Admin invites",
@@ -74,7 +74,7 @@
     },
     {
       "name": "Cart",
-      "description": "The shopper's persisted bag: one `Cart` per user, holding `CartItem` rows plus the delivery `city` and (since the discount-architecture work) an `appliedCouponCode`. Nothing here is trusted at checkout — `orders` re-resolves stock, price, and coupon validity independently — this module exists to give the shopper an accurate preview before they get there."
+      "description": "The shopper's persisted bag: one `Cart` per user, holding `CartItem` rows plus the delivery place (`locationId`, with `city` as its label) and (since the discount-architecture work) an `appliedCouponCode`. Nothing here is trusted at checkout — `orders` re-resolves stock, price, and coupon validity independently — this module exists to give the shopper an accurate preview before they get there."
     },
     {
       "name": "Categories",
@@ -169,7 +169,7 @@
     },
     {
       "name": "Delivery zones",
-      "description": "Delivery pricing and delivery-time estimates by city. Each zone belongs to one country and holds:"
+      "description": "Delivery pricing and delivery-time estimates. Each zone is a pricing tier that belongs to one country and holds:"
     },
     {
       "name": "Feature flags",
@@ -200,6 +200,10 @@
       "description": "Public, real-time weekly rankings of brands across four categories — Trending, Most purchased, Most loved, Fastest growing. Backs the navbar's \"Leaderboard\" dropdown and the `/leaderboard` page."
     },
     {
+      "name": "Locations",
+      "description": "A hierarchical location master for Nepal: province, district, municipality and an optional neighbourhood (\"area\") that staff add under a municipality. Delivery zone pricing, hub pickup coverage, courier delivery coverage, addresses, carts and pickup locations all hang off these nodes. Typed city names are gone: the `city` text stored beside a `locationId` is only a label snapshot of the chosen place."
+    },
+    {
       "name": "Logistics alerts",
       "description": "Outfiqe-run delivery. Brands press \"Ready for pickup\". An Outfiqe rider collects the items with a scan. The Outfiqe hub checks them and combines each order into one parcel. Any delivery partner takes the parcel to the customer. Every step is a recorded tracking event. The full behaviour is in `docs/PRD-ORDER-LOGISTICS.md`."
     },
@@ -213,6 +217,10 @@
     },
     {
       "name": "Logistics customer tracking",
+      "description": "Outfiqe-run delivery. Brands press \"Ready for pickup\". An Outfiqe rider collects the items with a scan. The Outfiqe hub checks them and combines each order into one parcel. Any delivery partner takes the parcel to the customer. Every step is a recorded tracking event. The full behaviour is in `docs/PRD-ORDER-LOGISTICS.md`."
+    },
+    {
+      "name": "Logistics delivery coverage",
       "description": "Outfiqe-run delivery. Brands press \"Ready for pickup\". An Outfiqe rider collects the items with a scan. The Outfiqe hub checks them and combines each order into one parcel. Any delivery partner takes the parcel to the customer. Every step is a recorded tracking event. The full behaviour is in `docs/PRD-ORDER-LOGISTICS.md`."
     },
     {
@@ -277,6 +285,10 @@
     },
     {
       "name": "Orders",
+      "description": "Turns a shopper's cart (or a single Buy Now item) into a paid or cash-on-delivery order, then carries it through fulfilment, cancellation and returns — for the shopper, the admin team, and each brand shipping its own part of the order."
+    },
+    {
+      "name": "Orders cancellation requests",
       "description": "Turns a shopper's cart (or a single Buy Now item) into a paid or cash-on-delivery order, then carries it through fulfilment, cancellation and returns — for the shopper, the admin team, and each brand shipping its own part of the order."
     },
     {
@@ -658,19 +670,17 @@
                     "maxLength": 120
                   },
                   "phone": {
-                    "type": "string",
-                    "minLength": 6,
-                    "maxLength": 20
+                    "type": "string"
                   },
                   "address": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 300
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "landmark": {
                     "type": "string",
@@ -688,7 +698,7 @@
                   "fullName",
                   "phone",
                   "address",
-                  "city"
+                  "locationId"
                 ]
               },
               "example": {
@@ -933,19 +943,17 @@
                     "maxLength": 120
                   },
                   "phone": {
-                    "type": "string",
-                    "minLength": 6,
-                    "maxLength": 20
+                    "type": "string"
                   },
                   "address": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 300
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "landmark": {
                     "type": "string",
@@ -6660,7 +6668,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "name": {
                     "type": "string",
@@ -7698,7 +7706,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   }
                 },
                 "required": [
@@ -8225,7 +8233,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "password": {
                     "type": "string",
@@ -9178,8 +9186,8 @@
       }
     },
     "/api/auth/oauth/{provider}/link/start": {
-      "get": {
-        "operationId": "get-api-auth-oauth-provider-link-start",
+      "post": {
+        "operationId": "post-api-auth-oauth-provider-link-start",
         "summary": "Link start",
         "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 20 requests per 15 minutes.\n\nDefined in `apps/api/src/modules/auth/oauth/oauth.routes.ts`.",
         "tags": [
@@ -9666,7 +9674,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "phone": {
                     "type": "string",
@@ -9822,7 +9830,7 @@
       "post": {
         "operationId": "post-api-auth-register-admin",
         "summary": "Register admin",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 30 requests per 1 hour.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
         "tags": [
           "Auth"
         ],
@@ -10019,6 +10027,26 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10027,7 +10055,7 @@
       "post": {
         "operationId": "post-api-auth-register-brand",
         "summary": "Register brand",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 30 requests per 1 hour.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
         "tags": [
           "Auth"
         ],
@@ -10125,6 +10153,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -10633,7 +10681,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   }
                 },
                 "required": [
@@ -10885,12 +10933,22 @@
       "post": {
         "operationId": "post-api-auth-session",
         "summary": "Session",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Browser sessions that send the refresh-token cookie must also send the `X-CSRF-Token` header. Calls that only send a Bearer token can leave it out.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
         "tags": [
           "Auth"
         ],
         "security": [],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "description": "The value of the CSRF cookie. Only needed with the refresh-token cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -11023,6 +11081,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CSRF_MISMATCH": {
+                    "summary": "This request could not be verified. Please retry.",
+                    "value": {
+                      "success": false,
+                      "message": "This request could not be verified. Please retry.",
+                      "code": "CSRF_MISMATCH"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -11124,7 +11202,7 @@
       "post": {
         "operationId": "post-api-auth-verify-email",
         "summary": "Verify email",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 60 requests per 15 minutes.\n\nDefined in `apps/api/src/modules/auth/auth.routes.ts`.",
         "tags": [
           "Auth"
         ],
@@ -11229,6 +11307,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -12129,7 +12227,7 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           {
                             "type": "null"
@@ -12141,7 +12239,7 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           {
                             "type": "null"
@@ -13561,7 +13659,7 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           {
                             "type": "null"
@@ -13573,7 +13671,7 @@
                           {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
                           {
                             "type": "null"
@@ -17262,7 +17360,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "phone": {
                     "type": "string",
@@ -17281,10 +17379,10 @@
                       "BOTH"
                     ]
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": [
@@ -19168,29 +19266,31 @@
                           ]
                         },
                         "feeType": {
+                          "default": "PERCENT",
                           "type": "string",
                           "enum": [
                             "FLAT",
                             "PERCENT"
                           ]
                         },
-                        "flatAmount": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 9007199254740991
-                        },
                         "ratePercent": {
                           "type": "number",
-                          "exclusiveMinimum": 0,
+                          "minimum": 0,
                           "maximum": 100
                         }
                       },
                       "required": [
                         "minPrice",
                         "maxPrice",
-                        "feeType"
+                        "ratePercent"
                       ]
                     }
+                  },
+                  "minimumFeePerUnit": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -22355,149 +22455,6 @@
         }
       }
     },
-    "/api/cart/city": {
-      "patch": {
-        "operationId": "patch-api-cart-city",
-        "summary": "Update city",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `CUSTOMER`.\n\nDefined in `apps/api/src/modules/cart/cart.routes.ts`.",
-        "tags": [
-          "Cart"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "city": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
-                  }
-                },
-                "required": [
-                  "city"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "description": "No integration test records this response yet, so only the envelope is shown."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "UNAUTHORIZED": {
-                    "summary": "Authentication required.",
-                    "value": {
-                      "success": false,
-                      "message": "Authentication required.",
-                      "code": "UNAUTHORIZED"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "ACCOUNT_SUSPENDED": {
-                    "summary": "This account has been suspended.",
-                    "value": {
-                      "success": false,
-                      "message": "This account has been suspended.",
-                      "code": "ACCOUNT_SUSPENDED"
-                    }
-                  },
-                  "FORBIDDEN": {
-                    "summary": "You do not have permission to do this.",
-                    "value": {
-                      "success": false,
-                      "message": "You do not have permission to do this.",
-                      "code": "FORBIDDEN"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "VALIDATION_ERROR": {
-                    "summary": "Invalid request",
-                    "value": {
-                      "success": false,
-                      "message": "Invalid request",
-                      "code": "VALIDATION_ERROR",
-                      "details": [
-                        {
-                          "code": "invalid_type",
-                          "expected": "string",
-                          "path": [
-                            "name"
-                          ],
-                          "message": "Invalid input: expected string, received undefined"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/cart/coupon": {
       "post": {
         "operationId": "post-api-cart-coupon",
@@ -23690,6 +23647,149 @@
                       "code": "TESTC94B81",
                       "discountAmount": 1000,
                       "prepaidOnly": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCOUNT_SUSPENDED": {
+                    "summary": "This account has been suspended.",
+                    "value": {
+                      "success": false,
+                      "message": "This account has been suspended.",
+                      "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart/location": {
+      "patch": {
+        "operationId": "patch-api-cart-location",
+        "summary": "Update location",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `CUSTOMER`.\n\nDefined in `apps/api/src/modules/cart/cart.routes.ts`.",
+        "tags": [
+          "Cart"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "locationId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "locationId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
                     }
                   }
                 }
@@ -25302,12 +25402,12 @@
                   "activeFrom": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "activeUntil": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   }
                 },
                 "required": [
@@ -26212,12 +26312,12 @@
                   "activeFrom": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "activeUntil": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "isActive": {
                     "type": "boolean"
@@ -37088,7 +37188,7 @@
       "post": {
         "operationId": "post-api-creator-links-token-click",
         "summary": "Record click",
-        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n\nDefined in `apps/api/src/modules/creator-links/creator-link.routes.ts`.",
+        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/creator-links/creator-link.routes.ts`.",
         "tags": [
           "Creator links"
         ],
@@ -37216,6 +37316,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -37946,7 +38066,8 @@
                     "enum": [
                       "PORTRAIT",
                       "SQUARE",
-                      "TALL"
+                      "TALL",
+                      "LANDSCAPE"
                     ]
                   },
                   "taggedProducts": {
@@ -38461,7 +38582,8 @@
                     "enum": [
                       "PORTRAIT",
                       "SQUARE",
-                      "TALL"
+                      "TALL",
+                      "LANDSCAPE"
                     ]
                   },
                   "taggedProducts": {
@@ -40646,7 +40768,7 @@
       "post": {
         "operationId": "post-api-creator-looks-lookId-tags-productId-click",
         "summary": "Record tag click",
-        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
+        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
         "tags": [
           "Creator looks"
         ],
@@ -40794,6 +40916,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -48028,7 +48170,7 @@
                         "type": "string",
                         "maxLength": 200,
                         "format": "email",
-                        "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                       },
                       {
                         "type": "null"
@@ -48764,7 +48906,7 @@
                         "type": "string",
                         "maxLength": 200,
                         "format": "email",
-                        "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                       },
                       {
                         "type": "null"
@@ -51925,7 +52067,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "roleId": {
                     "type": "string",
@@ -62796,13 +62938,14 @@
                     "default": "NP",
                     "type": "string"
                   },
-                  "cities": {
+                  "locationIds": {
                     "default": [],
+                    "maxItems": 1000,
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 120
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
                   "standardDeliveryFee": {
@@ -63094,12 +63237,13 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
-                  "cities": {
+                  "locationIds": {
+                    "maxItems": 1000,
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 120
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
                   "standardDeliveryFee": {
@@ -63557,204 +63701,6 @@
         }
       }
     },
-    "/api/delivery-zones/cities": {
-      "get": {
-        "operationId": "get-api-delivery-zones-cities",
-        "summary": "Search cities",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/delivery-zones/delivery-zone.routes.ts`.",
-        "tags": [
-          "Delivery zones"
-        ],
-        "security": [],
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 50
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "description": "No integration test records this response yet, so only the envelope is shown."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "VALIDATION_ERROR": {
-                    "summary": "Invalid request",
-                    "value": {
-                      "success": false,
-                      "message": "Invalid request",
-                      "code": "VALIDATION_ERROR",
-                      "details": [
-                        {
-                          "code": "invalid_type",
-                          "expected": "string",
-                          "path": [
-                            "name"
-                          ],
-                          "message": "Invalid input: expected string, received undefined"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/delivery-zones/estimate": {
-      "get": {
-        "operationId": "get-api-delivery-zones-estimate",
-        "summary": "Estimate",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/delivery-zones/delivery-zone.routes.ts`.",
-        "tags": [
-          "Delivery zones"
-        ],
-        "security": [],
-        "parameters": [
-          {
-            "name": "city",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "estimate": {
-                          "type": "object",
-                          "properties": {
-                            "earliestDate": {
-                              "type": "string"
-                            },
-                            "latestDate": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "example": {
-                  "success": true,
-                  "message": "Delivery estimate.",
-                  "data": {
-                    "estimate": {
-                      "earliestDate": "2026-11-15",
-                      "latestDate": "2026-11-16"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "VALIDATION_ERROR": {
-                    "summary": "Invalid request",
-                    "value": {
-                      "success": false,
-                      "message": "Invalid request",
-                      "code": "VALIDATION_ERROR",
-                      "details": [
-                        {
-                          "code": "invalid_type",
-                          "expected": "string",
-                          "path": [
-                            "name"
-                          ],
-                          "message": "Invalid input: expected string, received undefined"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/delivery-zones/history": {
       "get": {
         "operationId": "get-api-delivery-zones-history",
@@ -63900,6 +63846,131 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delivery-zones/quote": {
+      "get": {
+        "operationId": "get-api-delivery-zones-quote",
+        "summary": "Quote",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/delivery-zones/delivery-zone.routes.ts`.",
+        "tags": [
+          "Delivery zones"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "subtotal",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            }
+          },
+          {
+            "name": "paymentMethod",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COD",
+                "ESEWA",
+                "KHALTI"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -65823,7 +65894,7 @@
       "post": {
         "operationId": "post-api-image-processing",
         "summary": "Upload image processing",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/image-processing/image-processing.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/image-processing/image-processing.routes.ts`.",
         "tags": [
           "Image processing"
         ],
@@ -65968,12 +66039,40 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "UPLOAD_LIMIT_REACHED": {
+                    "summary": "You've uploaded too many times in the last hour. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "You've uploaded too many times in the last hour. Please try again later.",
+                      "code": "UPLOAD_LIMIT_REACHED"
+                    }
+                  },
                   "RATE_LIMITED": {
                     "summary": "Too many requests. Please try again later.",
                     "value": {
                       "success": false,
                       "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOADS_UNAVAILABLE": {
+                    "summary": "Photo uploads are paused for the moment. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Photo uploads are paused for the moment. Please try again later.",
+                      "code": "UPLOADS_UNAVAILABLE"
                     }
                   }
                 }
@@ -66248,6 +66347,1109 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations": {
+      "get": {
+        "operationId": "get-api-locations",
+        "summary": "List children",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "parentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "NP",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post-api-locations",
+        "summary": "Create area",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:orders:manage`.\n- Rate limit: 30 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "parentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "parentId",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations/{locationId}": {
+      "get": {
+        "operationId": "get-api-locations-locationId",
+        "summary": "Get by ID",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch-api-locations-locationId",
+        "summary": "Update location",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:orders:manage`.\n- Rate limit: 30 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "isDeliveryEnabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations/cities": {
+      "get": {
+        "operationId": "get-api-locations-cities",
+        "summary": "List cities",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "provinceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "NP",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations/manage": {
+      "get": {
+        "operationId": "get-api-locations-manage",
+        "summary": "List children including inactive",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:orders:manage`.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "NP",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations/manage/search": {
+      "get": {
+        "operationId": "get-api-locations-manage-search",
+        "summary": "Search including inactive",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:orders:manage`.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "NP",
+              "type": "string"
+            }
+          },
+          {
+            "name": "provinceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations/search": {
+      "get": {
+        "operationId": "get-api-locations-search",
+        "summary": "Search",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/locations/location.routes.ts`.",
+        "tags": [
+          "Locations"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "NP",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -68602,6 +69804,131 @@
         }
       }
     },
+    "/api/logistics/admin/coverage-gaps": {
+      "get": {
+        "operationId": "get-api-logistics-admin-coverage-gaps",
+        "summary": "List gaps",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:logistics:read`, `platform:logistics:manage`.\n\nDefined in `apps/api/src/modules/logistics/delivery-coverage/coverage.routes.ts`.",
+        "tags": [
+          "Logistics delivery coverage"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "NP",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/logistics/admin/hubs": {
       "get": {
         "operationId": "get-api-logistics-admin-hubs",
@@ -69500,10 +70827,10 @@
         }
       }
     },
-    "/api/logistics/admin/hubs/{hubId}/pickup-zones": {
+    "/api/logistics/admin/hubs/{hubId}/pickup-coverage": {
       "put": {
-        "operationId": "put-api-logistics-admin-hubs-hubId-pickup-zones",
-        "summary": "Set pickup zones",
+        "operationId": "put-api-logistics-admin-hubs-hubId-pickup-coverage",
+        "summary": "Set pickup coverage",
         "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:logistics:manage`.\n- Rate limit: 60 requests per 1 minute.\n\nDefined in `apps/api/src/modules/logistics/hubs/hub.routes.ts`.",
         "tags": [
           "Logistics hubs"
@@ -69523,6 +70850,14 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -69532,24 +70867,30 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "deliveryZoneIds": {
-                    "maxItems": 200,
+                  "rules": {
+                    "maxItems": 500,
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      "type": "object",
+                      "properties": {
+                        "locationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "isExcluded": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "locationId",
+                        "isExcluded"
+                      ]
                     }
                   }
                 },
                 "required": [
-                  "deliveryZoneIds"
-                ]
-              },
-              "example": {
-                "deliveryZoneIds": [
-                  "00000000-0000-4000-8000-000000000001",
-                  "00000000-0000-4000-8000-000000000002"
+                  "rules"
                 ]
               }
             }
@@ -69576,108 +70917,8 @@
                       "type": "string"
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "countryCode": {
-                          "type": "string"
-                        },
-                        "address": {
-                          "type": "string"
-                        },
-                        "city": {
-                          "type": "string"
-                        },
-                        "phone": {
-                          "type": "string"
-                        },
-                        "timeZone": {
-                          "type": "string"
-                        },
-                        "workingDays": {
-                          "type": "array",
-                          "items": {
-                            "type": "integer"
-                          }
-                        },
-                        "openTime": {
-                          "type": "string"
-                        },
-                        "closeTime": {
-                          "type": "string"
-                        },
-                        "pickupRoundTimes": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "readyCutoffMinutes": {
-                          "type": "integer"
-                        },
-                        "partnerCollectionTime": {
-                          "type": "string"
-                        },
-                        "isActive": {
-                          "type": "boolean"
-                        },
-                        "pickupZones": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
-                              },
-                              "name": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      }
+                      "description": "No integration test records this response yet, so only the envelope is shown."
                     }
-                  }
-                },
-                "example": {
-                  "success": true,
-                  "message": "Hub pickup areas updated.",
-                  "data": {
-                    "id": "00000000-0000-4000-8000-000000000003",
-                    "name": "Kathmandu Hub",
-                    "countryCode": "NP",
-                    "address": "Teku Road",
-                    "city": "Kathmandu",
-                    "phone": "+9779812345678",
-                    "timeZone": "Asia/Kathmandu",
-                    "workingDays": [
-                      0,
-                      1
-                    ],
-                    "openTime": "09:00",
-                    "closeTime": "19:00",
-                    "pickupRoundTimes": [
-                      "11:00",
-                      "15:00"
-                    ],
-                    "readyCutoffMinutes": 60,
-                    "partnerCollectionTime": "17:30",
-                    "isActive": true,
-                    "pickupZones": [
-                      {
-                        "id": "00000000-0000-4000-8000-000000000001",
-                        "name": "Valley"
-                      },
-                      {
-                        "id": "00000000-0000-4000-8000-000000000002",
-                        "name": "Pokhara"
-                      }
-                    ]
                   }
                 }
               }
@@ -69739,12 +70980,12 @@
                       "code": "VALIDATION_ERROR",
                       "details": [
                         {
-                          "expected": "array",
                           "code": "invalid_type",
+                          "expected": "string",
                           "path": [
-                            "deliveryZoneIds"
+                            "name"
                           ],
-                          "message": "Invalid input: expected array, received undefined"
+                          "message": "Invalid input: expected string, received undefined"
                         }
                       ]
                     }
@@ -70434,6 +71675,19 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "standardParcelFee": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -71080,6 +72334,19 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "standardParcelFee": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -71530,6 +72797,208 @@
                       "code": "HUB_NOT_IN_PARTNER_COUNTRY"
                     }
                   },
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logistics/admin/partners/{partnerId}/coverage": {
+      "put": {
+        "operationId": "put-api-logistics-admin-partners-partnerId-coverage",
+        "summary": "Replace coverage",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:logistics:manage`.\n- Rate limit: 60 requests per 1 minute.\n\nDefined in `apps/api/src/modules/logistics/partners/partner.routes.ts`.",
+        "tags": [
+          "Logistics partners"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "partnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hubId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "rules": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "locationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "isExcluded": {
+                          "type": "boolean"
+                        },
+                        "priority": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        }
+                      },
+                      "required": [
+                        "locationId",
+                        "isExcluded",
+                        "priority"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "hubId",
+                  "rules"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
                   "VALIDATION_ERROR": {
                     "summary": "Invalid request",
                     "value": {
@@ -72785,401 +74254,6 @@
                       "success": false,
                       "message": "You do not have permission to do this.",
                       "code": "FORBIDDEN"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "VALIDATION_ERROR": {
-                    "summary": "Invalid request",
-                    "value": {
-                      "success": false,
-                      "message": "Invalid request",
-                      "code": "VALIDATION_ERROR",
-                      "details": [
-                        {
-                          "code": "invalid_type",
-                          "expected": "string",
-                          "path": [
-                            "name"
-                          ],
-                          "message": "Invalid input: expected string, received undefined"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "RATE_LIMITED": {
-                    "summary": "Too many requests. Please try again later.",
-                    "value": {
-                      "success": false,
-                      "message": "Too many requests. Please try again later.",
-                      "code": "RATE_LIMITED"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/logistics/admin/partners/{partnerId}/zones": {
-      "put": {
-        "operationId": "put-api-logistics-admin-partners-partnerId-zones",
-        "summary": "Replace zones",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:logistics:manage`.\n- Rate limit: 60 requests per 1 minute.\n\nDefined in `apps/api/src/modules/logistics/partners/partner.routes.ts`.",
-        "tags": [
-          "Logistics partners"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "partnerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "hubId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  },
-                  "zones": {
-                    "maxItems": 300,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "deliveryZoneId": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        "priority": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 100
-                        },
-                        "isActive": {
-                          "default": true,
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "deliveryZoneId",
-                        "priority"
-                      ]
-                    }
-                  }
-                },
-                "required": [
-                  "hubId",
-                  "zones"
-                ]
-              },
-              "example": {
-                "hubId": "00000000-0000-4000-8000-000000000001",
-                "zones": [
-                  {
-                    "deliveryZoneId": "00000000-0000-4000-8000-000000000002",
-                    "priority": 1
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "code": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "countryCode": {
-                          "type": "string"
-                        },
-                        "adapterKey": {
-                          "type": "string"
-                        },
-                        "isActive": {
-                          "type": "boolean"
-                        },
-                        "supportsBooking": {
-                          "type": "boolean"
-                        },
-                        "supportsWebhooks": {
-                          "type": "boolean"
-                        },
-                        "supportsPolling": {
-                          "type": "boolean"
-                        },
-                        "supportsCod": {
-                          "type": "boolean"
-                        },
-                        "supportsCodAmountUpdate": {
-                          "type": "boolean"
-                        },
-                        "supportsCancel": {
-                          "type": "boolean"
-                        },
-                        "webhookVerification": {
-                          "type": "string"
-                        },
-                        "referencePattern": {
-                          "type": "string"
-                        },
-                        "codRemittanceDays": {
-                          "type": "integer"
-                        },
-                        "trackingUrlTemplate": {
-                          "type": "null"
-                        },
-                        "webhookUrl": {
-                          "type": "null"
-                        },
-                        "accounts": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "hubId": {
-                                "type": "string"
-                              },
-                              "hubName": {
-                                "type": "string"
-                              },
-                              "merchantAccountRef": {
-                                "type": "string"
-                              },
-                              "pickupPointRef": {
-                                "type": "null"
-                              },
-                              "credentialsKey": {
-                                "type": "string"
-                              },
-                              "credentials": {
-                                "type": "object",
-                                "properties": {
-                                  "hasApiKey": {
-                                    "type": "boolean"
-                                  },
-                                  "hasBaseUrl": {
-                                    "type": "boolean"
-                                  },
-                                  "hasWebhookSecret": {
-                                    "type": "boolean"
-                                  },
-                                  "hasPreviousWebhookSecret": {
-                                    "type": "boolean"
-                                  }
-                                }
-                              },
-                              "isActive": {
-                                "type": "boolean"
-                              }
-                            }
-                          }
-                        },
-                        "zones": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "hubId": {
-                                "type": "string"
-                              },
-                              "deliveryZoneId": {
-                                "type": "string"
-                              },
-                              "deliveryZoneName": {
-                                "type": "string"
-                              },
-                              "priority": {
-                                "type": "integer"
-                              },
-                              "isActive": {
-                                "type": "boolean"
-                              }
-                            }
-                          }
-                        },
-                        "statusMappings": {
-                          "type": "array",
-                          "items": {}
-                        }
-                      }
-                    }
-                  }
-                },
-                "example": {
-                  "success": true,
-                  "message": "Delivery areas saved.",
-                  "data": {
-                    "id": "00000000-0000-4000-8000-000000000003",
-                    "code": "courier-fee81a",
-                    "name": "Valley Courier",
-                    "countryCode": "NP",
-                    "adapterKey": "MANUAL",
-                    "isActive": true,
-                    "supportsBooking": false,
-                    "supportsWebhooks": false,
-                    "supportsPolling": false,
-                    "supportsCod": true,
-                    "supportsCodAmountUpdate": false,
-                    "supportsCancel": false,
-                    "webhookVerification": "NONE",
-                    "referencePattern": "PX-\\d+",
-                    "codRemittanceDays": 7,
-                    "trackingUrlTemplate": null,
-                    "webhookUrl": null,
-                    "accounts": [
-                      {
-                        "hubId": "00000000-0000-4000-8000-000000000001",
-                        "hubName": "Test Hub 504caf",
-                        "merchantAccountRef": "OUTFIQE-01",
-                        "pickupPointRef": null,
-                        "credentialsKey": "VALLEY_KTM",
-                        "credentials": {
-                          "hasApiKey": false,
-                          "hasBaseUrl": false,
-                          "hasWebhookSecret": false,
-                          "hasPreviousWebhookSecret": false
-                        },
-                        "isActive": true
-                      }
-                    ],
-                    "zones": [
-                      {
-                        "hubId": "00000000-0000-4000-8000-000000000001",
-                        "deliveryZoneId": "00000000-0000-4000-8000-000000000002",
-                        "deliveryZoneName": "Valley 0fa2ba",
-                        "priority": 1,
-                        "isActive": true
-                      }
-                    ],
-                    "statusMappings": []
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "UNAUTHORIZED": {
-                    "summary": "Authentication required.",
-                    "value": {
-                      "success": false,
-                      "message": "Authentication required.",
-                      "code": "UNAUTHORIZED"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "FORBIDDEN": {
-                    "summary": "You do not have permission to do this.",
-                    "value": {
-                      "success": false,
-                      "message": "You do not have permission to do this.",
-                      "code": "FORBIDDEN"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "PARTNER_HAS_NO_ACCOUNT_AT_HUB": {
-                    "summary": "Add our merchant account with this partner for the hub first.",
-                    "value": {
-                      "success": false,
-                      "message": "Add our merchant account with this partner for the hub first.",
-                      "code": "PARTNER_HAS_NO_ACCOUNT_AT_HUB"
                     }
                   }
                 }
@@ -74896,7 +75970,7 @@
                   "roundStartsAt": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                   }
                 },
                 "required": [
@@ -76355,7 +77429,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "name": {
                     "type": "string",
@@ -76767,14 +77841,10 @@
                       }
                     ]
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
-                  },
-                  "countryCode": {
-                    "default": "NP",
-                    "type": "string"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "latitude": {
                     "anyOf": [
@@ -76817,7 +77887,7 @@
                   "contactName",
                   "contactPhone",
                   "address",
-                  "city"
+                  "locationId"
                 ]
               },
               "example": {
@@ -77121,14 +78191,10 @@
                       }
                     ]
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
-                  },
-                  "countryCode": {
-                    "default": "NP",
-                    "type": "string"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "latitude": {
                     "anyOf": [
@@ -77171,7 +78237,7 @@
                   "contactName",
                   "contactPhone",
                   "address",
-                  "city"
+                  "locationId"
                 ]
               },
               "example": {
@@ -84000,7 +85066,7 @@
                   "scannedAt": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                   }
                 },
                 "required": [
@@ -87291,9 +88357,6 @@
                         "suggestedKind": {
                           "type": "string"
                         },
-                        "suggestedWalletId": {
-                          "type": "string"
-                        },
                         "suggestedAccountName": {
                           "type": "string"
                         },
@@ -87311,7 +88374,6 @@
                     "amountAwaitingDetails": 1200,
                     "canEdit": true,
                     "suggestedKind": "ESEWA",
-                    "suggestedWalletId": "9800000000",
                     "suggestedAccountName": "Refund Buyer",
                     "destination": null
                   }
@@ -87538,9 +88600,6 @@
                         "suggestedKind": {
                           "type": "string"
                         },
-                        "suggestedWalletId": {
-                          "type": "string"
-                        },
                         "suggestedAccountName": {
                           "type": "string"
                         },
@@ -87582,7 +88641,6 @@
                     "amountAwaitingDetails": 1200,
                     "canEdit": true,
                     "suggestedKind": "ESEWA",
-                    "suggestedWalletId": "9800000000",
                     "suggestedAccountName": "Refund Buyer",
                     "destination": {
                       "kind": "BANK",
@@ -88021,6 +89079,16 @@
                 "CANCELLED",
                 "RETURNED"
               ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
             }
           },
           {
@@ -89662,6 +90730,455 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/admin/cancellation-requests": {
+      "get": {
+        "operationId": "get-api-orders-admin-cancellation-requests",
+        "summary": "List for staff",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:orders:read`, `platform:orders:manage`.\n\nDefined in `apps/api/src/modules/orders/cancellation-requests/cancellation-request.routes.ts`.",
+        "tags": [
+          "Orders cancellation requests"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/admin/cancellation-requests/{groupId}/approve": {
+      "post": {
+        "operationId": "post-api-orders-admin-cancellation-requests-groupId-approve",
+        "summary": "Approve",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:orders:manage`.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/orders/cancellation-requests/cancellation-request.routes.ts`.",
+        "tags": [
+          "Orders cancellation requests"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/admin/cancellation-requests/{groupId}/reject": {
+      "post": {
+        "operationId": "post-api-orders-admin-cancellation-requests-groupId-reject",
+        "summary": "Reject",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:orders:manage`.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/orders/cancellation-requests/cancellation-request.routes.ts`.",
+        "tags": [
+          "Orders cancellation requests"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -92937,19 +94454,17 @@
                     "maxLength": 120
                   },
                   "phone": {
-                    "type": "string",
-                    "minLength": 6,
-                    "maxLength": 20
+                    "type": "string"
                   },
                   "address": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 300
                   },
-                  "city": {
+                  "locationId": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "landmark": {
                     "type": "string",
@@ -93003,7 +94518,7 @@
                   "fullName",
                   "phone",
                   "address",
-                  "city",
+                  "locationId",
                   "paymentMethod"
                 ]
               },
@@ -93367,6 +94882,181 @@
                     "value": {
                       "success": false,
                       "message": "Too many checkout attempts. Please wait a moment and try again.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/checkout/delivery-coverage": {
+      "get": {
+        "operationId": "get-api-orders-checkout-delivery-coverage",
+        "summary": "Get checkout delivery coverage",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Account role: `CUSTOMER`.\n- Rate limit: 60 requests per 1 minute.\n\nDefined in `apps/api/src/modules/orders/order.routes.ts`.",
+        "tags": [
+          "Orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "buyNowProductId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "buyNowQty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ACCOUNT_SUSPENDED": {
+                    "summary": "This account has been suspended.",
+                    "value": {
+                      "success": false,
+                      "message": "This account has been suspended.",
+                      "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
                     }
                   }
@@ -103920,7 +105610,8 @@
                     "enum": [
                       "PORTRAIT",
                       "SQUARE",
-                      "TALL"
+                      "TALL",
+                      "LANDSCAPE"
                     ]
                   },
                   "sizesWorn": {
@@ -117040,7 +118731,6 @@
                 "outfit_try_on",
                 "outfit_public_feed",
                 "size_fit",
-                "order_logistics",
                 "khalti_payments"
               ]
             }
@@ -125334,13 +127024,9 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "isStretchable": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "boolean",
+                      "null"
                     ]
                   },
                   "isThrift": {
@@ -126166,13 +127852,9 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "isStretchable": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "boolean",
+                      "null"
                     ]
                   },
                   "isThrift": {
@@ -127634,13 +129316,9 @@
                 "type": "object",
                 "properties": {
                   "isStretchable": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "boolean",
+                      "null"
                     ]
                   },
                   "sizes": {
@@ -134777,7 +136455,7 @@
       "post": {
         "operationId": "post-api-support-reopen-token",
         "summary": "Reopen",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/support/support.routes.ts`.",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 20 requests per 15 minutes.\n\nDefined in `apps/api/src/modules/support/support.routes.ts`.",
         "tags": [
           "Support"
         ],
@@ -134898,6 +136576,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -138908,7 +140606,7 @@
       "post": {
         "operationId": "post-api-uploads",
         "summary": "Upload",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
         "tags": [
           "Uploads"
         ],
@@ -139035,6 +140733,46 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOAD_LIMIT_REACHED": {
+                    "summary": "You've uploaded too many times in the last hour. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "You've uploaded too many times in the last hour. Please try again later.",
+                      "code": "UPLOAD_LIMIT_REACHED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOADS_UNAVAILABLE": {
+                    "summary": "Photo uploads are paused for the moment. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Photo uploads are paused for the moment. Please try again later.",
+                      "code": "UPLOADS_UNAVAILABLE"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -139043,7 +140781,7 @@
       "post": {
         "operationId": "post-api-uploads-pipeline",
         "summary": "Upload through pipeline",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
         "tags": [
           "Uploads"
         ],
@@ -139163,12 +140901,40 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "UPLOAD_LIMIT_REACHED": {
+                    "summary": "You've uploaded too many times in the last hour. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "You've uploaded too many times in the last hour. Please try again later.",
+                      "code": "UPLOAD_LIMIT_REACHED"
+                    }
+                  },
                   "RATE_LIMITED": {
                     "summary": "Too many requests. Please try again later.",
                     "value": {
                       "success": false,
                       "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOADS_UNAVAILABLE": {
+                    "summary": "Photo uploads are paused for the moment. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Photo uploads are paused for the moment. Please try again later.",
+                      "code": "UPLOADS_UNAVAILABLE"
                     }
                   }
                 }
@@ -139449,7 +141215,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
                   "name": {
                     "type": "string",
@@ -144630,12 +146396,12 @@
                   "startsAt": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "endsAt": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   }
                 },
                 "required": [
@@ -144852,12 +146618,12 @@
                   "startsAt": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "endsAt": {
                     "type": "string",
                     "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "isActive": {
                     "type": "boolean"

@@ -264,8 +264,7 @@ export const logisticsPackingService = {
     });
     const partner = await logisticsParcelPartner.choosePartner({
       hubId,
-      city: order.city,
-      countryCode: order.countryCode,
+      locationId: order.locationId,
       requiresCod: codAmountToCollect > NOTHING_TO_COLLECT,
       requestedPartnerId: body.partnerId,
     });

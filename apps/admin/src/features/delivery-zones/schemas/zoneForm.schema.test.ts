@@ -18,9 +18,14 @@ const messageFor = (overrides: Partial<typeof VALID>, field: keyof typeof VALID)
 };
 
 describe("zoneFormSchema", () => {
-  it("accepts a complete zone, with or without cities", () => {
+  it("accepts a complete zone, with or without places", () => {
     expect(zoneFormSchema.safeParse(VALID).success).toBe(true);
-    expect(zoneFormSchema.safeParse({ ...VALID, cities: ["Lalitpur"] }).success).toBe(true);
+    expect(
+      zoneFormSchema.safeParse({
+        ...VALID,
+        locations: [{ id: "municipality-godawari", label: "Godawari, Lalitpur" }],
+      }).success,
+    ).toBe(true);
   });
 
   it("names each missing field", () => {

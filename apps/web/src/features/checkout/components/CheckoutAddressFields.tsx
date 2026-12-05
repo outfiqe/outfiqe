@@ -11,7 +11,7 @@ import {
 import type { Control } from "react-hook-form";
 
 import { PRIVATE_ANALYTICS_CLASS_NAME } from "@/features/analytics/constants/analytics.constants";
-import { CityAutocomplete } from "@/features/delivery-zones";
+import { LocationPicker } from "@/features/locations";
 
 import type { CheckoutInput } from "../api/checkoutSchemas";
 
@@ -52,12 +52,31 @@ export const CheckoutAddressFields = ({ control }: CheckoutAddressFieldsProps) =
 
     <FormField
       control={control}
+      name="location"
+      render={({ field: { ref, name, value, onChange, onBlur } }) => (
+        <FormItem>
+          <FormControl>
+            <LocationPicker
+              ref={ref}
+              name={name}
+              value={value ?? null}
+              onChange={onChange}
+              onBlur={onBlur}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+
+    <FormField
+      control={control}
       name="address"
       render={({ field }) => (
         <FormItem>
           <FormLabel>Address</FormLabel>
           <FormControl>
-            <Input placeholder="Tole, ward, landmark" {...field} />
+            <Input placeholder="Tole, area and ward (e.g. Baseni, Ward 5)" {...field} />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -65,25 +84,6 @@ export const CheckoutAddressFields = ({ control }: CheckoutAddressFieldsProps) =
     />
 
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <FormField
-        control={control}
-        name="city"
-        render={({ field: { ref, name, value, onChange, onBlur } }) => (
-          <FormItem>
-            <FormLabel>City</FormLabel>
-            <FormControl>
-              <CityAutocomplete
-                ref={ref}
-                name={name}
-                value={value}
-                onChange={onChange}
-                onBlur={onBlur}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
       <FormField
         control={control}
         name="landmark"

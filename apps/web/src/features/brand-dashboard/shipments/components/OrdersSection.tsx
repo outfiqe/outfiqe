@@ -3,8 +3,6 @@
 import { Button, FormBanner, SearchInput, Skeleton } from "@outfiqe/design-system";
 import { useDebouncedSearch } from "@outfiqe/hooks";
 
-import { useFeatureFlagState } from "@/shared/hooks/useFeatureFlag";
-
 import { MissingPickupLocationBanner } from "../../pickups/components/MissingPickupLocationBanner";
 import { DeliveryReliabilityPanel } from "../../reliability/components/DeliveryReliabilityPanel";
 import { BrandReturnsPanel } from "../../returns/components/BrandReturnsPanel";
@@ -17,22 +15,19 @@ export const OrdersSection = () => {
   const { searchText, setSearchText, search } = useDebouncedSearch();
   const { data, isPending, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useBrandShipments(search);
-  const { isEnabled: isOrderLogisticsOn, isResolved: isOrderLogisticsKnown } =
-    useFeatureFlagState("order_logistics");
-  const mayOrderLogisticsBeOn = isOrderLogisticsOn || !isOrderLogisticsKnown;
   const shipments = data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <div>
-      {isOrderLogisticsOn && <MissingPickupLocationBanner />}
+      <MissingPickupLocationBanner />
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Orders</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          One shipment per order — pack, ship and track your items.
+          One shipment per order. Pack your items and our rider collects them.
         </p>
       </div>
       <DeliveryReliabilityPanel />
-      <BrandReturnsPanel isOrderLogisticsOn={mayOrderLogisticsBeOn} />
+      <BrandReturnsPanel />
 
       <SearchInput
         value={searchText}

@@ -3,6 +3,7 @@ import { Router } from "express";
 import { validate } from "#middlewares/validate.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 
+import { coverageDryRunQuerySchema } from "../delivery-coverage/coverage.schemas.js";
 import { logisticsStaffWriteRateLimit } from "../logistics.rate-limits.js";
 import { logisticsPartnerController } from "./partner.controller.js";
 import {
@@ -12,7 +13,7 @@ import {
   partnerBodySchema,
   partnerIdParamSchema,
   partnerStatusImportParamSchema,
-  replacePartnerZonesSchema,
+  replacePartnerCoverageSchema,
   savePartnerStatusMapSchema,
 } from "./partner.schemas.js";
 
@@ -52,11 +53,15 @@ logisticsPartnerRoutes.put(
 );
 
 logisticsPartnerRoutes.put(
-  "/:partnerId/zones",
+  "/:partnerId/coverage",
   ...platformGuards.logisticsManage,
   logisticsStaffWriteRateLimit,
-  validate({ params: partnerIdParamSchema, body: replacePartnerZonesSchema }),
-  logisticsPartnerController.replaceZones,
+  validate({
+    params: partnerIdParamSchema,
+    query: coverageDryRunQuerySchema,
+    body: replacePartnerCoverageSchema,
+  }),
+  logisticsPartnerController.replaceCoverage,
 );
 
 logisticsPartnerRoutes.put(

@@ -67,15 +67,4 @@ export const logisticsPickupLocationRepository = {
       data: { isActive: false, isDefault: false },
     });
   },
-
-  async findOldestActiveLocation(
-    client: DbClient,
-    brandId: string,
-  ): Promise<{ id: string } | null> {
-    return client.brandPickupLocation.findFirst({
-      where: { brandId, isActive: true },
-      orderBy: { createdAt: "asc" },
-      select: { id: true },
-    });
-  },
 };

@@ -3,9 +3,9 @@
 ## Purpose
 
 The buyer's view of their own orders — the list at `/orders` and the single-order page at
-`/orders/[id]`, including resuming or cancelling an unpaid wallet order, cancelling single items
-while the brand still has them, seeing each refund, and telling us where to send a refund that
-can't go back automatically.
+`/orders/[id]`, including resuming or cancelling an unpaid wallet order, cancelling a whole order
+that hasn't shipped yet (COD included), cancelling single items while the brand still has them,
+seeing each refund, and telling us where to send a refund that can't go back automatically.
 
 ## Structure
 
@@ -15,7 +15,7 @@ can't go back automatically.
   first page fails it shows `LoadErrorNotice` ("We couldn't load your orders" + Try again), never
   the empty state, so a buyer is not told they have no orders; a later page failing keeps the
   orders already shown.
-- `components/OrderRow.tsx` — one summary row in that list.
+- `components/OrderRow.tsx` — one summary row in that list. When items were cancelled it adds a line from `describeOrderRowRefund` ("2 items cancelled · Rs. X refund on its way", "... · Action needed: add refund details" highlighted, "... · Rs. X off what you pay on delivery"), read from the summary's `refundSummary`.
 - `components/OrderDetailBody.tsx` — the `/orders/[id]` page body. Picks the header treatment from
   payment state and composes `OrderTrackingTimeline` (an order with `trackingStage`, delivered
   through the Outfiqe hub, plus `ShipmentTrackers` for any brand-shipped groups in it), otherwise
@@ -34,6 +34,9 @@ can't go back automatically.
   messages in `@/i18n/messages`.
 - `components/OrderTracker.tsx` — the PLACED→PACKED→SHIPPED→DELIVERED stepper (or a "cancelled"
   line).
+- `components/OrderCancellationNotice.tsx` — the status block at the top of the order page for a cancelled or partly cancelled order: what happened, why, and what happens to the money. With one refund cause, the reason is its `CANCELLATION_REASON_SENTENCES` sentence. With several, each cause gets a `MIXED_CAUSE_CLAUSES` clause joined into one sentence ("You cancelled some items, and the brand couldn't supply others."). The summary has no per-item causes, and separate "it" sentences read as if one person cancelled the whole order for two reasons. The refunds list below names each item. Built by `buildOrderCancellationNotice` (`utils/orderRefundNotice.utils.ts`). An expired unpaid online order gets no block and keeps `OrderTracker`'s "This order was cancelled.".
+- `components/RefundDetailsActionBanner.tsx` — "Tell us where to send your Rs. X refund" with an "Add refund details" button that scrolls to and focuses the `RefundDetailsCard` heading (`jumpToRefundDetails`). Shown while the refund destination says `canEdit` and nothing is saved.
+- `components/ShipmentTrackingLine.tsx` — "carrier · tracking number" for a brand-shipped parcel. Used by `ShipmentTrackers` and by the single-shipment order page (the plain `OrderTracker` branch), so a one-brand order also shows its tracking.
 - `components/ShipmentTrackers.tsx` — when the order has more than one shipment (`order.shipments`,
   one per brand fulfilment group), renders a per-brand block: the brand name, that shipment's own
   `OrderTracker`, and its carrier + tracking number. A single-shipment order keeps the plain
@@ -41,6 +44,11 @@ can't go back automatically.
   `SHIPPED`/`FULFILLED`/`CANCELLED`) is the coarse order-level status behind the scenes.
 - `components/PendingPaymentPanel.tsx` — shown on the detail page for an unpaid wallet order:
   Resume payment (re-initiate + redirect to the gateway) and Cancel order (with a confirm modal).
+- `components/CancelOrderButton.tsx` — the whole-order "Cancel order" control with its confirm
+  modal, shown on the detail page for any order the API marks `order.canCancel` (still PLACED or
+  PACKED) that is not the unpaid-wallet case `PendingPaymentPanel` already covers. The confirm copy
+  switches on `isMoneyUntaken`: a COD order says the buyer hasn't been charged, a paid order
+  promises a refund. Both route through `useCancelOrder` → `POST /orders/:id/cancel`.
 - `components/CancelItemsModal.tsx` — "Cancel items": a units picker per cancellable line
   (`item.canCancel`, worked out by the API) plus an optional reason. Sends
   `POST /orders/:id/line-cancellations` with an `Idempotency-Key`.
@@ -51,7 +59,7 @@ can't go back automatically.
   reads "Delivery and handling fees" since `feeAmount` can be delivery, COD handling or both.
 - `components/RefundDetailsCard.tsx` — "Where should we send your refund?": Khalti ID, eSewa ID or
   a bank account (banks from `@/features/nepal-banks`), account holder name and a required "This
-  account is mine" box. Prefilled from the order (`suggestedKind`/`suggestedWalletId`). Editable
+  account is mine" box. The wallet ID starts empty (the wallet to refund is not necessarily the delivery phone); the kind and holder name are prefilled (`suggestedKind`/`suggestedAccountName`). Fields are validated in the browser by `refundDestinationFormSchema` and a 422 from the API is mapped onto its field by `extractFieldIssueMessages`. Editable
   until staff mark the refund paid; after that it shows the saved details read-only, a bank
   account as its last 4 digits only.
 - `components/StatusBadge.tsx` / `components/TransactionLedger.tsx` — payment/fulfilment badge and
@@ -71,15 +79,19 @@ can't go back automatically.
 - `hooks/useOrderRefunds.ts` / `useCancelOrderItems.ts` / `useRefundDestination.ts` /
   `useSaveRefundDestination.ts` — the refund reads and writes. `useCancelOrderItems` keeps one
   idempotency key per attempt and only makes a new one after a success, so a retried click can't
-  cancel twice.
+  cancel twice. `useSaveRefundDestination` refreshes everything under `["orders"]`, not only the
+  refund details, so the order header ("refund is on its way") and the orders-list row stop asking
+  for details as soon as they're saved.
 - `constants/refundLabels.ts` / `refundQueryKeys.ts`, `utils/refundDestination.utils.ts` — labels,
   query keys and the destination-kind type guard.
 
 ## Funnel
 
-**User-facing**: open `/orders`, tap an order. A paid or COD order shows its delivery progress. A
-wallet order whose payment never completed shows "Payment not completed" with Resume payment /
-Cancel order instead of a delivery tracker.
+**User-facing**: open `/orders`, tap an order. A paid or COD order shows its delivery progress, and
+while it hasn't shipped yet (PLACED or PACKED) a "Cancel order" button lets the buyer call the
+whole order off — a COD buyer is told they haven't been charged, a buyer who already paid is
+promised a refund. A wallet order whose payment never completed shows "Payment not completed" with
+Resume payment / Cancel order instead of a delivery tracker.
 
 **Hub-delivered orders**: the page shows where the order is ("Collecting from the brands", "Out
 for delivery" and so on), when it should arrive, each parcel with a link to the delivery
@@ -94,9 +106,12 @@ asking for it, then a reminder every 3 days until they add it. Staff pay it by h
 is told when it's sent.
 
 **Technical**: `OrderDetailBody` → `useOrder` → `GET /orders/:id`. Resume payment →
-`useInitiatePayment` → `redirectToPaymentGateway` (see `../payments/README.md`). Cancel →
-`useCancelOrder` → `POST /orders/:id/cancel`, then the `["orders"]` query cache is invalidated so
-the page and list re-read. Refunds: `CancelItemsModal` → `useCancelOrderItems` →
+`useInitiatePayment` → `redirectToPaymentGateway` (see `../payments/README.md`). Whole-order cancel
+comes from either `PendingPaymentPanel` (unpaid wallet order) or `CancelOrderButton`
+(`order.canCancel`, any other PLACED/PACKED order) → `useCancelOrder` → `POST /orders/:id/cancel`,
+then the `["orders"]` query cache is invalidated so the page and list re-read. The server owns the
+"can this still be cancelled" rule (PLACED/PACKED only) and exposes it as `order.canCancel`; the UI
+never re-derives it from `fulfilmentStatus`. Refunds: `CancelItemsModal` → `useCancelOrderItems` →
 `POST /orders/:id/line-cancellations`; `OrderRefundsSection` → `useOrderRefunds` →
 `GET /orders/:id/refunds`; `RefundDetailsCard` → `useRefundDestination` / `useSaveRefundDestination`
 → `GET`/`PUT /orders/:id/refund-destination` (only fetched once the order has a refund).
@@ -120,3 +135,19 @@ it, settles the order, and returns `ALREADY_SETTLED`. `useInitiatePayment` inval
 on that error, so `OrderDetailBody` refetches and the panel is replaced by the normal placed-order
 view; `PendingPaymentPanel` shows a positive "already went through — refreshing" note and disables
 its buttons in the meantime rather than a red error.
+
+## Cancellation and refund status comes from the order's `refundSummary`
+
+`GET /orders/:id` and `GET /orders` both carry `refundSummary` (cancelled units, causes, and the
+amounts off cash payment, refunded, coming back and awaiting the shopper's details). We read it
+instead of calling the refunds endpoint first because the orders list needs the same facts per
+row, and the order page would otherwise wait on a second request before it could say why an order
+was cancelled. The detailed `OrderRefundsSection` and the refund-destination query still load
+below it, and the destination query is enabled whenever the order has any refund so the "add
+refund details" banner and form can appear for every refund, not only after money moved.
+
+Under the total, `buildCancelledMoneyLines` adds "Cancelled" and "You pay" / "You paid" so "Nothing
+to pay" no longer sits beside an unexplained total. A fully cancelled order hides "Delivering to".
+The "Keep Rs. X ready for the rider" line under the heading uses that same "You pay" amount, not the
+order total, so a cash order asks only for what is left after cancellations. When nothing is left
+(every item on a parcel still on its way was refunded) the line goes and Payment reads "Nothing to pay".

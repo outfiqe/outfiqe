@@ -37,6 +37,20 @@ export const logisticsErrors = {
   pickupLocationNotFound: () =>
     new AppError("PICKUP_LOCATION_NOT_FOUND", "Pickup location not found.", HTTP_STATUS.NOT_FOUND),
 
+  pickupAddressRequired: () =>
+    new AppError(
+      "PICKUP_ADDRESS_REQUIRED",
+      "Add a pickup address inside an Outfiqe pickup area before you upload products. Outfiqe picks up and delivers every order.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  pickupAddressMustStayCovered: () =>
+    new AppError(
+      "PICKUP_ADDRESS_OUTSIDE_PICKUP_AREA",
+      "While you have products listed, your main pickup address must be inside an Outfiqe pickup area.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   parcelReturnAlreadyCheckedIn: () =>
     new AppError(
       "PARCEL_RETURN_ALREADY_CHECKED_IN",

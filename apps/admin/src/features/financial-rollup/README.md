@@ -19,6 +19,9 @@ platform earned, and, down to one sold item, where each rupee went. See
 - `components/MoneyBreakdownSection.tsx` — "Where the money went": orders paid in the last 30 days
   followed through to every destination, with a warning only for money that can't be traced. Also
   shown on the admin overview.
+- `components/PlatformProfitBreakdown.tsx` — "What the platform really earns", inside the money
+  breakdown: income rows, cost rows shown as negatives and the platform profit, with a warning
+  naming how many parcels have no courier cost.
 - `components/RollupSkeleton.tsx` — the loading state of the summary.
 - `components/FinancialLedgerPage.tsx` — the `/financial-rollup/ledger` route: one row per item sold.
   `LedgerFilterBar.tsx` holds search and filters, `LedgerTable.tsx` holds the table and whole-filter
@@ -47,6 +50,11 @@ payment history, with a link to the full order.
 Export: `useLedgerExport` → `apiClient.getBlob` → `GET /admin/financial-rollup/ledger/export`.
 
 ## Non-obvious rationale
+
+- **The profit breakdown says what it left out.** A parcel with no courier fee isn't guessed, so the
+  section names how many parcels aren't counted and where to fix it (the delivery partner's usual
+  fee), because the profit shown is too high until then. Costs are shown as negative amounts, and a
+  zero cost as plain zero.
 
 - **Picked dates replace the period chips.** Sending both would make one silently win, so the chips
   turn off while a date is picked.

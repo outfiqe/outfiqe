@@ -1,11 +1,13 @@
 import { IDEMPOTENCY_HEADER } from "@outfiqe/client";
 import { z } from "zod";
 
+import { deliveryEstimateSchema } from "@/features/delivery-zones";
 import type { Order } from "@/features/orders";
 import { orderSchema } from "@/features/orders";
 import { apiClient } from "@/shared/lib/apiClient";
 import { getSessionId } from "@/shared/lib/sessionId";
 
+import { toCheckoutRequestBody } from "../utils/toCheckoutRequestBody";
 import type { BuyNowLine, CheckoutInput } from "./checkoutSchemas";
 
 const buyNowCouponPreviewSchema = z.object({
@@ -22,6 +24,23 @@ const codEligibilitySchema = z.object({
 });
 export type CodEligibility = z.infer<typeof codEligibilitySchema>;
 
+const deliveryCoverageQuoteSchema = z.object({
+  deliveryFee: z.number(),
+  codHandlingFee: z.number(),
+  freeDeliveryThreshold: z.number(),
+  estimatedDelivery: deliveryEstimateSchema.nullable(),
+});
+export type DeliveryCoverageQuote = z.infer<typeof deliveryCoverageQuoteSchema>;
+
+const deliveryCoverageSchema = z.object({
+  canDeliver: z.boolean(),
+  canPayCashOnDelivery: z.boolean(),
+  isAreaServed: z.boolean(),
+  undeliverableBrands: z.array(z.object({ id: z.string(), name: z.string() })),
+  quote: deliveryCoverageQuoteSchema.nullable(),
+});
+export type DeliveryCoverage = z.infer<typeof deliveryCoverageSchema>;
+
 export const checkoutApi = {
   async submit(
     input: CheckoutInput,
@@ -31,7 +50,7 @@ export const checkoutApi = {
   ): Promise<Order> {
     const res = await apiClient.post<Order>(
       "/orders/checkout",
-      { ...input, sessionId: getSessionId(), buyNow, couponCode },
+      { ...toCheckoutRequestBody(input), sessionId: getSessionId(), buyNow, couponCode },
       { headers: { [IDEMPOTENCY_HEADER]: idempotencyKey } },
     );
     return orderSchema.parse(res.data);
@@ -43,6 +62,18 @@ export const checkoutApi = {
       ...line,
     });
     return buyNowCouponPreviewSchema.parse(res.data);
+  },
+
+  async getDeliveryCoverage(
+    locationId: string,
+    buyNowLine: Pick<BuyNowLine, "productId" | "qty"> | undefined,
+  ): Promise<DeliveryCoverage> {
+    const res = await apiClient.get<DeliveryCoverage>("/orders/checkout/delivery-coverage", {
+      params: buyNowLine
+        ? { locationId, buyNowProductId: buyNowLine.productId, buyNowQty: buyNowLine.qty }
+        : { locationId },
+    });
+    return deliveryCoverageSchema.parse(res.data);
   },
 
   async getCodEligibility(phone: string): Promise<CodEligibility> {

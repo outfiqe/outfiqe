@@ -17,6 +17,8 @@ import { PostTagPill } from "./PostTagPill";
 import { ReportContentModal } from "./ReportContentModal";
 import { ReportTagModal } from "./ReportTagModal";
 
+const MODAL_ROW_CLASS_NAME =
+  "-mx-6 -my-5 flex flex-col [--post-photo-height:min(92dvh,54rem,calc((94vw_-_26rem)/var(--post-photo-aspect)),calc(min(92dvh,54rem)/var(--post-photo-aspect)))] sm:h-[var(--post-photo-height)] sm:flex-row";
 const MODAL_IMAGE_SIZES = "(min-width: 640px) 60vw, 100vw";
 
 type PostDetailModalProps = {
@@ -34,6 +36,7 @@ export const PostDetailModal = ({
     id,
     creator,
     images,
+    photos,
     layout,
     isFollowingCreator,
     caption,
@@ -94,19 +97,20 @@ export const PostDetailModal = ({
       ariaLabel={`Drop by ${creatorName}`}
       className="h-dvh max-h-dvh rounded-none sm:h-auto sm:max-h-[92dvh] sm:w-fit sm:max-w-[94vw] sm:rounded-2xl"
     >
-      <div className="-mx-6 -my-5 flex flex-col sm:h-[min(92dvh,54rem)] sm:flex-row">
-        <div
-          className="flex shrink-0 items-center border-b border-border bg-black sm:w-[calc(min(92dvh,54rem)*var(--post-photo-aspect))] sm:max-w-[calc(94vw-26rem)] sm:border-b-0 sm:border-r"
-          style={{ "--post-photo-aspect": photoAspect } as CSSProperties}
-        >
+      <div
+        className={MODAL_ROW_CLASS_NAME}
+        style={{ "--post-photo-aspect": photoAspect } as CSSProperties}
+      >
+        <div className="flex shrink-0 items-center border-b border-border bg-muted sm:h-full sm:w-[calc(var(--post-photo-height)*var(--post-photo-aspect))] sm:border-b-0 sm:border-r">
           <PostCarousel
             images={images}
             fallbackColor={getAvatarColor(id)}
             aspectRatio={String(photoAspect)}
             sizes={MODAL_IMAGE_SIZES}
             className="w-full"
-            imageFrameClassName="max-h-[55dvh] bg-black sm:max-h-full"
+            imageFrameClassName="sm:max-h-full"
             showsWholeImage
+            placeholderLqips={photos.map((photo) => photo.lqip)}
             onDoubleTapLike={
               likeDisabledReason
                 ? undefined

@@ -1,4 +1,3 @@
-import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { type DeliveryPartnerConnection, PartnerBookingStatus } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
@@ -63,7 +62,14 @@ export const logisticsShipmentBookingRepository = {
       requestedById: string;
     },
   ) {
-    return client.shipmentPartnerBooking.create({ data: booking, select: { id: true } });
+    const partner = await client.deliveryPartner.findUnique({
+      where: { id: booking.partnerId },
+      select: { standardParcelFee: true },
+    });
+    return client.shipmentPartnerBooking.create({
+      data: { ...booking, standardParcelFee: partner?.standardParcelFee ?? null },
+      select: { id: true },
+    });
   },
 
   async markBookingBooked(
@@ -99,34 +105,5 @@ export const logisticsShipmentBookingRepository = {
       },
     });
     return count > NOTHING_UPDATED;
-  },
-
-  async listActivePartnerChoices(
-    params: { hubId: string; deliveryZoneId: string; requiresCod: boolean },
-    client: DbClient = prisma,
-  ) {
-    return client.deliveryPartnerZone.findMany({
-      where: {
-        hubId: params.hubId,
-        deliveryZoneId: params.deliveryZoneId,
-        isActive: true,
-        partner: {
-          isActive: true,
-          ...(params.requiresCod ? { supportsCod: true } : {}),
-          accounts: { some: { hubId: params.hubId, isActive: true } },
-        },
-      },
-      orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
-      select: {
-        partner: {
-          select: {
-            id: true,
-            name: true,
-            adapterKey: true,
-            accounts: { where: { hubId: params.hubId, isActive: true }, select: { id: true } },
-          },
-        },
-      },
-    });
   },
 };

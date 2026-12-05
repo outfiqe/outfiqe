@@ -62,3 +62,7 @@ half-provisioned.
 - The brand invite token is generated as an opaque token and only its hash is stored
   (`generateOpaqueToken`/`hashToken` from `#lib/opaque-token.utils.js`), the same pattern used for
   other invite/reset flows in this codebase — the raw token only ever exists in the outbound email.
+
+**The place is an optional selectable location.** An application may carry a `locationId`. It runs
+`locationService.resolveSelectableLocation` (`422 LOCATION_NOT_SELECTABLE` unless the node is an
+active municipality or area) and the row keeps `locationId` plus the location's label in `city`.

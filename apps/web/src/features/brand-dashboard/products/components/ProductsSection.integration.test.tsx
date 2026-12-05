@@ -31,8 +31,34 @@ const renderSection = () => {
   return render(<ProductsSection />, { wrapper });
 };
 
+const coveredMainPickupLocation = {
+  id: "location-1",
+  label: "Studio",
+  contactName: "Studio Manager",
+  contactPhone: "+9779812345678",
+  address: "Jhamsikhel Road",
+  landmark: null,
+  locationId: "location-lalitpur",
+  city: "Lalitpur",
+  countryCode: "NP",
+  latitude: null,
+  longitude: null,
+  openingNote: null,
+  isDefault: true,
+  isCoveredByOutfiqePickup: true,
+};
+
+const stubPickupLocations = (pickupLocations: (typeof coveredMainPickupLocation)[]) => {
+  mswServer.use(
+    http.get("/api/logistics/brand/pickup-locations", () =>
+      HttpResponse.json({ success: true, message: "ok", data: { pickupLocations } }),
+    ),
+  );
+};
+
 beforeEach(() => {
   vi.mocked(useAuth).mockReturnValue({ isAuthenticated: true } as ReturnType<typeof useAuth>);
+  stubPickupLocations([coveredMainPickupLocation]);
 });
 
 describe("ProductsSection", () => {
@@ -60,5 +86,31 @@ describe("ProductsSection", () => {
     expect(
       await screen.findByText("Nothing listed yet — add your first piece."),
     ).toBeInTheDocument();
+  });
+
+  it("lets a brand whose main pickup location is in a pickup area add products", async () => {
+    stubList(200, { success: true, message: "ok", data: { products: [], nextCursor: null } });
+    renderSection();
+
+    expect(
+      await screen.findByText("Nothing listed yet — add your first piece."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add product" })).toBeEnabled();
+    expect(screen.queryByText(/Outfiqe picks up and delivers every order/)).not.toBeInTheDocument();
+  });
+
+  it("blocks adding products until the main pickup location is in a pickup area", async () => {
+    stubPickupLocations([{ ...coveredMainPickupLocation, isCoveredByOutfiqePickup: false }]);
+    stubList(200, { success: true, message: "ok", data: { products: [], nextCursor: null } });
+    renderSection();
+
+    expect(
+      await screen.findByText(/Outfiqe picks up and delivers every order/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Set up pickup location" })).toHaveAttribute(
+      "href",
+      "/pickup-locations",
+    );
   });
 });

@@ -9,6 +9,7 @@ import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 
+import { orderCancellationRequestRoutes } from "./cancellation-requests/cancellation-request.routes.js";
 import { orderController } from "./order.controller.js";
 import {
   advanceBrandFulfilmentGroupSchema,
@@ -16,6 +17,7 @@ import {
   cancelMyOrderSchema,
   cancelOrderSchema,
   checkoutBodySchema,
+  checkoutDeliveryCoverageQuerySchema,
   fulfilmentGroupIdParamSchema,
   listAdminOrdersQuerySchema,
   listBrandFulfilmentGroupsQuerySchema,
@@ -49,6 +51,17 @@ const checkoutBurstRateLimit = rateLimit({
   message: "Too many checkout attempts. Please wait a moment and try again.",
 });
 
+const DELIVERY_COVERAGE_WINDOW_MS = millisecondsInMinute;
+const DELIVERY_COVERAGE_MAX_REQUESTS = 60;
+
+const deliveryCoverageRateLimit = rateLimit({
+  namespace: "checkout-delivery-coverage",
+  windowMs: DELIVERY_COVERAGE_WINDOW_MS,
+  max: DELIVERY_COVERAGE_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+  message: "Too many delivery checks. Please wait a moment and try again.",
+});
+
 const CANCEL_WINDOW_MS = millisecondsInHour;
 const CANCEL_MAX_REQUESTS = 10;
 
@@ -78,6 +91,7 @@ export const orderRoutes = Router();
 
 orderRoutes.use(orderRefundRoutes);
 orderRoutes.use(orderUnavailableItemRoutes);
+orderRoutes.use(orderCancellationRequestRoutes);
 
 /*
   Static/prefixed paths first — Express would otherwise never reach them once the
@@ -146,6 +160,14 @@ orderRoutes.post(
   brandFulfilmentRateLimit,
   validate({ params: fulfilmentGroupIdParamSchema, body: requestGroupCancellationSchema }),
   orderController.requestMyBrandFulfilmentGroupCancellation,
+);
+
+orderRoutes.get(
+  "/checkout/delivery-coverage",
+  ...requireShopper,
+  deliveryCoverageRateLimit,
+  validate({ query: checkoutDeliveryCoverageQuerySchema }),
+  orderController.getCheckoutDeliveryCoverage,
 );
 
 orderRoutes.post(

@@ -25,6 +25,10 @@ const SANDBOX_ENV_OVERRIDES_PREVENTING_REAL_EXTERNAL_SERVICE_CALLS_IN_TESTS = {
   FACEBOOK_APP_SECRET: "FACEBOOK_APP_SECRET_NOT_SET",
 };
 
+const DISK_FLOOR_DISABLED_SO_RESULTS_DO_NOT_DEPEND_ON_THE_HOST_DISK = {
+  UPLOADS_MIN_FREE_DISK_MEGABYTES: "0",
+};
+
 const definedProcessEnv = Object.fromEntries(
   Object.entries(process.env).filter(
     (entry): entry is [string, string] =>
@@ -45,6 +49,7 @@ export default defineConfig({
         "src/config/delivery-partner.config.ts",
         "src/processes/consumers.ts",
         "src/shared/utils/readiness.utils.ts",
+        "src/shared/events/event-bus.consumer.ts",
         "src/testing/integration/worker-pool.ts",
         "src/testing/integration/unique-values.ts",
         "src/shared/utils/route-docs.utils.ts",
@@ -70,11 +75,17 @@ export default defineConfig({
         "src/shared/utils/country.utils.ts",
         "src/shared/utils/city.utils.ts",
         "src/modules/delivery-zones/**/*.ts",
+        "src/modules/locations/**/*.ts",
+        "src/modules/logistics/logistics.location-coverage*.ts",
+        "src/modules/logistics/delivery-coverage/**/*.ts",
         "src/modules/orders/checkout/checkout.fulfilment.ts",
         "src/modules/logistics/**/*.ts",
         "src/modules/orders/refunds/**/*.ts",
+        "src/modules/payments/payment.sold-out-backfill.ts",
         "src/modules/orders/order-tracking.utils.ts",
+        "src/modules/orders/order-admin-search.utils.ts",
         "src/modules/orders/unavailable-items/**/*.ts",
+        "src/modules/orders/cancellation-requests/**/*.ts",
         "src/modules/auth/invites/rider-invite.service.ts",
         "src/shared/utils/web-cache.utils.ts",
         "src/shared/utils/backoff.utils.ts",
@@ -140,6 +151,7 @@ export default defineConfig({
         "src/shared/utils/admin-url.utils.ts",
         "src/shared/middlewares/error-handler.ts",
         "src/modules/notifications/notification.utils.ts",
+        "src/modules/notifications/event-consumers/commerce.events.ts",
         "src/modules/notifications/notification.targets.ts",
         "src/modules/notifications/notification.retention.ts",
         "src/modules/nepal-banks/**/*.ts",
@@ -185,6 +197,20 @@ export default defineConfig({
         "src/modules/platform-roles/**/*.ts",
         "src/modules/admin-invites/**/*.ts",
         "src/shared/utils/email.utils.ts",
+        "src/shared/utils/verify-token.utils.ts",
+        "src/shared/socket/socket.auth.ts",
+        "src/shared/socket/socket.guards.ts",
+        "src/shared/socket/socket.rate-limit.ts",
+        "src/shared/middlewares/authenticated-write-limit.ts",
+        "src/shared/middlewares/client-ip.ts",
+        "src/shared/middlewares/rate-limit.ts",
+        "src/shared/middlewares/upload-capacity.ts",
+        "src/shared/utils/concurrency-slots.utils.ts",
+        "src/shared/utils/disk-space.utils.ts",
+        "src/shared/middlewares/resolve-impersonation.ts",
+        "src/shared/middlewares/resolve-optional-principal.ts",
+        "src/shared/middlewares/optional-auth.ts",
+        "src/shared/middlewares/impersonation-access.ts",
         "src/modules/discounts/**/*.ts",
         "src/modules/products/product.utils.ts",
         "src/shared/utils/responsive-image.utils.ts",
@@ -232,6 +258,7 @@ export default defineConfig({
             ...parsedTestEnv,
             ...(testDatabaseUrl ? { DATABASE_URL: testDatabaseUrl } : {}),
             ...SANDBOX_ENV_OVERRIDES_PREVENTING_REAL_EXTERNAL_SERVICE_CALLS_IN_TESTS,
+            ...DISK_FLOOR_DISABLED_SO_RESULTS_DO_NOT_DEPEND_ON_THE_HOST_DISK,
           },
           setupFiles: [
             "./src/testing/integration/per-worker-env.ts",

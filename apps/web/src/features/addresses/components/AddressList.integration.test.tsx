@@ -8,7 +8,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth";
-import type * as DeliveryZonesModule from "@/features/delivery-zones";
+import type * as LocationsModule from "@/features/locations";
+import type { LocationSelection } from "@/features/locations";
 
 import { AddressList } from "./AddressList";
 
@@ -17,21 +18,22 @@ vi.mock("@/features/auth", () => ({
   NotAShopperNotice: () => <div>Not available on this account</div>,
 }));
 
-vi.mock("@/features/delivery-zones", async () => {
-  const actual = await vi.importActual<typeof DeliveryZonesModule>("@/features/delivery-zones");
-  return {
-    ...actual,
-    CityAutocomplete: ({
-      value,
-      onChange,
-    }: {
-      value: string;
-      onChange: (city: string) => void;
-    }) => (
-      <input aria-label="City" value={value} onChange={(event) => onChange(event.target.value)} />
-    ),
-  };
-});
+vi.mock("@/features/locations", async (importOriginal) => ({
+  ...(await importOriginal<typeof LocationsModule>()),
+  LocationPicker: ({
+    value,
+    onChange,
+  }: {
+    value: LocationSelection | null;
+    onChange: (selection: LocationSelection) => void;
+  }) => (
+    <input
+      aria-label="City or area"
+      value={value?.label ?? ""}
+      onChange={(event) => onChange({ locationId: "location-lalitpur", label: event.target.value })}
+    />
+  ),
+}));
 
 type SavedAddress = {
   id: string;
@@ -39,6 +41,7 @@ type SavedAddress = {
   fullName: string;
   phone: string;
   address: string;
+  locationId: string | null;
   city: string;
   landmark: string | null;
   isDefault: boolean;
@@ -52,6 +55,7 @@ const anAddress = (overrides: Partial<SavedAddress> = {}): SavedAddress => ({
   fullName: "Sita Devi",
   phone: "9811111111",
   address: "Jhamsikhel, Ward 3",
+  locationId: "location-lalitpur",
   city: "Lalitpur",
   landmark: null,
   isDefault: true,
@@ -155,11 +159,15 @@ describe("AddressList", () => {
     await user.type(within(dialog).getByLabelText(/full name/i), "Sita Devi");
     await user.type(within(dialog).getByLabelText(/^phone$/i), "9822222222");
     await user.type(within(dialog).getByLabelText(/^address$/i), "Pulchowk, Ward 3");
-    await user.type(within(dialog).getByLabelText("City"), "Lalitpur");
+    await user.type(within(dialog).getByLabelText("City or area"), "Lalitpur");
     await user.click(within(dialog).getByRole("button", { name: /add address/i }));
 
     await waitFor(() =>
-      expect(created).toMatchObject({ label: "Office", city: "Lalitpur", isDefault: false }),
+      expect(created).toMatchObject({
+        label: "Office",
+        locationId: "location-lalitpur",
+        isDefault: false,
+      }),
     );
   });
 
@@ -191,8 +199,36 @@ describe("AddressList", () => {
     await user.click(within(dialog).getByRole("button", { name: /save changes/i }));
 
     await waitFor(() =>
-      expect(updated).toMatchObject({ id: "addr-1", landmark: "By the pharmacy" }),
+      expect(updated).toMatchObject({
+        id: "addr-1",
+        locationId: "location-lalitpur",
+        landmark: "By the pharmacy",
+      }),
     );
+  });
+
+  it("asks for a place before saving an address that was stored without one", async () => {
+    mswServer.use(
+      http.get("/api/addresses", () => listResponse([anAddress({ locationId: null })])),
+    );
+    let didSendUpdate = false;
+    mswServer.use(
+      http.patch("/api/addresses/:id", () => {
+        didSendUpdate = true;
+        return HttpResponse.json({ success: true, message: "ok", data: anAddress() });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click(await screen.findByRole("button", { name: /^edit$/i }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("City or area")).toHaveValue("");
+    await user.click(within(dialog).getByRole("button", { name: /save changes/i }));
+
+    expect(await within(dialog).findByText("Choose a place")).toBeInTheDocument();
+    expect(didSendUpdate).toBe(false);
   });
 
   it("sets a non-default address as default from its card", async () => {

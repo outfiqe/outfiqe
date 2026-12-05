@@ -21,6 +21,8 @@ import type { BrandProduct } from "../api/brandProductsSchemas";
 const BRAND_PRODUCT_TILE_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
 import { useDebouncedSearch } from "@outfiqe/hooks";
 
+import { PickupAddressRequiredBanner } from "../../pickups/components/PickupAddressRequiredBanner";
+import { useCanUploadProducts } from "../../pickups/hooks/useCanUploadProducts";
 import { useBrandProducts } from "../hooks/useBrandProducts";
 import { useDeleteProduct } from "../hooks/useDeleteProduct";
 import { DiscountModal } from "./DiscountModal";
@@ -61,6 +63,7 @@ export const ProductsSection = () => {
   const { searchText, setSearchText, search } = useDebouncedSearch();
   const products = useBrandProducts(search);
   const deleteProduct = useDeleteProduct();
+  const { canUploadProducts, needsCoveredPickupLocation } = useCanUploadProducts();
   const {
     data,
     isPending,
@@ -99,12 +102,14 @@ export const ProductsSection = () => {
             <Ruler className="size-4" />
             Size standards
           </Button>
-          <Button onClick={() => setModalOpen(true)}>
+          <Button onClick={() => setModalOpen(true)} disabled={!canUploadProducts}>
             <Plus className="size-4" />
             Add product
           </Button>
         </div>
       </div>
+
+      {needsCoveredPickupLocation && <PickupAddressRequiredBanner />}
 
       {isPending && (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

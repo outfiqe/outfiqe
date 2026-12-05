@@ -1,19 +1,25 @@
 import { prisma } from "#db/prisma.js";
 
 export const cartRepository = {
-  async getOrCreateCart(
-    userId: string,
-  ): Promise<{ id: string; city: string | null; appliedCouponCode: string | null }> {
+  async getOrCreateCart(userId: string): Promise<{
+    id: string;
+    city: string | null;
+    locationId: string | null;
+    appliedCouponCode: string | null;
+  }> {
     return prisma.cart.upsert({
       where: { userId },
       update: {},
       create: { userId },
-      select: { id: true, city: true, appliedCouponCode: true },
+      select: { id: true, city: true, locationId: true, appliedCouponCode: true },
     });
   },
 
-  async updateCity(cartId: string, city: string | null): Promise<void> {
-    await prisma.cart.update({ where: { id: cartId }, data: { city } });
+  async updateLocation(
+    cartId: string,
+    location: { locationId: string; city: string },
+  ): Promise<void> {
+    await prisma.cart.update({ where: { id: cartId }, data: location });
   },
 
   async updateAppliedCouponCode(cartId: string, code: string | null): Promise<void> {

@@ -1,7 +1,11 @@
 import { apiClient } from "@/shared/lib/apiClient";
 
 import type { LinkedOAuthAccount, OAuthProvider } from "../../types";
-import { linkedAccountsResponseSchema, oauthLinkConfirmResponseSchema } from "./oauthSchemas";
+import {
+  linkedAccountsResponseSchema,
+  oauthLinkConfirmResponseSchema,
+  oauthLinkStartResponseSchema,
+} from "./oauthSchemas";
 
 const OAUTH_BASE_PATH = "/auth/oauth";
 
@@ -9,9 +13,6 @@ export const buildOAuthStartUrl = (provider: OAuthProvider, redirectAfter: strin
   const params = new URLSearchParams({ redirect: redirectAfter });
   return `/api${OAUTH_BASE_PATH}/${provider}/start?${params.toString()}`;
 };
-
-export const buildOAuthLinkStartUrl = (provider: OAuthProvider): string =>
-  `/api${OAUTH_BASE_PATH}/${provider}/link/start`;
 
 export type ConfirmOAuthLinkInput = {
   provider: OAuthProvider;
@@ -21,12 +22,21 @@ export type ConfirmOAuthLinkInput = {
 
 export type ConfirmOAuthLinkResponse = { accessToken: string };
 
+export type StartOAuthLinkResponse = { authorizationUrl: string };
+
 export const oauthApi = {
   async getLinkedAccounts(): Promise<LinkedOAuthAccount[]> {
     const res = await apiClient.get<{ accounts: LinkedOAuthAccount[] }>(
       `${OAUTH_BASE_PATH}/linked`,
     );
     return linkedAccountsResponseSchema.parse(res.data).accounts;
+  },
+
+  async startLink(provider: OAuthProvider): Promise<StartOAuthLinkResponse> {
+    const res = await apiClient.post<StartOAuthLinkResponse>(
+      `${OAUTH_BASE_PATH}/${provider}/link/start`,
+    );
+    return oauthLinkStartResponseSchema.parse(res.data);
   },
 
   async confirmLink(input: ConfirmOAuthLinkInput): Promise<ConfirmOAuthLinkResponse> {

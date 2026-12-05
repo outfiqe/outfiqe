@@ -106,8 +106,8 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
       await create.mutateAsync(values);
       toast.success("Look dropped");
       close();
-    } catch {
-      return;
+    } catch (createError) {
+      toast.error(getErrorMessage(createError));
     }
   });
 

@@ -6,11 +6,18 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { InventoryMovementKind, ProductStatus } from "#generated/prisma/enums.js";
 import { createAdminSessionWithPlatformPermissions } from "#test/integration/auth-helpers.js";
+import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import {
   type BrandOwnerSession,
   createBrandOwnerSession,
 } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
+
+const createUploadingBrandOwnerSession = async (): Promise<BrandOwnerSession> => {
+  const session = await createBrandOwnerSession();
+  await makeBrandPickupReady(session.brandId);
+  return session;
+};
 
 const PRODUCTS_PATH = "/api/products";
 const OK_STATUS = 200;
@@ -104,7 +111,7 @@ const createChartedProduct = async (session: BrandOwnerSession) => {
 
 describe("creating a product from a brand size standard", () => {
   it("copies the picked sizes in the standard's order with their ranges and stretch", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const standard = await createStandard(session, ["S", "M", "L"]);
 
     const response = await postProduct(session, {
@@ -134,7 +141,7 @@ describe("creating a product from a brand size standard", () => {
   });
 
   it("accepts sizes without a range", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const standard = await createStandard(session, ["Free size"]);
 
     const response = await postProduct(session, {
@@ -147,8 +154,8 @@ describe("creating a product from a brand size standard", () => {
   });
 
   it("refuses sizes from another brand's standard", async () => {
-    const owner = await createBrandOwnerSession();
-    const otherBrand = await createBrandOwnerSession();
+    const owner = await createUploadingBrandOwnerSession();
+    const otherBrand = await createUploadingBrandOwnerSession();
     const otherStandard = await createStandard(otherBrand, ["M"]);
 
     const response = await postProduct(owner, {
@@ -164,7 +171,7 @@ describe("creating a product from a brand size standard", () => {
     ["standard sizes without their sizeStandardId", false, false],
     ["the same size picked twice", true, true],
   ])("refuses %s", async (_description, sendStandardId, pickTwice) => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const standard = await createStandard(session, ["M"]);
     const mediumSize = { standardLabelId: labelIdFor(standard, "M"), stock: 1 };
 
@@ -177,7 +184,7 @@ describe("creating a product from a brand size standard", () => {
   });
 
   it("refuses a range whose minimum is above its maximum", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const standard = await createStandard(session, ["M"]);
 
     const response = await postProduct(session, {
@@ -195,7 +202,7 @@ describe("creating a product from a brand size standard", () => {
   });
 
   it("refuses a size chart or stretch on a type that doesn't take one, but accepts plain sizes", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const standard = await createStandard(session, ["One size"]);
     const accessoryType = await createProductType(false);
     const oneSize = { standardLabelId: labelIdFor(standard, "One size"), stock: 1 };
@@ -226,7 +233,7 @@ describe("creating a product from a brand size standard", () => {
 
 describe("PUT /api/products/:id/size-chart", () => {
   it("edits ranges and stretch on the existing sizes without replacing them", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(session);
     const [mediumSize, largeSize] = product.sizes;
     if (!mediumSize || !largeSize) throw new Error("Fixture sizes missing");
@@ -253,8 +260,8 @@ describe("PUT /api/products/:id/size-chart", () => {
   });
 
   it("returns 404 for another brand's product", async () => {
-    const owner = await createBrandOwnerSession();
-    const otherBrand = await createBrandOwnerSession();
+    const owner = await createUploadingBrandOwnerSession();
+    const otherBrand = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(owner);
 
     const response = await request(testApp)
@@ -266,7 +273,7 @@ describe("PUT /api/products/:id/size-chart", () => {
   });
 
   it("changes nothing when one of the sizes belongs to another product", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(session);
     const { product: otherProduct } = await createChartedProduct(session);
     const [mediumSize] = product.sizes;
@@ -295,7 +302,7 @@ describe("PUT /api/products/:id/size-chart", () => {
   });
 
   it("refuses a chart on a type that doesn't take one", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const standard = await createStandard(session, ["One size"]);
     const created = await postProduct(session, {
       type: await createProductType(false),
@@ -317,7 +324,7 @@ describe("PUT /api/products/:id/size-chart", () => {
 
 describe("PATCH /api/products/:id stretch handling", () => {
   it("updates stretch on its own for a type that takes a chart", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(session);
 
     const response = await request(testApp)
@@ -330,7 +337,7 @@ describe("PATCH /api/products/:id stretch handling", () => {
   });
 
   it("clears stretch and takes new sizes when the type changes to one without charts", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { standard, product } = await createChartedProduct(session);
 
     const response = await request(testApp)
@@ -350,7 +357,7 @@ describe("PATCH /api/products/:id stretch handling", () => {
   });
 
   it("refuses stretch on a type that doesn't take one", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const standard = await createStandard(session, ["One size"]);
     const created = await postProduct(session, {
       type: await createProductType(false),
@@ -372,7 +379,7 @@ describe("GET /api/products/:id size chart", () => {
     prisma.product.update({ where: { id: productId }, data: { status: ProductStatus.APPROVED } });
 
   it("shows the chart and stretch when every size has a range", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(session);
     await approve(product.id);
 
@@ -390,7 +397,7 @@ describe("GET /api/products/:id size chart", () => {
   });
 
   it("reports no complete chart when a size is missing its range", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(session);
     await prisma.productSize.updateMany({
       where: { productId: product.id, label: "L" },
@@ -405,7 +412,7 @@ describe("GET /api/products/:id size chart", () => {
   });
 
   it("hides stored ranges and stretch once an admin turns charts off for the type", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(session);
     const storedProduct = await prisma.product.findUniqueOrThrow({
       where: { id: product.id },
@@ -429,7 +436,7 @@ describe("GET /api/products/:id size chart", () => {
 
 describe("GET /api/products/review size chart", () => {
   it("gives reviewers each size's range, the stretch and whether the type takes a chart", async () => {
-    const session = await createBrandOwnerSession();
+    const session = await createUploadingBrandOwnerSession();
     const { product } = await createChartedProduct(session);
     const { authHeader } = await createAdminSessionWithPlatformPermissions("platform:catalog:read");
 

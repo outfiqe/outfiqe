@@ -1,6 +1,22 @@
 import type { Prisma } from "#generated/prisma/client.js";
+import {
+  type FulfilmentMode,
+  type FulfilmentStatus,
+  type OrderRefundCause,
+  PaymentMethod,
+  type PaymentStatus,
+  type PickupStatus,
+} from "#generated/prisma/enums.js";
 import { toStoredJson } from "#lib/stored-json.utils.js";
 
+import {
+  CAUSES_ALLOWED_WHILE_CASH_PARCEL_ON_THE_WAY,
+  FULFILMENT_MODES_COVERED_BY_OUTFIQE_BY_CAUSE,
+  FULFILMENT_STATUSES_HANDED_OVER_BY_BRAND,
+  FULFILMENT_STATUSES_ON_THE_WAY,
+  PAYMENT_STATUSES_WITH_NOTHING_TAKEN_YET,
+  PICKUP_STATUSES_HANDED_OVER_BY_BRAND,
+} from "./refund.constants.js";
 import { proportionalShare } from "./refund.pricing.js";
 import type { OrderRefundRecord, RefundQueueRecord } from "./refund.repository.js";
 import type { OrderRefundView, RefundQueueItemView } from "./refund.types.js";
@@ -63,27 +79,75 @@ export type ResizedBrandPayout = {
 
 export const resizeBrandPayout = ({
   unitPrice,
-  qty,
   keptQtyBefore,
   keptQtyAfter,
-  fullLinePlatformFee,
+  currentPlatformFee,
   currentGatewayFee,
 }: {
   unitPrice: number;
-  qty: number;
   keptQtyBefore: number;
   keptQtyAfter: number;
-  fullLinePlatformFee: number;
+  currentPlatformFee: number;
   currentGatewayFee: number;
 }): ResizedBrandPayout => {
   const grossAmount = unitPrice * keptQtyAfter;
-  const platformFee = proportionalShare(fullLinePlatformFee, keptQtyAfter, qty);
+  const platformFeePerUnit =
+    keptQtyBefore === NOTHING ? NOTHING : Math.round(currentPlatformFee / keptQtyBefore);
+  const platformFee = platformFeePerUnit * keptQtyAfter;
   const gatewayFee =
     keptQtyBefore === NOTHING
       ? NOTHING
       : proportionalShare(currentGatewayFee, keptQtyAfter, keptQtyBefore);
   return { grossAmount, platformFee, gatewayFee, netAmount: grossAmount - platformFee };
 };
+
+export type RefundedItemFulfilment = {
+  fulfilmentMode: FulfilmentMode;
+  status: FulfilmentStatus;
+  pickupStatus: PickupStatus | null;
+};
+
+const hasBrandHandedOverGoods = ({ status, pickupStatus }: RefundedItemFulfilment): boolean =>
+  FULFILMENT_STATUSES_HANDED_OVER_BY_BRAND.has(status) ||
+  (pickupStatus !== null && PICKUP_STATUSES_HANDED_OVER_BY_BRAND.has(pickupStatus));
+
+export const isRefundCoveredByOutfiqe = ({
+  cause,
+  restockUnits,
+  fulfilment,
+}: {
+  cause: OrderRefundCause;
+  restockUnits: boolean;
+  fulfilment: RefundedItemFulfilment | null;
+}): boolean => {
+  const coveredFulfilmentModes = FULFILMENT_MODES_COVERED_BY_OUTFIQE_BY_CAUSE[cause];
+  return (
+    coveredFulfilmentModes !== undefined &&
+    !restockUnits &&
+    fulfilment !== null &&
+    coveredFulfilmentModes.has(fulfilment.fulfilmentMode) &&
+    hasBrandHandedOverGoods(fulfilment)
+  );
+};
+
+const isParcelOnTheWay = ({ status }: RefundedItemFulfilment): boolean =>
+  FULFILMENT_STATUSES_ON_THE_WAY.has(status);
+
+export const isRefundBlockedWhileCashParcelOnTheWay = ({
+  cause,
+  paymentMethod,
+  paymentStatus,
+  refundedItemFulfilments,
+}: {
+  cause: OrderRefundCause;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  refundedItemFulfilments: readonly (RefundedItemFulfilment | null)[];
+}): boolean =>
+  paymentMethod === PaymentMethod.COD &&
+  PAYMENT_STATUSES_WITH_NOTHING_TAKEN_YET.has(paymentStatus) &&
+  !CAUSES_ALLOWED_WHILE_CASH_PARCEL_ON_THE_WAY.has(cause) &&
+  refundedItemFulfilments.some((fulfilment) => fulfilment !== null && isParcelOnTheWay(fulfilment));
 
 export const couponBudgetReleaseTarget = ({
   platformFundedAmount,

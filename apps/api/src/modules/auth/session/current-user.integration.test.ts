@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
+import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { prisma } from "#db/prisma.js";
 import { BrandRole, UserRole } from "#generated/prisma/enums.js";
 import { generateToken } from "#lib/generate-token.utils.js";
@@ -12,6 +13,22 @@ import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
 describe("GET /api/auth/me", () => {
+  it("rejects a token carrying a purpose claim, even with a valid subject and role", async () => {
+    const { user } = await createUser();
+    const token = generateToken({
+      sub: user.id,
+      role: UserRole.CUSTOMER,
+      purpose: TokenPurpose.PASSWORD_RESET,
+    });
+
+    const response = await request(testApp)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("UNAUTHORIZED");
+  });
+
   it("requires authentication", async () => {
     const response = await request(testApp).get("/api/auth/me");
 

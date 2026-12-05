@@ -22,6 +22,11 @@ export type AppliedCouponView = {
   prepaidOnly: boolean;
 };
 
+export type CartDelivery = {
+  city: string | null;
+  locationId: string | null;
+};
+
 export type CartView = {
   items: CartItemView[];
   itemCount: number;
@@ -30,5 +35,6 @@ export type CartView = {
   platformDiscountTotal: number;
   total: number;
   city: string | null;
+  locationId: string | null;
   appliedCoupon: AppliedCouponView | null;
 };

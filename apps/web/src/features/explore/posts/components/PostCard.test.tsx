@@ -70,6 +70,7 @@ const aPost = (overrides: Partial<FeedPost> = {}): FeedPost =>
     isTrending: false,
     taggedProducts: [],
     hashtags: [],
+    photos: [],
     createdAt: new Date().toISOString(),
     ...overrides,
   }) as FeedPost;

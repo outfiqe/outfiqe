@@ -15,3 +15,7 @@ export const linkedAccountsResponseSchema = z.object({
 export const oauthLinkConfirmResponseSchema = z.object({
   accessToken: z.string(),
 });
+
+export const oauthLinkStartResponseSchema = z.object({
+  authorizationUrl: z.url(),
+});

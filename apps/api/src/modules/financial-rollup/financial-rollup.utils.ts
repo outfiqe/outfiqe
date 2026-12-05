@@ -12,9 +12,71 @@ import type {
   PaymentMethodBreakdown,
   PaymentMethodOrderTotals,
   PaymentMethodPayoutFees,
+  PlatformMarginView,
 } from "./financial-rollup.types.js";
 
 const NOTHING_LEFT_TO_REFUND = 0;
+
+export const computePlatformProfit = ({
+  platformFees,
+  deliveryIncome,
+  codHandlingIncome,
+  refundedOrderFees,
+  gatewayCosts,
+  courierCosts,
+  museCommissions,
+  buildCommissionsToBrands,
+  platformCouponCosts,
+  outfiqeCoveredRefunds,
+}: Omit<PlatformMarginView, "platformProfit">): number =>
+  platformFees +
+  deliveryIncome +
+  codHandlingIncome -
+  refundedOrderFees -
+  gatewayCosts -
+  courierCosts.total -
+  museCommissions -
+  buildCommissionsToBrands -
+  platformCouponCosts -
+  outfiqeCoveredRefunds;
+
+export const buildPlatformMargin = ({
+  platformFees,
+  deliveryIncome,
+  codHandlingIncome,
+  refundedOrderFees,
+  gatewayCosts,
+  courierActualCosts,
+  courierQuotedCosts,
+  courierStandardCosts,
+  bookedParcels,
+  parcelsWithUnknownCourierCost,
+  museCommissions,
+  buildCommissionsToBrands,
+  platformCouponCosts,
+  outfiqeCoveredRefunds,
+}: PaidOrderMoneyTotals): PlatformMarginView => {
+  const marginWithoutProfit = {
+    platformFees,
+    deliveryIncome,
+    codHandlingIncome,
+    refundedOrderFees,
+    gatewayCosts,
+    courierCosts: {
+      total: courierActualCosts + courierQuotedCosts + courierStandardCosts,
+      actual: courierActualCosts,
+      quoted: courierQuotedCosts,
+      standard: courierStandardCosts,
+      bookedParcels,
+      parcelsWithUnknownCost: parcelsWithUnknownCourierCost,
+    },
+    museCommissions,
+    buildCommissionsToBrands,
+    platformCouponCosts,
+    outfiqeCoveredRefunds,
+  };
+  return { ...marginWithoutProfit, platformProfit: computePlatformProfit(marginWithoutProfit) };
+};
 
 export const buildMoneyBreakdown = (
   range: FinancialRollupRange,
@@ -44,6 +106,7 @@ export const buildMoneyBreakdown = (
     cancelledNotRefunded,
     couponSpend,
     unexplained: held - accountedFor,
+    platformMargin: buildPlatformMargin(paidOrderMoney),
   };
 };
 

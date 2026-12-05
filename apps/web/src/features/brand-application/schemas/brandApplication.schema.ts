@@ -1,6 +1,8 @@
 import { NEPAL_PHONE_REGEX } from "@outfiqe/utils";
 import { z } from "zod";
 
+import { buildRequiredLocationSchema } from "@/features/locations";
+
 export const makesOwnPiecesSchema = z.enum(["MAKES", "RESELLS", "BOTH"]);
 export type MakesOwnPieces = z.infer<typeof makesOwnPiecesSchema>;
 
@@ -16,7 +18,7 @@ export const brandApplicationSchema = z.object({
     ),
   instagram: z.string().trim().min(1, "Enter your Instagram or TikTok handle").max(100),
   makesOwnPieces: makesOwnPiecesSchema,
-  city: z.string().trim().max(120),
+  location: buildRequiredLocationSchema("Choose where you pack your orders").optional(),
 });
 
 export type BrandApplicationInput = z.infer<typeof brandApplicationSchema>;

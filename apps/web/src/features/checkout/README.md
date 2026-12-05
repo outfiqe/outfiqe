@@ -7,7 +7,7 @@ The delivery-details-and-payment-method form that turns a cart (or, since Buy No
 ## Structure
 
 - `components/CheckoutBody.tsx` — the page's top-level gate: resolves auth, bounces `BRAND_OWNER`/`ADMIN` accounts to `<NotAShopperNotice>` (checkout is `CUSTOMER`-only — the server gate is in `apps/api/src/modules/orders`), loads the cart (or a Buy Now payload), and picks which state to render.
-- `components/CheckoutForm.tsx` / `CheckoutAddressFields.tsx` / `CheckoutSummary.tsx` / `PaymentMethodField.tsx` — the address + payment form (its name/phone/address/city/landmark fields are `CheckoutAddressFields`, shown for a new address or while editing a saved one) and its order-summary sidebar. `CheckoutForm` owns delivery-zone resolution: it watches the form's live `city` field and resolves it against `zones` (via `resolveZonePreview`) on every keystroke, so `CheckoutSummary` always renders the fee for the zone matching what's actually typed, not a stale value computed once at page load. `CheckoutSummary` takes an explicit `deliveryFee` prop for this reason (it never reads `cart.deliveryFee` for display) and an optional `couponSlot` node, rendered where the cart path's read-only applied-coupon line would go — Buy Now is the only current user of it (see below).
+- `components/CheckoutForm.tsx` / `CheckoutAddressFields.tsx` / `CheckoutSummary.tsx` / `PaymentMethodField.tsx` — the address + payment form (its name/phone/address/place/landmark fields are `CheckoutAddressFields`, shown for a new address or while editing a saved one; the place is a `LocationPicker` from `features/locations`, held in the form as `location: { locationId, label }`) and its order-summary sidebar. `CheckoutForm` takes the delivery fee, cash-handling fee and estimated delivery window from `coverage.quote`, the server's answer for the chosen place, so the sidebar never works a fee out in the browser. `CheckoutSummary` takes an explicit `deliveryFee` prop for this reason (`null` until the address has been checked; it never reads `cart.deliveryFee` for display) and an optional `couponSlot` node, rendered where the cart path's read-only applied-coupon line would go — Buy Now is the only current user of it (see below).
 - `hooks/useCheckoutAnalytics.ts` — the checkout's analytics events (see `features/analytics`).
   - `checkout:checkout_start` fires once when the form opens.
   - `checkout:payment_method_select` fires when the shopper picks a method. The automatic switch
@@ -30,7 +30,26 @@ The delivery-details-and-payment-method form that turns a cart (or, since Buy No
 
 **Cash on delivery can be unavailable** for two reasons, and `PaymentMethodField` shows the one that applies under the greyed-out option (`codUnavailableReason`, worded in `constants/checkout.constants.ts`): the applied coupon is prepaid-only, or the buyer refused 2 deliveries in the last year (by this account or the phone typed in the form). The refusal check is `useCodEligibility` → `checkoutApi.getCodEligibility` → `GET /logistics/cod-eligibility?phone=`, debounced while the phone is typed. If that check fails the option stays on; the API refuses a blocked COD checkout anyway (`COD_UNAVAILABLE_REFUSALS`).
 
-**Technical**: `CheckoutBody` reads either the persisted cart (`useCart`) or a Buy Now payload, builds a `Cart`-shaped object either way, and hands it — along with the fetched `DeliveryZone[]` (`useDeliveryZones`) — to `CheckoutForm`, which resolves the delivery fee live from the form's own `city` field and submits via `useCheckout` → `checkoutApi.submit` → `POST /orders/checkout` (see `apps/api/src/modules/orders/README.md`).
+**Payment stays locked until Outfiqe can deliver to the address.** Outfiqe delivers every order.
+Until a place is chosen, the payment options and the order button are disabled, with "Add a
+delivery address to choose how to pay."
+
+Once a place is chosen, the form checks it straight away (it is a selection, not typing, so there
+is no debounce): `useDeliveryCoverage` → `checkoutApi.getDeliveryCoverage` →
+`GET /orders/checkout/delivery-coverage?locationId=&buyNowProductId=&buyNowQty=`.
+`utils/describeDeliveryAvailability.ts` turns the answer into what the form shows:
+
+- "We don't deliver to <place> yet. Choose another delivery address." when the whole area is not
+  served (`isAreaServed` is false), with payment kept locked;
+- a banner naming the brands it can't deliver to that place when the area is served but some
+  brands in the bag are not deliverable there, with payment kept locked;
+- or cash on delivery greyed out ("Not available for this address yet") when no partner there
+  collects cash.
+
+If the check itself fails, payment stays open, because the API refuses an undeliverable order
+anyway (`DELIVERY_UNAVAILABLE`, `COD_UNAVAILABLE_AREA`).
+
+**Technical**: `CheckoutBody` reads either the persisted cart (`useCart`) or a Buy Now payload, builds a `Cart`-shaped object either way, and hands it to `CheckoutForm`, which reads the fees from the delivery-coverage quote for the form's own `location` field and submits via `useCheckout` → `checkoutApi.submit` → `POST /orders/checkout` (see `apps/api/src/modules/orders/README.md`).
 
 ## Khalti is hidden unless its switch is on
 
@@ -38,7 +57,7 @@ The delivery-details-and-payment-method form that turns a cart (or, since Buy No
 
 ## Buy Now bypasses the cart entirely
 
-`ProductDetail.tsx`'s Buy Now button calls `saveBuyNowPayload` (a `sessionStorage` write, not a cart mutation) with everything needed to render an order summary, then navigates to `/checkout?buyNow=1`. `CheckoutBody` reads that flag via `useSearchParams` and, when set, skips `useCart()` entirely — `useBuyNowPayload` reads the stored payload post-mount (inside an effect, not during render, so the client-only `sessionStorage` read can't cause a hydration mismatch against the server-rendered HTML) and `buildBuyNowCart` turns it into the same `Cart` shape the normal flow uses. It always sets `deliveryFee: 0` on that object — delivery-fee resolution isn't a Buy Now concern at all, it's `CheckoutForm`'s job for both paths alike (see Structure above), so a Buy Now cart's own `city` is always `null` and its `deliveryFee` field is never read for display. `CheckoutForm` is otherwise unchanged by any of this — it only ever consumes a `Cart`, never knows which source it came from — except that on submit it also passes `{ productId, sizeId, qty }` through as `buyNow` in the request body, and clears the stored payload once the order is placed.
+`ProductDetail.tsx`'s Buy Now button calls `saveBuyNowPayload` (a `sessionStorage` write, not a cart mutation) with everything needed to render an order summary, then navigates to `/checkout?buyNow=1`. `CheckoutBody` reads that flag via `useSearchParams` and, when set, skips `useCart()` entirely — `useBuyNowPayload` reads the stored payload post-mount (inside an effect, not during render, so the client-only `sessionStorage` read can't cause a hydration mismatch against the server-rendered HTML) and `buildBuyNowCart` turns it into the same `Cart` shape the normal flow uses. It always sets `deliveryFee: 0` on that object — delivery-fee resolution isn't a Buy Now concern at all, it's `CheckoutForm`'s job for both paths alike (see Structure above), so a Buy Now cart's own `locationId` and `city` are always `null` and its `deliveryFee` field is never read for display. `CheckoutForm` is otherwise unchanged by any of this — it only ever consumes a `Cart`, never knows which source it came from — except that on submit it also passes `{ productId, sizeId, qty }` through as `buyNow` in the request body, and clears the stored payload once the order is placed.
 
 This is deliberate: the shopper's persisted cart is never read or written by a Buy Now purchase, so it can't pick up an unwanted item or lose one, and checking out shows only the one item being bought — not whatever else happens to be sitting in the cart.
 
@@ -48,12 +67,15 @@ This is deliberate: the shopper's persisted cart is never read or written by a B
 
 When the shopper has saved addresses (`apps/web/src/features/addresses`), `CheckoutForm` shows a
 `SavedAddressPicker` and, on mount, pre-selects the default and `form.reset`s the five delivery
-fields from it. Picking another saved address re-fills them; "Edit these details for this order"
+fields from it. A saved address stored before places existed has no `locationId`: it is selected
+with its fields unhidden and the place left empty, so the shopper must choose a place before the
+order can be placed. Picking another saved address re-fills them; "Edit these details for this order"
 just unhides the inputs (it never writes back to the saved address); "Use a new address" clears
 them and offers a "Save this address for next time" checkbox that fires `useCreateAddress` after
 the order is placed (best-effort — a failed save toasts but doesn't fail the completed order).
-`POST /orders/checkout` is unchanged — it still receives the raw `fullName/phone/address/city/
-landmark` snapshot, never a `savedAddressId`. The address book is a convenience layer; the order
+`POST /orders/checkout` receives the `fullName/phone/address/locationId/landmark` snapshot
+(`utils/toCheckoutRequestBody.ts` swaps the form's `location` for its id), never a
+`savedAddressId`. The address book is a convenience layer; the order
 still owns its own copy of the address (see `apps/api/src/modules/orders/README.md`).
 
 ## Non-obvious rationale

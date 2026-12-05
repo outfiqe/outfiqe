@@ -71,6 +71,7 @@ import { imageProcessingQueues } from "./modules/image-processing/image-processi
 import { imageProcessingRoutes } from "./modules/image-processing/image-processing.routes.js";
 import { resolvedImageStorageRootDir } from "./modules/image-processing/image-processing.storage.js";
 import { leaderboardRoutes } from "./modules/leaderboard/leaderboard.routes.js";
+import { locationRoutes } from "./modules/locations/location.routes.js";
 import { logisticsRoutes } from "./modules/logistics/logistics.routes.js";
 import { partnerWebhookRoutes } from "./modules/logistics/partner-webhooks/partner-webhook.routes.js";
 import { nepalBankRoutes } from "./modules/nepal-banks/nepal-bank.routes.js";
@@ -110,13 +111,12 @@ import { userRoutes } from "./modules/users/user.routes.js";
 import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 import { withdrawRoutes } from "./modules/withdraw/withdraw.routes.js";
 import { xpRoutes } from "./modules/xp/xp.routes.js";
-import { resolveClientIp } from "./shared/middlewares/client-ip.js";
+import { resolveClientIp, TRUSTED_PROXY_HOPS } from "./shared/middlewares/client-ip.js";
 import { errorHandler } from "./shared/middlewares/error-handler.js";
 import { httpLogger } from "./shared/middlewares/http-logger.js";
 import { resolvedUploadsDir } from "./shared/storage/storage.factory.js";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
-const TRUSTED_PROXY_HOPS = 1;
 const LOCAL_STORAGE_DRIVER = "local";
 const CROSS_ORIGIN_RESOURCE_POLICY_HEADER = "Cross-Origin-Resource-Policy";
 const CROSS_ORIGIN_RESOURCE_POLICY = "cross-origin";
@@ -204,6 +204,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/addresses", addressRoutes);
   app.use("/api/orders", orderRoutes);
   app.use("/api/delivery-zones", deliveryZoneRoutes);
+  app.use("/api/locations", locationRoutes);
   app.use("/api/logistics", logisticsRoutes);
   app.use("/api/payments", paymentRoutes);
   app.use("/api/commissions", commissionRoutes);

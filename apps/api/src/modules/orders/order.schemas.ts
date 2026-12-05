@@ -4,6 +4,7 @@ import { SESSION_ID_MAX } from "#constants/commerce.constants.js";
 import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import { FulfilmentStatus, PaymentMethod } from "#generated/prisma/enums.js";
 import { shippingAddressFields } from "#lib/shipping-address.schemas.js";
+import { MAX_CART_ITEM_QTY } from "#modules/cart/cart.constants.js";
 import { COUPON_CODE_MAX_LENGTH } from "#modules/coupons/coupon.constants.js";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -11,6 +12,7 @@ const MAX_PAGE_SIZE = 30;
 const DEFAULT_LIST_PAGE_SIZE = 20;
 const MAX_LIST_PAGE_SIZE = 50;
 const REASON_MAX = 500;
+const DEFAULT_BUY_NOW_QTY = 1;
 
 export const buyNowLineSchema = z.object({
   productId: z.uuid(),
@@ -26,6 +28,12 @@ export const checkoutBodySchema = z.object({
   couponCode: z.string().trim().min(1).max(COUPON_CODE_MAX_LENGTH).optional(),
 });
 
+export const checkoutDeliveryCoverageQuerySchema = z.object({
+  locationId: shippingAddressFields.locationId,
+  buyNowProductId: z.uuid().optional(),
+  buyNowQty: z.coerce.number().int().min(1).max(MAX_CART_ITEM_QTY).default(DEFAULT_BUY_NOW_QTY),
+});
+
 export const orderIdParamSchema = z.object({
   orderId: z.uuid(),
 });
@@ -37,6 +45,7 @@ export const listOrdersQuerySchema = z.object({
 
 export const listAdminOrdersQuerySchema = z.object({
   status: z.enum(FulfilmentStatus).optional(),
+  search: z.string().trim().min(1).max(SEARCH_QUERY_MAX_LENGTH).optional(),
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(MAX_LIST_PAGE_SIZE).default(DEFAULT_LIST_PAGE_SIZE),
 });
@@ -103,6 +112,7 @@ export const cancelMyOrderSchema = z.object({
 });
 
 export type CheckoutBody = z.infer<typeof checkoutBodySchema>;
+export type CheckoutDeliveryCoverageQuery = z.infer<typeof checkoutDeliveryCoverageQuerySchema>;
 export type OrderIdParam = z.infer<typeof orderIdParamSchema>;
 export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
 export type ListAdminOrdersQuery = z.infer<typeof listAdminOrdersQuerySchema>;

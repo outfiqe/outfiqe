@@ -1,11 +1,12 @@
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { normalizeCityName } from "#lib/city.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
 import type { DeliveryZoneRecord, DeliveryZoneSnapshot } from "./delivery-zone.types.js";
 
-const zoneWithCities = { cities: true } satisfies Prisma.DeliveryZoneInclude;
+const zoneWithLocations = {
+  locations: { select: { locationId: true } },
+} satisfies Prisma.DeliveryZoneInclude;
 
 type DeliveryZoneScalarInput = {
   name: string;
@@ -16,40 +17,25 @@ type DeliveryZoneScalarInput = {
   maxDeliveryDays: number | null;
 };
 
-const toCityRows = (cities: string[], countryCode: string) =>
-  cities.map((city) => ({ city, cityNormalized: normalizeCityName(city), countryCode }));
+const toLocationRows = (locationIds: string[]) => locationIds.map((locationId) => ({ locationId }));
 
 export const deliveryZoneRepository = {
   async listAll(): Promise<DeliveryZoneRecord[]> {
     return prisma.deliveryZone.findMany({
       orderBy: [{ countryCode: "asc" }, { isDefault: "desc" }, { name: "asc" }],
-      include: zoneWithCities,
+      include: zoneWithLocations,
     });
   },
 
   async findById(id: string, client: DbClient = prisma): Promise<DeliveryZoneRecord | null> {
-    return client.deliveryZone.findUnique({ where: { id }, include: zoneWithCities });
+    return client.deliveryZone.findUnique({ where: { id }, include: zoneWithLocations });
   },
 
-  async searchCities(query: string, limit: number, countryCode: string) {
-    return prisma.deliveryZoneCity.findMany({
-      where: { countryCode, city: { contains: query, mode: "insensitive" } },
-      orderBy: { city: "asc" },
-      take: limit,
-      include: { zone: true },
+  async findAssignmentsForLocations(locationIds: string[], client: DbClient = prisma) {
+    return client.deliveryZoneLocation.findMany({
+      where: { locationId: { in: locationIds } },
+      select: { locationId: true, zone: { include: zoneWithLocations } },
     });
-  },
-
-  async findByCityNormalized(
-    countryCode: string,
-    cityNormalized: string,
-    client: DbClient = prisma,
-  ): Promise<DeliveryZoneRecord | null> {
-    const match = await client.deliveryZoneCity.findUnique({
-      where: { countryCode_cityNormalized: { countryCode, cityNormalized } },
-      include: { zone: { include: zoneWithCities } },
-    });
-    return match?.zone ?? null;
   },
 
   async findDefault(
@@ -58,7 +44,7 @@ export const deliveryZoneRepository = {
   ): Promise<DeliveryZoneRecord | null> {
     return client.deliveryZone.findFirst({
       where: { isDefault: true, countryCode },
-      include: zoneWithCities,
+      include: zoneWithLocations,
     });
   },
 
@@ -68,40 +54,43 @@ export const deliveryZoneRepository = {
 
   async create(
     client: DbClient,
-    input: DeliveryZoneScalarInput & { countryCode: string; isDefault: boolean; cities: string[] },
+    input: DeliveryZoneScalarInput & {
+      countryCode: string;
+      isDefault: boolean;
+      locationIds: string[];
+    },
   ): Promise<DeliveryZoneRecord> {
-    const { cities, ...scalars } = input;
+    const { locationIds, ...scalars } = input;
     return client.deliveryZone.create({
-      data: { ...scalars, cities: { create: toCityRows(cities, input.countryCode) } },
-      include: zoneWithCities,
+      data: {
+        ...scalars,
+        locations: { create: toLocationRows(locationIds) },
+      },
+      include: zoneWithLocations,
     });
   },
 
   async update(
     client: DbClient,
     id: string,
-    input: Partial<DeliveryZoneScalarInput> & { cities?: string[] },
+    input: Partial<DeliveryZoneScalarInput> & { locationIds?: string[] },
   ): Promise<DeliveryZoneRecord> {
-    const { cities, ...scalars } = input;
+    const { locationIds, ...scalars } = input;
 
     if (Object.keys(scalars).length > 0) {
       await client.deliveryZone.update({ where: { id }, data: scalars });
     }
 
-    if (cities !== undefined) {
-      const { countryCode } = await client.deliveryZone.findUniqueOrThrow({
-        where: { id },
-        select: { countryCode: true },
-      });
-      await client.deliveryZoneCity.deleteMany({ where: { zoneId: id } });
-      if (cities.length > 0) {
-        await client.deliveryZoneCity.createMany({
-          data: toCityRows(cities, countryCode).map((cityRow) => ({ ...cityRow, zoneId: id })),
+    if (locationIds !== undefined) {
+      await client.deliveryZoneLocation.deleteMany({ where: { zoneId: id } });
+      if (locationIds.length > 0) {
+        await client.deliveryZoneLocation.createMany({
+          data: toLocationRows(locationIds).map((locationRow) => ({ ...locationRow, zoneId: id })),
         });
       }
     }
 
-    return client.deliveryZone.findUniqueOrThrow({ where: { id }, include: zoneWithCities });
+    return client.deliveryZone.findUniqueOrThrow({ where: { id }, include: zoneWithLocations });
   },
 
   async setDefault(client: DbClient, zoneId: string, countryCode: string): Promise<void> {

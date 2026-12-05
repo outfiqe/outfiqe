@@ -12,9 +12,12 @@ const envMock = {
   },
 };
 
+const appEnvMock = { IS_DEPLOYED: false };
+
 const loggerMock = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
 vi.mock("#config/env.config.js", () => envMock);
+vi.mock("#config/app-env.js", () => appEnvMock);
 vi.mock("./winston.utils.js", () => ({ default: loggerMock }));
 
 const { sendEmail } = await import("./email.utils.js");
@@ -28,6 +31,7 @@ const message = {
 
 beforeEach(() => {
   envMock.env.RESEND_API_KEY = "re_test_key";
+  appEnvMock.IS_DEPLOYED = false;
   loggerMock.info.mockClear();
   loggerMock.warn.mockClear();
   loggerMock.error.mockClear();
@@ -87,10 +91,24 @@ describe("sendEmail", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    await sendEmail(message);
+    await expect(sendEmail(message)).resolves.toBe(true);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(loggerMock.warn).toHaveBeenCalledOnce();
-    expect(loggerMock.info).toHaveBeenCalledWith(expect.stringContaining(message.subject));
+    expect(loggerMock.info).toHaveBeenCalledWith(expect.stringContaining(message.body));
+  });
+
+  it("keeps the body and recipient out of the logs on a deployment with no transport", async () => {
+    envMock.env.RESEND_API_KEY = undefined;
+    appEnvMock.IS_DEPLOYED = true;
+
+    await expect(sendEmail(message)).resolves.toBe(false);
+
+    const loggedLines = [loggerMock.info, loggerMock.warn, loggerMock.error]
+      .flatMap((logMock) => logMock.mock.calls.flat())
+      .join("\n");
+    expect(loggedLines).toContain(message.subject);
+    expect(loggedLines).not.toContain(message.body);
+    expect(loggedLines).not.toContain(message.to);
   });
 });

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  BrandPayoutStatus,
   BrandRole,
   FulfilmentStatus,
   OrderFulfilmentSummary,
@@ -17,6 +18,12 @@ import {
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import {
+  createDefaultPickupLocation,
+  turnIntoEarlierBrandShippedOrder,
+} from "#test/integration/hub-fixtures.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
+import { createDefaultDeliveryZone } from "#test/integration/order-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -58,6 +65,7 @@ const createBrandWithOwner = async () => {
   await prisma.brandMembership.create({
     data: { userId: owner.id, brandId: brand.id, role: BrandRole.OWNER },
   });
+  await createDefaultPickupLocation(brand.id, await checkoutReadyLocationId());
   return { brand, owner };
 };
 
@@ -95,15 +103,7 @@ const seedCommerceConfig = async (adminId: string) => {
       },
     },
   });
-  await prisma.deliveryZone.create({
-    data: {
-      name: "Default Zone",
-      isDefault: true,
-      standardDeliveryFee: 100,
-      freeDeliveryThreshold: 5000,
-      codHandlingFee: 0,
-    },
-  });
+  await createDefaultDeliveryZone();
 };
 
 const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string) => {
@@ -114,13 +114,15 @@ const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string
       fullName: "Buyer Person",
       phone: "9812345678",
       address: "42 Delivery Road",
-      city: "Kathmandu",
+      locationId: await checkoutReadyLocationId(),
       landmark: "Near the temple",
       paymentMethod: PaymentMethod.COD,
       buyNow: { productId, sizeId, qty: 2 },
     });
   expect(response.status).toBe(HTTP_STATUS.CREATED);
-  return response.body.data.id as string;
+  const orderId: string = response.body.data.id;
+  await turnIntoEarlierBrandShippedOrder(orderId);
+  return orderId;
 };
 
 const groupFor = (orderId: string, brandId: string) =>
@@ -283,7 +285,7 @@ describe("GET /api/orders/brand/fulfilment-groups/:groupId", () => {
       unitPrice: 1000,
       listUnitPrice: 1000,
     });
-    expect(detail.canReportUnavailable).toBe(false);
+    expect(detail.canReportUnavailable).toBe(true);
     expect(detail.shipTo).toMatchObject({
       fullName: "Buyer Person",
       phone: "9812345678",
@@ -293,6 +295,28 @@ describe("GET /api/orders/brand/fulfilment-groups/:groupId", () => {
     });
     expect(detail.payout).toMatchObject({ grossAmount: 2000, platformFee: 200, netAmount: 1800 });
     expect(detail.orderFulfilmentSummary).toBe(OrderFulfilmentSummary.UNFULFILLED);
+  });
+
+  it("leaves voided payouts out of the shipment's payout totals", async () => {
+    const { userId: adminId } = await createAdminSession();
+    await seedCommerceConfig(adminId);
+    const { brand, owner } = await createBrandWithOwner();
+    const { product, size } = await createProduct(brand.id, 1000);
+    const buyer = await createUser(UserRole.CUSTOMER);
+    const orderId = await checkoutBuyNow(buyer.id, product.id, size.id);
+    const group = await groupFor(orderId, brand.id);
+    await prisma.brandPayout.updateMany({
+      where: { orderItem: { orderId } },
+      data: { status: BrandPayoutStatus.VOIDED },
+    });
+
+    const response = await getGroup(owner.id, group.id);
+
+    expect(response.status).toBe(HTTP_STATUS.OK);
+    const { payout } = response.body.data;
+    expect(payout.lines).toHaveLength(1);
+    expect(payout.lines[0]).toMatchObject({ status: BrandPayoutStatus.VOIDED });
+    expect(payout).toMatchObject({ grossAmount: 0, platformFee: 0, gatewayFee: 0, netAmount: 0 });
   });
 
   it("404s for another brand's group and for an unknown id", async () => {
@@ -375,11 +399,12 @@ describe("PATCH /api/orders/brand/fulfilment-groups/:groupId", () => {
         fullName: "Buyer Person",
         phone: "9812345678",
         address: "42 Delivery Road",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
       });
     expect(checkout.status).toBe(HTTP_STATUS.CREATED);
     const orderId = checkout.body.data.id as string;
+    await turnIntoEarlierBrandShippedOrder(orderId);
 
     const groupA = await groupFor(orderId, brandA.id);
     const groupB = await groupFor(orderId, brandB.id);

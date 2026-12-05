@@ -15,6 +15,7 @@ import {
 import { OUTBOX_TOPIC } from "#outbox/outbox.constants.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import {
   authHeaderFor,
   createActiveCommissionRule,
@@ -44,7 +45,7 @@ describe("POST /api/orders/admin/:orderId/cancel — settlement ledger", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -78,7 +79,7 @@ describe("POST /api/orders/:orderId/cancel — buyer self-service", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });
@@ -149,7 +150,7 @@ describe("POST /api/orders/:orderId/cancel — buyer self-service", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.ESEWA,
         buyNow: { productId: product.id, sizeId: size.id, qty: 1 },
       });

@@ -9,6 +9,7 @@ import { AppError } from "#middlewares/error-handler.js";
 import { cartRepository } from "#modules/cart/cart.repository.js";
 import { couponService } from "#modules/coupons/coupon.service.js";
 import { creatorLinkRepository } from "#modules/creator-links/creator-link.repository.js";
+import { locationService } from "#modules/locations/location.service.js";
 import { checkCashOnDeliveryEligibility } from "#modules/logistics/refusals/refusal.eligibility.js";
 import { assertGatewayAvailable } from "#modules/payments/payment.availability.js";
 import { userRepository } from "#modules/users/user.repository.js";
@@ -25,6 +26,7 @@ import {
   redeemCheckoutCoupon,
 } from "./checkout.commit.js";
 import { CHECKOUT_ENDPOINT } from "./checkout.constants.js";
+import { checkoutDeliveryCoverageService } from "./checkout.delivery-coverage.js";
 import { planCheckoutFulfilment } from "./checkout.fulfilment.js";
 import { assertCheckoutLinesInStock, loadCheckoutLines } from "./checkout.lines.js";
 import { priceCheckout } from "./checkout.pricing.js";
@@ -53,9 +55,19 @@ const checkoutOnce = async (
   userEmail: string,
   body: CheckoutBody,
 ): Promise<OrderView> => {
-  const { fullName, phone, address, city, landmark, paymentMethod, sessionId, buyNow, couponCode } =
-    body;
+  const {
+    fullName,
+    phone,
+    address,
+    locationId,
+    landmark,
+    paymentMethod,
+    sessionId,
+    buyNow,
+    couponCode,
+  } = body;
 
+  const { label: city } = await locationService.resolveSelectableLocation(locationId);
   if (paymentMethod === PaymentMethod.COD) await assertCashOnDeliveryAllowed(userId, phone);
   await assertGatewayAvailable(paymentMethod, userId);
 
@@ -80,7 +92,7 @@ const checkoutOnce = async (
     userId,
     lines,
     paymentMethod,
-    city,
+    locationId,
     couponCode: buyNow ? couponCode : (appliedCouponCode ?? undefined),
     orderPlacedAt,
   });
@@ -103,7 +115,7 @@ const checkoutOnce = async (
 
   const fulfilmentPlan = await planCheckoutFulfilment({
     brandIds: distinctBrandIds,
-    city,
+    locationId,
     phone,
     orderPlacedAt,
     requiresCashOnDelivery: isCashOnDelivery,
@@ -122,6 +134,7 @@ const checkoutOnce = async (
       phoneE164: fulfilmentPlan.phoneE164,
       address,
       city,
+      locationId,
       landmark,
       countryCode: fulfilmentPlan.countryCode,
       currency: fulfilmentPlan.currency,
@@ -134,6 +147,7 @@ const checkoutOnce = async (
       deliveryFee,
       codFee,
       total,
+      gatewayFeeRateBasisPoints: settlementTerms.gatewayFeeRate?.ratePercentBasisPoints ?? null,
       brandDiscountTotal,
       platformDiscountTotal,
       items,
@@ -197,4 +211,6 @@ export const orderCheckoutService = {
       return checkoutOnce(userId, user.email, body);
     });
   },
+
+  getCheckoutDeliveryCoverage: checkoutDeliveryCoverageService.describeCoverage,
 };

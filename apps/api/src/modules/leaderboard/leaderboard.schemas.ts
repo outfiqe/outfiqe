@@ -6,4 +6,8 @@ export const listLeaderboardQuerySchema = z.object({
   category: z.enum(LEADERBOARD_CATEGORY).default(LEADERBOARD_CATEGORY.TRENDING),
 });
 
+export const leaderboardSubscriptionSchema = z.object({
+  category: z.enum(LEADERBOARD_CATEGORY),
+});
+
 export type ListLeaderboardQuery = z.infer<typeof listLeaderboardQuerySchema>;

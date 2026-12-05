@@ -6,6 +6,8 @@ export const HOUR_MS = millisecondsInHour;
 
 export const VALIDATION_STATUS = HTTP_STATUS.UNPROCESSABLE_ENTITY;
 
+export const PHOTO_SHAPE_TOLERANCE = 0.02;
+
 export const TRENDING_AGGREGATION_INTERVAL_MS = 15 * millisecondsInMinute;
 export const TRENDING_SCORING_INTERVAL_MS = 30 * millisecondsInMinute;
 

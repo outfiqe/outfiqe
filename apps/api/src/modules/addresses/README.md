@@ -3,7 +3,7 @@
 ## Purpose
 
 A per-user address book. A shopper saves one or more delivery addresses, marks one as the
-default, and reuses them at checkout instead of retyping name / phone / street / city / landmark
+default, and reuses them at checkout instead of retyping name / phone / street / place / landmark
 every time. The `Order` row still snapshots the delivery fields it always did (see
 `../orders/README.md`); this module only persists reusable copies.
 
@@ -74,14 +74,26 @@ unblocks, and `runWithDeadlockRetry` transparently retries the whole transaction
 now-committed state — so the user never sees an error, and the invariant holds under concurrency
 without a schema migration.
 
-**`shippingAddressFields` lives in `#lib`, not imported from `delivery-zones`.** The checkout
-body and a saved address validate the identical five fields, so per the repo's "second consumer →
-move to shared" rule the field shapes were extracted to
-`#lib/shipping-address.schemas.js`. `delivery-zones` keeps its own `citySchema` for its
-array/dedup validation; the shared `city` field is an equivalent
-`z.string().trim().min(1).max(120)`, kept in sync by hand (both are trivial length bounds).
+**`shippingAddressFields` lives in `#lib`.** The checkout body and a saved address validate the
+identical five fields, so per the repo's "second consumer → move to shared" rule the field shapes
+live in `#lib/shipping-address.schemas.js`. The place is a required `locationId` (a uuid); the
+free-text city is gone from every write.
+
+The shared `phone` field accepts only what `phoneSchema` accepts (ten digits starting with 98) after
+spaces and dashes are removed, and stores the digits only. Riders call this number, so a looser
+check at checkout let through numbers nobody could dial.
 
 **Deleting the default promotes the most-recently-updated remaining address.** A user should
 never be left with addresses but no default — the next checkout would have nothing pre-selected.
 Deleting the last address just leaves the book empty, which the checkout form already handles
 (it falls back to the blank form).
+
+**The place must be a selectable location.** Creating an address, and updating one that sends a
+`locationId`, runs `locationService.resolveSelectableLocation` and answers
+`422 LOCATION_NOT_SELECTABLE` unless the node exists, is active and is a municipality or an area.
+The row stores `locationId` and keeps `city` as the location's label ("Godawari, Lalitpur"), the
+human snapshot shown in address lists and copied onto orders. Saving an address does not require
+that anyone delivers there yet; deliverability is checked at checkout. Addresses saved before this
+change got a `locationId` from a data migration when their city matched exactly one active
+municipality; the rest have `locationId: null` and the shopper picks a place the next time they use
+or edit the address.

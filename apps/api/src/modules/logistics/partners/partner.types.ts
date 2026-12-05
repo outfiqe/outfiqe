@@ -5,6 +5,8 @@ import type {
   TrackingEventCode,
 } from "#generated/prisma/enums.js";
 
+import type { CoverageGap, PartnerCoverageRuleView } from "../delivery-coverage/coverage.types.js";
+
 export type PartnerCredentialsStatus = {
   hasApiKey: boolean;
   hasBaseUrl: boolean;
@@ -22,12 +24,13 @@ export type PartnerAccountView = {
   isActive: boolean;
 };
 
-export type PartnerZoneView = {
-  hubId: string;
-  deliveryZoneId: string;
-  deliveryZoneName: string;
-  priority: number;
-  isActive: boolean;
+export type PartnerCoverageResult = {
+  partner: PartnerView;
+  gaps: CoverageGap[];
+};
+
+export type PartnerCoverageDryRunResult = {
+  gaps: CoverageGap[];
 };
 
 export type PartnerStatusMappingView = {
@@ -53,9 +56,10 @@ export type PartnerView = {
   referencePattern: string | null;
   codRemittanceDays: number;
   trackingUrlTemplate: string | null;
+  standardParcelFee: number | null;
   webhookUrl: string | null;
   accounts: PartnerAccountView[];
-  zones: PartnerZoneView[];
+  coverage: PartnerCoverageRuleView[];
   statusMappings: PartnerStatusMappingView[];
 };
 

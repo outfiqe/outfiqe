@@ -1,13 +1,18 @@
 import { apiClient } from "@/lib/apiClient";
 
 import {
+  type CoverageGap,
+  coverageGapsResponseSchema,
+} from "../../delivery-coverage/api/coverageSchemas";
+import {
   type DeliveryPartner,
   type DeliveryPartnerBody,
   deliveryPartnerSchema,
   deliveryPartnersResponseSchema,
   type PartnerAccountBody,
+  type PartnerCoverageBody,
+  partnerCoverageResultSchema,
   type PartnerStatusMapping,
-  type PartnerZonesBody,
   type StatusImport,
   statusImportSchema,
   type WebhookReceiptPage,
@@ -48,9 +53,16 @@ export const partnersApi = {
     return deliveryPartnerSchema.parse(res.data);
   },
 
-  async replaceZones(partnerId: string, body: PartnerZonesBody): Promise<DeliveryPartner> {
-    const res = await apiClient.put(`${PARTNERS_PATH}/${partnerId}/zones`, body);
-    return deliveryPartnerSchema.parse(res.data);
+  async checkCoverage(partnerId: string, body: PartnerCoverageBody): Promise<CoverageGap[]> {
+    const res = await apiClient.put(`${PARTNERS_PATH}/${partnerId}/coverage`, body, {
+      params: { dryRun: true },
+    });
+    return coverageGapsResponseSchema.parse(res.data).gaps;
+  },
+
+  async replaceCoverage(partnerId: string, body: PartnerCoverageBody): Promise<DeliveryPartner> {
+    const res = await apiClient.put(`${PARTNERS_PATH}/${partnerId}/coverage`, body);
+    return partnerCoverageResultSchema.parse(res.data).partner;
   },
 
   async saveStatusMap(

@@ -22,6 +22,7 @@ import {
   createAdminSessionWithPlatformPermissions,
   createRoleLimitedStaffSession,
 } from "#test/integration/auth-helpers.js";
+import { buildUploadedPhotoFields } from "#test/integration/creator-look-fixtures.js";
 import { UNRELATED_PLATFORM_PERMISSION_KEY } from "#test/integration/crm-fixtures.js";
 import { turnKhaltiOff, turnKhaltiOn } from "#test/integration/khalti-fixtures.js";
 import {
@@ -58,7 +59,6 @@ vi.mock("#modules/payments/providers/esewa.provider.js", () => ({
 }));
 
 const OFFER_AMOUNT = 5_000;
-const LOOK_IMAGE_URL = "https://cdn.outfiqe.test/looks/offer.jpg";
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -173,12 +173,12 @@ const paidOffer = async (paymentMethod: "KHALTI" | "ESEWA" = "KHALTI") => {
   return { brandOwner, brandId, creator, offerId, ...build };
 };
 
-const postLookFromBuild = (creator: OutfitTestUser, outfitId: string, productIds: string[]) =>
+const postLookFromBuild = async (creator: OutfitTestUser, outfitId: string, productIds: string[]) =>
   request(testApp)
     .post(`/api/outfits/${outfitId}/look`)
     .set("Authorization", creator.auth)
     .send({
-      imageUrls: [LOOK_IMAGE_URL],
+      ...(await buildUploadedPhotoFields(creator.id)),
       caption: "My take",
       sizesWorn: productIds.map((productId) => ({ productId, sizeWorn: "M" })),
     });

@@ -14,6 +14,7 @@ import {
   createDefaultDeliveryZone,
   createPurchasableProduct,
 } from "#test/integration/coupon-fixtures.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
 describe("POST /api/cart/coupon", () => {
@@ -104,7 +105,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
       });
 
@@ -165,7 +166,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
           fullName: "Test Buyer",
           phone: "9800000000",
           address: "123 Test Street",
-          city: "Kathmandu",
+          locationId: await checkoutReadyLocationId(),
           paymentMethod: PaymentMethod.COD,
         });
       return { apply, checkout };
@@ -198,7 +199,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
       .set("Authorization", authHeaderFor(buyer.id))
       .send({ code: coupon.code });
 
-    const checkoutRequest = () =>
+    const checkoutRequest = async () =>
       request(testApp)
         .post("/api/orders/checkout")
         .set("Authorization", authHeaderFor(buyer.id))
@@ -206,7 +207,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
           fullName: "Test Buyer",
           phone: "9800000000",
           address: "123 Test Street",
-          city: "Kathmandu",
+          locationId: await checkoutReadyLocationId(),
           paymentMethod: PaymentMethod.COD,
         });
 
@@ -273,7 +274,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
         fullName: "Buyer One",
         phone: "9800000001",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
       });
     expect(firstCheckout.status).toBe(201);
@@ -319,7 +320,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
       });
     expect(checkout.status).toBe(201);
@@ -381,7 +382,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
     );
 
     const results = await Promise.all(
-      participants.map((buyer) =>
+      participants.map(async (buyer) =>
         request(testApp)
           .post("/api/orders/checkout")
           .set("Authorization", authHeaderFor(buyer.id))
@@ -389,7 +390,7 @@ describe("POST /api/orders/checkout — coupon redemption", () => {
             fullName: "Test Buyer",
             phone: "9800000000",
             address: "123 Test Street",
-            city: "Kathmandu",
+            locationId: await checkoutReadyLocationId(),
             paymentMethod: PaymentMethod.COD,
           }),
       ),

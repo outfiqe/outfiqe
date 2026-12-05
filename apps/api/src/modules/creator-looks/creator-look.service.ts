@@ -1,9 +1,10 @@
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { UserRole } from "#generated/prisma/enums.js";
-import { TagReviewStatus } from "#generated/prisma/enums.js";
+import { PostLayout, TagReviewStatus } from "#generated/prisma/enums.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { requireApprovedCreator } from "#lib/creator-guard.utils.js";
 import { extractHashtags } from "#lib/hashtags.utils.js";
+import type { AssetShapeRow } from "#modules/image-processing/image-processing.repository.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
@@ -24,6 +25,7 @@ import type {
   LookOutfitSource,
   ResolvedTagReview,
 } from "./creator-look.types.js";
+import { isPhotoShapeMatchingLayout, listNewPhotos } from "./creator-look.utils.js";
 import { creatorLookEngagementService } from "./engagement/engagement.service.js";
 import { creatorLookFeedService } from "./feed/feed.service.js";
 import { resolveTagReviewForProducts } from "./tag-review/tag-review.service.js";
@@ -58,17 +60,51 @@ const requireApprovedProducts = async (
   return new Map(products.map((product) => [product.id, product]));
 };
 
+const DEFAULT_POST_LAYOUT = PostLayout.PORTRAIT;
+
+const assertNewPhotosMatchShape = async ({
+  userId,
+  imageUrls,
+  imageAssetIds,
+  layout,
+  existingImageUrls,
+}: {
+  userId: string;
+  imageUrls: string[];
+  imageAssetIds: (string | null)[] | undefined;
+  layout: PostLayout;
+  existingImageUrls: ReadonlySet<string>;
+}): Promise<void> => {
+  const suppliedAssetIds = (imageAssetIds ?? []).filter(
+    (assetId): assetId is string => assetId !== null,
+  );
+  const shapesByAssetId = await imageProcessingService.findOwnedAssetShapes(
+    suppliedAssetIds,
+    userId,
+  );
+
+  for (const { url, imageAssetId } of listNewPhotos(imageUrls, imageAssetIds, existingImageUrls)) {
+    const assetShape: AssetShapeRow | undefined = imageAssetId
+      ? shapesByAssetId.get(imageAssetId)
+      : undefined;
+    if (!assetShape) throw creatorLookErrors.photoAssetRequired();
+    if (assetShape.sourceUrl !== url) throw creatorLookErrors.photoSourceMismatch();
+    if (!isPhotoShapeMatchingLayout(assetShape, layout)) {
+      throw creatorLookErrors.photoShapeMismatch();
+    }
+  }
+};
+
 const validateLookBody = async (
   userId: string,
   { taggedProducts, imageUrls, imageAssetIds, caption }: CreateCreatorLookBody,
+  photoRules: { layout: PostLayout; existingImageUrls: ReadonlySet<string> },
 ) => {
   await assertWithinTagLimit(taggedProducts.length);
   assertContentAllowed(caption);
   const productIds = taggedProducts.map((tag) => tag.productId);
   const productsById = await requireApprovedProducts(productIds);
-  if (imageAssetIds?.length) {
-    await imageProcessingService.assertAssetsOwnedBy(imageAssetIds, userId);
-  }
+  await assertNewPhotosMatchShape({ userId, imageUrls, imageAssetIds, ...photoRules });
 
   const [coverImageUrl, ...restImageUrls] = imageUrls;
   if (!coverImageUrl) throw creatorLookErrors.imageRequired();
@@ -122,7 +158,10 @@ export const creatorLookService = {
   ): Promise<CreatorLookSummary> {
     const { taggedProducts, imageAssetIds, caption, layout } = body;
     await requireApprovedCreator(userId, APPROVED_CREATOR_REQUIRED_MESSAGE);
-    const { productIds, productsById, nonEmptyImageUrls } = await validateLookBody(userId, body);
+    const { productIds, productsById, nonEmptyImageUrls } = await validateLookBody(userId, body, {
+      layout: layout ?? DEFAULT_POST_LAYOUT,
+      existingImageUrls: new Set(),
+    });
 
     const resolvedTags = await resolveTagReviewForProducts(userId, productIds, productsById);
 
@@ -182,7 +221,10 @@ export const creatorLookService = {
       productIds: incomingProductIds,
       productsById,
       nonEmptyImageUrls,
-    } = await validateLookBody(userId, body);
+    } = await validateLookBody(userId, body, {
+      layout: existing.layout,
+      existingImageUrls: new Set(existing.imageUrls),
+    });
 
     const previousProductIds = new Set(existing.taggedProducts.map((tag) => tag.productId));
     const addedProductIds = incomingProductIds.filter(

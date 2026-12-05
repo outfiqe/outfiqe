@@ -1,9 +1,10 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { BASIS_POINTS_PER_PERCENT } from "#constants/money.constants.js";
-import { BrandPayoutStatus, CommissionStatus, PlatformFeeType } from "#generated/prisma/enums.js";
+import { BrandPayoutStatus, CommissionStatus } from "#generated/prisma/enums.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
+import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { brandPayoutRepository } from "./brand-payout.repository.js";
 import type {
@@ -43,13 +44,14 @@ export const brandPayoutService = {
       minPrice: tier.minPrice,
       maxPrice: tier.maxPrice,
       feeType: tier.feeType,
-      flatAmount: tier.feeType === PlatformFeeType.FLAT ? (tier.flatAmount ?? null) : null,
-      ratePercentBasisPoints:
-        tier.feeType === PlatformFeeType.PERCENT
-          ? Math.round((tier.ratePercent ?? 0) * BASIS_POINTS_PER_PERCENT)
-          : null,
+      flatAmount: null,
+      ratePercentBasisPoints: Math.round(tier.ratePercent * BASIS_POINTS_PER_PERCENT),
     }));
-    const rule = await brandPayoutRepository.createActiveRuleVersion(tiers, adminId);
+    const rule = await brandPayoutRepository.createActiveRuleVersion(
+      tiers,
+      input.minimumFeePerUnit,
+      adminId,
+    );
     return toPlatformCommissionRuleView(rule);
   },
 
@@ -96,9 +98,10 @@ export const brandPayoutService = {
   },
 
   async getSummary(brandId: string): Promise<BrandPayoutSummary> {
-    const [payoutSums, buildCommissionSums] = await Promise.all([
+    const [payoutSums, buildCommissionSums, unspentClaimedAmount] = await Promise.all([
       brandPayoutRepository.sumByStatusForBrand(brandId),
       commissionRepository.sumByStatusForBrand(brandId),
+      withdrawRepository.sumUnspentClaimedAmount({ ownerType: "BUSINESS", brandId }),
     ]);
     const buildCommissionPending =
       (buildCommissionSums[CommissionStatus.PENDING] ?? NO_EARNINGS) +
@@ -108,9 +111,13 @@ export const brandPayoutService = {
 
     const pending = (payoutSums[BrandPayoutStatus.PENDING] ?? NO_EARNINGS) + buildCommissionPending;
     const available =
-      (payoutSums[BrandPayoutStatus.AVAILABLE] ?? NO_EARNINGS) + buildCommissionAvailable;
+      (payoutSums[BrandPayoutStatus.AVAILABLE] ?? NO_EARNINGS) +
+      buildCommissionAvailable +
+      unspentClaimedAmount;
     const withdrawn =
-      (payoutSums[BrandPayoutStatus.WITHDRAWN] ?? NO_EARNINGS) + buildCommissionPaid;
+      (payoutSums[BrandPayoutStatus.WITHDRAWN] ?? NO_EARNINGS) +
+      buildCommissionPaid -
+      unspentClaimedAmount;
 
     return {
       totalPayouts: pending + available + withdrawn,

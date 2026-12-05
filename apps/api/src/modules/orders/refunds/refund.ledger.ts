@@ -9,7 +9,6 @@ import {
   TrackingEventCode,
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
-import { computeTieredPlatformFee } from "#modules/brand-payouts/brand-payout.utils.js";
 import { TRACKING_SUBJECT_KIND } from "#modules/logistics/tracking/tracking.constants.js";
 import { logisticsTrackingService } from "#modules/logistics/tracking/tracking.service.js";
 import type { RecordTrackingEventOutcome } from "#modules/logistics/tracking/tracking.types.js";
@@ -25,13 +24,17 @@ import {
 } from "./refund.constants.js";
 import { proportionalShare } from "./refund.pricing.js";
 import { type OrderForRefund, orderRefundRepository } from "./refund.repository.js";
-import { couponBudgetReleaseTarget, resizeBrandPayout } from "./refund.utils.js";
+import {
+  couponBudgetReleaseTarget,
+  isRefundCoveredByOutfiqe,
+  resizeBrandPayout,
+} from "./refund.utils.js";
 
 type TransactionClient = Prisma.TransactionClient;
 type OrderItemForRefund = OrderForRefund["items"][number];
 
 const NOTHING_KEPT = 0;
-const NO_PLATFORM_FEE = 0;
+const ONE_REFUND_LINE = 1;
 const PICKUP_CANCELLED_DEDUPE_PREFIX = "refund-cancelled";
 
 export type RefundLedgerOutcome = {
@@ -39,6 +42,7 @@ export type RefundLedgerOutcome = {
   withdrawnPayoutCount: number;
   voidedCommissionCount: number;
   paidCommissionCount: number;
+  outfiqeCoveredLineCount: number;
   cancelledPickupOutcomes: RecordTrackingEventOutcome[];
 };
 
@@ -46,14 +50,6 @@ export type RefundLedgerOptions = {
   restockUnits: boolean;
   actorUserId: string | null;
 };
-
-const fullLinePlatformFee = (
-  item: OrderItemForRefund,
-  payout: NonNullable<Awaited<ReturnType<typeof orderRefundRepository.findPayoutForItem>>>,
-): number =>
-  payout.platformCommissionTierId === null
-    ? NO_PLATFORM_FEE
-    : computeTieredPlatformFee(item.unitPrice * item.qty, payout.commissionRule.tiers).fee;
 
 const settleItemPayout = async (
   tx: TransactionClient,
@@ -82,10 +78,9 @@ const settleItemPayout = async (
     payout.id,
     resizeBrandPayout({
       unitPrice: item.unitPrice,
-      qty: item.qty,
       keptQtyBefore: item.qty - item.refundedQty,
       keptQtyAfter,
-      fullLinePlatformFee: fullLinePlatformFee(item, payout),
+      currentPlatformFee: payout.platformFee,
       currentGatewayFee: payout.gatewayFee,
     }),
   );
@@ -239,6 +234,7 @@ export const applyRefundToLedgerInTransaction = async (
     withdrawnPayoutCount: 0,
     voidedCommissionCount: 0,
     paidCommissionCount: 0,
+    outfiqeCoveredLineCount: 0,
     cancelledPickupOutcomes: [],
   };
 
@@ -246,12 +242,25 @@ export const applyRefundToLedgerInTransaction = async (
     const item = itemsById.get(line.orderItemId);
     if (!item) continue;
     const keptQtyAfter = item.qty - item.refundedQty - line.qty;
-    const payoutOutcome = await settleItemPayout(tx, item, keptQtyAfter, voidReason);
     const commissionOutcome = await settleItemCommissions(tx, item, keptQtyAfter, voidReason);
-    outcome.voidedPayoutCount += payoutOutcome.voidedPayoutCount;
-    outcome.withdrawnPayoutCount += payoutOutcome.withdrawnPayoutCount;
     outcome.voidedCommissionCount += commissionOutcome.voidedCommissionCount;
     outcome.paidCommissionCount += commissionOutcome.paidCommissionCount;
+    const isCoveredByOutfiqe = isRefundCoveredByOutfiqe({
+      cause: claim.cause,
+      restockUnits,
+      fulfilment: item.fulfilmentGroup,
+    });
+    if (isCoveredByOutfiqe) {
+      outcome.outfiqeCoveredLineCount += ONE_REFUND_LINE;
+      await orderRefundRepository.markLineCoveredByOutfiqe(tx, {
+        refundId: claim.refundId,
+        orderItemId: line.orderItemId,
+      });
+      continue;
+    }
+    const payoutOutcome = await settleItemPayout(tx, item, keptQtyAfter, voidReason);
+    outcome.voidedPayoutCount += payoutOutcome.voidedPayoutCount;
+    outcome.withdrawnPayoutCount += payoutOutcome.withdrawnPayoutCount;
   }
 
   await releaseCouponBudget(tx, claim);

@@ -380,10 +380,12 @@ describe("POST /api/auth/session", () => {
 
     const first = await request(testApp)
       .post("/api/auth/session")
-      .set("Cookie", [`refresh_token=${rawToken}`]);
+      .set("Cookie", [`refresh_token=${rawToken}`, csrfCookie()])
+      .set(CSRF_HEADER_NAME, TEST_CSRF_TOKEN);
     const second = await request(testApp)
       .post("/api/auth/session")
-      .set("Cookie", [`refresh_token=${rawToken}`]);
+      .set("Cookie", [`refresh_token=${rawToken}`, csrfCookie()])
+      .set(CSRF_HEADER_NAME, TEST_CSRF_TOKEN);
 
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
@@ -396,7 +398,8 @@ describe("POST /api/auth/session", () => {
 
     const response = await request(testApp)
       .post("/api/auth/session")
-      .set("Cookie", [`refresh_token=${rawToken}`]);
+      .set("Cookie", [`refresh_token=${rawToken}`, csrfCookie()])
+      .set(CSRF_HEADER_NAME, TEST_CSRF_TOKEN);
 
     expect(response.status).toBe(200);
     expect(response.body.data.user).toMatchObject({
@@ -414,10 +417,36 @@ describe("POST /api/auth/session", () => {
 
     const response = await request(testApp)
       .post("/api/auth/session")
-      .set("Cookie", [`refresh_token=${rawToken}`]);
+      .set("Cookie", [`refresh_token=${rawToken}`, csrfCookie()])
+      .set(CSRF_HEADER_NAME, TEST_CSRF_TOKEN);
 
     expect(response.status).toBe(401);
     expect(response.body.code).toBe("INVALID_TOKEN");
+  });
+
+  it("rejects a session request with a mismatched csrf header", async () => {
+    const { user } = await createUser();
+    const rawToken = await insertRefreshToken(user.id);
+
+    const response = await request(testApp)
+      .post("/api/auth/session")
+      .set("Cookie", [`refresh_token=${rawToken}`, csrfCookie()])
+      .set(CSRF_HEADER_NAME, "a-completely-different-token");
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CSRF_MISMATCH");
+  });
+
+  it("rejects a session request with no csrf header at all", async () => {
+    const { user } = await createUser();
+    const rawToken = await insertRefreshToken(user.id);
+
+    const response = await request(testApp)
+      .post("/api/auth/session")
+      .set("Cookie", [`refresh_token=${rawToken}`, csrfCookie()]);
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CSRF_MISMATCH");
   });
 });
 

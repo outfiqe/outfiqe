@@ -14,16 +14,16 @@ import {
 } from "#generated/prisma/enums.js";
 
 import { createRoleLimitedStaffSession } from "./auth-helpers.js";
+import { checkoutReadyLocationId } from "./location-fixtures.js";
 import {
   createBagTag,
   createCoveredPickupArea,
-  createDeliveryPartnerCovering,
+  createDeliveryPartnerCoveringLocations,
   type PartnerApiConnection,
 } from "./logistics-fixtures.js";
 import { createRefundableOrder } from "./refund-fixtures.js";
 import { testApp } from "./test-app.js";
 
-const CUSTOMER_CITY = "Kathmandu";
 const HOURS_SINCE_COLLECTION = 1;
 const HUB_PATH = "/api/logistics/hub";
 const NO_FAILED_UNITS = 0;
@@ -58,10 +58,11 @@ export const createOrderOnItsWayToHub = async ({
   referencePattern?: string | null;
   partnerApiConnection?: PartnerApiConnection | null;
 }) => {
-  const { hub, zone } = await createCoveredPickupArea([CUSTOMER_CITY]);
-  const partner = await createDeliveryPartnerCovering({
+  const customerLocationId = await checkoutReadyLocationId();
+  const { hub } = await createCoveredPickupArea([customerLocationId]);
+  const partner = await createDeliveryPartnerCoveringLocations({
     hubId: hub.id,
-    deliveryZoneIds: [zone.id],
+    locationIds: [customerLocationId],
     supportsCod: partnerSupportsCod,
     referencePattern,
     apiConnection: partnerApiConnection,
@@ -96,7 +97,7 @@ export const createOrderOnItsWayToHub = async ({
     pickups.push({ groupId: group.id, itemId: item.id, qty: item.qty, bagTagCode: bagTag.code });
   }
 
-  return { order, buyer, hub, zone, partner, staff, pickups };
+  return { order, buyer, hub, partner, staff, pickups };
 };
 
 export const checkInAndPassEveryBag = async ({

@@ -11,6 +11,7 @@ import type {
   CancelMyOrderBody,
   CancelOrderBody,
   CheckoutBody,
+  CheckoutDeliveryCoverageQuery,
   FulfilmentGroupIdParam,
   ListAdminOrdersQuery,
   ListBrandFulfilmentGroupsQuery,
@@ -31,6 +32,14 @@ export const orderController = {
 
     const order = await orderService.checkout(userId, body, idempotencyKey);
     sendSuccess(res, order, "Order placed.", HTTP_STATUS.CREATED);
+  },
+
+  async getCheckoutDeliveryCoverage(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const query = validated.query<CheckoutDeliveryCoverageQuery>(res);
+
+    const coverage = await orderService.getCheckoutDeliveryCoverage(userId, query);
+    sendSuccess(res, coverage, "Delivery coverage.");
   },
 
   async get(_req: Request, res: Response) {

@@ -29,6 +29,8 @@ const RESERVED_STATUSES: WithdrawRequestStatus[] = [
   WithdrawRequestStatus.APPROVED,
 ];
 
+const NO_AMOUNT = 0;
+
 const ownerWhere = (owner: OwnerContext): { creatorId: string } | { brandId: string } =>
   owner.ownerType === "CREATOR" ? { creatorId: owner.creatorId } : { brandId: owner.brandId };
 
@@ -123,6 +125,18 @@ export const withdrawRepository = {
       _sum: { amount: true },
     });
     return result._sum.amount ?? 0;
+  },
+
+  async sumUnspentClaimedAmount(owner: OwnerContext, client: DbClient = prisma): Promise<number> {
+    const { _sum } = await client.withdrawRequest.aggregate({
+      where: {
+        ...ownerWhere(owner),
+        status: WithdrawRequestStatus.PAID,
+        claimedAmount: { not: null },
+      },
+      _sum: { claimedAmount: true, amount: true },
+    });
+    return (_sum.claimedAmount ?? NO_AMOUNT) - (_sum.amount ?? NO_AMOUNT);
   },
 
   async create(
@@ -264,6 +278,7 @@ export const withdrawRepository = {
     id: string,
     adminId: string,
     referenceNote: string,
+    claimedAmount: number,
     client: DbClient = prisma,
   ): Promise<boolean> {
     const result = await client.withdrawRequest.updateMany({
@@ -273,6 +288,7 @@ export const withdrawRepository = {
         paidById: adminId,
         paidAt: new Date(),
         referenceNote,
+        claimedAmount,
       },
     });
     return result.count > 0;

@@ -28,6 +28,13 @@ describe("sanitizeOAuthRedirectPath", () => {
     expect(sanitizeOAuthRedirectPath("/\\evil.example")).toBe("/");
   });
 
+  it.each(["/\t/evil.example", "/\n/evil.example", "/\r/evil.example"])(
+    "falls back to the site root for %j, which url parsing reads as another host",
+    (candidate) => {
+      expect(sanitizeOAuthRedirectPath(candidate)).toBe("/");
+    },
+  );
+
   it("falls back to the site root for a path with no leading slash", () => {
     expect(sanitizeOAuthRedirectPath("dashboard")).toBe("/");
   });

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Checkbox, Form } from "@outfiqe/design-system";
+import { Checkbox, Form, FormBanner } from "@outfiqe/design-system";
 import { toast } from "@outfiqe/design-system";
 import { generateUuid } from "@outfiqe/utils";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,17 +13,14 @@ import {
   type Address,
   NEW_ADDRESS_OPTION,
   SavedAddressPicker,
+  toAddressLocationSelection,
   useAddresses,
   useCreateAddress,
 } from "@/features/addresses";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { type Cart, CART_QUERY_KEY } from "@/features/cart";
-import {
-  type DeliveryZone,
-  formatDeliveryWindow,
-  resolveZonePreview,
-  useDeliveryEstimate,
-} from "@/features/delivery-zones";
+import { type Cart, CART_QUERY_KEY, toCartLocationSelection } from "@/features/cart";
+import { formatDeliveryWindow } from "@/features/delivery-zones";
+import type { LocationSelection } from "@/features/locations";
 import { redirectToPaymentGateway, useInitiatePayment } from "@/features/payments";
 import { useIsOnline } from "@/features/pwa";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
@@ -34,8 +31,13 @@ import { COD_UNAVAILABLE_REASON } from "../constants/checkout.constants";
 import { useCheckout } from "../hooks/useCheckout";
 import { useCheckoutAnalytics } from "../hooks/useCheckoutAnalytics";
 import { useCodEligibility } from "../hooks/useCodEligibility";
+import { useDeliveryCoverage } from "../hooks/useDeliveryCoverage";
 import type { BuyNowPayload } from "../utils/buyNowStorage";
 import { clearBuyNowPayload } from "../utils/buyNowStorage";
+import {
+  ADD_ADDRESS_FIRST_MESSAGE,
+  describeDeliveryAvailability,
+} from "../utils/describeDeliveryAvailability";
 import { BuyNowCouponForm } from "./BuyNowCouponForm";
 import { CheckoutAddressFields } from "./CheckoutAddressFields";
 import { CheckoutSummary } from "./CheckoutSummary";
@@ -43,11 +45,12 @@ import { PaymentMethodField } from "./PaymentMethodField";
 
 type CheckoutFormProps = {
   cart: Cart;
-  zones: DeliveryZone[];
   buyNow?: BuyNowPayload;
   buyNowCoupon?: BuyNowCouponPreview | null;
   onBuyNowCouponChange?: (coupon: BuyNowCouponPreview | null) => void;
 };
+
+const NO_FEE = 0;
 
 type AddressSelection = string | typeof NEW_ADDRESS_OPTION;
 
@@ -55,13 +58,12 @@ const addressFieldsFrom = (address: Address) => ({
   fullName: address.fullName,
   phone: address.phone,
   address: address.address,
-  city: address.city,
+  location: toAddressLocationSelection(address) ?? undefined,
   landmark: address.landmark ?? "",
 });
 
 export const CheckoutForm = ({
   cart,
-  zones,
   buyNow,
   buyNowCoupon = null,
   onBuyNowCouponChange,
@@ -99,7 +101,7 @@ export const CheckoutForm = ({
       fullName: emptyName,
       phone: emptyPhone,
       address: "",
-      city: cart.city ?? "",
+      location: toCartLocationSelection(cart) ?? undefined,
       landmark: "",
       paymentMethod: PaymentMethod.COD,
     },
@@ -107,25 +109,29 @@ export const CheckoutForm = ({
   });
 
   const paymentMethod = form.watch("paymentMethod");
-  const city = form.watch("city");
+  const watchedLocation: LocationSelection | undefined = form.watch("location");
+  const location = watchedLocation ?? null;
   const phone = form.watch("phone");
   const codRequiresPrepaid = cart.appliedCoupon?.prepaidOnly ?? false;
   const { data: codEligibility } = useCodEligibility(phone, state.user !== null);
   const isCodBlockedByRefusals = codEligibility?.isCashOnDeliveryAllowed === false;
+  const deliveryCoverage = useDeliveryCoverage(location?.locationId ?? null, buyNow);
+  const { canChoosePayment, blockedMessage, isCashOnDeliveryOutsideArea } =
+    describeDeliveryAvailability({ location, ...deliveryCoverage });
   const codUnavailableReason = codRequiresPrepaid
     ? COD_UNAVAILABLE_REASON.PREPAID_COUPON
     : isCodBlockedByRefusals
       ? COD_UNAVAILABLE_REASON.REFUSED_DELIVERIES
-      : null;
+      : isCashOnDeliveryOutsideArea
+        ? COD_UNAVAILABLE_REASON.OUTSIDE_CASH_AREA
+        : null;
 
-  const resolvedZone = useMemo(() => resolveZonePreview(zones, city), [zones, city]);
-  const deliveryFee =
-    resolvedZone && cart.subtotal < resolvedZone.freeDeliveryThreshold
-      ? resolvedZone.standardDeliveryFee
-      : 0;
-  const codHandlingFee = resolvedZone?.codHandlingFee ?? 0;
-  const { data: deliveryEstimate } = useDeliveryEstimate(city);
-  const deliveryWindowLabel = deliveryEstimate ? formatDeliveryWindow(deliveryEstimate) : null;
+  const deliveryQuote = deliveryCoverage.coverage?.quote ?? null;
+  const deliveryFee = deliveryQuote?.deliveryFee ?? null;
+  const codHandlingFee = deliveryQuote?.codHandlingFee ?? NO_FEE;
+  const deliveryWindowLabel = deliveryQuote?.estimatedDelivery
+    ? formatDeliveryWindow(deliveryQuote.estimatedDelivery)
+    : null;
 
   useEffect(() => {
     if (codUnavailableReason !== null && paymentMethod === PaymentMethod.COD) {
@@ -142,6 +148,7 @@ export const CheckoutForm = ({
     if (!preferredAddress) return;
 
     setSelectedAddress(preferredAddress.id);
+    setIsEditingSelectedAddress(preferredAddress.locationId === null);
     form.reset({ ...form.getValues(), ...addressFieldsFrom(preferredAddress) });
   }, [savedAddresses, form]);
 
@@ -155,14 +162,16 @@ export const CheckoutForm = ({
         fullName: emptyName,
         phone: emptyPhone,
         address: "",
-        city: cart.city ?? "",
+        location: toCartLocationSelection(cart) ?? undefined,
         landmark: "",
       });
       return;
     }
 
     const picked = addresses.find((address) => address.id === nextSelection);
-    if (picked) form.reset({ ...form.getValues(), ...addressFieldsFrom(picked) });
+    if (!picked) return;
+    setIsEditingSelectedAddress(picked.locationId === null);
+    form.reset({ ...form.getValues(), ...addressFieldsFrom(picked) });
   };
 
   const isNewAddress = selectedAddress === NEW_ADDRESS_OPTION;
@@ -175,7 +184,7 @@ export const CheckoutForm = ({
         fullName: values.fullName,
         phone: values.phone,
         address: values.address,
-        city: values.city,
+        location: values.location,
         landmark: values.landmark ?? "",
         isDefault: !hasSavedAddresses,
       });
@@ -189,7 +198,7 @@ export const CheckoutForm = ({
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
-    if (isPlacingOrder.current) return;
+    if (isPlacingOrder.current || !canChoosePayment) return;
 
     if (!isOnline) {
       toast.error("Checkout needs a connection. Try again once you're back online.");
@@ -277,7 +286,16 @@ export const CheckoutForm = ({
             <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-foreground">
               Payment method
             </h2>
+            {blockedMessage === ADD_ADDRESS_FIRST_MESSAGE && (
+              <p className="mb-3 text-sm text-muted-foreground">{blockedMessage}</p>
+            )}
+            {blockedMessage && blockedMessage !== ADD_ADDRESS_FIRST_MESSAGE && (
+              <div className="mb-3">
+                <FormBanner>{blockedMessage}</FormBanner>
+              </div>
+            )}
             <PaymentMethodField
+              isDisabled={!canChoosePayment}
               value={paymentMethod}
               onChange={(value) => {
                 form.setValue("paymentMethod", value);
@@ -285,7 +303,7 @@ export const CheckoutForm = ({
               }}
               codUnavailableReason={codUnavailableReason}
             />
-            {paymentMethod === PaymentMethod.COD && (
+            {paymentMethod === PaymentMethod.COD && deliveryQuote && (
               <p className="mt-3 text-xs text-muted-foreground">
                 A Rs. {codHandlingFee} handling fee applies to cash on delivery.
               </p>
@@ -302,6 +320,7 @@ export const CheckoutForm = ({
             deliveryWindowLabel={deliveryWindowLabel}
             isSubmitting={checkout.isPending || initiatePayment.isPending}
             isOnline={isOnline}
+            canPlaceOrder={canChoosePayment}
             couponSlot={
               buyNow && onBuyNowCouponChange ? (
                 <BuyNowCouponForm

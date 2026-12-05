@@ -12,7 +12,8 @@ import { redis } from "#redis/redis.client.js";
 import { attachRedisLifecycleLogging, describeError } from "#redis/redis.utils.js";
 
 import { socketAuth } from "./socket.auth.js";
-import { EXPLORE_ROOM, userRoom } from "./socket.keys.js";
+import { guardInboundEvents } from "./socket.guards.js";
+import { EXPLORE_ROOM, MAX_SOCKET_MESSAGE_BYTES, userRoom } from "./socket.keys.js";
 import { isUserOnline } from "./socket.presence.js";
 import { socketConnectionRateLimit } from "./socket.rate-limit.js";
 import type { AppSocketServer } from "./socket.types.js";
@@ -43,10 +44,12 @@ export const initSocket = (httpServer: HttpServer): AppSocketServer => {
       credentials: true,
     },
     adapter: createAdapter(pubClient, subClient),
+    maxHttpBufferSize: MAX_SOCKET_MESSAGE_BYTES,
   });
 
   io.use(socketConnectionRateLimit);
   io.use(socketAuth);
+  io.use(guardInboundEvents);
 
   io.on("connection", (socket) => {
     const { id } = socket;

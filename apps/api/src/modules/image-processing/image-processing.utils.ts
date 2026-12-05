@@ -1,4 +1,5 @@
 import type { ImageAssetRecord, ImageJobPriorityTier, QualityTier } from "@outfiqe/image-pipeline";
+import { validateImageBuffer } from "@outfiqe/image-pipeline";
 import { z } from "zod";
 
 import type { ImageProcessingAsset } from "#generated/prisma/client.js";
@@ -10,6 +11,18 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { encodedImageVariantsSchema } from "#lib/responsive-image.utils.js";
+
+import { imageProcessingErrors } from "./image-processing.errors.js";
+import type { ImagePixelSize } from "./image-processing.types.js";
+
+export const readImagePixelSize = async (imageBuffer: Buffer): Promise<ImagePixelSize> => {
+  try {
+    const { width, height } = await validateImageBuffer(imageBuffer);
+    return { width, height };
+  } catch {
+    throw imageProcessingErrors.imageUnreadable();
+  }
+};
 
 export type UploaderProfile = {
   role: UserRole;

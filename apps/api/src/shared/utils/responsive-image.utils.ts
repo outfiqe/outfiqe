@@ -25,13 +25,22 @@ export const RESPONSIVE_IMAGE_ASSET_SELECT = {
   status: true,
   encodedVariants: true,
   lqip: true,
+  width: true,
+  height: true,
 } as const;
 
 export type ImageAssetForResponsiveImage = {
   status: ImageProcessingStatus;
   encodedVariants: unknown;
   lqip: string | null;
+  width: number | null;
+  height: number | null;
 };
+
+const toAssetSize = (asset: ImageAssetForResponsiveImage | null) => ({
+  width: asset?.width ?? null,
+  height: asset?.height ?? null,
+});
 
 const toVariantUrl = (storageKey: string): string =>
   new URL(storageKey, `${imageAssetPublicBaseUrl()}/`).toString();
@@ -63,12 +72,12 @@ export const toResponsiveImage = (
   const encodedVariants = completedVariants?.success ? completedVariants.data : [];
 
   if (encodedVariants.length === 0) {
-    return { url: fallbackUrl, lqip: asset?.lqip ?? null, sources: [] };
+    return { url: fallbackUrl, lqip: asset?.lqip ?? null, ...toAssetSize(asset), sources: [] };
   }
 
   const sources = RESPONSIVE_IMAGE_FORMAT_PREFERENCE.map((format) =>
     toSourceForFormat(format, encodedVariants),
   ).filter((source): source is ResponsiveImageSource => source !== null);
 
-  return { url: fallbackUrl, lqip: asset?.lqip ?? null, sources };
+  return { url: fallbackUrl, lqip: asset?.lqip ?? null, ...toAssetSize(asset), sources };
 };

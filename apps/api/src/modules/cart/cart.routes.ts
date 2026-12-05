@@ -13,8 +13,8 @@ import { cartController } from "./cart.controller.js";
 import {
   addCartItemBodySchema,
   cartItemIdParamSchema,
-  updateCartCityBodySchema,
   updateCartItemBodySchema,
+  updateCartLocationBodySchema,
 } from "./cart.schemas.js";
 
 const COUPON_APPLY_WINDOW_MS = 5 * millisecondsInMinute;
@@ -56,10 +56,10 @@ cartRoutes.delete(
 );
 
 cartRoutes.patch(
-  "/city",
+  "/location",
   ...requireShopper,
-  validate({ body: updateCartCityBodySchema }),
-  cartController.updateCity,
+  validate({ body: updateCartLocationBodySchema }),
+  cartController.updateLocation,
 );
 
 cartRoutes.post(

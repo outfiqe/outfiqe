@@ -28,6 +28,16 @@ Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `in
 
 **Technical:** `product.routes.ts` → `product.controller.ts` → `productService` (or the topic service it spreads in) → `productRepository` (or a topic repository) → Postgres via Prisma, with Redis and an in-process LRU caching autocomplete. `../orders` calls `decrementStockForItems`/`restoreStockForItems` inside its own checkout and cancellation transactions.
 
+## A brand needs a pickup address Outfiqe collects from before it uploads
+
+`productService.create` refuses with `409 PICKUP_ADDRESS_REQUIRED` until the brand's main pickup
+location's place (`locationId`) is in a hub's pickup area (`logisticsPickupCoverage.isBrandPickupCovered`, which asks `logisticsLocationCoverage.findPickupHubForLocation`). A default pickup location with no `locationId` is not covered. Outfiqe
+picks up and delivers every order. A product listed from somewhere no hub reaches could be
+bought and then never collected. Products have no draft state, so the check is on upload.
+Editing an existing product isn't blocked. The pickup-location rules in the logistics README keep
+the main address covered while products are listed. `productRepository.hasListedProducts`
+answers that for them.
+
 ## Stock decrement is atomic, not check-then-write
 
 `decrementStock` runs a single conditional `UPDATE ... WHERE stock >= qty`. Postgres's row lock on that statement is the only correctness mechanism — there's no separate `SELECT` beforehand, so two concurrent buyers of the last unit can't both pass a check and then both write. Verified under real concurrent load: 20 parallel requests against a size with 12 in stock resolved to exactly 12 successes, 0 oversold.

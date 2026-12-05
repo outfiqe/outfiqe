@@ -4,73 +4,39 @@ import { BAG_TAG_CODE_LENGTH, PICKUP_CODE_LENGTH } from "@outfiqe/utils";
 
 import { prisma } from "#db/prisma.js";
 import {
-  FeatureFlagRollout,
   FulfilmentMode,
   FulfilmentStatus,
-  PartnerWebhookVerification,
   PaymentStatus,
   PickupStatus,
   RiderEmploymentType,
   RiderStatus,
   ShipmentStatus,
-  TrackingEventCode,
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { generateRandomCode } from "#lib/random-code.utils.js";
-import { ORDER_LOGISTICS_FLAG } from "#modules/feature-flags/feature-flags.registry.js";
-import { featureFlagsService } from "#modules/feature-flags/feature-flags.service.js";
-import { HTTP_JSON_ADAPTER_KEY } from "#modules/logistics/partners/adapters/http-json.adapter.js";
-import { MANUAL_ADAPTER_KEY } from "#modules/logistics/partners/adapters/manual.adapter.js";
 
+import { coverLocationsForPickup, createDefaultPickupLocation, createHub } from "./hub-fixtures.js";
+import { findSeededMunicipality } from "./location-fixtures.js";
 import { createBuyer, createOrder, createPurchasableProduct } from "./order-fixtures.js";
 import { uniquePhone } from "./unique-values.js";
 
-const KATHMANDU_TIME_ZONE = "Asia/Kathmandu";
-const SUNDAY_TO_FRIDAY = [0, 1, 2, 3, 4, 5];
 const DEFAULT_PARCEL_WEIGHT_GRAMS = 1200;
 const SINGLE_PACKAGE = 1;
 const NOTHING_TO_COLLECT = 0;
 const DEFAULT_PRODUCT_PRICE = 1000;
 const ONE_BRAND = 1;
 const NO_BRANDS = 0;
-const READY_CUTOFF_MINUTES = 60;
-const VALLEY_DELIVERY_FEE = 100;
-const VALLEY_FREE_DELIVERY_THRESHOLD = 5000;
-const NO_COD_HANDLING_FEE = 0;
-const VALLEY_MIN_DELIVERY_DAYS = 1;
-const VALLEY_MAX_DELIVERY_DAYS = 2;
+const PICKUP_MUNICIPALITY = "Lalitpur";
+const PICKUP_DISTRICT = "Lalitpur";
 
-export type PartnerApiConnection = {
-  credentialsKey: string;
-  webhookVerification: PartnerWebhookVerification;
-};
-
-const DEFAULT_PARTNER_STATUS_MAP = [
-  { rawStatus: "PICKED UP", canonicalCode: TrackingEventCode.HANDED_TO_PARTNER },
-  { rawStatus: "IN TRANSIT", canonicalCode: TrackingEventCode.IN_TRANSIT },
-  { rawStatus: "OUT FOR DELIVERY", canonicalCode: TrackingEventCode.OUT_FOR_DELIVERY },
-  { rawStatus: "DELIVERED", canonicalCode: TrackingEventCode.DELIVERED },
-  { rawStatus: "RETURNED", canonicalCode: TrackingEventCode.RETURNED_TO_HUB },
-];
-
-export const createHub = () =>
-  prisma.hub.create({
-    data: {
-      name: `Test Hub ${randomUUID().slice(0, 6)}`,
-      countryCode: "NP",
-      address: "Teku, Kathmandu",
-      city: "Kathmandu",
-      phoneE164: "+9779800000001",
-      timeZone: KATHMANDU_TIME_ZONE,
-      workingDays: SUNDAY_TO_FRIDAY,
-      openTime: "09:00",
-      closeTime: "19:00",
-      pickupRoundTimes: ["11:00", "15:00"],
-      readyCutoffMinutes: READY_CUTOFF_MINUTES,
-      partnerCollectionTime: "17:30",
-    },
-  });
+export {
+  coverLocationWithHubDelivery,
+  createDefaultPickupLocation,
+  createDeliveryPartnerCoveringLocations,
+  createHub,
+  type PartnerApiConnection,
+} from "./hub-fixtures.js";
 
 type HubOrderOptions = {
   hubBrandCount?: number;
@@ -143,52 +109,11 @@ export const packGroupsIntoParcel = async (
   return shipment;
 };
 
-export const enableOrderLogisticsForBrands = async (brandIds: string[]) => {
-  await prisma.featureFlag.upsert({
-    where: { key: ORDER_LOGISTICS_FLAG },
-    create: {
-      key: ORDER_LOGISTICS_FLAG,
-      rollout: FeatureFlagRollout.ALLOW_LIST,
-      allowedBrandIds: brandIds,
-    },
-    update: { rollout: FeatureFlagRollout.ALLOW_LIST, allowedBrandIds: brandIds },
-  });
-  featureFlagsService.invalidate(ORDER_LOGISTICS_FLAG);
-};
-
-export const createCoveredPickupArea = async (cities: string[]) => {
+export const createCoveredPickupArea = async (locationIds: string[]) => {
   const hub = await createHub();
-  const zone = await prisma.deliveryZone.create({
-    data: {
-      name: `Valley ${randomUUID().slice(0, 6)}`,
-      standardDeliveryFee: VALLEY_DELIVERY_FEE,
-      freeDeliveryThreshold: VALLEY_FREE_DELIVERY_THRESHOLD,
-      codHandlingFee: NO_COD_HANDLING_FEE,
-      minDeliveryDays: VALLEY_MIN_DELIVERY_DAYS,
-      maxDeliveryDays: VALLEY_MAX_DELIVERY_DAYS,
-      cities: {
-        create: cities.map((city) => ({ city, cityNormalized: city.trim().toLowerCase() })),
-      },
-    },
-  });
-  await prisma.hubPickupZone.create({ data: { hubId: hub.id, deliveryZoneId: zone.id } });
-  return { hub, zone };
+  await coverLocationsForPickup(hub.id, locationIds);
+  return { hub };
 };
-
-export const createDefaultPickupLocation = (brandId: string, city: string) =>
-  prisma.brandPickupLocation.create({
-    data: {
-      brandId,
-      label: "Studio",
-      contactName: "Studio Manager",
-      contactPhoneE164: "+9779812345678",
-      address: "Jhamsikhel Road",
-      city,
-      cityNormalized: city.trim().toLowerCase(),
-      countryCode: "NP",
-      isDefault: true,
-    },
-  });
 
 export const requireFixtureId = (id: string | undefined): string => {
   if (!id) throw new Error("The fixture did not create the record this test expects.");
@@ -237,7 +162,8 @@ export const createBagTag = async (hubId: string, createdById: string) => {
 export const createReadyPickupsAtLocation = async (hubId: string, pickupCount: number) => {
   const buyer = await createBuyer();
   const { brand } = await createPurchasableProduct(DEFAULT_PRODUCT_PRICE);
-  const pickupLocation = await createDefaultPickupLocation(brand.id, "Lalitpur");
+  const lalitpur = await findSeededMunicipality(PICKUP_MUNICIPALITY, PICKUP_DISTRICT);
+  const pickupLocation = await createDefaultPickupLocation(brand.id, lalitpur.id);
   const readyAt = new Date();
   const groups = await Promise.all(
     Array.from({ length: pickupCount }, async () => {
@@ -284,47 +210,4 @@ export const createPickupForBrand = async (
     },
   });
   return { buyer, hub, order, group };
-};
-
-export const createDeliveryPartnerCovering = async ({
-  hubId,
-  deliveryZoneIds,
-  supportsCod = true,
-  referencePattern = null,
-  apiConnection = null,
-}: {
-  hubId: string;
-  deliveryZoneIds: string[];
-  supportsCod?: boolean;
-  referencePattern?: string | null;
-  apiConnection?: PartnerApiConnection | null;
-}) => {
-  const suffix = randomUUID().slice(0, 8);
-  const isApiPartner = apiConnection !== null;
-  return prisma.deliveryPartner.create({
-    data: {
-      code: `partner-${suffix}`,
-      name: `Courier ${suffix}`,
-      countryCode: "NP",
-      adapterKey: isApiPartner ? HTTP_JSON_ADAPTER_KEY : MANUAL_ADAPTER_KEY,
-      supportsBooking: isApiPartner,
-      supportsWebhooks: isApiPartner,
-      supportsPolling: isApiPartner,
-      webhookVerification: apiConnection?.webhookVerification ?? PartnerWebhookVerification.NONE,
-      supportsCod,
-      referencePattern,
-      accounts: {
-        create: {
-          hubId,
-          merchantAccountRef: `OUTFIQE-${suffix}`,
-          credentialsKey: apiConnection?.credentialsKey ?? null,
-        },
-      },
-      zones: {
-        create: deliveryZoneIds.map((deliveryZoneId) => ({ hubId, deliveryZoneId, priority: 0 })),
-      },
-      statusMappings: { create: DEFAULT_PARTNER_STATUS_MAP },
-    },
-    include: { accounts: true },
-  });
 };

@@ -78,6 +78,7 @@ export const feedPostSchema = z.object({
   imageUrl: z.string(),
   images: z.array(z.string()),
   image: responsiveImageSchema.nullish(),
+  photos: z.array(responsiveImageSchema).default([]),
   layout: z.enum(POST_LAYOUT_VALUES),
   caption: z.string().nullable(),
   likeCount: z.number(),

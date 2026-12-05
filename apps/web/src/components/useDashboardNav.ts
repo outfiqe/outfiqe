@@ -127,13 +127,6 @@ const BRAND_NAV: SidebarNavItem[] = [
   SUPPORT_NAV_ITEM,
 ];
 
-const ORDER_LOGISTICS_ONLY_NAV_IDS = new Set(["pickup-locations"]);
-
-const brandNavItems = (isOrderLogisticsOn: boolean): SidebarNavItem[] =>
-  isOrderLogisticsOn
-    ? BRAND_NAV
-    : BRAND_NAV.filter(({ id }) => !ORDER_LOGISTICS_ONLY_NAV_IDS.has(id));
-
 const RIDER_NAV: SidebarNavItem[] = [
   { id: "rider-visits", href: "/rider", label: "Visits", icon: Bike },
   { id: "rider-earnings", href: "/rider/earnings", label: "Earnings", icon: Wallet },
@@ -198,7 +191,7 @@ const NAV_SECTION_IDS: Record<AccountKind, string> = {
   [ACCOUNT_KIND.SHOPPER]: "creator",
 };
 
-type NavChoices = { isOrderLogisticsOn: boolean; isCreator: boolean; canEarn: boolean };
+type NavChoices = { isCreator: boolean; canEarn: boolean };
 
 const describeAccountKind = (
   role: UserRole | undefined,
@@ -213,9 +206,9 @@ const describeAccountKind = (
 
 const navItemsForAccount = (
   accountKind: AccountKind,
-  { isOrderLogisticsOn, isCreator, canEarn }: NavChoices,
+  { isCreator, canEarn }: NavChoices,
 ): SidebarNavItem[] => {
-  if (accountKind === ACCOUNT_KIND.BRAND) return brandNavItems(isOrderLogisticsOn);
+  if (accountKind === ACCOUNT_KIND.BRAND) return BRAND_NAV;
   if (accountKind === ACCOUNT_KIND.RIDER) return RIDER_NAV;
   if (accountKind === ACCOUNT_KIND.STAFF) return STAFF_NAV;
   return navItemsForShopper(isCreator, canEarn);
@@ -225,12 +218,11 @@ export const useDashboardNav = (): DashboardNav => {
   const { state, hasCrmAccess, isCreator } = useAuth();
   const isOnTenantHost = useTenantHost();
   const isOutfitBuildOn = useFeatureFlag("outfit_builder");
-  const isOrderLogisticsOn = useFeatureFlag("order_logistics");
   const { canEarn } = useCommissionEligibility();
 
   const hasBrand = state.user?.brandId !== undefined;
   const accountKind = describeAccountKind(state.user?.role, isCreator, hasBrand);
-  const roleNavItems = navItemsForAccount(accountKind, { isOrderLogisticsOn, isCreator, canEarn });
+  const roleNavItems = navItemsForAccount(accountKind, { isCreator, canEarn });
   const canUseOffers = accountKind === ACCOUNT_KIND.BRAND || isCreator;
   const outfitBuildNavItems = canUseOffers ? [BUILDS_NAV_ITEM, OFFERS_NAV_ITEM] : [BUILDS_NAV_ITEM];
   const baseNavItems = isOutfitBuildOn

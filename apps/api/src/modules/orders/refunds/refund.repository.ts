@@ -156,6 +156,16 @@ export const orderRefundRepository = {
     });
   },
 
+  async markLineCoveredByOutfiqe(
+    client: DbClient,
+    params: { refundId: string; orderItemId: string },
+  ): Promise<void> {
+    await client.orderRefundLine.updateMany({
+      where: params,
+      data: { coveredByOutfiqe: true },
+    });
+  },
+
   async settleRefund(
     client: DbClient,
     refundId: string,
@@ -206,8 +216,10 @@ export const orderRefundRepository = {
             total: true,
             user: { select: { email: true } },
             refundDestination: { select: { id: true } },
+            items: { select: { qty: true, refundedQty: true } },
           },
         },
+        lines: { select: { orderItem: { select: { product: { select: { name: true } } } } } },
       },
     });
   },
@@ -285,8 +297,7 @@ export const orderRefundRepository = {
         id: true,
         status: true,
         gatewayFee: true,
-        platformCommissionTierId: true,
-        commissionRule: { select: { tiers: { orderBy: { sortOrder: "asc" } } } },
+        platformFee: true,
       },
     });
   },

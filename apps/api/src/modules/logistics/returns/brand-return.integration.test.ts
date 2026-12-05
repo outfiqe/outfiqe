@@ -15,6 +15,7 @@ import {
 } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSessionWithPlatformPermissions } from "#test/integration/auth-helpers.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import {
   createDefaultPickupLocation,
   createRiderSession,
@@ -50,7 +51,10 @@ const setUpReturnAtHub = async () => {
   const [orderLine] = items;
   if (!orderLine) throw new Error("The parcel fixture has no items");
   const { item, group, size } = orderLine;
-  const pickupLocation = await createDefaultPickupLocation(group.brandId, "Kathmandu");
+  const pickupLocation = await createDefaultPickupLocation(
+    group.brandId,
+    await checkoutReadyLocationId(),
+  );
   await prisma.orderFulfilmentGroup.update({
     where: { id: group.id },
     data: { pickupLocationId: pickupLocation.id },

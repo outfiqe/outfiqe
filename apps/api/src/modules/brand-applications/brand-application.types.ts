@@ -7,11 +7,12 @@ export type CreateBrandApplicationInput = {
   phone: string;
   instagram: string;
   makesOwnPieces: MakesOwnPieces;
-  city?: string | null;
+  locationId?: string | null;
 };
 
 export type BrandApplicationRecord = CreateBrandApplicationInput & {
   id: string;
+  city: string | null;
   status: BrandApplicationStatus;
   reviewedAt: Date | null;
   reviewedById: string | null;

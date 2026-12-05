@@ -109,6 +109,12 @@ describe("GET /api/products/:id responsive image", () => {
     const response = await request(testApp).get(`/api/products/${product.id}`);
 
     expect(response.status).toBe(200);
-    expect(response.body.data.image).toEqual({ url: ORIGINAL_URL, lqip: null, sources: [] });
+    expect(response.body.data.image).toEqual({
+      url: ORIGINAL_URL,
+      lqip: null,
+      width: null,
+      height: null,
+      sources: [],
+    });
   });
 });
