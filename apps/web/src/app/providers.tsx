@@ -12,6 +12,7 @@ import { AnalyticsIdentity, CookieConsentBanner } from "@/features/analytics";
 import { AccountSuspensionSocketListener, AuthProvider } from "@/features/auth";
 import { GamificationSocketListener } from "@/features/creator-dashboard/progress/components/GamificationSocketListener";
 import { ChatPanel, ChatPanelProvider, FloatingChatLauncher } from "@/features/messaging";
+import { AgreementPrompt } from "@/features/policies/components/AgreementPrompt";
 import {
   AppBadgeSync,
   AppUpdatePrompt,
@@ -66,6 +67,7 @@ export const Providers = ({ children }: { children: ReactNode }) => {
           <AccountSuspensionSocketListener />
           <AnalyticsIdentity />
           <DeferredMount>
+            <AgreementPrompt />
             <CookieConsentBanner />
             <AppUpdatePrompt />
             <InstallPrompt />

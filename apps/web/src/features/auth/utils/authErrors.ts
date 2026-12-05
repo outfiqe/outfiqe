@@ -21,6 +21,8 @@ export enum AuthErrorCode {
   OAUTH_EMAIL_UNVERIFIED = "OAUTH_EMAIL_UNVERIFIED",
   OAUTH_EXCHANGE_FAILED = "OAUTH_EXCHANGE_FAILED",
   ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED",
+  ACCOUNT_CLOSED = "ACCOUNT_CLOSED",
+  AGREEMENT_REQUIRED = "AGREEMENT_REQUIRED",
 }
 
 const MESSAGES: Record<AuthErrorCode, string> = {
@@ -53,6 +55,8 @@ const MESSAGES: Record<AuthErrorCode, string> = {
     "Your account's email isn't verified with this provider. Please verify it and try again.",
   [AuthErrorCode.OAUTH_EXCHANGE_FAILED]: "Could not complete sign-in. Please try again.",
   [AuthErrorCode.ACCOUNT_SUSPENDED]: "This account has been suspended.",
+  [AuthErrorCode.ACCOUNT_CLOSED]: "This account has been closed.",
+  [AuthErrorCode.AGREEMENT_REQUIRED]: "Please accept the latest agreements to continue.",
 };
 
 const isKnownAuthErrorCode = (code: string): code is AuthErrorCode => {

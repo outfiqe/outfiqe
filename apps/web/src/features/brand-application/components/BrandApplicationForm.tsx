@@ -15,6 +15,8 @@ import {
 import { useForm } from "react-hook-form";
 
 import { LocationPicker } from "@/features/locations";
+import { SignupAgreementField } from "@/features/policies/components/SignupAgreementField";
+import { useSignupAgreement } from "@/features/policies/hooks/useSignupAgreement";
 import { useDelayedPending } from "@/shared/hooks/useDelayedPending";
 
 import { useSubmitBrandApplication } from "../hooks/useSubmitBrandApplication";
@@ -29,6 +31,7 @@ import { ProductionField } from "./ProductionField";
 export const BrandApplicationForm = () => {
   const submit = useSubmitBrandApplication();
   const showPending = useDelayedPending(submit.isPending);
+  const agreement = useSignupAgreement();
 
   const form = useForm<BrandApplicationInput>({
     resolver: zodResolver(brandApplicationSchema),
@@ -45,10 +48,12 @@ export const BrandApplicationForm = () => {
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (!agreement.confirmAcceptance()) return;
+    const { acceptedPolicyVersionIds } = agreement;
     try {
-      await submit.mutateAsync(values);
+      await submit.mutateAsync({ ...values, acceptedPolicyVersionIds });
     } catch {
-      // surfaced via submit.error below
+      agreement.refreshDocuments();
     }
   });
 
@@ -166,6 +171,8 @@ export const BrandApplicationForm = () => {
           />
 
           <ProductionField control={form.control} />
+
+          <SignupAgreementField agreement={agreement} />
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Button type="submit" disabled={submit.isPending} isLoading={showPending}>

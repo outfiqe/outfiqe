@@ -415,6 +415,9 @@ export default defineConfig({
         "src/shared/hooks/useFeatureFlag.ts",
         "src/i18n/localeCookie.ts",
         "src/i18n/useChosenLanguage.ts",
+        "src/features/policies/utils/parsePolicyMarkup.ts",
+        "src/features/policies/hooks/useSignupAgreement.ts",
+        "src/features/policies/components/SignupAgreementField.tsx",
       ],
       thresholds: {
         lines: 80,

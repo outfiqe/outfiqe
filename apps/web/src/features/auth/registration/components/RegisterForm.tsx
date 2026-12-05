@@ -20,6 +20,8 @@ import { useForm } from "react-hook-form";
 
 import { FormFieldError } from "@/components/FormFieldError";
 import { PasswordInput } from "@/components/PasswordInput";
+import { SignupAgreementField } from "@/features/policies/components/SignupAgreementField";
+import { useSignupAgreement } from "@/features/policies/hooks/useSignupAgreement";
 import { useDelayedPending } from "@/shared/hooks/useDelayedPending";
 
 import { CaptchaChallenge } from "../../components/CaptchaChallenge";
@@ -35,6 +37,7 @@ const DEFAULT_OAUTH_REDIRECT = "/profile";
 export const RegisterForm = () => {
   const register = useRegister();
   const showPending = useDelayedPending(register.isPending);
+  const agreement = useSignupAgreement();
   const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
   const searchParams = useSearchParams();
   const oauthRedirectAfter =
@@ -47,10 +50,12 @@ export const RegisterForm = () => {
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (!agreement.confirmAcceptance()) return;
+    const { acceptedPolicyVersionIds } = agreement;
     try {
-      await register.mutateAsync({ ...values, captchaToken });
+      await register.mutateAsync({ ...values, captchaToken, acceptedPolicyVersionIds });
     } catch {
-      // Surfaced below via register.error.
+      agreement.refreshDocuments();
     }
   });
 
@@ -164,6 +169,8 @@ export const RegisterForm = () => {
               </FormItem>
             )}
           />
+
+          <SignupAgreementField agreement={agreement} />
 
           <CaptchaChallenge
             onVerify={setCaptchaToken}
