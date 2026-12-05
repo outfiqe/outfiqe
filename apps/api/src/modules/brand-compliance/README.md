@@ -29,7 +29,8 @@ review of that verification, and the selling requirements that can be switched o
    and exemptions, how long earnings are held after delivery, account status and whether selling is
    currently possible.
 2. The owner saves the business details, then adds documents.
-3. A platform admin reviews them and approves or rejects with a reason. The owner is emailed. A
+3. A platform admin reviews them and approves with a note on how the documents were checked, or
+   rejects with a reason. The owner is emailed. A
    verified record can be reopened.
 4. A platform admin sees how many active brands do not yet meet the requirements, then turns the
    selling requirements on or off.
@@ -72,6 +73,11 @@ checkout refuses it in the meantime.
 - **A verified record is mostly locked.** Only the representative's phone and email, the complaint
   contact and the return terms can change, and documents cannot be added or removed. Reopening
   returns it to `SUBMITTED`, which also puts the brand back on hold while the requirements are on.
+- **An approval carries a note.** `POST .../approve` takes `{ submittedAt, note }`. The note is
+  stored on the verification (`approvalNote`), written to the audit record and returned, with the
+  reviewer's name, only by the platform detail (`findReviewedVerification`). The brand's own
+  overview reads `findVerification`, which does not select it. Reject, reopen and resubmission clear
+  it, so a note always describes the current approval. Records approved without one show none.
 - **A review names the submission it looked at.** Approve and reject send `submittedAt`, which
   changes when details or documents change, so a decision cannot land on something the reviewer
   has not seen.

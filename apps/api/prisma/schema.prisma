@@ -5050,6 +5050,7 @@ model BrandVerification {
   reviewedById          String?                 @map("reviewed_by_id") @db.Uuid
   reviewedBy            User?                   @relation("BrandVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   rejectionReason       String?                 @map("rejection_reason")
+  approvalNote          String?                 @map("approval_note")
   createdAt             DateTime                @default(now()) @map("created_at")
   updatedAt             DateTime                @updatedAt @map("updated_at")
 

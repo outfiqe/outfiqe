@@ -7,6 +7,7 @@ import { NOT_SUBMITTED_FILTER, RESUBMITTABLE_STATUSES } from "./brand-compliance
 import type { ListVerificationsQuery } from "./brand-compliance.schemas.js";
 import type {
   ComplianceBrand,
+  ReviewedVerificationRecord,
   VerificationDetails,
   VerificationPage,
   VerificationRecord,
@@ -43,7 +44,12 @@ const complianceBrandSelect = {
   suspensionExpiresAt: true,
 } as const;
 
-const clearedReview = { reviewedAt: null, reviewedById: null, rejectionReason: null };
+const clearedReview = {
+  reviewedAt: null,
+  reviewedById: null,
+  rejectionReason: null,
+  approvalNote: null,
+};
 
 const toStatusFilter = (status: ListVerificationsQuery["status"]): Prisma.BrandWhereInput => {
   if (!status) return {};
@@ -55,6 +61,7 @@ type ReviewDecision = {
   status: BrandVerificationStatus;
   reviewedById: string;
   rejectionReason: string | null;
+  approvalNote: string | null;
 };
 
 export const brandComplianceRepository = {
@@ -67,6 +74,20 @@ export const brandComplianceRepository = {
       where: { brandId },
       select: verificationSelect,
     });
+  },
+
+  async findReviewedVerification(brandId: string): Promise<ReviewedVerificationRecord | null> {
+    const verification = await prisma.brandVerification.findUnique({
+      where: { brandId },
+      select: {
+        ...verificationSelect,
+        approvalNote: true,
+        reviewedBy: { select: { name: true } },
+      },
+    });
+    if (!verification) return null;
+    const { reviewedBy, ...record } = verification;
+    return { ...record, reviewedByName: reviewedBy?.name ?? null };
   },
 
   async findVerificationStatus(brandId: string): Promise<BrandVerificationStatus | null> {

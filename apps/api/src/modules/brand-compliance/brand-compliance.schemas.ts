@@ -1,3 +1,4 @@
+import { APPROVAL_NOTE_MAX_LENGTH, APPROVAL_NOTE_MIN_LENGTH } from "@outfiqe/utils";
 import { z } from "zod";
 
 import {
@@ -66,7 +67,10 @@ export const listVerificationsQuerySchema = z.object({
     .default(DEFAULT_VERIFICATION_PAGE_SIZE),
 });
 
-export const approveVerificationSchema = z.object({ submittedAt: submittedAtSchema });
+export const approveVerificationSchema = z.object({
+  submittedAt: submittedAtSchema,
+  note: z.string().trim().min(APPROVAL_NOTE_MIN_LENGTH).max(APPROVAL_NOTE_MAX_LENGTH),
+});
 
 export const rejectVerificationSchema = z.object({
   submittedAt: submittedAtSchema,
