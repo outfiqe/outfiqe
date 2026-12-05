@@ -7,12 +7,17 @@ import {
   CLOSURE_REASON_MAX_LENGTH,
   DEFAULT_CLOSURE_PAGE_SIZE,
   MAX_CLOSURE_PAGE_SIZE,
+  REOPEN_TOKEN_MAX_LENGTH,
 } from "./account-privacy.constants.js";
 
 const noteSchema = z.string().trim().min(1).max(CLOSURE_NOTE_MAX_LENGTH);
 
 export const createClosureRequestSchema = z.object({
   reason: z.string().trim().min(1).max(CLOSURE_REASON_MAX_LENGTH).optional(),
+});
+
+export const reopenAccountSchema = z.object({
+  token: z.string().min(1).max(REOPEN_TOKEN_MAX_LENGTH),
 });
 
 export const listClosureRequestsQuerySchema = z.object({
@@ -33,6 +38,7 @@ export const completeClosureRequestSchema = z.object({ note: noteSchema });
 export const cancelClosureRequestSchema = z.object({ note: noteSchema.optional() });
 
 export type CreateClosureRequestBody = z.infer<typeof createClosureRequestSchema>;
+export type ReopenAccountBody = z.infer<typeof reopenAccountSchema>;
 export type ListClosureRequestsQuery = z.infer<typeof listClosureRequestsQuerySchema>;
 export type ClosureRequestIdParam = z.infer<typeof closureRequestIdParamSchema>;
 export type CompleteClosureRequestBody = z.infer<typeof completeClosureRequestSchema>;

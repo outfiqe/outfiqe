@@ -1,6 +1,9 @@
+import { ACCOUNT_REOPEN_WINDOW_DAYS } from "@outfiqe/utils";
+import { subDays } from "date-fns/subDays";
+
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { type AccountClosureSource, AccountClosureStatus } from "#generated/prisma/enums.js";
+import { AccountClosureStatus } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 const adminSelect = {
@@ -11,6 +14,7 @@ const adminSelect = {
   confirmationCode: true,
   requestedAt: true,
   resolvedAt: true,
+  reopenedAt: true,
   resolutionNote: true,
   resolvedBy: { select: { name: true } },
   user: { select: { id: true, name: true, email: true, role: true, accountStatus: true } },
@@ -34,19 +38,18 @@ export const accountClosureRepository = {
     });
   },
 
-  create(request: {
-    userId: string;
-    source: AccountClosureSource;
-    reason: string | null;
-    confirmationCode: string;
-  }) {
-    return prisma.accountClosureRequest.create({ data: request });
+  create(request: Prisma.AccountClosureRequestUncheckedCreateInput, client: DbClient = prisma) {
+    return client.accountClosureRequest.create({ data: request });
   },
 
   findById(requestId: string) {
     return prisma.accountClosureRequest.findUnique({
       where: { id: requestId },
-      select: { id: true, status: true, user: { select: { id: true, role: true } } },
+      select: {
+        id: true,
+        status: true,
+        user: { select: { id: true, role: true, email: true, accountStatus: true } },
+      },
     });
   },
 
@@ -56,14 +59,34 @@ export const accountClosureRepository = {
       status: AccountClosureStatus;
       resolvedById: string;
       resolutionNote: string | null;
+      resolvedAt?: Date;
+      reopenableUntil?: Date | null;
     },
     client: DbClient = prisma,
   ): Promise<boolean> {
     const { count } = await client.accountClosureRequest.updateMany({
       where: { ...where, status: AccountClosureStatus.PENDING },
-      data: { ...resolution, resolvedAt: new Date() },
+      data: { resolvedAt: new Date(), ...resolution },
     });
     return count > 0;
+  },
+
+  async markReopened(
+    requestId: string,
+    reopenedAt: Date,
+    client: DbClient,
+  ): Promise<string | null> {
+    const [reopened] = await client.accountClosureRequest.updateManyAndReturn({
+      where: {
+        id: requestId,
+        status: AccountClosureStatus.COMPLETED,
+        reopenableUntil: { gt: reopenedAt },
+        resolvedAt: { gt: subDays(reopenedAt, ACCOUNT_REOPEN_WINDOW_DAYS) },
+      },
+      data: { status: AccountClosureStatus.REOPENED, reopenedAt },
+      select: { userId: true },
+    });
+    return reopened?.userId ?? null;
   },
 
   listForAdmin({

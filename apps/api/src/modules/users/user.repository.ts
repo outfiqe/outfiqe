@@ -68,6 +68,14 @@ export const userRepository = {
     });
   },
 
+  async reactivateClosed(userId: string, client: DbClient = prisma): Promise<boolean> {
+    const { count } = await client.user.updateMany({
+      where: { id: userId, accountStatus: AccountStatus.CLOSED },
+      data: { accountStatus: AccountStatus.ACTIVE },
+    });
+    return count > 0;
+  },
+
   async create(
     input: CreateUserInput & { passwordHash: string },
     client?: DbClient,
@@ -116,8 +124,8 @@ export const userRepository = {
     return prisma.user.findUnique({ where: { phone } });
   },
 
-  async findById(id: string): Promise<UserRecord | null> {
-    return prisma.user.findUnique({ where: { id } });
+  async findById(id: string, client: DbClient = prisma): Promise<UserRecord | null> {
+    return client.user.findUnique({ where: { id } });
   },
 
   async findByHandle(handle: string): Promise<UserRecord | null> {

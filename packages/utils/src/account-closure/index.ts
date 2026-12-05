@@ -1,0 +1,1 @@
+export const ACCOUNT_REOPEN_WINDOW_DAYS = 7;

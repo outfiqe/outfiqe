@@ -2,16 +2,21 @@
 
 ## Purpose
 
-Lets an account holder download their own data and ask for their account to be closed, and lets the
-platform team act on those requests.
+Lets an account holder download their own data and close their account, and lets the platform team
+act on closure requests.
 
 ## Structure
 
-- `account-privacy.routes.ts` / `account-privacy.controller.ts`: the signed-in account holder's
-  endpoints under `/api/account`.
+- `account-privacy.routes.ts` / `account-privacy.controller.ts`: the account holder's endpoints under
+  `/api/account`, plus the public reopen endpoint.
 - `account-closure.admin.routes.ts` / `account-closure.admin.controller.ts`: the platform queue under
   `/api/platform/account-closure-requests`, guarded by the compliance permissions and audited.
 - `account-closure.service.ts` / `account-closure.repository.ts`: the closure request lifecycle.
+- `account-closure.immediate.ts`: self-service closure.
+- `account-closure.commit.ts`: what every closure shares: the reopen email, the transaction and
+  ending sessions.
+- `account-closure.blockers.ts`: what has to be settled before self-service closure.
+- `account-reopen.service.ts`: reopening from the emailed link.
 - `data-export.service.ts` / `data-export.repository.ts`: assembles the export.
 - `account-privacy.guards.ts`: keeps export and closure actions with the account holder, not an
   impersonating session.
@@ -21,12 +26,18 @@ platform team act on those requests.
 
 - A person downloads their data: `GET /api/account/data-export` reads each collection with the
   caller's id in the query and returns JSON.
-- A person asks for closure: `POST /api/account/closure-request` creates a pending request, or
-  returns the one already pending. `GET` returns the latest request and `DELETE` cancels the pending
-  one.
+- `GET /api/account/closure-options` says whether the caller's account closes at once.
+- A shopper or muse with an active account and no shop membership sends
+  `POST /api/account/closure-request`. The account closes at once, the response is `COMPLETED`, the
+  session cookies are cleared and an email with a reopen button is sent. Anything unsettled answers
+  `409 CLOSURE_BLOCKED` with `details.reasons`.
+- Everyone else gets a pending request from the same endpoint, or the one already pending. `GET`
+  returns the latest request and `DELETE` cancels the pending one.
 - The platform team lists requests, then completes one (a note is required) or cancels it.
-- A Facebook data deletion callback revokes the connected identity and opens a closure request. The
-  confirmation code in the response is that request's code.
+- The email button opens the web reopen page, which sends `POST /api/account/reopen` with the token
+  when the person presses its button. The request becomes `REOPENED` and the account `ACTIVE`.
+- A Facebook data deletion callback revokes the connected identity and opens a pending closure
+  request. The confirmation code in the response is that request's code.
 
 ## Rationale
 
@@ -34,14 +45,33 @@ platform team act on those requests.
   Support tickets carry only the holder's own public messages.
 - Each collection holds at most `DATA_EXPORT_COLLECTION_LIMIT` rows, oldest first.
   `truncatedCollections` names any that were cut. Messages within one ticket share the same limit.
-- Completing a request sets the account status to `CLOSED` and deletes its refresh tokens. No
-  records are removed or anonymised. `CLOSED` is refused at password sign-in, OAuth sign-in and
-  linking, token refresh and session checks, and cannot be changed by suspend or ban actions.
+- Closing sets the account status to `CLOSED` and deletes its refresh tokens. No records are removed
+  or anonymised. `CLOSED` is refused at password sign-in, OAuth sign-in and linking, token refresh
+  and session checks, and cannot be changed by suspend or ban actions. The email stays taken.
 - A short-lived Redis flag, lasting one access token lifetime, makes already issued access tokens
   fail on routes that check account status and treats their socket connections as guests. Routes
   that use only `requireAuth` accept such a token until it expires.
+- A closed account can be reopened only for `ACCOUNT_REOPEN_WINDOW_DAYS`, only from the emailed link,
+  and only if it was `ACTIVE` when it closed. `reopenableUntil` records that; it stays empty for a
+  suspended or banned account. After the window there is no other way to reopen.
+- The reopen token is a signed purpose token bound to the closure request. It works once because the
+  request moves from `COMPLETED` to `REOPENED` with a conditional update.
+- Opening the link changes nothing, because mail scanners open links.
+- The reopen email is sent before the account is closed. If it cannot be sent, the response is
+  `503 CLOSURE_EMAIL_FAILED` and nothing changes, so an account is never closed without a way back.
+  In the rare case the closure then fails, the email says that a person who can still sign in has
+  not been closed, and its link does nothing.
+- The status change and the settled-state check share one serializable transaction. An order placed
+  by a non-serializable transaction in the same instant is not detected by it.
+- Self-service closure is blocked by: orders placed, packed or shipped; refunds not succeeded
+  (including a paid order still marked for a manual refund with no refund record); an unresolved
+  delivery dispute; commissions pending, approved or available; outfit offers awaiting a response,
+  accepted or posted; offer payouts available; withdraw requests pending, under review or approved;
+  and an available earnings balance above zero, computed by `withdraw/withdraw.balance.ts`.
+- An unpaid outfit offer is not counted: the creator cannot see it and it expires by itself.
 - Platform team accounts cannot be closed here; remove their team membership first.
+- Completion by the platform is refused for the owner of an active shop with `SHOP_STILL_OPEN`: the
+  shop is suspended first, so closing a sign-in never leaves a shop selling with no one able to
+  manage it. It does not check open orders, balances or payouts; the person handling the request
+  does.
 - Selling and agreement gates do not apply to these endpoints.
-
-- Completing a request for the owner of an active shop is refused with `SHOP_STILL_OPEN`: the shop is suspended first, so closing a sign-in never leaves a shop selling with no one able to manage it.
-- Completion does not check open orders, balances or payouts. The person handling the request does.

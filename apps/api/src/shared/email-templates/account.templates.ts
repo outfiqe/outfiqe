@@ -4,6 +4,7 @@ import {
   emailEyebrow,
   emailHeading,
   emailLede,
+  emailMuted,
   emailSecurityNote,
   emailStatusPill,
   emailText,
@@ -35,6 +36,24 @@ export const passwordResetTemplate = (url: string): { subject: string; html: str
       ${emailLede("This link expires in 1 hour.")}
       ${emailButtonHtml("Reset password", url)}
       ${emailSecurityNote("If you didn't request this, you can safely ignore this email. Your password won't change.")}
+    `,
+  }),
+});
+
+export const accountClosedTemplate = (
+  reopenUrl: string,
+  reopenWindowDays: number,
+): { subject: string; html: string } => ({
+  subject: "Your Outfiqe account closure",
+  html: renderEmailLayout({
+    preheader: `You can reopen your account within ${reopenWindowDays} days.`,
+    bodyHtml: `
+      ${emailEyebrow("Account")}
+      ${emailHeading("Your account is being closed")}
+      ${emailLede(`You can reopen it within ${reopenWindowDays} days. After that the closure is permanent.`)}
+      ${emailButtonHtml("Reopen my account", reopenUrl)}
+      ${emailMuted("Your order and payment records are kept. A new account cannot be registered with the same email.")}
+      ${emailSecurityNote("If you can still sign in, the closure did not go through and nothing has changed.")}
     `,
   }),
 });
