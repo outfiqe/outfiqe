@@ -178,4 +178,32 @@ describe("ContentReportsPage", () => {
     await waitFor(() => expect(router.state.location.search).toEqual({ status: "DISMISSED" }));
     await waitFor(() => expect(requestedStatuses).toContain("DISMISSED"));
   });
+
+  it("describes a reported product by its seller and what removal does", async () => {
+    stub([
+      aReport({
+        targetType: "PRODUCT",
+        targetId: "product-1",
+        reason: "COUNTERFEIT",
+        target: {
+          lookId: null,
+          outfitId: null,
+          productId: "product-1",
+          imageUrl: null,
+          snippet: "Test jacket",
+          isRemoved: false,
+          author: { id: "brand-1", name: "Meridian Apparel", handle: null, contentFlagCount: 0 },
+        },
+      }),
+    ]);
+    renderPage();
+
+    expect(await screen.findByText("Counterfeit")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View product" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Resolve" }));
+
+    expect(screen.getByText("Sold by Meridian Apparel")).toBeInTheDocument();
+    expect(screen.getByText("Takes this product off the storefront now.")).toBeInTheDocument();
+  });
 });

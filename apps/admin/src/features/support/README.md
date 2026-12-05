@@ -21,7 +21,9 @@ first-party support requests raised by shoppers, creators and brands. Backed by
   status and category — are URL-bound via `@/lib/useSearchFilter` (`?assignee=` / `?status=` /
   `?category=`, defaults omitted; `_authenticated.support.index.tsx` declares the `validateSearch`),
   so a filtered inbox survives a refresh and is a shareable link. The subject search box stays
-  local component state for now.
+  local component state for now. Complaint tickets show their response due date and an overdue
+  badge (also on the ticket page), and "Overdue responses only" (`?overdue=`) lists just the late
+  ones. The date and the overdue flag come from the API.
 - `components/SupportTicketPage.tsx` — the thread (customer / staff / internal-note styled distinctly), the
   reply composer with a **Reply to customer** / **Internal note** toggle, and a right rail with
   legal-only status buttons, the assignee `Select`, priority, and a requester-context card.
