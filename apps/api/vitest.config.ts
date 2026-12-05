@@ -217,6 +217,10 @@ export default defineConfig({
         "src/modules/orders/checkout/checkout.utils.ts",
         "src/modules/policies/**/*.ts",
         "src/modules/brand-compliance/**/*.ts",
+        "src/modules/business-details/**/*.ts",
+        "src/shared/utils/seller-disclosure.utils.ts",
+        "src/modules/products/catalog/catalog.service.ts",
+        "src/modules/products/product.service.ts",
       ],
       thresholds: {
         lines: 80,

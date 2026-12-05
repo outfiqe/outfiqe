@@ -74,5 +74,6 @@ export const PLATFORM_AUDIT_ACTION = {
   BRAND_VERIFICATION_REOPENED: "brand-verification.reopened",
   BRAND_VERIFICATION_DOCUMENT_DOWNLOADED: "brand-verification.document-downloaded",
   SELLING_REQUIREMENTS_CHANGED: "selling-requirements.changed",
+  BUSINESS_DETAILS_UPDATED: "platform-business-details.updated",
 } as const;
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

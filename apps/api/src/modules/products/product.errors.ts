@@ -11,6 +11,13 @@ export const productErrors = {
       HTTP_STATUS.NOT_FOUND,
     ),
 
+  disclosureRequired: () =>
+    new AppError(
+      "PRODUCT_DETAILS_REQUIRED",
+      "Add the material and the country of origin of this product.",
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    ),
+
   fitRangesNotSupported: () =>
     new AppError(
       "FIT_RANGES_NOT_SUPPORTED",

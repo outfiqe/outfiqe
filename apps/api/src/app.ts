@@ -35,6 +35,10 @@ import { brandComplianceRoutes } from "./modules/brand-compliance/brand-complian
 import { brandOverviewRoutes } from "./modules/brand-overview/brand-overview.routes.js";
 import { brandPayoutRoutes } from "./modules/brand-payouts/brand-payout.routes.js";
 import { brandRoutes } from "./modules/brands/brand.routes.js";
+import {
+  businessDetailsAdminRoutes,
+  businessDetailsRoutes,
+} from "./modules/business-details/business-details.routes.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
 import { categoryRoutes } from "./modules/categories/category.routes.js";
 import { challengeRoutes } from "./modules/challenges/challenge.routes.js";
@@ -216,6 +220,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/collections", collectionRoutes);
   app.use("/api/policies", policyRoutes);
   app.use("/api/brand-compliance", brandComplianceRoutes);
+  app.use("/api/business-details", businessDetailsRoutes);
 };
 
 const mountCrmRoutes = (app: Express): void => {
@@ -246,6 +251,7 @@ const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", platformSuspensionsRoutes);
   app.use("/api/platform", policyAdminRoutes);
   app.use("/api/platform", brandComplianceAdminRoutes);
+  app.use("/api/platform", businessDetailsAdminRoutes);
 };
 
 const mountCommunityAndFinanceRoutes = (app: Express): void => {

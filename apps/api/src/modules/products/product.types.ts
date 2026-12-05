@@ -1,4 +1,4 @@
-import type { ResponsiveImage } from "@outfiqe/types";
+import type { ProductDisclosureFields, ResponsiveImage, SellerDisclosure } from "@outfiqe/types";
 import type { FitRange, FitSizeMatch } from "@outfiqe/utils";
 
 import type {
@@ -44,7 +44,8 @@ export type ProductRecord = {
   thriftConditionNotes: string | null;
   isStretchable: boolean | null;
   sizeStandardId: string | null;
-} & ProductRatingSummary;
+} & ProductDisclosureFields &
+  ProductRatingSummary;
 
 export type ProductSizeRecord = {
   id: string;
@@ -185,7 +186,7 @@ export type ProductBrandSummary = {
   thriftConditionRating: ThriftCondition | null;
   thriftConditionNotes: string | null;
   isSoldOut: boolean;
-};
+} & ProductDisclosureFields;
 
 export type ProductBrandSummaryPage = {
   products: ProductBrandSummary[];
@@ -214,7 +215,7 @@ export type CreateProductInput = {
   isThrift?: boolean;
   thriftConditionRating?: ThriftCondition;
   thriftConditionNotes?: string;
-};
+} & Partial<ProductDisclosureFields>;
 
 type ClearableThriftConditionFields = {
   thriftConditionRating?: ThriftCondition | null;
@@ -294,6 +295,7 @@ export type PublicProductDetail = Omit<PublicProduct, "brand"> & {
   images: string[];
   wornByCount: number;
   seenOnCreators: SeenOnCreator[];
-};
+  seller: SellerDisclosure | null;
+} & ProductDisclosureFields;
 
 export type SizeChartEntry = { sizeId: string; fitRange: FitRange | null };
