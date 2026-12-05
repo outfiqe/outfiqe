@@ -1,4 +1,5 @@
-import { Badge, Button, Input, Select, Skeleton } from "@outfiqe/design-system";
+import { Badge, Button, Checkbox, Input, Select, Skeleton } from "@outfiqe/design-system";
+import { formatDate } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -37,6 +38,9 @@ const SUPPORT_CATEGORY_FILTER = oneOfFilter<SupportCategoryValue | typeof NO_FIL
   CATEGORY_FILTER_VALUES,
   NO_FILTER,
 );
+
+type OverdueMode = "all" | "overdue";
+const OVERDUE_FILTER = oneOfFilter<OverdueMode>(["all", "overdue"], "all");
 
 const relativeTime = (iso: string): string => {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -82,6 +86,8 @@ export const SupportInboxPage = () => {
   const [status, setStatus] = useSearchFilter("status", SUPPORT_STATUS_FILTER);
   const [category, setCategory] = useSearchFilter("category", SUPPORT_CATEGORY_FILTER);
   const [search, setSearch] = useState("");
+  const [overdueMode, setOverdueMode] = useSearchFilter("overdue", OVERDUE_FILTER);
+  const isOverdueOnly = overdueMode === "overdue";
 
   const filters: SupportInboxFilters = useMemo(
     () => ({
@@ -89,9 +95,10 @@ export const SupportInboxPage = () => {
       category: category || undefined,
       assigneeUserId: assigneeMode === "me" ? meId : undefined,
       unassigned: assigneeMode === "unassigned" ? true : undefined,
+      overdue: isOverdueOnly ? true : undefined,
       search: search.trim() || undefined,
     }),
-    [status, category, assigneeMode, meId, search],
+    [status, category, assigneeMode, meId, search, isOverdueOnly],
   );
 
   const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
@@ -175,6 +182,13 @@ export const SupportInboxPage = () => {
           onChange={(event) => setSearch(event.target.value)}
           className="w-56"
         />
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <Checkbox
+            checked={isOverdueOnly}
+            onChange={(event) => setOverdueMode(event.target.checked ? "overdue" : "all")}
+          />
+          Overdue responses only
+        </label>
       </div>
 
       <div className="space-y-3">
@@ -205,6 +219,11 @@ export const SupportInboxPage = () => {
               <span className="text-xs text-muted-foreground">
                 {CATEGORY_LABELS[ticket.category]}
               </span>
+              {ticket.isResponseOverdue && (
+                <Badge tone="negative" showDot={false}>
+                  Response overdue
+                </Badge>
+              )}
             </div>
             <p className="mt-1.5 font-display text-base font-bold text-foreground">
               {ticket.subject}
@@ -212,6 +231,7 @@ export const SupportInboxPage = () => {
             <p className="mt-1 text-sm text-muted-foreground">
               {ticket.requesterName} · {agentName(ticket.assigneeUserId) ?? "Unassigned"} ·{" "}
               {relativeTime(ticket.lastCustomerAt ?? ticket.updatedAt)}
+              {ticket.responseDueAt && ` · Response due ${formatDate(ticket.responseDueAt)}`}
             </p>
           </Link>
         ))}

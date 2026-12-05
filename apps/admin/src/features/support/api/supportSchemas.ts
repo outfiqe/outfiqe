@@ -56,6 +56,8 @@ export const supportTicketSchema = z.object({
   resolvedAt: z.string().nullable(),
   lastCustomerAt: z.string().nullable(),
   messageCount: z.number(),
+  responseDueAt: z.string().nullable().default(null),
+  isResponseOverdue: z.boolean().default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -102,6 +104,7 @@ export type SupportInboxFilters = {
   segment?: SupportSegmentValue;
   assigneeUserId?: string;
   unassigned?: boolean;
+  overdue?: boolean;
   search?: string;
 };
 

@@ -135,6 +135,16 @@ export const SupportTicketPage = () => {
         <Badge tone="neutral" showDot={false}>
           {SEGMENT_LABELS[ticket.segment]}
         </Badge>
+        {ticket.isResponseOverdue && (
+          <Badge tone="negative" showDot={false}>
+            Response overdue
+          </Badge>
+        )}
+        {ticket.responseDueAt && (
+          <span className="text-xs text-muted-foreground">
+            Response due {formatDate(ticket.responseDueAt)}
+          </span>
+        )}
       </div>
       <h1 className="font-display text-2xl font-bold text-foreground">{ticket.subject}</h1>
 
