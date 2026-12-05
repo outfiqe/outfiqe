@@ -103,7 +103,7 @@ const CommentRow = ({
             <time dateTime={comment.createdAt}>
               {formatNepalDateTime(comment.createdAt, locale)}
             </time>
-            {canReply && !comment.parentCommentId && (
+            {canReply && !comment.parentCommentId && !comment.isUnavailable && (
               <button
                 type="button"
                 className="cursor-pointer font-medium hover:text-foreground"
@@ -121,7 +121,7 @@ const CommentRow = ({
                 {t("deleteComment")}
               </button>
             )}
-            {isAuthenticated && !comment.isMine && (
+            {isAuthenticated && !comment.isMine && !comment.isUnavailable && (
               <button
                 type="button"
                 className="cursor-pointer font-medium hover:text-foreground"

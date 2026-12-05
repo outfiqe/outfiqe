@@ -406,3 +406,17 @@ as in stock only if one of its buyable sizes is.
   so for them a name can take up to a minute to disappear.
 - **Simultaneous edits are tested below the rate limiter.** Fifty parallel requests from one
   person would trip the 30-a-minute limit, so the concurrency test calls the service directly.
+
+## Hidden accounts
+
+For an account that is not `ACTIVE`:
+
+- on a shared board it stays a member, shown as "Deactivated account" with no handle or avatar,
+  including on the pieces it added;
+- its build photos and cover photos are not returned, and it is left out of contributor and share
+  recipient lists;
+- its chimes are not returned, except as an unavailable placeholder where visible replies need one;
+- a build it owns is not public: it leaves the public feed and saved lists, and its link opens only
+  for members and share recipients.
+
+Nothing stored changes, so everything returns when the account is active again.
