@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { AccountStatus, type CreatorStatus, type UserRole } from "#generated/prisma/enums.js";
@@ -141,11 +142,21 @@ export const userRepository = {
     });
   },
 
-  async findManyByIds(ids: string[], q?: string): Promise<UserRecord[]> {
+  async findVisibleIds(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) return new Set();
+    const visibleUsers = await prisma.user.findMany({
+      where: { id: { in: ids }, ...VISIBLE_PERSON_WHERE },
+      select: { id: true },
+    });
+    return new Set(visibleUsers.map(({ id }) => id));
+  },
+
+  async findVisibleManyByIds(ids: string[], q?: string): Promise<UserRecord[]> {
     if (ids.length === 0) return [];
     return prisma.user.findMany({
       where: {
         id: { in: ids },
+        ...VISIBLE_PERSON_WHERE,
         ...(q
           ? {
               OR: [

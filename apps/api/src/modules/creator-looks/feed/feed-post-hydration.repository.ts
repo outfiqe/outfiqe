@@ -1,6 +1,7 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { AccountStatus, CreatorStatus, TagReviewStatus } from "#generated/prisma/enums.js";
+import { CreatorStatus, TagReviewStatus } from "#generated/prisma/enums.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT, toResponsiveImage } from "#lib/responsive-image.utils.js";
 
 import type { CreatorLookFeedPost } from "../creator-look.types.js";
@@ -103,7 +104,7 @@ export const hydrateFeedPosts = async (
       where: {
         id: { in: orderedIds },
         deletedAt: null,
-        creator: { accountStatus: AccountStatus.ACTIVE },
+        creator: VISIBLE_PERSON_WHERE,
       },
       include: feedRelationsInclude,
     }),

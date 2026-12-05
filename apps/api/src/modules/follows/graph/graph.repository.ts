@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { FollowTargetType } from "#generated/prisma/enums.js";
 import type { UserRecord } from "#modules/users/user.types.js";
@@ -47,16 +48,17 @@ export const followGraphRepository = {
       where: {
         followingType,
         followingId,
-        ...(params.q
-          ? {
-              follower: {
+        follower: {
+          ...VISIBLE_PERSON_WHERE,
+          ...(params.q
+            ? {
                 OR: [
                   { name: { contains: params.q, mode: "insensitive" } },
                   { handle: { contains: params.q, mode: "insensitive" } },
                 ],
-              },
-            }
-          : {}),
+              }
+            : {}),
+        },
       },
       orderBy: [{ createdAt: "desc" }, { followerId: "desc" }],
       take: params.limit + 1,

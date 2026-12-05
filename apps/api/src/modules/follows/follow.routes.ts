@@ -34,6 +34,7 @@ followRoutes.get(
 
 followRoutes.get(
   "/user/:userId/following",
+  optionalAuth,
   validate({ params: followingUserIdParamSchema, query: listFollowersQuerySchema }),
   followController.listFollowing,
 );

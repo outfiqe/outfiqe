@@ -338,3 +338,8 @@ product attribute, never an earned collectible.
 - The public product detail adds `seller` from the brand's verification, only while it is
   `VERIFIED` (`shared/utils/seller-disclosure.utils.ts`). Representative details are never part of
   it.
+
+## Seen on muses
+
+The "seen on" list of a product leaves out muses whose account is not `ACTIVE`. Counts that name no
+one are unchanged.
