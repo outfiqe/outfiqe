@@ -140,9 +140,9 @@ export type FeedCommentReply = z.infer<typeof commentReplySchema>;
 
 export const commentSchema = z.object({
   id: z.string(),
-  userId: z.string(),
+  userId: z.string().nullable(),
   userName: z.string(),
-  userHandle: z.string(),
+  userHandle: z.string().nullable(),
   userAvatarUrl: z.string().nullable(),
   body: z.string(),
   createdAt: z.string(),

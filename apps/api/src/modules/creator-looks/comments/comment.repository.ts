@@ -1,9 +1,18 @@
+import {
+  DEACTIVATED_PERSON_NAME,
+  VISIBLE_PERSON_WHERE,
+} from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
+import { isPubliclyVisiblePerson, visiblePersonSql } from "#lib/person-visibility.utils.js";
 
-import { COMMENT_REPLY_PREVIEW_COUNT } from "../creator-look.constants.js";
+import {
+  COMMENT_REPLY_PREVIEW_COUNT,
+  UNAVAILABLE_COMMENT_BODY,
+} from "../creator-look.constants.js";
 import type {
+  AuthoredCommentRecord,
   CommentPage,
   CommentRecord,
   CommentReplyPage,
@@ -29,6 +38,38 @@ const toReplyRecord = (row: CommentUserRow, parentCommentId: string): CommentRep
   body: row.body,
   createdAt: row.createdAt,
 });
+
+const commentUserSelect = { id: true, name: true, handle: true, avatarUrl: true } as const;
+
+const visibleReplyCountSelect = {
+  select: { replies: { where: { deletedAt: null, user: VISIBLE_PERSON_WHERE } } },
+} as const;
+
+const listedCommentInclude = {
+  user: { select: { ...commentUserSelect, accountStatus: true } },
+  _count: visibleReplyCountSelect,
+} satisfies Prisma.CreatorLookCommentInclude;
+
+type ListedCommentRow = Prisma.CreatorLookCommentGetPayload<{
+  include: typeof listedCommentInclude;
+}>;
+
+const toListedCommentRecord = (
+  row: ListedCommentRow,
+  previewReplies: CommentReplyRecord[],
+): CommentRecord => {
+  const { id, userId, user, body, createdAt, _count } = row;
+  const author = isPubliclyVisiblePerson(user)
+    ? { userId, userName: user.name, userHandle: user.handle, userAvatarUrl: user.avatarUrl, body }
+    : {
+        userId: null,
+        userName: DEACTIVATED_PERSON_NAME,
+        userHandle: null,
+        userAvatarUrl: null,
+        body: UNAVAILABLE_COMMENT_BODY,
+      };
+  return { id, ...author, createdAt, replyCount: _count.replies, previewReplies };
+};
 
 type RawReplyPreviewRow = {
   id: string;
@@ -66,6 +107,7 @@ const fetchPreviewReplies = async (
       JOIN users u ON u.id = c.user_id
       WHERE c.parent_comment_id IN (${Prisma.join(parentCommentIds)})
         AND c.deleted_at IS NULL
+        AND ${visiblePersonSql("u")}
     ) ranked
     WHERE rn <= ${COMMENT_REPLY_PREVIEW_COUNT}
     ORDER BY parent_comment_id, created_at ASC
@@ -105,10 +147,23 @@ export const creatorLookCommentRepository = {
       : {};
 
     const rows = await prisma.creatorLookComment.findMany({
-      where: { creatorLookId: lookId, parentCommentId: null, deletedAt: null, ...cursorWhere },
+      where: {
+        creatorLookId: lookId,
+        parentCommentId: null,
+        deletedAt: null,
+        AND: [
+          cursorWhere,
+          {
+            OR: [
+              { user: VISIBLE_PERSON_WHERE },
+              { replies: { some: { deletedAt: null, user: VISIBLE_PERSON_WHERE } } },
+            ],
+          },
+        ],
+      },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: params.limit + 1,
-      include: { user: { select: { id: true, name: true, handle: true, avatarUrl: true } } },
+      include: listedCommentInclude,
     });
 
     const { items: pageRows, nextCursor } = buildCursorPage(rows, params.limit, (row) =>
@@ -116,21 +171,13 @@ export const creatorLookCommentRepository = {
     );
 
     const previewRepliesByParentId = await fetchPreviewReplies(
-      pageRows.filter((row) => row.replyCount > 0).map((row) => row.id),
+      pageRows.filter((row) => row._count.replies > 0).map((row) => row.id),
     );
 
     return {
-      comments: pageRows.map((row): CommentRecord => ({
-        id: row.id,
-        userId: row.userId,
-        userName: row.user.name,
-        userHandle: row.user.handle,
-        userAvatarUrl: row.user.avatarUrl,
-        body: row.body,
-        createdAt: row.createdAt,
-        replyCount: row.replyCount,
-        previewReplies: previewRepliesByParentId.get(row.id) ?? [],
-      })),
+      comments: pageRows.map((row) =>
+        toListedCommentRecord(row, previewRepliesByParentId.get(row.id) ?? []),
+      ),
       nextCursor,
     };
   },
@@ -226,7 +273,7 @@ export const creatorLookCommentRepository = {
       : {};
 
     const rows = await prisma.creatorLookComment.findMany({
-      where: { parentCommentId, deletedAt: null, ...cursorWhere },
+      where: { parentCommentId, deletedAt: null, user: VISIBLE_PERSON_WHERE, ...cursorWhere },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: params.limit + 1,
       include: { user: { select: { id: true, name: true, handle: true, avatarUrl: true } } },
@@ -266,10 +313,10 @@ export const creatorLookCommentRepository = {
     });
   },
 
-  async findCommentRecordById(commentId: string): Promise<CommentRecord | null> {
+  async findCommentRecordById(commentId: string): Promise<AuthoredCommentRecord | null> {
     const row = await prisma.creatorLookComment.findFirst({
-      where: { id: commentId, deletedAt: null },
-      include: { user: { select: { id: true, name: true, handle: true, avatarUrl: true } } },
+      where: { id: commentId, deletedAt: null, user: VISIBLE_PERSON_WHERE },
+      include: { user: { select: commentUserSelect }, _count: visibleReplyCountSelect },
     });
     if (!row) return null;
 
@@ -281,14 +328,19 @@ export const creatorLookCommentRepository = {
       userAvatarUrl: row.user.avatarUrl,
       body: row.body,
       createdAt: row.createdAt,
-      replyCount: row.replyCount,
+      replyCount: row._count.replies,
       previewReplies: [],
     };
   },
 
   async findReplyRecordById(replyId: string): Promise<CommentReplyRecord | null> {
     const row = await prisma.creatorLookComment.findFirst({
-      where: { id: replyId, deletedAt: null, parentCommentId: { not: null } },
+      where: {
+        id: replyId,
+        deletedAt: null,
+        parentCommentId: { not: null },
+        user: VISIBLE_PERSON_WHERE,
+      },
       include: { user: { select: { id: true, name: true, handle: true, avatarUrl: true } } },
     });
     if (!row?.parentCommentId) return null;
