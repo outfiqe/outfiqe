@@ -13,6 +13,7 @@ export const CLOSURE_STATUS_VALUES = [
   "PENDING",
   "COMPLETED",
   "CANCELLED",
+  "REOPENED",
 ] as const satisfies readonly AccountClosureStatus[];
 
 const closureSourceValues = [
@@ -28,6 +29,7 @@ const closureRequestSchema = z.object({
   confirmationCode: z.string(),
   requestedAt: z.string(),
   resolvedAt: z.string().nullable(),
+  reopenedAt: z.string().nullable(),
   resolutionNote: z.string().nullable(),
   resolvedByName: z.string().nullable(),
   user: z.object({
