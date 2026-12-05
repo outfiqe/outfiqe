@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { AccountClosureStatus, AccountStatus, UserRole } from "#generated/prisma/enums.js";
+import {
+  AccountClosureStatus,
+  AccountStatus,
+  BrandRole,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { issueTokens } from "#modules/auth/auth.tokens.js";
 import {
   CSRF_HEADER_NAME,
@@ -111,5 +116,33 @@ describe("account closure requests", () => {
     expect(
       await prisma.accountClosureRequest.findUniqueOrThrow({ where: { id: body.data.id } }),
     ).toMatchObject({ status: AccountClosureStatus.CANCELLED, resolvedById: admin.userId });
+  });
+
+  it("refuses to close the owner of a shop that is still open", async () => {
+    const admin = await createAdminSession();
+    const owner = await createSignedInUser();
+    const brand = await prisma.brand.create({
+      data: {
+        name: "Open Shop",
+        contactName: "Owner",
+        email: "open-shop@example.com",
+        phone: "9800000000",
+        instagram: "openshop",
+      },
+    });
+    await prisma.brandMembership.create({
+      data: { userId: owner.userId, brandId: brand.id, role: BrandRole.OWNER },
+    });
+    const { body } = await requestClosure(owner.authHeader);
+
+    const completion = await completeClosure(body.data.id, admin.authHeader);
+
+    expect(completion.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(
+      await prisma.user.findUnique({
+        where: { id: owner.userId },
+        select: { accountStatus: true },
+      }),
+    ).toEqual({ accountStatus: AccountStatus.ACTIVE });
   });
 });

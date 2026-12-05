@@ -10,6 +10,7 @@ import {
   AccountClosureSource,
   AccountClosureStatus,
   AccountStatus,
+  BrandRole,
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateOpaqueToken } from "#lib/opaque-token.utils.js";
@@ -17,6 +18,7 @@ import { buildCursorPage, NEXT_PAGE_PROBE_ROWS } from "#lib/pagination.utils.js"
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import logger from "#lib/winston.utils.js";
 import { authRepository } from "#modules/auth/auth.repository.js";
+import { brandRepository } from "#modules/brands/brand.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import { markAccountClosed } from "#redis/closed-account.js";
 import { describeError } from "#redis/redis.utils.js";
@@ -97,6 +99,14 @@ const requireRequest = async (requestId: string) => {
   return request;
 };
 
+const assertNoOpenShop = async (userId: string): Promise<void> => {
+  const profile = await brandRepository.findByMemberUserId(userId);
+  if (profile?.membershipRole !== BrandRole.OWNER) return;
+
+  const accountStatus = await brandRepository.findAccountStatus(profile.brand.id);
+  if (accountStatus === AccountStatus.ACTIVE) throw accountPrivacyErrors.shopStillOpen();
+};
+
 export const accountClosureService = {
   async request(
     userId: string,
@@ -154,6 +164,7 @@ export const accountClosureService = {
   async complete(requestId: string, reviewerUserId: string, note: string): Promise<string> {
     const { user } = await requireRequest(requestId);
     if (user.role === UserRole.ADMIN) throw accountPrivacyErrors.cannotCloseAdmin();
+    await assertNoOpenShop(user.id);
 
     await prisma.$transaction(async (tx) => {
       const wasPending = await accountClosureRepository.resolvePending(

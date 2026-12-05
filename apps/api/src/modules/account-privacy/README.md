@@ -42,3 +42,6 @@ platform team act on those requests.
   that use only `requireAuth` accept such a token until it expires.
 - Platform team accounts cannot be closed here; remove their team membership first.
 - Selling and agreement gates do not apply to these endpoints.
+
+- Completing a request for the owner of an active shop is refused with `SHOP_STILL_OPEN`: the shop is suspended first, so closing a sign-in never leaves a shop selling with no one able to manage it.
+- Completion does not check open orders, balances or payouts. The person handling the request does.
