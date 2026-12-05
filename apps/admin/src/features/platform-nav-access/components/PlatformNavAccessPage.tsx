@@ -50,6 +50,7 @@ const NAV_KEY_LABELS: Record<PlatformNavKey, string> = {
   "platform-settings": "Limits",
   "platform-audit": "Audit log",
   "platform-jobs": "Jobs & health",
+  compliance: "Compliance",
 };
 
 const TOGGLEABLE_NAV_KEYS = PLATFORM_NAV_KEYS.filter((key) => key !== "platform-nav-access");

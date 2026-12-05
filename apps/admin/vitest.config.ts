@@ -114,6 +114,7 @@ export default defineConfig({
         "src/components/ImpersonationLinkExpired.tsx",
         "src/lib/tenantHost.ts",
         "src/lib/impersonationHandoff.ts",
+        "src/features/compliance/**/*.{ts,tsx}",
       ],
       thresholds: {
         lines: 80,

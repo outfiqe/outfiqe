@@ -35,6 +35,7 @@ import {
   Percent,
   PiggyBank,
   QrCode,
+  Scale,
   ScanLine,
   ScrollText,
   Settings2,
@@ -280,6 +281,13 @@ export const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
     href: "/content-reports",
     label: "Content reports",
     icon: MessageSquareWarning,
+    group: "moderation",
+  },
+  {
+    id: "compliance",
+    href: "/compliance",
+    label: "Compliance",
+    icon: Scale,
     group: "moderation",
   },
   {

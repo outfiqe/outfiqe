@@ -126278,7 +126278,7 @@
                 "type": "object",
                 "properties": {
                   "hiddenNavKeys": {
-                    "maxItems": 40,
+                    "maxItems": 41,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -126322,7 +126322,8 @@
                         "platform-switches",
                         "platform-settings",
                         "platform-audit",
-                        "platform-jobs"
+                        "platform-jobs",
+                        "compliance"
                       ]
                     }
                   }
