@@ -5,6 +5,7 @@ import type {
   AdminAccountClosureRequestView,
 } from "@outfiqe/types";
 
+import { prisma } from "#db/prisma.js";
 import type { AccountClosureRequest } from "#generated/prisma/client.js";
 import {
   AccountClosureSource,
@@ -21,6 +22,7 @@ import { brandRepository } from "#modules/brands/brand.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 
+import { assertNothingOutstanding } from "./account-closure.blockers.js";
 import { commitClosure, sendReopenEmail } from "./account-closure.commit.js";
 import { closeAccountImmediately } from "./account-closure.immediate.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
@@ -193,6 +195,7 @@ export const accountClosureService = {
     if (status !== AccountClosureStatus.PENDING) {
       throw accountPrivacyErrors.requestAlreadyResolved();
     }
+    await assertNothingOutstanding(user.id, prisma);
 
     const hasReopenEmail = user.accountStatus === AccountStatus.ACTIVE;
     if (hasReopenEmail) await sendReopenEmail(user.email, requestId);
@@ -201,6 +204,7 @@ export const accountClosureService = {
       userId: user.id,
       hasReopenEmail,
       recordClosure: async (tx, timing) => {
+        await assertNothingOutstanding(user.id, tx);
         const wasPending = await accountClosureRepository.resolvePending(
           { id: requestId },
           {

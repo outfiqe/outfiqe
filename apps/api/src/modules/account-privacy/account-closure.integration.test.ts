@@ -291,6 +291,35 @@ describe("account closure requests handled by the platform", () => {
     });
   });
 
+  it.each(["PLACED", "PACKED", "SHIPPED"] as const)(
+    "does not complete a closure while an order is %s",
+    async (fulfilmentStatus) => {
+      const admin = await createAdminSession();
+      const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+      await createOrder(holder.userId, fulfilmentStatus);
+      const { body } = await requestClosure(holder.authHeader);
+
+      const response = await completeClosure(body.data.id, admin.authHeader);
+
+      expect(response.body.code).toBe("CLOSURE_BLOCKED");
+      expect(response.body.details).toEqual({ reasons: ["OPEN_ORDERS"] });
+      expect(sendEmailMock).not.toHaveBeenCalled();
+      expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+    },
+  );
+
+  it("completes a closure once the order is delivered", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    await createOrder(holder.userId, "DELIVERED");
+    const { body } = await requestClosure(holder.authHeader);
+
+    const response = await completeClosure(body.data.id, admin.authHeader);
+
+    expect(response.status).toBe(HTTP_STATUS.OK);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+  });
+
   it("does not close a platform team account", async () => {
     const admin = await createAdminSession();
     const teammate = await createSignedInUser(UserRole.ADMIN);
