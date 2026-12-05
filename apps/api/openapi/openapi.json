@@ -597,6 +597,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 1000
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
                   }
                 }
               }
@@ -66559,11 +66564,16 @@
       "get": {
         "operationId": "get-api-follows-user-userId-following",
         "summary": "List following",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/follows/follow.routes.ts`.",
+        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n\nDefined in `apps/api/src/modules/follows/follow.routes.ts`.",
         "tags": [
           "Follows"
         ],
-        "security": [],
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "userId",
