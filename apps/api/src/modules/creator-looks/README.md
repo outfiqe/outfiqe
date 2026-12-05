@@ -230,3 +230,10 @@ Looks of an account that is not `ACTIVE` are left out of every feed tab, feature
 search, suggestions, direct links, likes, saves, views and tag clicks. Cached id lists and
 suggestions are filtered when they are read. A trending hashtag is listed only while at least one
 visible look carries it. Trend metrics keep being collected, so nothing is lost on reopen.
+
+## Chimes by hidden accounts
+
+A reply by an account that is not `ACTIVE` is not returned. Its top-level chime is returned only
+while it has a visible reply, as a placeholder with no author and a neutral body, so the thread
+stays whole; otherwise it is left out. Reply counts count visible replies. Stored chimes and
+counters are unchanged.
