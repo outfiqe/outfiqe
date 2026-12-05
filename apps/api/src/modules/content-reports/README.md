@@ -128,3 +128,12 @@ everyone, brands included.
 
 **It is a first filter, not moderation.** It only reads text; photos are not checked. Anything it
 misses is reported and reviewed through the queue above.
+
+## Product reports
+
+- `PRODUCT` is a reportable target while the product is approved and not deleted. `COUNTERFEIT` is
+  accepted only for products.
+- Upholding a product report rejects the product, which takes it off the storefront and keeps the
+  record, and writes a platform audit entry.
+- A product's author in the queue is its brand: there is no handle, and no account's flag count
+  changes.

@@ -7,6 +7,7 @@ import {
   OutfitMemberRole,
   OutfitPhotoStatus,
   OutfitVisibility,
+  ProductStatus,
 } from "#generated/prisma/enums.js";
 import {
   buildCursorPage,
@@ -66,6 +67,7 @@ const hydrateLookTargets = async (
       {
         lookId: row.id,
         outfitId: null,
+        productId: null,
         imageUrl: row.imageUrl,
         snippet: row.caption ?? "",
         isRemoved: row.deletedAt !== null,
@@ -91,6 +93,7 @@ const hydrateCommentTargets = async (
       {
         lookId: row.creatorLookId,
         outfitId: null,
+        productId: null,
         imageUrl: null,
         snippet: row.body,
         isRemoved: row.deletedAt !== null,
@@ -144,6 +147,7 @@ const hydrateBuildTargets = async (
           {
             lookId: null,
             outfitId: row.id,
+            productId: null,
             imageUrl: firstItem?.product.imageUrl ?? null,
             snippet: row.title ?? "",
             isRemoved: row.removedAt !== null,
@@ -177,6 +181,7 @@ const hydrateBuildCommentTargets = async (
       {
         lookId: null,
         outfitId: row.outfitId,
+        productId: null,
         imageUrl: null,
         snippet: row.body,
         isRemoved: row.deletedAt !== null,
@@ -211,6 +216,7 @@ const hydratePhotoTargets = async (
               {
                 lookId: null,
                 outfitId: row.outfitId,
+                productId: null,
                 imageUrl: row.imageUrl,
                 snippet: "",
                 isRemoved: row.status === OutfitPhotoStatus.REMOVED,
@@ -220,6 +226,39 @@ const hydratePhotoTargets = async (
           ]
         : [],
     ),
+  );
+};
+
+const hydrateProductTargets = async (
+  productIds: string[],
+): Promise<Map<string, ContentReportTargetPreview>> => {
+  if (productIds.length === 0) return new Map();
+
+  const rows = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    select: {
+      id: true,
+      name: true,
+      imageUrl: true,
+      status: true,
+      deletedAt: true,
+      brand: { select: { id: true, name: true } },
+    },
+  });
+
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        lookId: null,
+        outfitId: null,
+        productId: row.id,
+        imageUrl: row.imageUrl,
+        snippet: row.name,
+        isRemoved: row.deletedAt !== null || row.status !== ProductStatus.APPROVED,
+        author: { id: row.brand.id, name: row.brand.name, handle: null, contentFlagCount: 0 },
+      },
+    ]),
   );
 };
 
@@ -248,21 +287,28 @@ const buildReportCursorWhere = (cursor?: string): Prisma.ContentReportWhereInput
 const hydrateTargetsByType = async (
   rows: ContentReportListRow[],
 ): Promise<Record<ContentReportTarget, Map<string, ContentReportTargetPreview>>> => {
-  const [lookTargets, commentTargets, buildTargets, buildCommentTargets, photoTargets] =
-    await Promise.all([
-      hydrateLookTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK)),
-      hydrateCommentTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK_COMMENT)),
-      hydrateBuildTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD)),
-      hydrateBuildCommentTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD_COMMENT)),
-      hydratePhotoTargets(idsOfType(rows, ContentReportTarget.OUTFIT_PHOTO)),
-    ]);
+  const [
+    lookTargets,
+    commentTargets,
+    buildTargets,
+    buildCommentTargets,
+    photoTargets,
+    productTargets,
+  ] = await Promise.all([
+    hydrateLookTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK)),
+    hydrateCommentTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK_COMMENT)),
+    hydrateBuildTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD)),
+    hydrateBuildCommentTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD_COMMENT)),
+    hydratePhotoTargets(idsOfType(rows, ContentReportTarget.OUTFIT_PHOTO)),
+    hydrateProductTargets(idsOfType(rows, ContentReportTarget.PRODUCT)),
+  ]);
   return {
     [ContentReportTarget.CREATOR_LOOK]: lookTargets,
     [ContentReportTarget.CREATOR_LOOK_COMMENT]: commentTargets,
     [ContentReportTarget.OUTFIT_BUILD]: buildTargets,
     [ContentReportTarget.OUTFIT_BUILD_COMMENT]: buildCommentTargets,
     [ContentReportTarget.OUTFIT_PHOTO]: photoTargets,
-    [ContentReportTarget.PRODUCT]: new Map(),
+    [ContentReportTarget.PRODUCT]: productTargets,
   };
 };
 
@@ -336,8 +382,13 @@ export const contentReportRepository = {
         });
         return photo?.uploaderId ? { authorId: photo.uploaderId } : null;
       }
-      case ContentReportTarget.PRODUCT:
-        return null;
+      case ContentReportTarget.PRODUCT: {
+        const product = await prisma.product.findFirst({
+          where: { id: targetId, deletedAt: null, status: ProductStatus.APPROVED },
+          select: { id: true },
+        });
+        return product ? { authorId: null } : null;
+      }
     }
   },
 

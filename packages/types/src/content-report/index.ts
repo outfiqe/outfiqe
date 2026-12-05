@@ -3,7 +3,8 @@ export type ContentReportTarget =
   | "CREATOR_LOOK_COMMENT"
   | "OUTFIT_BUILD"
   | "OUTFIT_BUILD_COMMENT"
-  | "OUTFIT_PHOTO";
+  | "OUTFIT_PHOTO"
+  | "PRODUCT";
 
 export type ContentReportReason =
   | "SPAM"
@@ -13,6 +14,7 @@ export type ContentReportReason =
   | "VIOLENCE_OR_DANGEROUS_ACTS"
   | "SCAM_OR_MISLEADING"
   | "INTELLECTUAL_PROPERTY"
+  | "COUNTERFEIT"
   | "OTHER";
 
 export type ContentReportStatus = "OPEN" | "ACTIONED" | "DISMISSED";

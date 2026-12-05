@@ -1,6 +1,6 @@
 import { millisecondsInDay, millisecondsInHour } from "date-fns/constants";
 
-import { SupportStatus } from "#generated/prisma/enums.js";
+import { SupportCategory, SupportStatus } from "#generated/prisma/enums.js";
 
 export const REFERENCE_PREFIX = "OFQ";
 
@@ -60,3 +60,15 @@ export const SUPPORT_READ_PERMISSIONS = [
   SUPPORT_PERMISSION.RESPOND,
   SUPPORT_PERMISSION.MANAGE,
 ] as const;
+
+export const COMPLAINT_CATEGORIES: SupportCategory[] = [
+  SupportCategory.ORDER_ISSUE,
+  SupportCategory.PAYMENT,
+  SupportCategory.RETURN_REFUND,
+  SupportCategory.DELIVERY,
+  SupportCategory.ACCOUNT_ACCESS,
+  SupportCategory.REPORT_CONTENT,
+  SupportCategory.OTHER,
+];
+
+export const COMPLAINT_RESPONSE_DAYS = 15;

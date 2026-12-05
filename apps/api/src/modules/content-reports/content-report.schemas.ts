@@ -15,20 +15,22 @@ export const CONTENT_REPORT_RESOLUTION_ACTION = {
   REMOVE_CONTENT: "REMOVE_CONTENT",
 } as const;
 
-const submittableTargetSchema = z.enum(ContentReportTarget).exclude(["PRODUCT"]);
-const submittableReasonSchema = z.enum(ContentReportReason).exclude(["COUNTERFEIT"]);
-
 export const submitContentReportSchema = z
   .object({
-    targetType: submittableTargetSchema,
+    targetType: z.enum(ContentReportTarget),
     targetId: z.uuid(),
-    reason: submittableReasonSchema,
+    reason: z.enum(ContentReportReason),
     note: z.string().trim().min(1).max(NOTE_MAX).optional(),
   })
   .refine((body) => body.reason !== ContentReportReason.OTHER || Boolean(body.note), {
     error: "Tell us what's wrong with this.",
     path: ["note"],
-  });
+  })
+  .refine(
+    ({ reason, targetType }) =>
+      reason !== ContentReportReason.COUNTERFEIT || targetType === ContentReportTarget.PRODUCT,
+    { error: "Only a product can be reported as counterfeit.", path: ["reason"] },
+  );
 
 export const listContentReportsQuerySchema = z.object({
   status: z.enum(ContentReportStatus).optional(),

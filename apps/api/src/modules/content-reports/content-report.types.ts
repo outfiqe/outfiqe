@@ -5,19 +5,20 @@ import type {
 } from "#generated/prisma/enums.js";
 
 export type ReportableTarget = {
-  authorId: string;
+  authorId: string | null;
 };
 
 export type ContentReportTargetPreview = {
   lookId: string | null;
   outfitId: string | null;
+  productId: string | null;
   imageUrl: string | null;
   snippet: string;
   isRemoved: boolean;
   author: {
     id: string;
     name: string;
-    handle: string;
+    handle: string | null;
     contentFlagCount: number;
   };
 };

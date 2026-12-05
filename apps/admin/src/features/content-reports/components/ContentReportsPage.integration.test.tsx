@@ -24,6 +24,7 @@ const aReport = (overrides: Partial<ContentReport> = {}): ContentReport => ({
   target: {
     lookId: "look-1",
     outfitId: null,
+    productId: null,
     imageUrl: "https://cdn.test/look-1.jpg",
     snippet: "Buy followers at cheapfollowers.test",
     isRemoved: false,
@@ -71,6 +72,7 @@ describe("ContentReportsPage", () => {
         target: {
           lookId: null,
           outfitId: "outfit-1",
+          productId: null,
           imageUrl: null,
           snippet: "Dashain look",
           isRemoved: false,

@@ -76,6 +76,10 @@ export const adminListQuerySchema = z.object({
     .enum(["true", "false"])
     .transform((value) => value === "true")
     .optional(),
+  overdue: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
   search: z.string().trim().min(1).max(120).optional(),
   cursor: z.string().min(1).optional(),
   limit: z.coerce
