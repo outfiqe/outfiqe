@@ -616,3 +616,12 @@ A brand that ships its own orders can ask to cancel its whole shipment. The requ
 - The guarded flag-clear is the concurrency control: two staff pressing the same button, or approve racing reject, produce one winner and a `409 CANCELLATION_REQUEST_ALREADY_RESOLVED` for the other. An unknown shipment is a `404`.
 - Approval is refused with `409 SHIPMENT_ALREADY_ON_ITS_WAY` once the shipment has left the brand (the same `isGroupStillWithBrand` rule as customer line cancellations); staff should decline it or handle the parcel as a return.
 - Approval is not stored as a status: the flag is cleared and the refund, incident and audit rows are the record, so the queue only ever lists requests that still need a decision.
+
+## Receipts
+
+- `receipt/` serves `GET /api/orders/:orderId/receipt` to the order's own buyer and
+  `GET /api/orders/admin/:orderId/receipt` to the platform orders permission.
+- A receipt lists the order's lines, discounts, fees, total and payment, with each seller's business
+  details and the platform's filled business details. It is not a tax invoice and works out no tax.
+- Seller details are read at the time of viewing from a `VERIFIED` brand verification, and are
+  empty for a brand without one.

@@ -113,6 +113,13 @@ orderRoutes.get(
   orderController.getAdmin,
 );
 
+orderRoutes.get(
+  "/admin/:orderId/receipt",
+  ...platformGuards.ordersRead,
+  validate({ params: orderIdParamSchema }),
+  orderController.getReceiptAdmin,
+);
+
 orderRoutes.patch(
   "/admin/:orderId/fulfilment",
   ...platformGuards.ordersManage,
@@ -194,6 +201,13 @@ orderRoutes.get(
   ...requireShopper,
   validate({ params: orderIdParamSchema }),
   orderController.get,
+);
+
+orderRoutes.get(
+  "/:orderId/receipt",
+  ...requireShopper,
+  validate({ params: orderIdParamSchema }),
+  orderController.getReceipt,
 );
 
 orderRoutes.post(
