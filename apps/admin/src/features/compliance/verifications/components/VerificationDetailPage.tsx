@@ -1,5 +1,6 @@
-import { Badge, Button, ConfirmModal, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { Badge, Button, Skeleton } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { APPROVAL_NOTE_MAX_LENGTH, APPROVAL_NOTE_MIN_LENGTH, formatDateTime } from "@outfiqe/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
@@ -11,6 +12,7 @@ import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 
 import { LoadError } from "../../components/LoadError";
 import { ReasonModal } from "../../components/ReasonModal";
+import { EMPTY_VALUE_TEXT } from "../../constants/compliance.constants";
 import { verificationsApi } from "../api/verificationsApi";
 import { NOT_SUBMITTED_STATUS, type VerificationDetail } from "../api/verificationsSchemas";
 import {
@@ -86,7 +88,8 @@ export const VerificationDetailPage = () => {
   const approve = useApiMutation({
     ...reviewOptions,
     successMessage: "Verification approved.",
-    mutationFn: (submittedAt: string) => verificationsApi.approve(brandId, submittedAt),
+    mutationFn: ({ submittedAt, note }: { submittedAt: string; note: string }) =>
+      verificationsApi.approve(brandId, submittedAt, note),
   });
   const reject = useApiMutation({
     ...reviewOptions,
@@ -168,6 +171,19 @@ export const VerificationDetailPage = () => {
         <p className="text-sm text-foreground">Rejection reason: {verification.rejectionReason}</p>
       )}
 
+      {verification?.status === "VERIFIED" && (
+        <section className="space-y-1 text-sm text-foreground">
+          <h2 className="font-display text-lg font-bold">Approval</h2>
+          <p>
+            Approved by {verification.reviewedByName ?? EMPTY_VALUE_TEXT} on{" "}
+            {formatDateTime(verification.reviewedAt)}
+          </p>
+          <p className="whitespace-pre-wrap break-words">
+            How the documents were checked: {verification.approvalNote ?? EMPTY_VALUE_TEXT}
+          </p>
+        </section>
+      )}
+
       {verification ? (
         <VerificationDetails verification={verification} />
       ) : (
@@ -180,17 +196,20 @@ export const VerificationDetailPage = () => {
       <SellingSummary detail={data} />
 
       {dialog === "approve" && verification && (
-        <ConfirmModal
-          open
+        <ReasonModal
           title={`Approve ${brand.name}?`}
           description="The brand owner is emailed. Verified business details are shown to shoppers."
+          label="How the documents were checked"
+          helpText="Say what you checked them against and where the copy is saved. Only the platform team sees this."
+          minLength={APPROVAL_NOTE_MIN_LENGTH}
+          maxLength={APPROVAL_NOTE_MAX_LENGTH}
           confirmLabel="Approve verification"
+          isReasonRequired
           isPending={approve.isPending}
-          onConfirm={() => approve.mutate(verification.submittedAt)}
+          errorMessage={actionErrorMessage}
+          onConfirm={(note) => approve.mutate({ submittedAt: verification.submittedAt, note })}
           onCancel={closeDialog}
-        >
-          {actionErrorMessage && <FormBanner>{actionErrorMessage}</FormBanner>}
-        </ConfirmModal>
+        />
       )}
       {dialog === "reject" && verification && (
         <ReasonModal

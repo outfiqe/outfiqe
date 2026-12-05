@@ -27,7 +27,8 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 1. Compliance opens on the submissions awaiting review. The filter also shows verified, rejected,
    not submitted and all brands.
 2. Opening a brand shows its business details, documents and whether it can sell.
-3. A manager approves, rejects with a reason, or reopens a verified record.
+3. A manager approves with a note on how the documents were checked, rejects with a reason, or
+   reopens a verified record. A verified brand shows who approved it, when, and the note.
 4. Under Agreements a manager picks a document, writes a draft (a new one starts from the latest
    published text), checks the preview, saves, and publishes now or from a later date.
 

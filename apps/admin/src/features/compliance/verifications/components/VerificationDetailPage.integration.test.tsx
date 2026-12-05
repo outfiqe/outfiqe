@@ -50,6 +50,8 @@ const detail = {
     submittedAt: SUBMITTED_AT,
     reviewedAt: null,
     rejectionReason: null,
+    approvalNote: null,
+    reviewedByName: null,
   },
   documents: [
     {
@@ -132,6 +134,58 @@ describe("VerificationDetailPage", () => {
         reason: "The number does not match.",
       }),
     );
+  });
+
+  it("asks how the documents were checked before approving", async () => {
+    let approval: unknown;
+    useDetailHandler();
+    mswServer.use(
+      http.post(`${BRAND_URL}/approve`, async ({ request }) => {
+        approval = await request.json();
+        return HttpResponse.json({ success: true, data: null });
+      }),
+    );
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    await userEvent.type(screen.getByLabelText("How the documents were checked"), "Seen");
+    await userEvent.click(screen.getByRole("button", { name: "Approve verification" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Write at least 10 characters");
+    expect(approval).toBeUndefined();
+
+    await userEvent.type(
+      screen.getByLabelText("How the documents were checked"),
+      " at the registrar.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Approve verification" }));
+
+    await waitFor(() =>
+      expect(approval).toEqual({ submittedAt: SUBMITTED_AT, note: "Seen at the registrar." }),
+    );
+  });
+
+  it("shows who approved a verified brand and how the documents were checked", async () => {
+    mswServer.use(
+      http.get(BRAND_URL, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...detail,
+            verification: {
+              ...detail.verification,
+              status: "VERIFIED",
+              reviewedAt: SUBMITTED_AT,
+              reviewedByName: "Example Reviewer",
+              approvalNote: "Copy saved with the file.",
+            },
+          },
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText(/Approved by Example Reviewer on/)).toBeInTheDocument();
+    expect(screen.getByText(/Copy saved with the file\./)).toBeInTheDocument();
   });
 
   it("hides the review actions without the manage permission", async () => {

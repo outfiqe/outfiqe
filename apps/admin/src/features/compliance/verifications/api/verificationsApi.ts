@@ -31,8 +31,8 @@ export const verificationsApi = {
     return apiClient.getBlob(`${brandPath(brandId)}/documents/${documentId}`);
   },
 
-  async approve(brandId: string, submittedAt: string): Promise<void> {
-    await apiClient.post(`${brandPath(brandId)}/approve`, { submittedAt });
+  async approve(brandId: string, submittedAt: string, note: string): Promise<void> {
+    await apiClient.post(`${brandPath(brandId)}/approve`, { submittedAt, note });
   },
 
   async reject(brandId: string, submittedAt: string, reason: string): Promise<void> {

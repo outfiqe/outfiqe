@@ -85,6 +85,11 @@ export const verificationRecordSchema = z.object({
 });
 export type VerificationRecord = z.infer<typeof verificationRecordSchema>;
 
+export const reviewedVerificationRecordSchema = verificationRecordSchema.extend({
+  approvalNote: z.string().nullable(),
+  reviewedByName: z.string().nullable(),
+});
+
 export const verificationDocumentSchema = z.object({
   id: z.string(),
   kind: z.enum(documentKindValues),
@@ -105,7 +110,7 @@ export const verificationDetailSchema = z.object({
     suspensionReason: z.string().nullable(),
     suspensionExpiresAt: z.string().nullable(),
   }),
-  verification: verificationRecordSchema.nullable(),
+  verification: reviewedVerificationRecordSchema.nullable(),
   documents: z.array(verificationDocumentSchema),
   pendingSellerAgreement: z.object({ title: z.string(), versionNumber: z.number() }).nullable(),
   outstandingRequirements: z.array(z.enum(outstandingRequirementValues)),
