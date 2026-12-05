@@ -10,17 +10,11 @@ import {
 import { generateOpaqueToken } from "#lib/opaque-token.utils.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
-import type { DbClient } from "#types/db.types.js";
 
-import { findClosureBlockers } from "./account-closure.blockers.js";
+import { assertNothingOutstanding } from "./account-closure.blockers.js";
 import { commitClosure, sendReopenEmail } from "./account-closure.commit.js";
 import { accountClosureRepository } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
-
-const assertNothingOutstanding = async (userId: string, client: DbClient): Promise<void> => {
-  const blockers = await findClosureBlockers(userId, client);
-  if (blockers.length > 0) throw accountPrivacyErrors.closureBlocked(blockers);
-};
 
 export const closeAccountImmediately = async (
   { id: userId, email }: Pick<UserRecord, "id" | "email">,

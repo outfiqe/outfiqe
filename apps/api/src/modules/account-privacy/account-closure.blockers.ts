@@ -14,6 +14,7 @@ import {
   OPEN_OUTFIT_OFFER_STATUSES,
   UNPAID_COMMISSION_STATUSES,
 } from "./account-privacy.constants.js";
+import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import { toClosureBlockers } from "./account-privacy.utils.js";
 
 export const findClosureBlockers = async (
@@ -63,4 +64,9 @@ export const findClosureBlockers = async (
     OPEN_WITHDRAW_REQUESTS: openWithdrawRequests,
     AVAILABLE_BALANCE: availableBalance,
   });
+};
+
+export const assertNothingOutstanding = async (userId: string, client: DbClient): Promise<void> => {
+  const blockers = await findClosureBlockers(userId, client);
+  if (blockers.length > 0) throw accountPrivacyErrors.closureBlocked(blockers);
 };

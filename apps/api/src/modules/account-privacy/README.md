@@ -15,7 +15,7 @@ act on closure requests.
 - `account-closure.immediate.ts`: self-service closure.
 - `account-closure.commit.ts`: what every closure shares: the reopen email, the transaction and
   ending sessions.
-- `account-closure.blockers.ts`: what has to be settled before self-service closure.
+- `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it.
 - `account-reopen.service.ts`: reopening from the emailed link.
 - `data-export.service.ts` / `data-export.repository.ts`: assembles the export.
 - `account-privacy.guards.ts`: keeps export and closure actions with the account holder, not an
@@ -34,6 +34,8 @@ act on closure requests.
 - Everyone else gets a pending request from the same endpoint, or the one already pending. `GET`
   returns the latest request and `DELETE` cancels the pending one.
 - The platform team lists requests, then completes one (a note is required) or cancels it.
+- Completion is refused with `CLOSURE_BLOCKED` while anything is unsettled, including an order that
+  is not yet delivered. The request stays pending until it can be completed.
 - The email button opens the web reopen page, which sends `POST /api/account/reopen` with the token
   when the person presses its button. The request becomes `REOPENED` and the account `ACTIVE`.
 - A Facebook data deletion callback revokes the connected identity and opens a pending closure

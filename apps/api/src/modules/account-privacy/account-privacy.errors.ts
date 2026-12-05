@@ -5,9 +5,14 @@ import { AppError } from "#middlewares/error-handler.js";
 
 export const accountPrivacyErrors = {
   closureBlocked: (reasons: AccountClosureBlocker[]) =>
-    new AppError("CLOSURE_BLOCKED", "Your account can't be closed yet.", HTTP_STATUS.CONFLICT, {
-      reasons,
-    }),
+    new AppError(
+      "CLOSURE_BLOCKED",
+      "This account can't be closed yet because something is still unsettled, such as an undelivered order or an unpaid balance.",
+      HTTP_STATUS.CONFLICT,
+      {
+        reasons,
+      },
+    ),
 
   closureEmailFailed: () =>
     new AppError(
