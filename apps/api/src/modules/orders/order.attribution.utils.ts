@@ -17,6 +17,11 @@ import type {
 } from "#modules/commissions/commission.types.js";
 import { splitBuildCommission } from "#modules/commissions/commission.utils.js";
 
+const EARNING_CREATOR_WHERE = {
+  creatorStatus: CreatorStatus.APPROVED,
+  accountStatus: AccountStatus.ACTIVE,
+};
+
 type CreatorClickSource =
   | typeof CommissionSource.TAG_CLICK
   | typeof CommissionSource.INTERNAL_LINK
@@ -66,7 +71,7 @@ const fetchTagClickCandidates = async (
       createdAt: { gte: since },
       creatorLook: {
         creatorId: { not: buyerId },
-        creator: { creatorStatus: CreatorStatus.APPROVED },
+        creator: EARNING_CREATOR_WHERE,
         taggedProducts: { some: { productId, reviewStatus: TagReviewStatus.APPROVED } },
       },
     },
@@ -98,7 +103,7 @@ const fetchLinkClickCandidates = async (
       createdAt: { gte: since },
       link: {
         creatorId: { not: buyerId },
-        creator: { creatorStatus: CreatorStatus.APPROVED },
+        creator: EARNING_CREATOR_WHERE,
         OR: [{ productId }, { productId: null }],
       },
     },
