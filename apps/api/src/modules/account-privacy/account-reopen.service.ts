@@ -1,6 +1,9 @@
+import { WEB_REVALIDATE_TAGS } from "@outfiqe/utils";
+
 import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { prisma } from "#db/prisma.js";
 import { verifyPurposeToken } from "#lib/purpose-token.utils.js";
+import { revalidateWebCache } from "#lib/web-cache.utils.js";
 import logger from "#lib/winston.utils.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import { clearAccountClosed } from "#redis/closed-account.js";
@@ -33,6 +36,7 @@ export const accountReopenService = {
     });
 
     await clearAccountClosed(userId);
+    void revalidateWebCache([WEB_REVALIDATE_TAGS.peopleContent]);
     logger.info(`Account ${userId} reopened from closure request ${requestId}`);
   },
 };
