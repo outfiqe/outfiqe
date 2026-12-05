@@ -47,13 +47,17 @@ act on closure requests.
   Support tickets carry only the holder's own public messages.
 - Each collection holds at most `DATA_EXPORT_COLLECTION_LIMIT` rows, oldest first.
   `truncatedCollections` names any that were cut. Messages within one ticket share the same limit.
-- Closing sets the account status to `CLOSED` and deletes its refresh tokens. No records are removed
-  or anonymised. `CLOSED` is refused at password sign-in, OAuth sign-in and linking, token refresh
-  and session checks, and cannot be changed by suspend or ban actions. The email stays taken.
+- Closing sets the account status to `CLOSURE_REQUESTED` and deletes its refresh tokens. No records
+  are removed or anonymised. The status is refused at password sign-in, OAuth sign-in and linking,
+  token refresh and session checks, and cannot be changed by suspend or ban actions. The email stays
+  taken.
+- `ERASURE_PENDING` and `ERASED` are closed in the same way and have no way back: they cannot be
+  reopened and password reset ignores them. Nothing moves an account into them yet.
+  `shared/constants/account-status.constants.ts` lists which statuses count as closed.
 - A short-lived Redis flag, lasting one access token lifetime, makes already issued access tokens
   fail on routes that check account status and treats their socket connections as guests. Routes
   that use only `requireAuth` accept such a token until it expires.
-- A closed account can be reopened only for `ACCOUNT_REOPEN_WINDOW_DAYS`, only from the emailed link,
+- A `CLOSURE_REQUESTED` account can be reopened only for `ACCOUNT_REOPEN_WINDOW_DAYS`, only from the emailed link,
   and only if it was `ACTIVE` when it closed. `reopenableUntil` records that; it stays empty for a
   suspended or banned account. After the window there is no other way to reopen.
 - The reopen token is a signed purpose token bound to the closure request. It works once because the

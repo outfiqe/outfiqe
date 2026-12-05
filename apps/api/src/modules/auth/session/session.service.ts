@@ -7,6 +7,7 @@ import type { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { TokenTypeEnum } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AccountStatus, UserRole } from "#generated/prisma/enums.js";
+import { isClosedAccountStatus } from "#lib/account-status.utils.js";
 import { parseDurationMs } from "#lib/duration.utils.js";
 import { generateToken } from "#lib/generate-token.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
@@ -108,7 +109,7 @@ const requireMatchingCredentials = async (
 const assertAccountCanSignIn = (user: LoginUser, email: string, remoteIp?: string): void => {
   const { id } = user;
 
-  if (user.accountStatus === AccountStatus.CLOSED) {
+  if (isClosedAccountStatus(user.accountStatus)) {
     auditLog("failure", "Login blocked: account closed", {
       event: "login.account_closed",
       userId: id,

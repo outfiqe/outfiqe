@@ -3,6 +3,7 @@ import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { passwordResetTemplate } from "#email-templates/account.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
+import { isIrreversibleAccountStatus } from "#lib/account-status.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { hashToken } from "#lib/opaque-token.utils.js";
 import { hashPassword, verifyPassword } from "#lib/password.utils.js";
@@ -24,6 +25,13 @@ import { redeemPurposeTokenOrThrow, verifyPurposeTokenOrThrow } from "../auth.to
 const PASSWORD_RESET_TTL = "1h";
 
 const PASSWORD_RESET_URL = `${env.FRONTEND_URL}/reset-password`;
+
+const invalidResetTokenError = (): AppError =>
+  new AppError(
+    "INVALID_TOKEN",
+    PURPOSE_ERROR_COPY[TokenPurpose.PASSWORD_RESET].invalid,
+    HTTP_STATUS.BAD_REQUEST,
+  );
 
 const assertCurrentPasswordMatches = async (
   { id: userId, email, passwordHash }: { id: string; email: string; passwordHash: string },
@@ -72,7 +80,11 @@ export const authPasswordService = {
       return;
     }
 
-    const { id, email: userEmail } = user;
+    const { id, email: userEmail, accountStatus } = user;
+    if (isIrreversibleAccountStatus(accountStatus)) {
+      logger.info(`Password reset skipped for permanently closed account ${id}`);
+      return;
+    }
 
     const resetToken = signPurposeToken(
       { sub: id, purpose: TokenPurpose.PASSWORD_RESET },
@@ -95,13 +107,7 @@ export const authPasswordService = {
     const tokenPayload = await verifyPurposeTokenOrThrow(token, TokenPurpose.PASSWORD_RESET);
 
     const user = await userRepository.findById(tokenPayload.sub);
-    if (!user) {
-      throw new AppError(
-        "INVALID_TOKEN",
-        PURPOSE_ERROR_COPY[TokenPurpose.PASSWORD_RESET].invalid,
-        HTTP_STATUS.BAD_REQUEST,
-      );
-    }
+    if (!user || isIrreversibleAccountStatus(user.accountStatus)) throw invalidResetTokenError();
 
     if (await isPasswordBreached(password)) {
       throw new AppError("PASSWORD_BREACHED", PASSWORD_BREACHED_MESSAGE, HTTP_STATUS.BAD_REQUEST);

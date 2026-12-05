@@ -14,6 +14,7 @@ import {
   BrandRole,
   UserRole,
 } from "#generated/prisma/enums.js";
+import { isClosedAccountStatus } from "#lib/account-status.utils.js";
 import { generateOpaqueToken } from "#lib/opaque-token.utils.js";
 import { buildCursorPage, NEXT_PAGE_PROBE_ROWS } from "#lib/pagination.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
@@ -128,7 +129,7 @@ export const accountClosureService = {
     reason: string | undefined,
   ): Promise<{ view: AccountClosureRequestView; isNew: boolean }> {
     const user = await requireUser(userId);
-    if (user.accountStatus === AccountStatus.CLOSED) {
+    if (isClosedAccountStatus(user.accountStatus)) {
       const latest = await accountClosureRepository.findLatestForUser(userId);
       if (!latest) throw authErrors.accountClosed();
       return { view: toClosureView(latest), isNew: false };
@@ -149,7 +150,7 @@ export const accountClosureService = {
 
   async requestFromFacebook(userId: string): Promise<string> {
     const user = await userRepository.findById(userId);
-    if (user?.accountStatus === AccountStatus.CLOSED) {
+    if (user && isClosedAccountStatus(user.accountStatus)) {
       const latest = await accountClosureRepository.findLatestForUser(userId);
       if (latest) return latest.confirmationCode;
     }

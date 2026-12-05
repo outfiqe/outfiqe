@@ -64,13 +64,13 @@ export const userRepository = {
   async markClosed(userId: string, client: DbClient = prisma): Promise<void> {
     await client.user.update({
       where: { id: userId },
-      data: { accountStatus: AccountStatus.CLOSED },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
     });
   },
 
   async reactivateClosed(userId: string, client: DbClient = prisma): Promise<boolean> {
     const { count } = await client.user.updateMany({
-      where: { id: userId, accountStatus: AccountStatus.CLOSED },
+      where: { id: userId, accountStatus: AccountStatus.CLOSURE_REQUESTED },
       data: { accountStatus: AccountStatus.ACTIVE },
     });
     return count > 0;
