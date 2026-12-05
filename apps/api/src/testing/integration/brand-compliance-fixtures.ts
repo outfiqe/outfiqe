@@ -5,6 +5,8 @@ import { BrandBusinessType, BrandVerificationStatus } from "#generated/prisma/en
 
 import { testApp } from "./test-app.js";
 
+export const APPROVAL_NOTE = "Checked against the registrar record; copy saved with the file.";
+
 export const verificationBody = (overrides: Record<string, unknown> = {}) => ({
   legalName: "Example Business Pvt. Ltd.",
   businessType: BrandBusinessType.PRIVATE_LIMITED,
@@ -62,6 +64,7 @@ export const approveCurrentSubmission = async (adminAuthHeader: string, brandId:
   const detail = await readReviewDetail(adminAuthHeader, brandId);
   return reviewVerification(adminAuthHeader, brandId, "approve", {
     submittedAt: detail.body.data.verification.submittedAt,
+    note: APPROVAL_NOTE,
   });
 };
 

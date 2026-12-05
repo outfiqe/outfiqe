@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { APPROVAL_NOTE_MAX_LENGTH, APPROVAL_NOTE_MIN_LENGTH } from "@outfiqe/utils";
 import { addDays } from "date-fns/addDays";
 import { subDays } from "date-fns/subDays";
 import request from "supertest";
@@ -17,6 +18,7 @@ import {
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
+  APPROVAL_NOTE,
   approveCurrentSubmission,
   readComplianceOverview,
   readReviewDetail,
@@ -120,6 +122,7 @@ describe("brand verification", () => {
     const detail = await readReviewDetail(admin.authHeader, owner.brandId);
     const stale = await reviewVerification(admin.authHeader, owner.brandId, "approve", {
       submittedAt: subDays(new Date(), 1).toISOString(),
+      note: APPROVAL_NOTE,
     });
     const rejected = await reviewVerification(admin.authHeader, owner.brandId, "reject", {
       submittedAt: detail.body.data.verification.submittedAt,
@@ -153,6 +156,41 @@ describe("brand verification", () => {
         PLATFORM_AUDIT_ACTION.BRAND_VERIFICATION_REOPENED,
       ]),
     );
+  });
+
+  it("needs a note to approve, shows it only to the platform and clears it on reopening", async () => {
+    const admin = await createAdminSession();
+    const owner = await createSignedInBrandMember();
+    await saveVerification(owner.authHeader);
+    const detail = await readReviewDetail(admin.authHeader, owner.brandId);
+    const { submittedAt } = detail.body.data.verification;
+    const approveWith = (body: Record<string, unknown>) =>
+      reviewVerification(admin.authHeader, owner.brandId, "approve", { submittedAt, ...body });
+
+    const missing = await approveWith({});
+    const blank = await approveWith({ note: " ".repeat(APPROVAL_NOTE_MIN_LENGTH) });
+    const tooLong = await approveWith({ note: "a".repeat(APPROVAL_NOTE_MAX_LENGTH + 1) });
+    await approveWith({ note: `  ${APPROVAL_NOTE}  ` });
+    const approvedDetail = await readReviewDetail(admin.authHeader, owner.brandId);
+    const brandView = await readComplianceOverview(owner.authHeader);
+    const auditEntry = await prisma.platformAuditLog.findFirstOrThrow({
+      where: { action: PLATFORM_AUDIT_ACTION.BRAND_VERIFICATION_APPROVED },
+    });
+    await reviewVerification(admin.authHeader, owner.brandId, "reopen", {});
+    const reopenedDetail = await readReviewDetail(admin.authHeader, owner.brandId);
+
+    expect([missing.status, blank.status, tooLong.status]).toEqual(
+      Array(3).fill(HTTP_STATUS.UNPROCESSABLE_ENTITY),
+    );
+    expect(approvedDetail.body.data.verification).toMatchObject({
+      status: "VERIFIED",
+      approvalNote: APPROVAL_NOTE,
+      reviewedByName: expect.any(String),
+    });
+    expect(brandView.body.data.verification).not.toHaveProperty("approvalNote");
+    expect(brandView.body.data.verification).not.toHaveProperty("reviewedByName");
+    expect(auditEntry.metadata).toMatchObject({ note: APPROVAL_NOTE });
+    expect(reopenedDetail.body.data.verification.approvalNote).toBeNull();
   });
 
   it("only allows contact details and return terms to change once verified", async () => {

@@ -73,16 +73,18 @@ export const brandComplianceAdminController = {
 
   async approve(req: Request, res: Response) {
     const { brandId } = validated.params<BrandIdParam>(res);
-    const { submittedAt } = validated.body<ApproveVerificationBody>(res);
+    const { submittedAt, note } = validated.body<ApproveVerificationBody>(res);
     const { name } = await brandComplianceAdminService.approve({
       brandId,
       submittedAt,
+      note,
       reviewerUserId: getPlatformPrincipal(res).actorUserId,
     });
     await recordBrandAudit(req, res, {
       action: PLATFORM_AUDIT_ACTION.BRAND_VERIFICATION_APPROVED,
       summary: `Verified the business details of ${name}`,
       brandId,
+      metadata: { note },
     });
     sendSuccess(res, null, "Verification approved.");
   },

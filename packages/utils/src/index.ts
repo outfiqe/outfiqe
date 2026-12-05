@@ -1,6 +1,7 @@
 export * from "./account-closure";
 export * from "./analytics";
 export * from "./avatar";
+export * from "./brand-verification";
 export * from "./email-logo";
 export * from "./format";
 export * from "./landing";

@@ -65,14 +65,19 @@ export const brandComplianceAdminService = {
   async getDetail(brandId: string): Promise<VerificationReviewDetail> {
     const brand = await requireBrand(brandId);
     const [verification, documents] = await Promise.all([
-      brandComplianceRepository.findVerification(brandId),
+      brandComplianceRepository.findReviewedVerification(brandId),
       verificationDocumentRepository.listActive(brandId),
     ]);
     const standing = await describeBrandStanding(brand, verification?.status ?? null);
     return { brand, verification, documents, ...standing };
   },
 
-  async approve({ brandId, submittedAt, reviewerUserId }: ReviewRequest): Promise<ComplianceBrand> {
+  async approve({
+    brandId,
+    submittedAt,
+    reviewerUserId,
+    note,
+  }: ReviewRequest & { note: string }): Promise<ComplianceBrand> {
     const brand = await requireBrand(brandId);
     const wasApplied = await brandComplianceRepository.decideSubmittedVerification(
       brandId,
@@ -81,6 +86,7 @@ export const brandComplianceAdminService = {
         status: BrandVerificationStatus.VERIFIED,
         reviewedById: reviewerUserId,
         rejectionReason: null,
+        approvalNote: note,
       },
     );
     await requireAppliedReview(brandId, wasApplied);
@@ -103,6 +109,7 @@ export const brandComplianceAdminService = {
         status: BrandVerificationStatus.REJECTED,
         reviewedById: reviewerUserId,
         rejectionReason: reason,
+        approvalNote: null,
       },
     );
     await requireAppliedReview(brandId, wasApplied);

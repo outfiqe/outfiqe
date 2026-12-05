@@ -38,6 +38,11 @@ export type VerificationRecord = VerificationDetails & {
   rejectionReason: string | null;
 };
 
+export type ReviewedVerificationRecord = VerificationRecord & {
+  approvalNote: string | null;
+  reviewedByName: string | null;
+};
+
 export type VerificationDocumentRecord = {
   id: string;
   kind: BrandVerificationDocumentKind;
@@ -130,7 +135,7 @@ export type VerificationPage = {
 
 export type VerificationReviewDetail = BrandStanding & {
   brand: ComplianceBrand;
-  verification: VerificationRecord | null;
+  verification: ReviewedVerificationRecord | null;
   documents: VerificationDocumentRecord[];
 };
 

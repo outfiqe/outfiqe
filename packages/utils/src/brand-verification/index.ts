@@ -1,0 +1,2 @@
+export const APPROVAL_NOTE_MIN_LENGTH = 10;
+export const APPROVAL_NOTE_MAX_LENGTH = 500;
