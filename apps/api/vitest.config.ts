@@ -25,6 +25,10 @@ const SANDBOX_ENV_OVERRIDES_PREVENTING_REAL_EXTERNAL_SERVICE_CALLS_IN_TESTS = {
   FACEBOOK_APP_SECRET: "FACEBOOK_APP_SECRET_NOT_SET",
 };
 
+const DISK_FLOOR_DISABLED_SO_RESULTS_DO_NOT_DEPEND_ON_THE_HOST_DISK = {
+  UPLOADS_MIN_FREE_DISK_MEGABYTES: "0",
+};
+
 const definedProcessEnv = Object.fromEntries(
   Object.entries(process.env).filter(
     (entry): entry is [string, string] =>
@@ -196,6 +200,14 @@ export default defineConfig({
         "src/shared/utils/email.utils.ts",
         "src/shared/utils/verify-token.utils.ts",
         "src/shared/socket/socket.auth.ts",
+        "src/shared/socket/socket.guards.ts",
+        "src/shared/socket/socket.rate-limit.ts",
+        "src/shared/middlewares/authenticated-write-limit.ts",
+        "src/shared/middlewares/client-ip.ts",
+        "src/shared/middlewares/rate-limit.ts",
+        "src/shared/middlewares/upload-capacity.ts",
+        "src/shared/utils/concurrency-slots.utils.ts",
+        "src/shared/utils/disk-space.utils.ts",
         "src/shared/middlewares/resolve-impersonation.ts",
         "src/shared/middlewares/resolve-optional-principal.ts",
         "src/shared/middlewares/optional-auth.ts",
@@ -257,6 +269,7 @@ export default defineConfig({
             ...parsedTestEnv,
             ...(testDatabaseUrl ? { DATABASE_URL: testDatabaseUrl } : {}),
             ...SANDBOX_ENV_OVERRIDES_PREVENTING_REAL_EXTERNAL_SERVICE_CALLS_IN_TESTS,
+            ...DISK_FLOOR_DISABLED_SO_RESULTS_DO_NOT_DEPEND_ON_THE_HOST_DISK,
           },
           setupFiles: [
             "./src/testing/integration/per-worker-env.ts",

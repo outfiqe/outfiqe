@@ -1,6 +1,8 @@
 import { Router } from "express";
 
+import { CLICK_TRACKING_LIMIT } from "#constants/request-limits.constants.js";
 import { optionalAuth } from "#middlewares/optional-auth.js";
+import { rateLimit } from "#middlewares/rate-limit.js";
 import { requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
 
@@ -13,6 +15,13 @@ import {
   listMyLinksQuerySchema,
   recordLinkClickSchema,
 } from "./creator-link.schemas.js";
+
+const linkClickRateLimit = rateLimit({
+  namespace: "creator-link-click",
+  windowMs: CLICK_TRACKING_LIMIT.WINDOW_MS,
+  max: CLICK_TRACKING_LIMIT.MAX_REQUESTS,
+  keyGenerator: (req) => req.ip,
+});
 
 export const creatorLinkRoutes = Router();
 
@@ -46,6 +55,7 @@ creatorLinkRoutes.delete(
 
 creatorLinkRoutes.post(
   "/:token/click",
+  linkClickRateLimit,
   optionalAuth,
   validate({ params: linkTokenParamSchema, body: recordLinkClickSchema }),
   creatorLinkController.recordClick,

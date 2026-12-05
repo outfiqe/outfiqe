@@ -4,10 +4,10 @@ import { MessageKind, NotificationEntityType, NotificationType } from "#generate
 import logger from "#lib/winston.utils.js";
 import { notificationService } from "#modules/notifications/notification.service.js";
 import { describeError } from "#redis/redis.utils.js";
+import { joinRoomWithinLimit } from "#socket/socket.guards.js";
 import { conversationRoom, SOCKET_EVENTS, userRoom } from "#socket/socket.keys.js";
 import { isUserOnline } from "#socket/socket.presence.js";
 import { getIO } from "#socket/socket.server.js";
-import type { ConversationSubscriptionPayload } from "#socket/socket.types.js";
 
 import { CHAT_SOCKET_CONSUMER_GROUP, OUTFIT_CARD_PREVIEW_TEXT } from "../chat.constants.js";
 import {
@@ -17,35 +17,32 @@ import {
   usersNotifiedBySystemEvent,
 } from "../messages/message.utils.js";
 import { conversationRepository } from "./conversation.repository.js";
+import { conversationSubscriptionSchema } from "./conversation.schemas.js";
 
 export const registerConversationSocketHandlers = (): void => {
   getIO().on("connection", (socket) => {
-    socket.on(
-      SOCKET_EVENTS.CONVERSATION_SUBSCRIBE,
-      async ({ conversationId }: ConversationSubscriptionPayload) => {
-        if (!conversationId || !socket.data.auth) return;
-        try {
-          const participant = await conversationRepository.findParticipant(
-            conversationId,
-            socket.data.auth.userId,
-          );
-          if (!participant) return;
-          void socket.join(conversationRoom(conversationId));
-        } catch (error) {
-          logger.error(
-            `Failed to subscribe socket to conversation ${conversationId}: ${describeError(error)}`,
-          );
-        }
-      },
-    );
+    socket.on(SOCKET_EVENTS.CONVERSATION_SUBSCRIBE, async (rawPayload: unknown) => {
+      const parsed = conversationSubscriptionSchema.safeParse(rawPayload);
+      if (!parsed.success || !socket.data.auth) return;
+      const { conversationId } = parsed.data;
+      try {
+        const participant = await conversationRepository.findParticipant(
+          conversationId,
+          socket.data.auth.userId,
+        );
+        if (!participant) return;
+        await joinRoomWithinLimit(socket, conversationRoom(conversationId));
+      } catch (error) {
+        logger.error(
+          `Failed to subscribe socket to conversation ${conversationId}: ${describeError(error)}`,
+        );
+      }
+    });
 
-    socket.on(
-      SOCKET_EVENTS.CONVERSATION_UNSUBSCRIBE,
-      ({ conversationId }: ConversationSubscriptionPayload) => {
-        if (!conversationId) return;
-        void socket.leave(conversationRoom(conversationId));
-      },
-    );
+    socket.on(SOCKET_EVENTS.CONVERSATION_UNSUBSCRIBE, (rawPayload: unknown) => {
+      const parsed = conversationSubscriptionSchema.safeParse(rawPayload);
+      if (parsed.success) void socket.leave(conversationRoom(parsed.data.conversationId));
+    });
   });
 };
 

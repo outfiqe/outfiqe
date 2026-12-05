@@ -3,7 +3,7 @@
   "info": {
     "title": "Outfiqe API",
     "version": "1.0.0",
-    "description": "The Outfiqe REST API. Every response is JSON.\n\n- Success: `{ success: true, message, data }`\n- Error: `{ success: false, message, code, details? }`"
+    "description": "The Outfiqe REST API. Every response is JSON.\n\n- Success: `{ success: true, message, data }`\n- Error: `{ success: false, message, code, details? }`\n\nSigned-in changes (any method other than GET, HEAD or OPTIONS) are limited to 200 a minute for each account, counted across every route. Past that the API answers `429` with code `RATE_LIMITED` and a `Retry-After` header."
   },
   "servers": [
     {
@@ -38624,7 +38624,7 @@
       "post": {
         "operationId": "post-api-creator-links-token-click",
         "summary": "Record click",
-        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n\nDefined in `apps/api/src/modules/creator-links/creator-link.routes.ts`.",
+        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/creator-links/creator-link.routes.ts`.",
         "tags": [
           "Creator links"
         ],
@@ -38752,6 +38752,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -42192,7 +42212,7 @@
       "post": {
         "operationId": "post-api-creator-looks-lookId-tags-productId-click",
         "summary": "Record tag click",
-        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
+        "description": "**Who can call it:** Anyone. A Bearer token is optional and can change what comes back.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
         "tags": [
           "Creator looks"
         ],
@@ -42340,6 +42360,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -67306,7 +67346,7 @@
       "post": {
         "operationId": "post-api-image-processing",
         "summary": "Upload image processing",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/image-processing/image-processing.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/image-processing/image-processing.routes.ts`.",
         "tags": [
           "Image processing"
         ],
@@ -67451,12 +67491,40 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "UPLOAD_LIMIT_REACHED": {
+                    "summary": "You've uploaded too many times in the last hour. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "You've uploaded too many times in the last hour. Please try again later.",
+                      "code": "UPLOAD_LIMIT_REACHED"
+                    }
+                  },
                   "RATE_LIMITED": {
                     "summary": "Too many requests. Please try again later.",
                     "value": {
                       "success": false,
                       "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOADS_UNAVAILABLE": {
+                    "summary": "Photo uploads are paused for the moment. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Photo uploads are paused for the moment. Please try again later.",
+                      "code": "UPLOADS_UNAVAILABLE"
                     }
                   }
                 }
@@ -141944,7 +142012,7 @@
       "post": {
         "operationId": "post-api-support-reopen-token",
         "summary": "Reopen",
-        "description": "**Who can call it:** Anyone. No sign-in needed.\n\nDefined in `apps/api/src/modules/support/support.routes.ts`.",
+        "description": "**Who can call it:** Anyone. No sign-in needed.\n- Rate limit: 20 requests per 15 minutes.\n\nDefined in `apps/api/src/modules/support/support.routes.ts`.",
         "tags": [
           "Support"
         ],
@@ -142065,6 +142133,26 @@
                           "message": "Invalid input: expected string, received undefined"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -146075,7 +146163,7 @@
       "post": {
         "operationId": "post-api-uploads",
         "summary": "Upload",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
         "tags": [
           "Uploads"
         ],
@@ -146202,6 +146290,46 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOAD_LIMIT_REACHED": {
+                    "summary": "You've uploaded too many times in the last hour. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "You've uploaded too many times in the last hour. Please try again later.",
+                      "code": "UPLOAD_LIMIT_REACHED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOADS_UNAVAILABLE": {
+                    "summary": "Photo uploads are paused for the moment. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Photo uploads are paused for the moment. Please try again later.",
+                      "code": "UPLOADS_UNAVAILABLE"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -146210,7 +146338,7 @@
       "post": {
         "operationId": "post-api-uploads-pipeline",
         "summary": "Upload through pipeline",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 120 requests per 1 hour.\n- Rate limit: 20 requests per 1 minute.\n- Shares one upload allowance with every other upload route. Brand owner and staff accounts: 1024 MB an hour and 3072 MB a day for each account, 10240 MB a day for each network. Other accounts: 200 MB an hour and 600 MB a day for each account, 2048 MB a day for each network. Each account can have 3 uploads at once. Uploads pause while the server is short of disk space.\n\nDefined in `apps/api/src/modules/uploads/upload.routes.ts`.",
         "tags": [
           "Uploads"
         ],
@@ -146330,12 +146458,40 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "UPLOAD_LIMIT_REACHED": {
+                    "summary": "You've uploaded too many times in the last hour. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "You've uploaded too many times in the last hour. Please try again later.",
+                      "code": "UPLOAD_LIMIT_REACHED"
+                    }
+                  },
                   "RATE_LIMITED": {
                     "summary": "Too many requests. Please try again later.",
                     "value": {
                       "success": false,
                       "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UPLOADS_UNAVAILABLE": {
+                    "summary": "Photo uploads are paused for the moment. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Photo uploads are paused for the moment. Please try again later.",
+                      "code": "UPLOADS_UNAVAILABLE"
                     }
                   }
                 }

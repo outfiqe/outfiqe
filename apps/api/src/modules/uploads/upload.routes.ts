@@ -3,10 +3,12 @@ import { Router } from "express";
 import multer from "multer";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { UPLOAD_FORM_LIMIT } from "#constants/request-limits.constants.js";
 import { ALLOWED_IMAGE_MIME_TYPES } from "#lib/image-type.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { rateLimit } from "#middlewares/rate-limit.js";
 import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
+import { enforceUploadVolume, guardUploadIntake } from "#middlewares/upload-capacity.js";
 import {
   IMAGE_PROCESSING_UPLOAD_RATE_LIMIT_MAX,
   IMAGE_PROCESSING_UPLOAD_RATE_LIMIT_WINDOW_MS,
@@ -34,7 +36,7 @@ const messageForMulterError = (code: multer.MulterError["code"]): string => {
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE_BYTES, files: MAX_FILES },
+  limits: { fileSize: MAX_FILE_SIZE_BYTES, files: MAX_FILES, ...UPLOAD_FORM_LIMIT },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
       cb(
@@ -86,11 +88,19 @@ const handleUpload = (req: Request, res: Response, next: NextFunction) => {
 
 export const uploadRoutes = Router();
 
-uploadRoutes.post("/", requireAuth, handleUpload, uploadController.upload);
+uploadRoutes.post(
+  "/",
+  requireAuth,
+  ...guardUploadIntake,
+  handleUpload,
+  enforceUploadVolume,
+  uploadController.upload,
+);
 
 uploadRoutes.post(
   "/pipeline",
   requireAuth,
+  ...guardUploadIntake,
   rateLimit({
     namespace: "uploads-pipeline",
     windowMs: IMAGE_PROCESSING_UPLOAD_RATE_LIMIT_WINDOW_MS,
@@ -99,5 +109,6 @@ uploadRoutes.post(
   }),
   checkImagePipelineBackPressure,
   handleUpload,
+  enforceUploadVolume,
   uploadController.uploadThroughPipeline,
 );

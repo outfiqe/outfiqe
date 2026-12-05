@@ -7,6 +7,7 @@ import logger from "#lib/winston.utils.js";
 
 const JWT_SECRET_MIN_LENGTH = 32;
 const ORIGIN_SECRET_MIN_LENGTH = 32;
+const DEFAULT_UPLOADS_MIN_FREE_DISK_MEGABYTES = 4096;
 
 const envSchema = z
   .object({
@@ -48,6 +49,11 @@ const envSchema = z
     ADMIN_BOOTSTRAP_PHONE: z.string().min(1).optional(),
     STORAGE_DRIVER: z.enum(["local"]),
     UPLOADS_DIR: z.string().min(1),
+    UPLOADS_MIN_FREE_DISK_MEGABYTES: z.coerce
+      .number()
+      .int()
+      .nonnegative()
+      .default(DEFAULT_UPLOADS_MIN_FREE_DISK_MEGABYTES),
     API_PUBLIC_URL: z.url(),
     TENANT_BASE_DOMAIN: z.string().min(1),
     REDIS_URL: z.string().min(1),

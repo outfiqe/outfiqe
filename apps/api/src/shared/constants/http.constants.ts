@@ -2,6 +2,8 @@ export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 
 export const OUTFIT_VERSION_HEADER = "X-Outfit-Version";
 
+export const SAFE_HTTP_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
+
 const HTTP_STATUS_CODES = {
   OK: 200,
   CREATED: 201,
