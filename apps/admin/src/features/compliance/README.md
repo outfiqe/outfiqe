@@ -14,6 +14,8 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
   selling standing, approve, reject and reopen).
 - `agreements/` - versions of each document, the draft editor with preview, publishing and the
   read-only view of a version.
+- `acceptances/` - accepted and pending counts for the versions in force, and the filterable list of
+  acceptance records.
 
 ## Funnel
 
@@ -25,6 +27,10 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 3. A manager approves, rejects with a reason, or reopens a verified record.
 4. Under Agreements a manager picks a document, writes a draft (a new one starts from the latest
    published text), checks the preview, saves, and publishes now or from a later date.
+
+5. Acceptance records shows the counts for each required document and lists who accepted what,
+   filtered by document, version, email or brand. The version filter offers the latest page of
+   published versions.
 
 **Technical:** route → page → feature `api/` → `/api/platform/brand-compliance` or
 `/api/platform/policies`.
