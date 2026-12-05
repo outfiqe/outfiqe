@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { OutfitVisibility } from "#generated/prisma/enums.js";
@@ -6,6 +7,7 @@ import type { DbClient } from "#types/db.types.js";
 import type { OutfitSummaryRow } from "../outfit.query-helpers.js";
 import {
   activeBuildStatuses,
+  HIDDEN_OWNER_MEMBER_WHERE,
   outfitPersonSelect,
   summaryInclude,
 } from "../outfit.query-helpers.js";
@@ -38,7 +40,7 @@ export const outfitShareRepository = {
 
   async listRecipients(outfitId: string, { cursor, limit }: { cursor?: string; limit: number }) {
     return prisma.outfitShare.findMany({
-      where: { outfitId },
+      where: { outfitId, user: VISIBLE_PERSON_WHERE },
       orderBy: [{ createdAt: "desc" }, { userId: "desc" }],
       take: limit + LOOKAHEAD_ROW,
       ...(cursor
@@ -46,6 +48,14 @@ export const outfitShareRepository = {
         : {}),
       select: { userId: true, user: { select: outfitPersonSelect } },
     });
+  },
+
+  async hasHiddenOwner(client: DbClient, outfitId: string): Promise<boolean> {
+    const hiddenOwner = await client.outfitMember.findFirst({
+      where: { outfitId, ...HIDDEN_OWNER_MEMBER_WHERE },
+      select: { userId: true },
+    });
+    return hiddenOwner !== null;
   },
 
   async hasShare(client: DbClient, outfitId: string, userId: string): Promise<boolean> {

@@ -6,7 +6,7 @@ import { outfitCoverPhotoSchema, outfitPhotoSchema } from "../../api/outfitSchem
 const personSchema = z.object({
   id: z.string(),
   name: z.string(),
-  handle: z.string(),
+  handle: z.string().nullable(),
   avatarUrl: z.string().nullable(),
 });
 
@@ -61,6 +61,7 @@ export const buildCommentSchema = z.object({
   replyCount: z.number(),
   createdAt: z.string(),
   isMine: z.boolean(),
+  isUnavailable: z.boolean().default(false),
 });
 
 export const buildCommentPageSchema = z.object({

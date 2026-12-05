@@ -84,3 +84,5 @@ export const OUTFIT_VERSION_HEADER_PATTERN = /^"?(\d+)"?$/;
 export const NONE = 0;
 
 export const DRAFT_ONLY = [OutfitStatus.DRAFT] as const;
+
+export const UNAVAILABLE_COMMENT_BODY = "This chime is unavailable.";
