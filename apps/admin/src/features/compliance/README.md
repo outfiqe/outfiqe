@@ -16,6 +16,7 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
   read-only view of a version.
 - `acceptances/` - accepted and pending counts for the versions in force, and the filterable list of
   acceptance records.
+- `business-details/` - the platform's own business and grievance officer details.
 
 ## Funnel
 
@@ -31,6 +32,9 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 5. Acceptance records shows the counts for each required document and lists who accepted what,
    filtered by document, version, email or brand. The version filter offers the latest page of
    published versions.
+
+6. Business details holds optional fields. Saving replaces the whole set, so an emptied field is
+   cleared. Nothing is filled in on the business's behalf.
 
 **Technical:** route → page → feature `api/` → `/api/platform/brand-compliance` or
 `/api/platform/policies`.
