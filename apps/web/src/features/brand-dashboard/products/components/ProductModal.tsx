@@ -2,9 +2,15 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, FormBanner, Input, Modal, MultiSelect, toast } from "@outfiqe/design-system";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
+import {
+  BRAND_COMPLIANCE_QUERY_ROOT,
+  COMPLIANCE_PATH,
+} from "@/features/brand-compliance/constants/brandCompliance.constants";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useAssignableProductTypes } from "@/features/products/hooks/useProductTypes";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
@@ -30,6 +36,7 @@ import {
   productFormSchema,
   toCreateProductPayload,
 } from "../schemas/productForm.schema";
+import { isMissingBusinessDetailsError } from "../utils/businessDetails";
 import { revealFirstFormError } from "../utils/revealFirstFormError";
 import { ProductDisclosureInputs } from "./ProductDisclosureInputs";
 import { ProductSizesSection } from "./ProductSizesSection";
@@ -45,6 +52,7 @@ type ProductModalProps = {
 
 export const ProductModal = ({ open, onClose }: ProductModalProps) => {
   const create = useCreateProduct();
+  const queryClient = useQueryClient();
   const productTypes = useAssignableProductTypes();
   const categories = useCategories();
   const pending = usePendingPhotos(MAX_IMAGES);
@@ -80,6 +88,7 @@ export const ProductModal = ({ open, onClose }: ProductModalProps) => {
   const categoriesSelectId = useId();
 
   const close = () => {
+    create.reset();
     form.reset();
     setPhotoError(null);
     pending.reset();
@@ -92,6 +101,9 @@ export const ProductModal = ({ open, onClose }: ProductModalProps) => {
       toast.success("Product added");
       close();
     } catch (createError) {
+      if (isMissingBusinessDetailsError(createError)) {
+        void queryClient.invalidateQueries({ queryKey: [BRAND_COMPLIANCE_QUERY_ROOT] });
+      }
       if (!isMissingProductDetails(createError)) return;
       REQUIRED_DISCLOSURE_FIELDS.filter((field) => !values[field]).forEach((field) =>
         form.setError(field, { message: createError.message }),
@@ -128,7 +140,16 @@ export const ProductModal = ({ open, onClose }: ProductModalProps) => {
       description="New products go live after a quick review."
       className="h-dvh max-h-dvh rounded-none sm:h-auto sm:max-h-[90vh] sm:max-w-4xl sm:rounded-2xl"
     >
-      {create.isError && <FormBanner>{getErrorMessage(create.error)}</FormBanner>}
+      {create.isError && (
+        <FormBanner>
+          {getErrorMessage(create.error)}
+          {isMissingBusinessDetailsError(create.error) && (
+            <Link href={COMPLIANCE_PATH} className="ml-1 font-semibold underline">
+              Open business details
+            </Link>
+          )}
+        </FormBanner>
+      )}
 
       <MediaFormShell
         photoAspect={PRODUCT_PHOTO_ASPECT}
