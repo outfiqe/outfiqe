@@ -418,6 +418,9 @@ export default defineConfig({
         "src/features/policies/utils/parsePolicyMarkup.ts",
         "src/features/policies/hooks/useSignupAgreement.ts",
         "src/features/policies/components/SignupAgreementField.tsx",
+        "src/features/business-details/utils/groupBusinessDetails.ts",
+        "src/features/account-privacy/components/AccountClosureSection.tsx",
+        "src/features/account-privacy/hooks/useClosureRequest.ts",
       ],
       thresholds: {
         lines: 80,
