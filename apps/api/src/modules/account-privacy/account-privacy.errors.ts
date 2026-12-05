@@ -7,7 +7,7 @@ export const accountPrivacyErrors = {
   closureBlocked: (reasons: AccountClosureBlocker[]) =>
     new AppError(
       "CLOSURE_BLOCKED",
-      "This account can't be closed yet because something is still unsettled, such as an undelivered order or an unpaid balance.",
+      "This account can't be closed yet because something is still unsettled, such as an undelivered or recently delivered order, or an unpaid balance.",
       HTTP_STATUS.CONFLICT,
       {
         reasons,

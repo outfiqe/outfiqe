@@ -1,5 +1,6 @@
 import type { AccountClosureBlocker } from "@outfiqe/types";
 
+import { RETURN_WINDOW_MS } from "#constants/settlement.constants.js";
 import {
   LogisticsAlertType,
   OrderRefundStatus,
@@ -23,6 +24,16 @@ export const findClosureBlockers = async (
 ): Promise<AccountClosureBlocker[]> => {
   const openOrders = await client.order.count({
     where: { userId, fulfilmentStatus: { in: OPEN_ORDER_STATUSES } },
+  });
+  const returnWindowStart = new Date(Date.now() - RETURN_WINDOW_MS);
+  const recentDeliveries = await client.order.count({
+    where: {
+      userId,
+      OR: [
+        { deliveredAt: { gt: returnWindowStart } },
+        { fulfilmentGroups: { some: { deliveredAt: { gt: returnWindowStart } } } },
+      ],
+    },
   });
   const unsettledRefunds = await client.orderRefund.count({
     where: { order: { userId }, status: { not: OrderRefundStatus.SUCCEEDED } },
@@ -56,6 +67,7 @@ export const findClosureBlockers = async (
 
   return toClosureBlockers({
     OPEN_ORDERS: openOrders,
+    RECENT_DELIVERIES: recentDeliveries,
     UNSETTLED_REFUNDS: unsettledRefunds + ordersOwedARefund,
     OPEN_DELIVERY_DISPUTES: openDeliveryDisputes,
     UNPAID_COMMISSIONS: unpaidCommissions,
