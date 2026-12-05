@@ -61,6 +61,7 @@ export const supportAgentService = {
         segment: query.segment,
         assigneeUserId: query.assigneeUserId,
         unassigned: query.unassigned,
+        overdue: query.overdue,
         search: query.search,
       },
       { cursor: query.cursor, limit: query.limit },

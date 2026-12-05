@@ -12,6 +12,9 @@ import { outfitSocialRepository } from "#modules/outfits/social/social.repositor
 import { outfitSocialService } from "#modules/outfits/social/social.service.js";
 import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
 import { platformAccessService } from "#modules/platform-access/platform-access.service.js";
+import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
+import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
+import { productRepository } from "#modules/products/product.repository.js";
 
 import { contentReportRepository } from "./content-report.repository.js";
 import {
@@ -55,8 +58,17 @@ const removeReportedContent = async (
     case ContentReportTarget.OUTFIT_PHOTO:
       await outfitPhotoService.removeReportedPhoto(principal, targetId);
       return;
-    case ContentReportTarget.PRODUCT:
+    case ContentReportTarget.PRODUCT: {
+      const { id } = await productRepository.reject(targetId, principal.userId);
+      await platformAudit.record({
+        actorUserId: principal.userId,
+        action: PLATFORM_AUDIT_ACTION.PRODUCT_REJECTED,
+        summary: "Took a reported product off the storefront",
+        targetType: "product",
+        targetId: id,
+      });
       return;
+    }
   }
 };
 
@@ -142,7 +154,9 @@ export const contentReportService = {
       const target = await contentReportRepository.findReportableTarget(targetType, targetId);
       if (target) {
         await removeReportedContent(targetType, targetId, principal);
-        await contentReportRepository.incrementUserFlagCount(target.authorId);
+        if (target.authorId) {
+          await contentReportRepository.incrementUserFlagCount(target.authorId);
+        }
         contentRemoved = true;
       }
     }

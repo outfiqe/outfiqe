@@ -2,7 +2,7 @@ import { Button, Modal } from "@outfiqe/design-system";
 import { useId, useState } from "react";
 
 import type { ContentReport, ResolveContentReportInput } from "../api/contentReportsSchemas";
-import { TARGET_NOUN } from "../utils/contentReportTarget";
+import { reportedAuthorLabel, TARGET_NOUN } from "../utils/contentReportTarget";
 
 type ResolveContentReportModalProps = {
   report: ContentReport;
@@ -38,7 +38,7 @@ export const ResolveContentReportModal = ({
       open
       onClose={onCancel}
       title="Resolve report"
-      description={report.target ? `Dropped by @${report.target.author.handle}` : undefined}
+      description={report.target ? `Posted by ${reportedAuthorLabel(report.target)}` : undefined}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>
