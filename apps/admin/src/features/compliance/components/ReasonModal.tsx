@@ -1,5 +1,5 @@
 import { Button, FormBanner, Label, Modal, Textarea } from "@outfiqe/design-system";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 type ReasonModalProps = {
   title: string;
@@ -9,7 +9,7 @@ type ReasonModalProps = {
   confirmLabel: string;
   isReasonRequired: boolean;
   isPending: boolean;
-  errorMessage: string | null;
+  errorMessage: ReactNode;
   onConfirm: (reason: string) => void;
   onCancel: () => void;
 };
