@@ -1,0 +1,12 @@
+export const DATA_EXPORT_COLLECTION_LIMIT = 1_000;
+
+export const DATA_EXPORT_RATE_LIMIT_MAX_REQUESTS = 5;
+export const CLOSURE_REQUEST_RATE_LIMIT_MAX_REQUESTS = 10;
+
+export const CLOSURE_REASON_MAX_LENGTH = 1_000;
+export const CLOSURE_NOTE_MAX_LENGTH = 1_000;
+
+export const DEFAULT_CLOSURE_PAGE_SIZE = 20;
+export const MAX_CLOSURE_PAGE_SIZE = 50;
+
+export const CLOSURE_AUDIT_TARGET_TYPE = "account-closure-request";

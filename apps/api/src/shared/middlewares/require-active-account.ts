@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import logger from "#lib/winston.utils.js";
+import { isAccountMarkedClosed } from "#redis/closed-account.js";
 import { redis } from "#redis/redis.client.js";
 import { redisKeys } from "#redis/redis.keys.js";
 import { describeError } from "#redis/redis.utils.js";
@@ -21,6 +22,15 @@ export const requireActiveAccount = async (
   next: NextFunction,
 ): Promise<void> => {
   const { userId } = requireAuthPrincipal(res);
+
+  if (await isAccountMarkedClosed(userId)) {
+    res.status(HTTP_STATUS.FORBIDDEN).json({
+      success: false,
+      message: "This account has been closed.",
+      code: "ACCOUNT_CLOSED",
+    });
+    return;
+  }
 
   try {
     const raw = await redis.get(redisKeys.suspendedUser(userId));

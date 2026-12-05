@@ -34,7 +34,7 @@ import {
 } from "../auth.lockout.utils.js";
 import { resolvePlatformFields } from "../auth.platform-fields.js";
 import { authRepository } from "../auth.repository.js";
-import { issueTokens, verifyPurposeTokenOrThrow } from "../auth.tokens.js";
+import { assertAccountNotClosed, issueTokens, verifyPurposeTokenOrThrow } from "../auth.tokens.js";
 import type { AuthSession, AuthUser, BrandAuthUser, IssuedTokens } from "../auth.types.js";
 import { toAuthUser } from "../auth.utils.js";
 
@@ -108,6 +108,16 @@ const requireMatchingCredentials = async (
 const assertAccountCanSignIn = (user: LoginUser, email: string, remoteIp?: string): void => {
   const { id } = user;
 
+  if (user.accountStatus === AccountStatus.CLOSED) {
+    auditLog("failure", "Login blocked: account closed", {
+      event: "login.account_closed",
+      userId: id,
+      email,
+      ip: remoteIp,
+    });
+    throw authErrors.accountClosed();
+  }
+
   if (!user.emailVerified) {
     auditLog("failure", "Login blocked: email not verified", {
       event: "login.email_not_verified",
@@ -177,6 +187,7 @@ const requireUsableRefreshToken = async (
     await authRepository.deleteRefreshTokenById(storedId);
     throw authErrors.invalidToken();
   }
+  assertAccountNotClosed(user);
 
   return { storedId, userId, familyId, user };
 };
@@ -277,6 +288,7 @@ export const authSessionService = {
     if (!userExists) {
       throw authErrors.invalidToken();
     }
+    assertAccountNotClosed(userExists);
 
     const user = await authSessionService.getCurrentUser(stored.userId);
 

@@ -1,6 +1,7 @@
 import type { ExtendedError } from "socket.io";
 
 import { resolveOptionalPrincipal } from "#middlewares/resolve-optional-principal.js";
+import { isAccountMarkedClosed } from "#redis/closed-account.js";
 
 import type { SocketData } from "./socket.types.js";
 
@@ -16,7 +17,9 @@ export const socketAuth = async (
   const { token } = socket.handshake.auth;
   const { data } = socket;
 
-  data.auth = typeof token === "string" && token ? await resolveOptionalPrincipal(token) : null;
+  const principal =
+    typeof token === "string" && token ? await resolveOptionalPrincipal(token) : null;
+  data.auth = principal && (await isAccountMarkedClosed(principal.userId)) ? null : principal;
 
   next();
 };
