@@ -6,6 +6,8 @@ type ReasonModalProps = {
   description: string;
   label: string;
   maxLength: number;
+  minLength?: number;
+  helpText?: string;
   confirmLabel: string;
   isReasonRequired: boolean;
   isPending: boolean;
@@ -19,6 +21,8 @@ export const ReasonModal = ({
   description,
   label,
   maxLength,
+  minLength,
+  helpText,
   confirmLabel,
   isReasonRequired,
   isPending,
@@ -28,13 +32,17 @@ export const ReasonModal = ({
 }: ReasonModalProps) => {
   const reasonId = useId();
   const problemId = useId();
+  const helpId = useId();
   const [reason, setReason] = useState("");
   const [isMissingReasonShown, setIsMissingReasonShown] = useState(false);
   const trimmedReason = reason.trim();
-  const isReasonMissing = isMissingReasonShown && !trimmedReason;
+  const isReasonTooShort =
+    isReasonRequired && (!trimmedReason || trimmedReason.length < (minLength ?? 0));
+  const isReasonMissing = isMissingReasonShown && isReasonTooShort;
+  const describedBy = [helpText && helpId, isReasonMissing && problemId].filter(Boolean).join(" ");
 
   const confirmReason = () => {
-    if (isReasonRequired && !trimmedReason) {
+    if (isReasonTooShort) {
       setIsMissingReasonShown(true);
       return;
     }
@@ -67,12 +75,19 @@ export const ReasonModal = ({
             value={reason}
             maxLength={maxLength}
             aria-invalid={isReasonMissing}
-            aria-describedby={isReasonMissing ? problemId : undefined}
+            aria-describedby={describedBy || undefined}
             onChange={(event) => setReason(event.target.value)}
           />
+          {helpText && (
+            <p id={helpId} className="text-xs text-muted-foreground">
+              {helpText}
+            </p>
+          )}
           {isReasonMissing && (
             <p id={problemId} role="alert" className="text-xs font-medium text-destructive">
-              Write a short note to continue.
+              {minLength
+                ? `Write at least ${minLength} characters to continue.`
+                : "Write a short note to continue."}
             </p>
           )}
         </div>
