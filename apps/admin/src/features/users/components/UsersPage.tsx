@@ -39,6 +39,7 @@ const STATUS_TONE: Record<AccountStatusValue, "success" | "neutral" | "negative"
   ACTIVE: "success",
   SUSPENDED: "neutral",
   BANNED: "negative",
+  CLOSED: "neutral",
 };
 
 const formatExpiry = (expiresAt: string | null): string =>
@@ -124,16 +125,17 @@ export const UsersPage = () => {
                   <p className="mt-1 text-sm text-muted-foreground">
                     @{user.handle} &middot; {user.email} &middot; {user.role.toLowerCase()}
                   </p>
-                  {user.accountStatus !== "ACTIVE" && user.suspensionReason && (
-                    <p className="mt-2 text-sm text-foreground">
-                      {user.suspensionReason}
-                      <span className="text-muted-foreground">
-                        {" "}
-                        — {user.accountStatus === "BANNED" ? "banned" : "suspended"}{" "}
-                        {formatExpiry(user.suspensionExpiresAt)}
-                      </span>
-                    </p>
-                  )}
+                  {(user.accountStatus === "SUSPENDED" || user.accountStatus === "BANNED") &&
+                    user.suspensionReason && (
+                      <p className="mt-2 text-sm text-foreground">
+                        {user.suspensionReason}
+                        <span className="text-muted-foreground">
+                          {" "}
+                          — {user.accountStatus === "BANNED" ? "banned" : "suspended"}{" "}
+                          {formatExpiry(user.suspensionExpiresAt)}
+                        </span>
+                      </p>
+                    )}
                 </div>
 
                 {canModerateAccounts && !isAdmin && (

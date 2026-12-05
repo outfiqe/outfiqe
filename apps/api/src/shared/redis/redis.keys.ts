@@ -8,6 +8,7 @@ export const redisKeys = {
   lock: (name: string) => `lock:${name}`,
   loginLockout: (email: string) => `auth:login-lockout:${email}`,
   suspendedUser: (userId: string) => `suspension:user:${userId}`,
+  closedAccount: (userId: string) => `closure:user:${userId}`,
   oauthState: (state: string) => `auth:oauth-state:${state}`,
   oauthLinkPending: (linkToken: string) => `auth:oauth-link-pending:${linkToken}`,
   impersonationExchangeCode: (code: string) => `impersonation:exchange:${code}`,

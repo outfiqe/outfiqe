@@ -1,6 +1,6 @@
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import type { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
+import { AccountStatus, type CreatorStatus, type UserRole } from "#generated/prisma/enums.js";
 import {
   HandleCollisionError,
   runWithHandleCollisionRetry,
@@ -61,6 +61,13 @@ const createRetryingWhenOwningConnection = (
     : runWithHandleCollisionRetry(() => createWithClient(prisma));
 
 export const userRepository = {
+  async markClosed(userId: string, client: DbClient = prisma): Promise<void> {
+    await client.user.update({
+      where: { id: userId },
+      data: { accountStatus: AccountStatus.CLOSED },
+    });
+  },
+
   async create(
     input: CreateUserInput & { passwordHash: string },
     client?: DbClient,

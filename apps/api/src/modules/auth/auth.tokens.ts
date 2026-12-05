@@ -10,6 +10,7 @@ import type { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { TokenTypeEnum } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
+import { AccountStatus } from "#generated/prisma/enums.js";
 import { parseDurationMs } from "#lib/duration.utils.js";
 import { generateToken } from "#lib/generate-token.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
@@ -20,6 +21,7 @@ import type { DbClient } from "#types/db.types.js";
 import type { PurposeTokenPayload } from "#types/token.types.js";
 
 import { MS_PER_SECOND, PURPOSE_ERROR_COPY } from "./auth.constants.js";
+import { authErrors } from "./auth.errors.js";
 import { authRepository } from "./auth.repository.js";
 import type { IssuedTokens } from "./auth.types.js";
 
@@ -84,10 +86,17 @@ export const redeemPurposeTokenOrThrow = async (
   }
 };
 
+export const assertAccountNotClosed = ({
+  accountStatus,
+}: Pick<UserRecord, "accountStatus">): void => {
+  if (accountStatus === AccountStatus.CLOSED) throw authErrors.accountClosed();
+};
+
 export const issueTokens = async (
-  user: Pick<UserRecord, "id" | "role">,
+  user: Pick<UserRecord, "id" | "role" | "accountStatus">,
   familyId: string = randomUUID(),
 ): Promise<IssuedTokens> => {
+  assertAccountNotClosed(user);
   const { id, role } = user;
   const accessToken = generateToken({ sub: id, role }, TokenTypeEnum.ACCESS);
 

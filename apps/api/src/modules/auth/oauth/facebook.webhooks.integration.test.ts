@@ -128,6 +128,15 @@ describe("POST /api/webhooks/facebook/data-deletion", () => {
 
     const stillExistingUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(stillExistingUser.email).toBe(user.email);
+
+    const closureRequest = await prisma.accountClosureRequest.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    expect(closureRequest).toMatchObject({
+      source: "FACEBOOK_DATA_DELETION",
+      status: "PENDING",
+      confirmationCode: response.body.confirmation_code,
+    });
   });
 
   it("rejects a tampered signed request", async () => {

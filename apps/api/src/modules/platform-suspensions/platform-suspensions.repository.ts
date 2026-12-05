@@ -33,7 +33,9 @@ export const platformSuspensionsRepository = {
     const { count } = await client.user.updateMany({
       where: {
         id: input.userId,
-        accountStatus: { notIn: [AccountStatus.SUSPENDED, AccountStatus.BANNED] },
+        accountStatus: {
+          notIn: [AccountStatus.SUSPENDED, AccountStatus.BANNED, AccountStatus.CLOSED],
+        },
       },
       data: {
         accountStatus: AccountStatus.SUSPENDED,
@@ -51,7 +53,10 @@ export const platformSuspensionsRepository = {
     client: DbClient = prisma,
   ): Promise<boolean> {
     const { count } = await client.user.updateMany({
-      where: { id: input.userId, accountStatus: { not: AccountStatus.BANNED } },
+      where: {
+        id: input.userId,
+        accountStatus: { notIn: [AccountStatus.BANNED, AccountStatus.CLOSED] },
+      },
       data: {
         accountStatus: AccountStatus.BANNED,
         suspendedAt: new Date(),

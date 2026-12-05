@@ -18,6 +18,8 @@ import logger from "#lib/winston.utils.js";
 import { listOutboxQueues } from "#outbox/outbox.queues.js";
 import { describeError } from "#redis/redis.utils.js";
 
+import { accountClosureAdminRoutes } from "./modules/account-privacy/account-closure.admin.routes.js";
+import { accountPrivacyRoutes } from "./modules/account-privacy/account-privacy.routes.js";
 import { achievementRoutes } from "./modules/achievements/achievement.routes.js";
 import { addressRoutes } from "./modules/addresses/address.routes.js";
 import { adminInviteRoutes } from "./modules/admin-invites/admin-invite.routes.js";
@@ -221,6 +223,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/policies", policyRoutes);
   app.use("/api/brand-compliance", brandComplianceRoutes);
   app.use("/api/business-details", businessDetailsRoutes);
+  app.use("/api/account", accountPrivacyRoutes);
 };
 
 const mountCrmRoutes = (app: Express): void => {
@@ -252,6 +255,7 @@ const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", policyAdminRoutes);
   app.use("/api/platform", brandComplianceAdminRoutes);
   app.use("/api/platform", businessDetailsAdminRoutes);
+  app.use("/api/platform", accountClosureAdminRoutes);
 };
 
 const mountCommunityAndFinanceRoutes = (app: Express): void => {
