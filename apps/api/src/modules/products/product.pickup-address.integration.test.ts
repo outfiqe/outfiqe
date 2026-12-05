@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
+import { giveBrandBusinessDetails } from "#test/integration/brand-compliance-fixtures.js";
 import {
   createDefaultPickupLocation,
   makeBrandPickupReady,
@@ -23,6 +24,7 @@ const DISTRICT_NO_HUB_PICKS_UP_FROM = "Kaski";
 
 const uploadProduct = async ({ authHeader, brandId }: BrandOwnerSession) => {
   await ensureProductType();
+  await giveBrandBusinessDetails(brandId);
   const { sizeStandardId, standardLabelId } = await createSizeStandard(brandId);
   const category = await prisma.category.create({
     data: { slug: `pickup-cat-${randomUUID().slice(0, 8)}`, name: "Pickup Test Category" },

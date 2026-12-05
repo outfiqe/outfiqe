@@ -69,6 +69,14 @@ export const brandComplianceRepository = {
     });
   },
 
+  async findVerificationStatus(brandId: string): Promise<BrandVerificationStatus | null> {
+    const verification = await prisma.brandVerification.findUnique({
+      where: { brandId },
+      select: { status: true },
+    });
+    return verification?.status ?? null;
+  },
+
   async createVerification(brandId: string, details: VerificationDetails): Promise<void> {
     await prisma.brandVerification.create({ data: { ...details, brandId } });
   },

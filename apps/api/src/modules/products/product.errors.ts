@@ -11,6 +11,13 @@ export const productErrors = {
       HTTP_STATUS.NOT_FOUND,
     ),
 
+  businessDetailsRequired: () =>
+    new AppError(
+      "BUSINESS_DETAILS_REQUIRED",
+      "Add your business details before adding a product.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
   disclosureRequired: () =>
     new AppError(
       "PRODUCT_DETAILS_REQUIRED",

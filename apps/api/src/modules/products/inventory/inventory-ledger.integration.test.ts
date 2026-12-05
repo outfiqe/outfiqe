@@ -15,6 +15,7 @@ import {
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { isCheckConstraintViolation } from "#lib/prisma.utils.js";
 import { OUTBOX_TOPIC } from "#outbox/outbox.constants.js";
+import { giveBrandBusinessDetails } from "#test/integration/brand-compliance-fixtures.js";
 import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import { createSizeStandard, ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -56,6 +57,7 @@ const createBrandOwner = async () => {
     data: { userId: user.id, brandId: brand.id, role: BrandRole.OWNER },
   });
   await makeBrandPickupReady(brand.id);
+  await giveBrandBusinessDetails(brand.id);
   const { accessToken } = generateTokenpair({ sub: user.id, role: UserRole.BRAND_OWNER });
   return { brand, authHeader: `Bearer ${accessToken}` };
 };
