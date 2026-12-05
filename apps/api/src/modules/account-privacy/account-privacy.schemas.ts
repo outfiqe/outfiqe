@@ -4,6 +4,7 @@ import { AccountClosureStatus } from "#generated/prisma/enums.js";
 
 import {
   CLOSURE_NOTE_MAX_LENGTH,
+  CLOSURE_PASSWORD_MAX_LENGTH,
   CLOSURE_REASON_MAX_LENGTH,
   DEFAULT_CLOSURE_PAGE_SIZE,
   MAX_CLOSURE_PAGE_SIZE,
@@ -14,6 +15,7 @@ const noteSchema = z.string().trim().min(1).max(CLOSURE_NOTE_MAX_LENGTH);
 
 export const createClosureRequestSchema = z.object({
   reason: z.string().trim().min(1).max(CLOSURE_REASON_MAX_LENGTH).optional(),
+  password: z.string().min(1).max(CLOSURE_PASSWORD_MAX_LENGTH).optional(),
 });
 
 export const reopenAccountSchema = z.object({

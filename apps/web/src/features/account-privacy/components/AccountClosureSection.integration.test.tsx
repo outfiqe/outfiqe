@@ -29,8 +29,10 @@ const pendingRequest = {
 
 const envelope = (data: unknown) => HttpResponse.json({ success: true, message: "Done.", data });
 
-const useClosureOptions = (isImmediate: boolean) =>
-  mswServer.use(http.get("/api/account/closure-options", () => envelope({ isImmediate })));
+const useClosureOptions = (isImmediate: boolean, requiresPassword = false) =>
+  mswServer.use(
+    http.get("/api/account/closure-options", () => envelope({ isImmediate, requiresPassword })),
+  );
 
 const renderSection = () =>
   render(<AccountClosureSection />, { wrapper: createQueryClientWrapper() });
@@ -63,6 +65,26 @@ describe("AccountClosureSection", () => {
 
     await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/account-closed"));
     expect(logoutMock).toHaveBeenCalled();
+  });
+
+  it("asks for the current password and sends it with the request", async () => {
+    useClosureOptions(true, true);
+    let submittedBody: unknown = null;
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-request", async ({ request }) => {
+        submittedBody = await request.json();
+        return envelope({ ...pendingRequest, status: "COMPLETED" });
+      }),
+    );
+    renderSection();
+
+    const openButton = await screen.findByRole("button", { name: "Close my account" });
+    expect(openButton).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Current password"), "my-passphrase");
+    await confirmImmediateClosure();
+
+    await waitFor(() => expect(submittedBody).toEqual({ password: "my-passphrase" }));
   });
 
   it("lists in plain language what still has to be settled", async () => {

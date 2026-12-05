@@ -21,6 +21,8 @@ export const REOPEN_IP_RATE_LIMIT_WINDOW_MS = 15 * millisecondsInMinute;
 export const REOPEN_IP_RATE_LIMIT_MAX_REQUESTS = 10;
 export const REOPEN_TOKEN_MAX_LENGTH = 2_000;
 
+export const CLOSURE_PASSWORD_MAX_LENGTH = 128;
+
 export const CLOSURE_BLOCKERS = [
   "OPEN_ORDERS",
   "RECENT_DELIVERIES",

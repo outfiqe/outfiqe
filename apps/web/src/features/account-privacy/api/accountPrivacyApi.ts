@@ -4,6 +4,8 @@ import { apiClient } from "@/shared/lib/apiClient";
 
 const CLOSURE_REQUEST_PATH = "/account/closure-request";
 
+export type ClosureSubmission = { reason?: string; password?: string };
+
 export const accountPrivacyApi = {
   async exportData(): Promise<unknown> {
     const res = await apiClient.get<unknown>("/account/data-export");
@@ -24,11 +26,8 @@ export const accountPrivacyApi = {
     return res.data;
   },
 
-  async requestClosure(reason?: string): Promise<AccountClosureRequestView> {
-    const res = await apiClient.post<AccountClosureRequestView>(
-      CLOSURE_REQUEST_PATH,
-      reason ? { reason } : {},
-    );
+  async requestClosure(submission: ClosureSubmission): Promise<AccountClosureRequestView> {
+    const res = await apiClient.post<AccountClosureRequestView>(CLOSURE_REQUEST_PATH, submission);
     return res.data;
   },
 

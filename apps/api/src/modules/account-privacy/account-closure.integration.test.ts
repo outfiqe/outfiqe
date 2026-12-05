@@ -46,7 +46,7 @@ const requestClosure = (authHeader: string) =>
   request(testApp)
     .post("/api/account/closure-request")
     .set("Authorization", authHeader)
-    .send({ reason: "No longer needed" });
+    .send({ reason: "No longer needed", password: DEFAULT_TEST_PASSWORD });
 
 const completeClosure = (requestId: string, authHeader: string) =>
   request(testApp)
@@ -94,7 +94,7 @@ describe("self-service account closure", () => {
     const closed = await requestClosure(holder.authHeader);
     const repeated = await requestClosure(holder.authHeader);
 
-    expect(options.body.data).toEqual({ isImmediate: true });
+    expect(options.body.data).toEqual({ isImmediate: true, requiresPassword: true });
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
     expect(closed.body.data).toMatchObject({ status: AccountClosureStatus.COMPLETED });
     expect(repeated.status).toBe(HTTP_STATUS.OK);
@@ -222,6 +222,70 @@ describe("self-service account closure", () => {
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
+
+  it.each([
+    [{}, HTTP_STATUS.BAD_REQUEST, "PASSWORD_REQUIRED"],
+    [{ password: "not-the-password" }, HTTP_STATUS.FORBIDDEN, "INVALID_CURRENT_PASSWORD"],
+  ])("does not close on the body %o", async (body, status, code) => {
+    const holder = await createSignedInUser();
+
+    const response = await request(testApp)
+      .post("/api/account/closure-request")
+      .set("Authorization", holder.authHeader)
+      .send(body);
+
+    expect(response.status).toBe(status);
+    expect(response.body.code).toBe(code);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+  });
+
+  it("closes an account that has no password without asking for one", async () => {
+    const holder = await createSignedInUser();
+    await prisma.user.update({ where: { id: holder.userId }, data: { passwordHash: null } });
+
+    const options = await request(testApp)
+      .get("/api/account/closure-options")
+      .set("Authorization", holder.authHeader);
+    const closed = await request(testApp)
+      .post("/api/account/closure-request")
+      .set("Authorization", holder.authHeader)
+      .send({});
+
+    expect(options.body.data).toEqual({ isImmediate: true, requiresPassword: false });
+    expect(closed.status).toBe(HTTP_STATUS.CREATED);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
+  });
+
+  it.each([AccountStatus.ERASURE_PENDING, AccountStatus.ERASED])(
+    "has no way back from %s",
+    async (accountStatus) => {
+      const holder = await createSignedInUser();
+      await requestClosure(holder.authHeader);
+      const reopenToken = readEmailedReopenToken();
+      await prisma.user.update({ where: { id: holder.userId }, data: { accountStatus } });
+      sendEmailMock.mockClear();
+
+      const reopened = await reopenAccount(reopenToken);
+      const login = await signIn(holder.email);
+      const forgotten = await request(testApp)
+        .post("/api/auth/forgot-password")
+        .send({ email: holder.email });
+      const reset = await request(testApp)
+        .post("/api/auth/reset-password")
+        .send({
+          token: mintPurposeToken(holder.userId, TokenPurpose.PASSWORD_RESET),
+          password: "a-brand-new-Passphrase-91",
+        });
+
+      expect(reopened.body.code).toBe("REOPEN_LINK_INVALID");
+      expect(login.body.code).toBe("ACCOUNT_CLOSED");
+      expect(forgotten.status).toBe(HTTP_STATUS.OK);
+      expect(sendEmailMock).not.toHaveBeenCalled();
+      expect(reset.body.code).toBe("INVALID_TOKEN");
+      expect(await findAccountStatus(holder.userId)).toBe(accountStatus);
+    },
+  );
 
   it("completes a request that was already waiting", async () => {
     const holder = await createSignedInUser();

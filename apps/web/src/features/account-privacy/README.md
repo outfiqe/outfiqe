@@ -20,7 +20,7 @@ and the ways to raise a complaint) and the pages around a closed account.
 
 1. The person reads documents and history, accepts anything pending and downloads their data.
 2. A shopper or muse closes their account at once after a confirmation, is signed out and lands on
-   `/account-closed`. If something is unsettled, the reasons are listed instead.
+   `/account-closed`. An account with a password types it first. If something is unsettled, the reasons are listed instead.
 3. Other accounts send a closure request and can cancel it while it waits.
 4. The email button opens `/reopen-account`, where pressing the button reopens the account.
 
@@ -29,6 +29,7 @@ and the ways to raise a complaint) and the pages around a closed account.
 ## Non-obvious rationale
 
 - `GET /account/closure-options` decides which wording to show; the server makes the same decision
-  when the closure is sent.
+  when the closure is sent. Its `requiresPassword` shows the password field; an account that only
+  signs in with a connected provider is not asked.
 - The reopen page never acts on load, because mail scanners open links.
 - Both closed-account pages sit under the auth layout, so they are not indexed.

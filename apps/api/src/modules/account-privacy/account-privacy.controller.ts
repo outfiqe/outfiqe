@@ -29,10 +29,14 @@ export const accountPrivacyController = {
     sendSuccess(res, await accountClosureService.getOptions(userId), "Account closure options.");
   },
 
-  async requestClosure(_req: Request, res: Response) {
+  async requestClosure(req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const { reason } = validated.body<CreateClosureRequestBody>(res);
-    const { view, isNew } = await accountClosureService.request(userId, reason);
+    const { reason, password } = validated.body<CreateClosureRequestBody>(res);
+    const { view, isNew } = await accountClosureService.request(userId, {
+      reason,
+      password,
+      remoteIp: req.ip,
+    });
     const isClosed = view.status === AccountClosureStatus.COMPLETED;
     if (isClosed) clearRefreshCookie(res);
     sendSuccess(

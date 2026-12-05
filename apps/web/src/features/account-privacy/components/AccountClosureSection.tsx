@@ -12,6 +12,7 @@ import { ACCOUNT_REOPEN_WINDOW_DAYS } from "@outfiqe/utils";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { PasswordInput } from "@/components/PasswordInput";
 import { useAuth } from "@/features/auth";
 import { LoadErrorNotice } from "@/shared/components/LoadErrorNotice";
 import { formatNepalDate } from "@/shared/lib/nepalFormatting";
@@ -47,10 +48,12 @@ const IMMEDIATE_CLOSURE_CONSEQUENCES = [
 
 export const AccountClosureSection = () => {
   const reasonId = useId();
+  const passwordId = useId();
   const router = useRouter();
   const { logout } = useAuth();
   const { closureRequest, closureOptions, requestClosure, cancelClosure } = useClosureRequest();
   const [reason, setReason] = useState("");
+  const [password, setPassword] = useState("");
   const [isConfirming, setIsConfirming] = useState(false);
   const { data: latestRequest } = closureRequest;
   const pendingRequest = latestRequest?.status === "PENDING" ? latestRequest : null;
@@ -59,6 +62,8 @@ export const AccountClosureSection = () => {
   const isImmediate = closureOptions.data?.isImmediate === true;
   const copy = isImmediate ? IMMEDIATE_CLOSURE_COPY : REQUESTED_CLOSURE_COPY;
   const isReady = !isPending && !isError;
+  const requiresPassword = closureOptions.data?.requiresPassword === true;
+  const isMissingPassword = requiresPassword && !password;
   const canStartClosure = isReady && (isImmediate || !pendingRequest);
 
   const { error: closureError } = requestClosure;
@@ -78,12 +83,15 @@ export const AccountClosureSection = () => {
   };
 
   const submitClosureRequest = () => {
-    requestClosure.mutate(reason.trim() || undefined, {
-      onSuccess: ({ status }) => {
-        if (status === "COMPLETED") void signOutClosedAccount();
+    requestClosure.mutate(
+      { reason: reason.trim() || undefined, password: password || undefined },
+      {
+        onSuccess: ({ status }) => {
+          if (status === "COMPLETED") void signOutClosedAccount();
+        },
+        onSettled: () => setIsConfirming(false),
       },
-      onSettled: () => setIsConfirming(false),
-    });
+    );
   };
 
   return (
@@ -130,11 +138,23 @@ export const AccountClosureSection = () => {
             maxLength={REASON_MAX_LENGTH}
             onChange={(event) => setReason(event.target.value)}
           />
+          {requiresPassword && (
+            <div className="mt-3">
+              <Label htmlFor={passwordId}>Current password</Label>
+              <PasswordInput
+                id={passwordId}
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+          )}
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="mt-3"
+            disabled={isMissingPassword}
             onClick={() => setIsConfirming(true)}
           >
             {copy.openButton}
