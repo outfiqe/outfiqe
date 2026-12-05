@@ -34,6 +34,8 @@ const DYNAMIC_POLICY_PATH_PREFIXES = [
   "/reset-password",
   "/forgot-password",
   "/verify-email",
+  "/reopen-account",
+  "/account-closed",
   "/auth",
   "/checkout",
   "/apply",

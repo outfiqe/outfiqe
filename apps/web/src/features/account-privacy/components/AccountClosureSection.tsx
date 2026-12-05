@@ -8,46 +8,97 @@ import {
   Skeleton,
   Textarea,
 } from "@outfiqe/design-system";
+import { ACCOUNT_REOPEN_WINDOW_DAYS } from "@outfiqe/utils";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { useAuth } from "@/features/auth";
 import { LoadErrorNotice } from "@/shared/components/LoadErrorNotice";
 import { formatNepalDate } from "@/shared/lib/nepalFormatting";
 
 import { useClosureRequest } from "../hooks/useClosureRequest";
+import { CLOSURE_BLOCKED_CODE, readClosureBlockerMessages } from "../utils/closureBlockers";
+import { ClosureBlockedNotice } from "./ClosureBlockedNotice";
 import { PrivacySection } from "./PrivacySection";
 
 const REASON_MAX_LENGTH = 1_000;
+const ACCOUNT_CLOSED_PATH = "/account-closed";
+
+const IMMEDIATE_CLOSURE_COPY = {
+  description: `Your account closes straight away. You can reopen it within ${ACCOUNT_REOPEN_WINDOW_DAYS} days.`,
+  openButton: "Close my account",
+  confirmTitle: "Close your account?",
+  confirmLabel: "Close account",
+};
+
+const REQUESTED_CLOSURE_COPY = {
+  description: "Our team reviews each closure request before the account is closed.",
+  openButton: "Request account closure",
+  confirmTitle: "Request account closure?",
+  confirmLabel: "Send request",
+};
+
+const IMMEDIATE_CLOSURE_CONSEQUENCES = [
+  `You can reopen within ${ACCOUNT_REOPEN_WINDOW_DAYS} days from the button in the email we send you.`,
+  "After that the closure is permanent.",
+  "Your order and payment records are kept.",
+  "You cannot register again with the same email.",
+];
 
 export const AccountClosureSection = () => {
   const reasonId = useId();
-  const { closureRequest, requestClosure, cancelClosure } = useClosureRequest();
+  const router = useRouter();
+  const { logout } = useAuth();
+  const { closureRequest, closureOptions, requestClosure, cancelClosure } = useClosureRequest();
   const [reason, setReason] = useState("");
   const [isConfirming, setIsConfirming] = useState(false);
-  const { data: latestRequest, isPending, isError, refetch } = closureRequest;
+  const { data: latestRequest } = closureRequest;
   const pendingRequest = latestRequest?.status === "PENDING" ? latestRequest : null;
+  const isPending = closureRequest.isPending || closureOptions.isPending;
+  const isError = closureRequest.isError || closureOptions.isError;
+  const isImmediate = closureOptions.data?.isImmediate === true;
+  const copy = isImmediate ? IMMEDIATE_CLOSURE_COPY : REQUESTED_CLOSURE_COPY;
+  const isReady = !isPending && !isError;
+  const canStartClosure = isReady && (isImmediate || !pendingRequest);
+
+  const { error: closureError } = requestClosure;
+  const blockerMessages =
+    closureError?.code === CLOSURE_BLOCKED_CODE
+      ? readClosureBlockerMessages(closureError.details)
+      : [];
+
+  const retryLoading = () => {
+    void closureRequest.refetch();
+    void closureOptions.refetch();
+  };
+
+  const signOutClosedAccount = async () => {
+    await Promise.allSettled([logout()]);
+    router.replace(ACCOUNT_CLOSED_PATH);
+  };
 
   const submitClosureRequest = () => {
     requestClosure.mutate(reason.trim() || undefined, {
+      onSuccess: ({ status }) => {
+        if (status === "COMPLETED") void signOutClosedAccount();
+      },
       onSettled: () => setIsConfirming(false),
     });
   };
 
   return (
-    <PrivacySection
-      title="Close your account"
-      description="Our team reviews each closure request before the account is closed."
-    >
+    <PrivacySection title="Close your account" description={copy.description}>
       {isPending && <Skeleton className="h-20 w-full rounded-xl" />}
       {isError && (
-        <LoadErrorNotice
-          message="We couldn't load your closure request."
-          onRetry={() => void refetch()}
-        />
+        <LoadErrorNotice message="We couldn't load your closure request." onRetry={retryLoading} />
       )}
-      {requestClosure.isError && <FormBanner>{requestClosure.error.message}</FormBanner>}
+      {blockerMessages.length > 0 && <ClosureBlockedNotice reasonMessages={blockerMessages} />}
+      {closureError && blockerMessages.length === 0 && (
+        <FormBanner>{closureError.message}</FormBanner>
+      )}
       {cancelClosure.isError && <FormBanner>{cancelClosure.error.message}</FormBanner>}
 
-      {pendingRequest && (
+      {isReady && pendingRequest && (
         <div className="rounded-xl border border-border bg-card p-4 text-sm">
           <p className="font-medium text-foreground">Your closure request is waiting for review.</p>
           <p className="mt-1 text-muted-foreground">
@@ -70,7 +121,7 @@ export const AccountClosureSection = () => {
         </div>
       )}
 
-      {!isPending && !isError && !pendingRequest && (
+      {canStartClosure && (
         <>
           <Label htmlFor={reasonId}>Reason (optional)</Label>
           <Textarea
@@ -86,21 +137,33 @@ export const AccountClosureSection = () => {
             className="mt-3"
             onClick={() => setIsConfirming(true)}
           >
-            Request account closure
+            {copy.openButton}
           </Button>
         </>
       )}
 
       <ConfirmModal
         open={isConfirming}
-        title="Request account closure?"
-        description="Once the closure is completed you won't be able to sign in. You can cancel the request while it is still waiting."
-        confirmLabel="Send request"
+        title={copy.confirmTitle}
+        description={
+          isImmediate
+            ? undefined
+            : "Once the closure is completed you won't be able to sign in. You can cancel the request while it is still waiting."
+        }
+        confirmLabel={copy.confirmLabel}
         destructive
         isPending={requestClosure.isPending}
         onConfirm={submitClosureRequest}
         onCancel={() => setIsConfirming(false)}
-      />
+      >
+        {isImmediate && (
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            {IMMEDIATE_CLOSURE_CONSEQUENCES.map((consequence) => (
+              <li key={consequence}>{consequence}</li>
+            ))}
+          </ul>
+        )}
+      </ConfirmModal>
     </PrivacySection>
   );
 };

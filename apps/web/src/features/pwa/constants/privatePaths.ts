@@ -5,6 +5,8 @@ export const PRIVATE_PATH_PREFIXES = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/reopen-account",
+  "/account-closed",
   "/dashboard",
   "/overview",
   "/profile",

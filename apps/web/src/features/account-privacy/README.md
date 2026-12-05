@@ -2,19 +2,33 @@
 
 ## Purpose
 
-The `/settings/privacy` page: published documents, acceptance history, data download, account
-closure and the ways to raise a complaint.
+The `/settings/privacy` page (published documents, acceptance history, data download, account closure
+and the ways to raise a complaint) and the pages around a closed account.
 
 ## Structure
 
-- `components/` — one component per section, composed by `PrivacySettings`.
-- `api/accountPrivacyApi.ts` — data export and closure request endpoints.
-- `hooks/` — export, closure request and acceptance history queries.
-- `utils/downloadJsonFile.ts` — saves the export as a file.
+- `components/` - one component per settings section, composed by `PrivacySettings`, plus
+  `ReopenAccountScreen` (`/reopen-account`) and `AccountClosedNotice` (`/account-closed`).
+- `api/accountPrivacyApi.ts` - data export, closure and reopen endpoints.
+- `hooks/` - export, closure, reopen and acceptance history queries.
+- `utils/closureBlockers.ts` - plain-language reasons an account can't close yet.
+- `utils/downloadJsonFile.ts` - saves the export as a file.
 
 ## Funnel
 
-**User-facing:** the person reads documents and history, accepts anything pending, downloads their
-data, and can request or cancel account closure.
+**User-facing:**
+
+1. The person reads documents and history, accepts anything pending and downloads their data.
+2. A shopper or muse closes their account at once after a confirmation, is signed out and lands on
+   `/account-closed`. If something is unsettled, the reasons are listed instead.
+3. Other accounts send a closure request and can cancel it while it waits.
+4. The email button opens `/reopen-account`, where pressing the button reopens the account.
 
 **Technical:** section → hook → API client → `/api/account/*` and `/api/policies/*`.
+
+## Non-obvious rationale
+
+- `GET /account/closure-options` decides which wording to show; the server makes the same decision
+  when the closure is sent.
+- The reopen page never acts on load, because mail scanners open links.
+- Both closed-account pages sit under the auth layout, so they are not indexed.

@@ -125,6 +125,8 @@ export const crawlerDisallowedPaths = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/reopen-account",
+  "/account-closed",
   "/auth/",
   "/dashboard",
   "/profile",
