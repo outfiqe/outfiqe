@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as PendingPhotoHooks from "@/shared/hooks/usePendingPhotos";
+import { ApiClientError } from "@/shared/lib/apiClient";
 
 import type * as SizeStandardHooks from "../hooks/useSizeStandards";
 import { ProductModal } from "./ProductModal";
@@ -11,14 +12,15 @@ const mocks = vi.hoisted(() => ({
   createProduct: vi.fn(),
   resolvePendingPhotoAssets: vi.fn(),
   scrollIntoView: vi.fn(),
+  createState: { isError: false, error: null as Error | null },
 }));
 
 vi.mock("../hooks/useCreateProduct", () => ({
   useCreateProduct: () => ({
     mutateAsync: mocks.createProduct,
+    reset: vi.fn(),
     isPending: false,
-    isError: false,
-    error: null,
+    ...mocks.createState,
   }),
 }));
 
@@ -50,10 +52,28 @@ vi.mock("@/shared/components/PhotoCropPane", () => ({ PhotoCropPane: () => null 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.createState.isError = false;
+  mocks.createState.error = null;
   Element.prototype.scrollIntoView = mocks.scrollIntoView;
 });
 
 describe("ProductModal submit", () => {
+  it("links to the business details when the upload is refused for missing them", () => {
+    mocks.createState.isError = true;
+    mocks.createState.error = new ApiClientError(
+      "Add your business details before adding a product.",
+      "BUSINESS_DETAILS_REQUIRED",
+      403,
+    );
+
+    render(<ProductModal open onClose={vi.fn()} />, { wrapper: createQueryClientWrapper() });
+
+    expect(screen.getByRole("link", { name: "Open business details" })).toHaveAttribute(
+      "href",
+      "/compliance",
+    );
+  });
+
   it("shows and scrolls to the first problem without uploading photos or creating anything", async () => {
     render(<ProductModal open onClose={vi.fn()} />, { wrapper: createQueryClientWrapper() });
 
