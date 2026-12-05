@@ -1441,7 +1441,7 @@ enum DeliveryFailureReason {
 model Order {
   id     String @id @default(uuid()) @db.Uuid
   userId String @map("user_id") @db.Uuid
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   fullName    String    @map("full_name")
   phone       String
@@ -2129,7 +2129,7 @@ model CommissionTier {
 model CreatorCommission {
   id               String            @id @default(uuid()) @db.Uuid
   creatorId        String?           @map("creator_id") @db.Uuid
-  creator          User?             @relation("CreatorCommissions", fields: [creatorId], references: [id], onDelete: Cascade)
+  creator          User?             @relation("CreatorCommissions", fields: [creatorId], references: [id], onDelete: Restrict)
   recipientBrandId String?           @map("recipient_brand_id") @db.Uuid
   recipientBrand   Brand?            @relation("BrandBuildCommissions", fields: [recipientBrandId], references: [id], onDelete: Cascade)
   orderItemId      String            @map("order_item_id") @db.Uuid
@@ -2769,7 +2769,7 @@ model NepalBank {
 model BankAccount {
   id                      String    @id @default(uuid()) @db.Uuid
   userId                  String    @map("user_id") @db.Uuid
-  user                    User      @relation("BankAccountOwner", fields: [userId], references: [id], onDelete: Cascade)
+  user                    User      @relation("BankAccountOwner", fields: [userId], references: [id], onDelete: Restrict)
   bankId                  String    @map("bank_id") @db.Uuid
   bank                    NepalBank @relation(fields: [bankId], references: [id])
   accountName             String    @map("account_name")
@@ -3023,10 +3023,10 @@ model WithdrawRequest {
   id            String            @id @default(uuid()) @db.Uuid
   ownerType     WithdrawOwnerType @map("owner_type")
   requestedById String            @map("requested_by_id") @db.Uuid
-  requestedBy   User              @relation("WithdrawRequestSubmitter", fields: [requestedById], references: [id], onDelete: Cascade)
+  requestedBy   User              @relation("WithdrawRequestSubmitter", fields: [requestedById], references: [id], onDelete: Restrict)
 
   creatorId String? @map("creator_id") @db.Uuid
-  creator   User?   @relation("WithdrawRequestCreatorOwner", fields: [creatorId], references: [id], onDelete: Cascade)
+  creator   User?   @relation("WithdrawRequestCreatorOwner", fields: [creatorId], references: [id], onDelete: Restrict)
   brandId   String? @map("brand_id") @db.Uuid
   brand     Brand?  @relation("WithdrawRequestBrandOwner", fields: [brandId], references: [id], onDelete: Cascade)
 

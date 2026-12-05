@@ -181,6 +181,11 @@ This exists because the checkout page only ever renders one persisted cart — a
 
 A `CreatorLink` with `productId: null` is a general/profile link — it's treated as a candidate for whatever product was actually bought, not just one specific product. A product-scoped `CreatorLink` only counts for that product.
 
+Only an approved creator whose account is active can be credited from a post or a link. A
+creator who is closed, suspended or banned is skipped, so the next most recent eligible click
+earns instead, and nothing is paid back for the skipped period if the account becomes active
+again.
+
 ## Attribution: shopping from a build
 
 `order.attribution.utils.ts` has three candidate sources: tag clicks, creator link clicks, and
