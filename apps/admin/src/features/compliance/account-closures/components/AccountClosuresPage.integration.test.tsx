@@ -18,6 +18,7 @@ const closureRequest = {
   confirmationCode: "TEST-CODE",
   requestedAt: "2026-12-01T10:00:00.000Z",
   resolvedAt: null,
+  reopenedAt: null,
   resolutionNote: null,
   resolvedByName: null,
   user: {
@@ -91,6 +92,23 @@ describe("AccountClosuresPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Confirm cancellation" }));
 
     await waitFor(() => expect(cancelBody).toEqual({}));
+  });
+
+  it("shows when the account holder reopened a closed account", async () => {
+    useListHandler([
+      {
+        ...closureRequest,
+        status: "REOPENED",
+        resolvedAt: "2026-12-02T10:00:00.000Z",
+        reopenedAt: "2026-12-03T10:00:00.000Z",
+      },
+    ]);
+    renderPage();
+
+    expect(await screen.findByText(/Reopened by the account holder/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Complete closure for Camila" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows an empty state", async () => {

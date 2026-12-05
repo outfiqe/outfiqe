@@ -5,7 +5,7 @@ import type {
   AccountClosureStatus,
   AdminAccountClosureRequestView,
 } from "@outfiqe/types";
-import { formatDateTime, toTitleCase } from "@outfiqe/utils";
+import { ACCOUNT_REOPEN_WINDOW_DAYS, formatDateTime, toTitleCase } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
@@ -28,6 +28,7 @@ const STATUS_LABELS: Record<AccountClosureStatus, string> = {
   PENDING: "Waiting",
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
+  REOPENED: "Reopened",
 };
 
 const SOURCE_LABELS: Record<AccountClosureSource, string> = {
@@ -45,7 +46,8 @@ type ClosureRowProps = {
 
 const ClosureRow = ({ request, canManage, onResolve }: ClosureRowProps) => {
   const { user, status, source, reason, confirmationCode, requestedAt } = request;
-  const { resolvedAt, resolvedByName, resolutionNote } = request;
+  const { resolvedAt, resolvedByName, resolutionNote, reopenedAt } = request;
+  const resolutionLabel = status === "REOPENED" ? STATUS_LABELS.COMPLETED : STATUS_LABELS[status];
 
   return (
     <li className="space-y-1.5 rounded-xl border border-border bg-card p-4 text-sm">
@@ -65,9 +67,14 @@ const ClosureRow = ({ request, canManage, onResolve }: ClosureRowProps) => {
       {reason && <p className="whitespace-pre-wrap text-foreground">Reason: {reason}</p>}
       {status !== "PENDING" && (
         <p className="text-muted-foreground">
-          {STATUS_LABELS[status]} {formatDateTime(resolvedAt)}
+          {resolutionLabel} {formatDateTime(resolvedAt)}
           {resolvedByName ? ` by ${resolvedByName}` : ""}
           {resolutionNote ? `: ${resolutionNote}` : ""}
+        </p>
+      )}
+      {reopenedAt && (
+        <p className="text-muted-foreground">
+          Reopened by the account holder {formatDateTime(reopenedAt)}
         </p>
       )}
       {status === "PENDING" && canManage && (
@@ -188,7 +195,7 @@ export const AccountClosuresPage = () => {
           }
           description={
             isCompleting
-              ? "The person is signed out and can't sign in again. Their records are kept."
+              ? `The person is signed out and their records are kept. An active account gets an email that can reopen it within ${ACCOUNT_REOPEN_WINDOW_DAYS} days; a suspended or banned account does not.`
               : "The account stays open."
           }
           label={isCompleting ? "Note" : "Note (optional)"}
