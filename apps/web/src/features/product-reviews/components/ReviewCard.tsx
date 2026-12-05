@@ -42,7 +42,11 @@ export const ReviewCard = ({
         <span
           aria-hidden
           className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white"
-          style={author.avatarUrl ? undefined : { backgroundColor: getAvatarColor(author.id) }}
+          style={
+            author.avatarUrl
+              ? undefined
+              : { backgroundColor: getAvatarColor(author.id ?? review.id) }
+          }
         >
           {author.avatarUrl ? (
             <AppImage src={author.avatarUrl} alt="" fill sizes={REVIEW_AVATAR_SIZE} />
