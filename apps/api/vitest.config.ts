@@ -225,6 +225,7 @@ export default defineConfig({
         "src/shared/utils/seller-disclosure.utils.ts",
         "src/modules/products/catalog/catalog.service.ts",
         "src/modules/products/product.service.ts",
+        "src/modules/products/product.guards.ts",
       ],
       thresholds: {
         lines: 80,

@@ -424,6 +424,7 @@ export default defineConfig({
         "src/features/account-privacy/hooks/useClosureRequest.ts",
         "src/features/account-privacy/hooks/useReopenAccount.ts",
         "src/features/account-privacy/utils/closureBlockers.ts",
+        "src/features/account-privacy/components/AccountClosedNotice.tsx",
         "src/features/account-privacy/components/ClosureBlockedNotice.tsx",
         "src/features/account-privacy/components/ReopenAccountScreen.tsx",
         "src/features/brand-compliance/schemas/verification.schema.ts",
