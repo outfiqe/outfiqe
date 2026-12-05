@@ -164,8 +164,9 @@ export const commissionRepository = {
 
   async sumByStatusForCreator(
     creatorId: string,
+    client: DbClient = prisma,
   ): Promise<Partial<Record<CommissionStatus, number>>> {
-    const grouped = await prisma.creatorCommission.groupBy({
+    const grouped = await client.creatorCommission.groupBy({
       by: ["status"],
       where: { creatorId },
       _sum: { amount: true },
@@ -175,8 +176,9 @@ export const commissionRepository = {
 
   async sumByStatusForBrand(
     recipientBrandId: string,
+    client: DbClient = prisma,
   ): Promise<Partial<Record<CommissionStatus, number>>> {
-    const grouped = await prisma.creatorCommission.groupBy({
+    const grouped = await client.creatorCommission.groupBy({
       by: ["status"],
       where: { recipientBrandId },
       _sum: { amount: true },

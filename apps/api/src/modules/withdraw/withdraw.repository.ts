@@ -4,7 +4,7 @@ import { LedgerEntryKind, WithdrawRequestStatus } from "#generated/prisma/enums.
 import logger from "#lib/winston.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
-import { DEFAULT_WITHDRAW_POLICY } from "./withdraw.constants.js";
+import { DEFAULT_WITHDRAW_POLICY, RESERVED_WITHDRAW_STATUSES } from "./withdraw.constants.js";
 import type {
   ClaimedLedgerRows,
   CreateWithdrawRequestInput,
@@ -22,12 +22,6 @@ type WithdrawPolicyFields = {
   cooldownAfterRejectionDays: number;
   processingNoteText: string;
 };
-
-const RESERVED_STATUSES: WithdrawRequestStatus[] = [
-  WithdrawRequestStatus.PENDING,
-  WithdrawRequestStatus.UNDER_REVIEW,
-  WithdrawRequestStatus.APPROVED,
-];
 
 const NO_AMOUNT = 0;
 
@@ -121,7 +115,7 @@ export const withdrawRepository = {
 
   async sumReservedAmount(owner: OwnerContext, client: DbClient = prisma): Promise<number> {
     const result = await client.withdrawRequest.aggregate({
-      where: { ...ownerWhere(owner), status: { in: RESERVED_STATUSES } },
+      where: { ...ownerWhere(owner), status: { in: RESERVED_WITHDRAW_STATUSES } },
       _sum: { amount: true },
     });
     return result._sum.amount ?? 0;

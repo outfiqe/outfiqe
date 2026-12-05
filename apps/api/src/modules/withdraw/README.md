@@ -25,6 +25,8 @@ mark-paid`, `PUT /admin/policy` (versioned — creates a new active row for the 
   ledger rows it pays out), and the status-change event. Its integration test sits beside it.
 - `withdraw.repository.ts` — Prisma queries scoped by `OwnerContext` (`creatorId` or `brandId`,
   never both) for the user-facing side; unscoped admin queries/transitions for the review queue.
+- `withdraw.balance.ts` — `getAvailableLedgerBalance`, the one computation of what an owner can
+  still withdraw, also used by the account closure check.
 - `withdraw.constants.ts` — `DEFAULT_WITHDRAW_POLICY`, the code-level fallback values per
   `ownerType` (see Non-obvious rationale).
 - `withdraw.window.utils.ts` — pure window-math for `MONTHLY`/`WEEKLY`/`CUSTOM_DAYS`, no I/O.
