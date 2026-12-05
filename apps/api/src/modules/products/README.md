@@ -318,3 +318,13 @@ listings, marked `isSoldOut`, for their own record-keeping.
 product attribute, never an earned collectible.
 
 **`cursor` on `GET /products` is opaque but not unchecked.** `publicProductsCursorSchema` accepts either a UUID (the `id`-keyset branches) or text that `isOpaqueCursor` can decode to an object (the trending snapshot and search offset branches), capped at `PUBLIC_PRODUCTS_CURSOR_MAX_LENGTH`. Anything else is a 422 `VALIDATION_ERROR`. Before this, `decodeCursor` swallowed bad input and every branch quietly fell back to page one, so a stale or tampered cursor looked like a successful first page.
+
+## Disclosure fields and seller details
+
+- Products carry optional `description`, `material`, `countryOfOrigin`, `careInstructions`,
+  `warrantyTerms` and `manufacturerName`. An empty value is stored as nothing.
+- While brand selling requirements are on, creating a product needs `material` and
+  `countryOfOrigin`. Updates do not ask for them, so existing listings stay editable.
+- The public product detail adds `seller` from the brand's verification, only while it is
+  `VERIFIED` (`shared/utils/seller-disclosure.utils.ts`). Representative details are never part of
+  it.

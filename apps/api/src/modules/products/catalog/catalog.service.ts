@@ -242,7 +242,16 @@ export const productCatalogService = {
     const product = await productCatalogRepository.findPublicById(id);
     if (!product) throw productErrors.notFound();
 
-    const { brandId, brand, sizes, images, wornByCount, productType, isStretchable } = product;
+    const { brandId, brand, sizes, images, wornByCount, productType, isStretchable, seller } =
+      product;
+    const {
+      description,
+      material,
+      countryOfOrigin,
+      careInstructions,
+      warrantyTerms,
+      manufacturerName,
+    } = product;
     const { supportsFitRanges } = productType;
 
     const [seenOnCreators, isSaved] = await Promise.all([
@@ -260,6 +269,13 @@ export const productCatalogService = {
       wornByCount,
       seenOnCreators,
       isSaved,
+      description,
+      material,
+      countryOfOrigin,
+      careInstructions,
+      warrantyTerms,
+      manufacturerName,
+      seller,
     };
   },
 

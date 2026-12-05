@@ -1,11 +1,13 @@
+import type { SellerDisclosure } from "@outfiqe/types";
 import { type FitMeasurements, PRODUCT_SORT, type ProductSort } from "@outfiqe/utils";
 
 import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { AccountStatus, ProductStatus } from "#generated/prisma/enums.js";
+import { ProductStatus } from "#generated/prisma/enums.js";
 import { SIZE_FIT_COLUMNS_SELECT, toFitRange } from "#lib/fit-range.utils.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT } from "#lib/responsive-image.utils.js";
+import { SELLER_VERIFICATION_SELECT, toSellerDisclosure } from "#lib/seller-disclosure.utils.js";
 
 import { NEW_ARRIVAL_WINDOW_MS, TRENDING_LIMIT } from "../product.constants.js";
 import {
@@ -269,6 +271,7 @@ export const productCatalogRepository = {
         sizes: ProductSizeRecord[];
         images: (ProductFirstImageAsset & { url: string })[];
         productType: ProductTypeSummary & { supportsFitRanges: boolean };
+        seller: SellerDisclosure | null;
       })
     | null
   > {
@@ -280,7 +283,7 @@ export const productCatalogRepository = {
         brand: SELLABLE_BRAND_WHERE,
       },
       include: {
-        brand: { select: { name: true } },
+        brand: { select: { name: true, verification: { select: SELLER_VERIFICATION_SELECT } } },
         categories: { select: { slug: true, name: true } },
         productType: { select: { slug: true, label: true, supportsFitRanges: true } },
         sizes: {
@@ -293,9 +296,11 @@ export const productCatalogRepository = {
     });
     if (!product) return null;
 
-    const { sizes, ...rest } = product;
+    const { sizes, brand, ...rest } = product;
     return {
       ...rest,
+      brand: { name: brand.name },
+      seller: toSellerDisclosure(brand.verification),
       totalStock: sumStock(sizes),
       sizes: sizes.map(({ id, label, stock, ...fitColumns }) => ({
         id,
