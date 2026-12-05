@@ -3,7 +3,7 @@ import type { ConversationMemberRole, ConversationType } from "#generated/prisma
 export type ConversationParticipantSummary = {
   id: string;
   name: string;
-  handle: string;
+  handle: string | null;
   avatarUrl: string | null;
 };
 

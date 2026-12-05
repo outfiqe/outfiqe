@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { ConversationType } from "#generated/prisma/enums.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
@@ -69,6 +70,7 @@ export const conversationRepository = {
                         some: {
                           userId: { not: userId },
                           user: {
+                            ...VISIBLE_PERSON_WHERE,
                             OR: [
                               { name: { contains: params.q, mode: "insensitive" as const } },
                               { handle: { contains: params.q, mode: "insensitive" as const } },

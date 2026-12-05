@@ -1,10 +1,12 @@
+import { DEACTIVATED_PERSON_NAME } from "#constants/person-visibility.constants.js";
+import type { AccountStatus } from "#generated/prisma/enums.js";
 import { type ConversationMemberRole, ConversationType } from "#generated/prisma/enums.js";
+import { isPubliclyVisiblePerson, toShownPerson } from "#lib/person-visibility.utils.js";
 
 import { GROUP_PREVIEW_MEMBER_COUNT } from "../chat.constants.js";
 import type {
   ConversationGroupSummary,
   ConversationParticipantPresence,
-  ConversationParticipantSummary,
   ConversationPreview,
 } from "./conversation.types.js";
 
@@ -18,14 +20,23 @@ export const participantUserSelect = {
   name: true,
   handle: true,
   avatarUrl: true,
+  accountStatus: true,
 } as const;
+
+export type ChatPersonRow = {
+  id: string;
+  name: string;
+  handle: string;
+  avatarUrl: string | null;
+  accountStatus: AccountStatus;
+};
 
 type ConversationParticipantRow = {
   userId: string;
   role: ConversationMemberRole;
   unreadCount: number;
   joinedAt: Date;
-  user: ConversationParticipantSummary;
+  user: ChatPersonRow;
 };
 
 type ConversationWithParticipantsRow = {
@@ -47,7 +58,7 @@ const toGroupSummary = (
   members: [...participants]
     .sort((left, right) => left.joinedAt.getTime() - right.joinedAt.getTime())
     .slice(0, GROUP_PREVIEW_MEMBER_COUNT)
-    .map(({ user }) => user),
+    .map(({ user }) => toShownPerson(user, callerParticipant.userId)),
   myRole: callerParticipant.role,
 });
 
@@ -59,6 +70,22 @@ export const otherParticipantIdOf = (
     ? (conversation.participants.find(({ userId }) => userId !== callerId)?.userId ?? null)
     : null;
 
+const hideNamesInPreview = (
+  preview: string | null,
+  participants: ConversationParticipantRow[],
+  callerId: string,
+): string | null => {
+  if (preview === null) return null;
+
+  const hiddenSpeaker = participants.find(
+    ({ userId, user }) =>
+      userId !== callerId && !isPubliclyVisiblePerson(user) && preview.startsWith(user.name),
+  );
+  return hiddenSpeaker
+    ? `${DEACTIVATED_PERSON_NAME}${preview.slice(hiddenSpeaker.user.name.length)}`
+    : preview;
+};
+
 export const toConversationPreview = (
   conversation: ConversationWithParticipantsRow,
   callerId: string,
@@ -68,14 +95,16 @@ export const toConversationPreview = (
   const callerParticipant = participants.find(({ userId }) => userId === callerId);
   const otherParticipantId = otherParticipantIdOf(conversation, callerId);
   const otherParticipant = participants.find(({ userId }) => userId === otherParticipantId);
-  const presence = otherParticipantId ? presenceByUserId.get(otherParticipantId) : undefined;
+  const isOtherShown = otherParticipant && isPubliclyVisiblePerson(otherParticipant.user);
+  const presence =
+    otherParticipantId && isOtherShown ? presenceByUserId.get(otherParticipantId) : undefined;
 
   return {
     id,
     type,
     otherParticipant: otherParticipant
       ? {
-          ...otherParticipant.user,
+          ...toShownPerson(otherParticipant.user, callerId),
           isOnline: presence?.isOnline ?? false,
           lastSeenAt: presence?.lastSeenAt ?? null,
         }
@@ -84,7 +113,7 @@ export const toConversationPreview = (
       type === ConversationType.GROUP && callerParticipant
         ? toGroupSummary(conversation, callerParticipant)
         : null,
-    lastMessagePreview,
+    lastMessagePreview: hideNamesInPreview(lastMessagePreview, participants, callerId),
     lastMessageAt: lastMessageAt ? lastMessageAt.toISOString() : null,
     unreadCount: callerParticipant?.unreadCount ?? NO_UNREAD_MESSAGES,
     updatedAt: updatedAt.toISOString(),
