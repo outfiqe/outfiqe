@@ -39,6 +39,36 @@ const FOLLOWING_TAB = "following";
 const TRENDING_TAB = "trending";
 const FOR_YOU_TAB = "for_you";
 
+const loadCachedSuggestions = async ({ q }: AutocompleteQuery): Promise<PostSuggestion[]> => {
+  const normalizedQuery = q.trim().toLowerCase();
+
+  const memoryHit = autocompleteMemoryCache.get(normalizedQuery);
+  if (memoryHit) return memoryHit;
+
+  const cacheKey = redisKeys.cache(AUTOCOMPLETE_CACHE_NAMESPACE, normalizedQuery);
+  try {
+    const cached = await cacheService.get<PostSuggestion[]>(cacheKey);
+    if (cached) {
+      autocompleteMemoryCache.set(normalizedQuery, cached);
+      return cached;
+    }
+  } catch (error) {
+    logger.warn(`Cache read failed for "${cacheKey}": ${describeError(error)}`);
+  }
+
+  const posts = await creatorLookFeedRepository.searchLookSuggestions(q, AUTOCOMPLETE_LIMIT);
+  const suggestions = posts.map(toSuggestion);
+
+  autocompleteMemoryCache.set(normalizedQuery, suggestions);
+  try {
+    await cacheService.set(cacheKey, suggestions, CACHE_TTL.LOOK_AUTOCOMPLETE);
+  } catch (error) {
+    logger.warn(`Cache write failed for "${cacheKey}": ${describeError(error)}`);
+  }
+
+  return suggestions;
+};
+
 export const creatorLookFeedService = {
   async listMySaved(userId: string, query: ListSavedQuery): Promise<FeedPage> {
     return creatorLookFeedRepository.listSaved(userId, {
@@ -131,34 +161,14 @@ export const creatorLookFeedService = {
     return creatorLookFeedRepository.searchLooks(q, { cursor, limit }, viewerId);
   },
 
-  async autocomplete({ q }: AutocompleteQuery): Promise<PostSuggestion[]> {
-    const normalizedQuery = q.trim().toLowerCase();
+  async autocomplete(query: AutocompleteQuery): Promise<PostSuggestion[]> {
+    const suggestions = await loadCachedSuggestions(query);
+    if (suggestions.length === 0) return suggestions;
 
-    const memoryHit = autocompleteMemoryCache.get(normalizedQuery);
-    if (memoryHit) return memoryHit;
-
-    const cacheKey = redisKeys.cache(AUTOCOMPLETE_CACHE_NAMESPACE, normalizedQuery);
-    try {
-      const cached = await cacheService.get<PostSuggestion[]>(cacheKey);
-      if (cached) {
-        autocompleteMemoryCache.set(normalizedQuery, cached);
-        return cached;
-      }
-    } catch (error) {
-      logger.warn(`Cache read failed for "${cacheKey}": ${describeError(error)}`);
-    }
-
-    const posts = await creatorLookFeedRepository.searchLookSuggestions(q, AUTOCOMPLETE_LIMIT);
-    const suggestions = posts.map(toSuggestion);
-
-    autocompleteMemoryCache.set(normalizedQuery, suggestions);
-    try {
-      await cacheService.set(cacheKey, suggestions, CACHE_TTL.LOOK_AUTOCOMPLETE);
-    } catch (error) {
-      logger.warn(`Cache write failed for "${cacheKey}": ${describeError(error)}`);
-    }
-
-    return suggestions;
+    const visibleLookIds = await creatorLookFeedRepository.findVisibleLookIds(
+      suggestions.map(({ id }) => id),
+    );
+    return suggestions.filter(({ id }) => visibleLookIds.has(id));
   },
 
   async countNewSince(

@@ -1,5 +1,6 @@
 import { millisecondsInDay } from "date-fns/constants";
 
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { ageHoursOf } from "#lib/trend-scoring.utils.js";
@@ -138,13 +139,28 @@ const getOrRecomputeTagScores = async (): Promise<TagScoreBreakdown[]> => {
   }
 };
 
+const keepTagsWithVisibleLooks = async (trendingTags: TrendingTag[]): Promise<TrendingTag[]> => {
+  if (trendingTags.length === 0) return trendingTags;
+
+  const visibleTagRows = await prisma.creatorLookHashtag.groupBy({
+    by: ["tag"],
+    where: {
+      tag: { in: trendingTags.map(({ tag }) => tag) },
+      creatorLook: { deletedAt: null, creator: VISIBLE_PERSON_WHERE },
+    },
+  });
+  const visibleTags = new Set(visibleTagRows.map(({ tag }) => tag));
+  return trendingTags.filter(({ tag }) => visibleTags.has(tag));
+};
+
 const fetchTrendingTags = async (): Promise<TrendingTag[]> => {
   const scored = await getOrRecomputeTagScores();
-  if (scored.length === 0) return fetchLegacyTrendingTags();
+  if (scored.length === 0) return keepTagsWithVisibleLooks(await fetchLegacyTrendingTags());
 
-  return scored
-    .slice(0, TAG_TRENDING_LIMIT)
-    .map((entry) => ({ tag: entry.tag, postCount: entry.recentActivity.postCount }));
+  const visibleTags = await keepTagsWithVisibleLooks(
+    scored.map((entry) => ({ tag: entry.tag, postCount: entry.recentActivity.postCount })),
+  );
+  return visibleTags.slice(0, TAG_TRENDING_LIMIT);
 };
 
 export const creatorLookHashtagTrendingRepository = {

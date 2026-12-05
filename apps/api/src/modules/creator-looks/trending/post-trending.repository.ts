@@ -3,6 +3,7 @@ import { millisecondsInDay } from "date-fns/constants";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { CreatorStatus } from "#generated/prisma/enums.js";
+import { visiblePersonSql } from "#lib/person-visibility.utils.js";
 import { ageHoursOf } from "#lib/trend-scoring.utils.js";
 import logger from "#lib/winston.utils.js";
 import { cacheService } from "#redis/cache.service.js";
@@ -96,6 +97,7 @@ const listNewestApprovedLookIdsCreatedBefore = async (
     JOIN users u ON u.id = cl.creator_id
     WHERE cl.deleted_at IS NULL
       AND u.creator_status = 'APPROVED'
+      AND ${visiblePersonSql("u")}
       AND cl.created_at < ${before}
     ORDER BY cl.created_at DESC, cl.id DESC
     LIMIT ${limit}
@@ -111,6 +113,7 @@ export const buildLegacyTrendingSnapshot = async (): Promise<string[]> => {
     JOIN users u ON u.id = cl.creator_id
     WHERE cl.deleted_at IS NULL
       AND u.creator_status = 'APPROVED'
+      AND ${visiblePersonSql("u")}
       AND cl.created_at >= ${since}
     ORDER BY (cl.like_count * 2 + cl.comment_count + cl.save_count) DESC, cl.created_at DESC, cl.id DESC
   `);

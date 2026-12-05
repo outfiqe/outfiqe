@@ -10,6 +10,7 @@ import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { CreatorStatus, FollowTargetType, UserRole } from "#generated/prisma/enums.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
+import { isPubliclyVisiblePerson } from "#lib/person-visibility.utils.js";
 import { toResponsiveImage } from "#lib/responsive-image.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -79,6 +80,45 @@ const assertCanBeCreator = (user: UserRecord): void => {
   }
 };
 
+const loadCachedSuggestions = async ({ q }: AutocompleteQuery): Promise<CreatorSearchResult[]> => {
+  const normalizedQuery = q.trim().toLowerCase();
+
+  const memoryHit = autocompleteMemoryCache.get(normalizedQuery);
+  if (memoryHit) return memoryHit;
+
+  const cacheKey = redisKeys.cache(AUTOCOMPLETE_CACHE_NAMESPACE, normalizedQuery);
+  try {
+    const cached = await cacheService.get<CreatorSearchResult[]>(cacheKey);
+    if (cached) {
+      autocompleteMemoryCache.set(normalizedQuery, cached);
+      return cached;
+    }
+  } catch (error) {
+    logger.warn(`Cache read failed for "${cacheKey}": ${describeError(error)}`);
+  }
+
+  const { ids } = await userRepository.searchCreatorIds(q, {
+    limit: AUTOCOMPLETE_LIMIT,
+    offset: 0,
+  });
+  const users = await userRepository.findVisibleManyByIds(ids);
+  const byId = new Map(users.map((user) => [user.id, user]));
+  const orderedUsers = ids
+    .map((id) => byId.get(id))
+    .filter((user): user is UserRecord => user !== undefined);
+
+  const suggestions = orderedUsers.map(toSearchResult);
+
+  autocompleteMemoryCache.set(normalizedQuery, suggestions);
+  try {
+    await cacheService.set(cacheKey, suggestions, CACHE_TTL.CREATOR_AUTOCOMPLETE);
+  } catch (error) {
+    logger.warn(`Cache write failed for "${cacheKey}": ${describeError(error)}`);
+  }
+
+  return suggestions;
+};
+
 export const creatorService = {
   async apply(userId: string): Promise<CreatorProfile> {
     const user = await requireUser(userId);
@@ -124,7 +164,9 @@ export const creatorService = {
 
   async getPublicProfile(handle: string, viewerId?: string): Promise<PublicCreatorProfile> {
     const user = await userRepository.findWithAvatarAssetByHandle(handle);
-    if (!user || !user.isCreator) {
+    const isHiddenFromViewer =
+      user !== null && user.id !== viewerId && !isPubliclyVisiblePerson(user);
+    if (!user || !user.isCreator || isHiddenFromViewer) {
       throw new AppError("NOT_FOUND", "Muse not found.", HTTP_STATUS.NOT_FOUND);
     }
 
@@ -191,7 +233,7 @@ export const creatorService = {
   async search({ q, cursor, limit }: SearchCreatorsQuery): Promise<CreatorSearchPage> {
     const offset = decodeCursor<CreatorSearchCursor>(cursor)?.offset ?? 0;
     const { ids, total } = await userRepository.searchCreatorIds(q, { limit, offset });
-    const users = await userRepository.findManyByIds(ids);
+    const users = await userRepository.findVisibleManyByIds(ids);
 
     const byId = new Map(users.map((user) => [user.id, user]));
     const orderedUsers = ids
@@ -205,43 +247,12 @@ export const creatorService = {
     return { creators: orderedUsers.map(toSearchResult), nextCursor, total };
   },
 
-  async autocomplete({ q }: AutocompleteQuery): Promise<CreatorSearchResult[]> {
-    const normalizedQuery = q.trim().toLowerCase();
-
-    const memoryHit = autocompleteMemoryCache.get(normalizedQuery);
-    if (memoryHit) return memoryHit;
-
-    const cacheKey = redisKeys.cache(AUTOCOMPLETE_CACHE_NAMESPACE, normalizedQuery);
-    try {
-      const cached = await cacheService.get<CreatorSearchResult[]>(cacheKey);
-      if (cached) {
-        autocompleteMemoryCache.set(normalizedQuery, cached);
-        return cached;
-      }
-    } catch (error) {
-      logger.warn(`Cache read failed for "${cacheKey}": ${describeError(error)}`);
-    }
-
-    const { ids } = await userRepository.searchCreatorIds(q, {
-      limit: AUTOCOMPLETE_LIMIT,
-      offset: 0,
-    });
-    const users = await userRepository.findManyByIds(ids);
-    const byId = new Map(users.map((user) => [user.id, user]));
-    const orderedUsers = ids
-      .map((id) => byId.get(id))
-      .filter((user): user is UserRecord => user !== undefined);
-
-    const suggestions = orderedUsers.map(toSearchResult);
-
-    autocompleteMemoryCache.set(normalizedQuery, suggestions);
-    try {
-      await cacheService.set(cacheKey, suggestions, CACHE_TTL.CREATOR_AUTOCOMPLETE);
-    } catch (error) {
-      logger.warn(`Cache write failed for "${cacheKey}": ${describeError(error)}`);
-    }
-
-    return suggestions;
+  async autocomplete(query: AutocompleteQuery): Promise<CreatorSearchResult[]> {
+    const suggestions = await loadCachedSuggestions(query);
+    const visibleUserIds = await userRepository.findVisibleIds(
+      suggestions.map(({ userId }) => userId),
+    );
+    return suggestions.filter(({ userId }) => visibleUserIds.has(userId));
   },
 
   async approve(userId: string, adminUserId: string): Promise<void> {
