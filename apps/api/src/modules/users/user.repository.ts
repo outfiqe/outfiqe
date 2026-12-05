@@ -142,6 +142,20 @@ export const userRepository = {
     });
   },
 
+  async findHiddenPeople({
+    ids,
+    handles,
+  }: {
+    ids: string[];
+    handles: string[];
+  }): Promise<{ id: string; handle: string }[]> {
+    if (ids.length === 0 && handles.length === 0) return [];
+    return prisma.user.findMany({
+      where: { NOT: VISIBLE_PERSON_WHERE, OR: [{ id: { in: ids } }, { handle: { in: handles } }] },
+      select: { id: true, handle: true },
+    });
+  },
+
   async findVisibleIds(ids: string[]): Promise<Set<string>> {
     if (ids.length === 0) return new Set();
     const visibleUsers = await prisma.user.findMany({

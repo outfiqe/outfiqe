@@ -398,3 +398,15 @@ out of `vitest.config.ts`'s `coverage.include` — matching the same convention 
 boundary short of standing up a real Redis Streams round-trip, which no consumer module in this
 codebase currently does in tests; `notification.service.integration.test.ts` exercises the same
 write logic these handlers call into directly against a real DB instead.
+
+## Hidden accounts
+
+`notification.visibility.ts` applies on read only; stored rows are unchanged.
+
+- A notification about one person's action (like, chime, reply, follow, review, tag submission,
+  build invite, share or publish) is left out of the feed and the unread count while that person's
+  account is not `ACTIVE`.
+- A grouped notification drops the hidden people from its recent actors. Its actor count is
+  unchanged.
+- Other notifications keep their place and show "Deactivated account".
+- A look preview and link are removed when the look's owner is hidden.
