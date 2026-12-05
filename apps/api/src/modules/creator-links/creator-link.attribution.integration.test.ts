@@ -73,7 +73,7 @@ describe("creator link attribution through a client-supplied session id", () => 
     expect(await countCommissionsFor(creator.id)).toBe(1);
   });
 
-  it.each([AccountStatus.CLOSED, AccountStatus.SUSPENDED, AccountStatus.BANNED])(
+  it.each([AccountStatus.CLOSURE_REQUESTED, AccountStatus.SUSPENDED, AccountStatus.BANNED])(
     "does not pay a creator whose account is %s",
     async (accountStatus) => {
       const { creator, link, ...purchasable } = await prepare();
@@ -104,7 +104,7 @@ describe("creator link attribution through a client-supplied session id", () => 
     await recordAnonymousClick(closedLink.token, sessionId);
     await prisma.user.update({
       where: { id: closedCreator.id },
-      data: { accountStatus: AccountStatus.CLOSED },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
     });
     const buyer = await createBuyer();
 

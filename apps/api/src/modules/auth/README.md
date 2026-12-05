@@ -87,6 +87,9 @@ same transaction as the user (`../policies`). Social sign-in creates the account
 
 ## Closed accounts
 
-- An account with status `CLOSED` is refused with `ACCOUNT_CLOSED` at password sign-in, at every
-  token issue (including OAuth sign-in and linking), at refresh and at session checks. See the
-  `account-privacy` module for how an account becomes closed.
+- An account with status `CLOSURE_REQUESTED`, `ERASURE_PENDING` or `ERASED` is refused with
+  `ACCOUNT_CLOSED` at password sign-in, at every token issue (including OAuth sign-in and linking),
+  at refresh and at session checks. See the `account-privacy` module for how an account becomes
+  closed.
+- Password reset has no way back from `ERASURE_PENDING` or `ERASED`: the request answers as usual
+  but sends nothing, and a token issued earlier is answered with `INVALID_TOKEN`.

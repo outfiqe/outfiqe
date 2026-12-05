@@ -10,7 +10,7 @@ import type { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { TokenTypeEnum } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { AccountStatus } from "#generated/prisma/enums.js";
+import { isClosedAccountStatus } from "#lib/account-status.utils.js";
 import { parseDurationMs } from "#lib/duration.utils.js";
 import { generateToken } from "#lib/generate-token.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
@@ -89,7 +89,7 @@ export const redeemPurposeTokenOrThrow = async (
 export const assertAccountNotClosed = ({
   accountStatus,
 }: Pick<UserRecord, "accountStatus">): void => {
-  if (accountStatus === AccountStatus.CLOSED) throw authErrors.accountClosed();
+  if (isClosedAccountStatus(accountStatus)) throw authErrors.accountClosed();
 };
 
 export const issueTokens = async (

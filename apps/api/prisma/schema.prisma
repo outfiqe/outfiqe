@@ -200,7 +200,9 @@ enum AccountStatus {
   ACTIVE
   SUSPENDED
   BANNED
-  CLOSED
+  CLOSURE_REQUESTED
+  ERASURE_PENDING
+  ERASED
 }
 
 enum CreatorStatus {

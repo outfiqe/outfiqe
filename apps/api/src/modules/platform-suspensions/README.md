@@ -140,5 +140,6 @@ Everything else authenticated is still open mid-session to a suspended user — 
 
 ## Closed accounts
 
-Suspend, ban and restore actions do not apply to an account with status `CLOSED`. See the
+Suspend, ban and restore actions do not apply to an account with status `CLOSURE_REQUESTED`,
+`ERASURE_PENDING` or `ERASED`. See the
 `account-privacy` module.

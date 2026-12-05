@@ -92,7 +92,10 @@ describe("self-service account closure", () => {
     expect(sendEmailMock.mock.lastCall?.[0]).toMatchObject({ to: holder.email });
 
     const user = await prisma.user.findUniqueOrThrow({ where: { id: holder.userId } });
-    expect(user).toMatchObject({ accountStatus: AccountStatus.CLOSED, email: holder.email });
+    expect(user).toMatchObject({
+      accountStatus: AccountStatus.CLOSURE_REQUESTED,
+      email: holder.email,
+    });
     expect(await prisma.refreshToken.count({ where: { userId: holder.userId } })).toBe(0);
 
     const login = await signIn(holder.email);
@@ -137,7 +140,7 @@ describe("self-service account closure", () => {
     const response = await reopenAccount(readEmailedReopenToken());
 
     expect(response.body.code).toBe("REOPEN_LINK_INVALID");
-    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
 
   it("rejects links that are forged, expired or meant for something else", async () => {
@@ -157,7 +160,7 @@ describe("self-service account closure", () => {
       "REOPEN_LINK_INVALID",
       "REOPEN_LINK_INVALID",
     ]);
-    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
 
   it("changes nothing when the reopen email cannot be sent", async () => {
@@ -245,7 +248,7 @@ describe("account closure requests handled by the platform", () => {
     expect(completed.status).toBe(HTTP_STATUS.OK);
     expect(repeated.status).toBe(HTTP_STATUS.CONFLICT);
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
-    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
 
     const audit = await prisma.platformAuditLog.findFirst({
       where: { targetId: body.data.id, actorUserId: admin.userId },
@@ -272,7 +275,7 @@ describe("account closure requests handled by the platform", () => {
       expect(completed.status).toBe(HTTP_STATUS.OK);
       expect(sendEmailMock).not.toHaveBeenCalled();
       expect(reopened.body.code).toBe("REOPEN_LINK_INVALID");
-      expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+      expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
     },
   );
 
@@ -317,7 +320,7 @@ describe("account closure requests handled by the platform", () => {
     const response = await completeClosure(body.data.id, admin.authHeader);
 
     expect(response.status).toBe(HTTP_STATUS.OK);
-    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
 
   it("does not close a platform team account", async () => {

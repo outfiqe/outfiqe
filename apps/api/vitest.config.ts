@@ -64,6 +64,7 @@ export default defineConfig({
         "src/testing/openapi/openapi.route-recorder.ts",
         "src/testing/openapi/openapi.schemas.ts",
         "src/shared/utils/pagination.utils.ts",
+        "src/shared/utils/account-status.utils.ts",
         "src/shared/utils/content-check.utils.ts",
         "src/shared/utils/password.utils.ts",
         "src/shared/utils/password-breach.utils.ts",
