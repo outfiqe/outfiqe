@@ -27,6 +27,7 @@ export type AccountClosureStatus = "PENDING" | "COMPLETED" | "CANCELLED" | "REOP
 
 export type AccountClosureBlocker =
   | "OPEN_ORDERS"
+  | "RECENT_DELIVERIES"
   | "UNSETTLED_REFUNDS"
   | "OPEN_DELIVERY_DISPUTES"
   | "UNPAID_COMMISSIONS"

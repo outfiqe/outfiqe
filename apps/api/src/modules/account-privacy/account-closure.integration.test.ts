@@ -34,6 +34,8 @@ vi.mock("#lib/email.utils.js", () => ({ sendEmail: sendEmailMock }));
 const REOPEN_TOKEN_PATTERN = /reopen-account\?token=([\w.-]+)/;
 const PAST_REOPEN_WINDOW_DAYS = 8;
 const COMMISSION_AMOUNT = 250;
+const INSIDE_RETURN_WINDOW_DAYS = 1;
+const PAST_RETURN_WINDOW_DAYS = 8;
 
 beforeEach(() => {
   sendEmailMock.mockReset();
@@ -72,6 +74,14 @@ const findAccountStatus = async (userId: string) => {
 
 const findClosureRequest = (requestId: string) =>
   prisma.accountClosureRequest.findUniqueOrThrow({ where: { id: requestId } });
+
+const createDeliveredOrder = async (userId: string, daysAgo: number) => {
+  const { id } = await createOrder(userId, "DELIVERED");
+  await prisma.order.update({
+    where: { id },
+    data: { deliveredAt: subDays(new Date(), daysAgo) },
+  });
+};
 
 describe("self-service account closure", () => {
   it("closes a customer account at once, keeping its records", async () => {
@@ -189,6 +199,28 @@ describe("self-service account closure", () => {
     });
     expect(sendEmailMock).not.toHaveBeenCalled();
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+  });
+
+  it("waits until a delivery is out of its return window", async () => {
+    const holder = await createSignedInUser();
+    await createDeliveredOrder(holder.userId, INSIDE_RETURN_WINDOW_DAYS);
+
+    const response = await requestClosure(holder.authHeader);
+
+    expect(response.body.code).toBe("CLOSURE_BLOCKED");
+    expect(response.body.details).toEqual({ reasons: ["RECENT_DELIVERIES"] });
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+  });
+
+  it("closes once the return window of every delivery has passed", async () => {
+    const holder = await createSignedInUser();
+    await createDeliveredOrder(holder.userId, PAST_RETURN_WINDOW_DAYS);
+
+    const response = await requestClosure(holder.authHeader);
+
+    expect(response.status).toBe(HTTP_STATUS.CREATED);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
 
   it("completes a request that was already waiting", async () => {
@@ -321,6 +353,18 @@ describe("account closure requests handled by the platform", () => {
 
     expect(response.status).toBe(HTTP_STATUS.OK);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
+  });
+
+  it("does not complete a closure within the return window of a delivery", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    await createDeliveredOrder(holder.userId, INSIDE_RETURN_WINDOW_DAYS);
+    const { body } = await requestClosure(holder.authHeader);
+
+    const response = await completeClosure(body.data.id, admin.authHeader);
+
+    expect(response.body.details).toEqual({ reasons: ["RECENT_DELIVERIES"] });
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
   });
 
   it("does not close a platform team account", async () => {

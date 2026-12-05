@@ -9,6 +9,12 @@ describe("readClosureBlockerMessages", () => {
     ]);
   });
 
+  it("says that a recent delivery has to leave its return window first", () => {
+    expect(readClosureBlockerMessages({ reasons: ["RECENT_DELIVERIES"] })).toEqual([
+      "An order reached you in the last 7 days. You can close your account once its return window has passed.",
+    ]);
+  });
+
   it.each([undefined, null, "reasons", {}, { reasons: "OPEN_ORDERS" }])(
     "reads nothing from %o",
     (details) => {

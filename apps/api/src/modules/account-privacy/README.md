@@ -69,7 +69,9 @@ act on closure requests.
   not been closed, and its link does nothing.
 - The status change and the settled-state check share one serializable transaction. An order placed
   by a non-serializable transaction in the same instant is not detected by it.
-- Self-service closure is blocked by: orders placed, packed or shipped; refunds not succeeded
+- Self-service closure is blocked by: orders placed, packed or shipped; an own order, or one of its
+  parcels, delivered within the last `RETURN_WINDOW_DAYS` days, so a return can still be made;
+  refunds not succeeded
   (including a paid order still marked for a manual refund with no refund record); an unresolved
   delivery dispute; commissions pending, approved or available; outfit offers awaiting a response,
   accepted or posted; offer payouts available; withdraw requests pending, under review or approved;
