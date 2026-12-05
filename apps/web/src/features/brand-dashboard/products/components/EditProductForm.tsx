@@ -21,11 +21,16 @@ import {
 } from "../constants/productModal.constants";
 import { useUpdateProduct } from "../hooks/useUpdateProduct";
 import {
+  omitUnchangedBlankDetails,
+  toDisclosureFormValues,
+} from "../schemas/productDisclosure.schema";
+import {
   buildEditProductFormSchema,
   type EditProductFormInput,
   MAX_IMAGES,
   toUpdateProductPayload,
 } from "../schemas/productForm.schema";
+import { ProductDisclosureInputs } from "./ProductDisclosureInputs";
 import { ProductSizesSection } from "./ProductSizesSection";
 import { ThriftListingFields } from "./ThriftListingFields";
 
@@ -62,6 +67,7 @@ export const EditProductForm = ({ product, onClose }: EditProductFormProps) => {
       isThrift: product.isThrift,
       thriftConditionRating: product.thriftConditionRating ?? undefined,
       thriftConditionNotes: product.thriftConditionNotes ?? undefined,
+      ...toDisclosureFormValues(product),
     },
   });
 
@@ -80,10 +86,13 @@ export const EditProductForm = ({ product, onClose }: EditProductFormProps) => {
     try {
       await update.mutateAsync({
         productId: product.id,
-        input: toUpdateProductPayload(values, {
-          hasTypeChanged: typeChanged,
-          supportsFitRanges,
-        }),
+        input: omitUnchangedBlankDetails(
+          toUpdateProductPayload(values, {
+            hasTypeChanged: typeChanged,
+            supportsFitRanges,
+          }),
+          product,
+        ),
       });
       toast.success("Product updated");
       onClose();
@@ -239,6 +248,8 @@ export const EditProductForm = ({ product, onClose }: EditProductFormProps) => {
             sizesError={form.formState.errors.sizes?.message}
           />
         )}
+
+        <ProductDisclosureInputs registerField={form.register} errors={form.formState.errors} />
 
         <ThriftListingFields
           isThrift={form.watch("isThrift") ?? false}

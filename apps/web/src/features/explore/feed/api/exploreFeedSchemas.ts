@@ -10,6 +10,7 @@ const contentReportTargetValues = [
   "OUTFIT_BUILD",
   "OUTFIT_BUILD_COMMENT",
   "OUTFIT_PHOTO",
+  "PRODUCT",
 ] satisfies ContentReportTarget[];
 const contentReportReasonValues = [
   "SPAM",
@@ -19,6 +20,7 @@ const contentReportReasonValues = [
   "VIOLENCE_OR_DANGEROUS_ACTS",
   "SCAM_OR_MISLEADING",
   "INTELLECTUAL_PROPERTY",
+  "COUNTERFEIT",
   "OTHER",
 ] satisfies ContentReportReason[];
 

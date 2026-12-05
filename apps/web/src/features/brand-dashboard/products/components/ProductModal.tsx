@@ -20,12 +20,18 @@ import {
 } from "../constants/productModal.constants";
 import { useCreateProduct } from "../hooks/useCreateProduct";
 import {
+  isMissingProductDetails,
+  omitBlankDetails,
+  REQUIRED_DISCLOSURE_FIELDS,
+} from "../schemas/productDisclosure.schema";
+import {
   MAX_IMAGES,
   type ProductFormInput,
   productFormSchema,
   toCreateProductPayload,
 } from "../schemas/productForm.schema";
 import { revealFirstFormError } from "../utils/revealFirstFormError";
+import { ProductDisclosureInputs } from "./ProductDisclosureInputs";
 import { ProductSizesSection } from "./ProductSizesSection";
 import { ThriftListingFields } from "./ThriftListingFields";
 
@@ -82,11 +88,15 @@ export const ProductModal = ({ open, onClose }: ProductModalProps) => {
 
   const submitProduct = form.handleSubmit(async (values) => {
     try {
-      await create.mutateAsync(toCreateProductPayload(values, supportsFitRanges));
+      await create.mutateAsync(omitBlankDetails(toCreateProductPayload(values, supportsFitRanges)));
       toast.success("Product added");
       close();
-    } catch {
-      return;
+    } catch (createError) {
+      if (!isMissingProductDetails(createError)) return;
+      REQUIRED_DISCLOSURE_FIELDS.filter((field) => !values[field]).forEach((field) =>
+        form.setError(field, { message: createError.message }),
+      );
+      requestAnimationFrame(() => revealFirstFormError(formFieldsRef.current));
     }
   });
 
@@ -252,6 +262,8 @@ export const ProductModal = ({ open, onClose }: ProductModalProps) => {
             sizeStandardError={form.formState.errors.sizeStandardId?.message}
             sizesError={form.formState.errors.sizes?.message}
           />
+
+          <ProductDisclosureInputs registerField={form.register} errors={form.formState.errors} />
 
           <ThriftListingFields
             isThrift={form.watch("isThrift") ?? false}
