@@ -421,6 +421,9 @@ export default defineConfig({
         "src/features/business-details/utils/groupBusinessDetails.ts",
         "src/features/account-privacy/components/AccountClosureSection.tsx",
         "src/features/account-privacy/hooks/useClosureRequest.ts",
+        "src/features/brand-compliance/schemas/verification.schema.ts",
+        "src/features/brand-compliance/utils/needsComplianceAttention.ts",
+        "src/features/brand-compliance/components/BrandComplianceView.tsx",
       ],
       thresholds: {
         lines: 80,

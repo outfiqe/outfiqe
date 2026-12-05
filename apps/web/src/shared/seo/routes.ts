@@ -133,6 +133,7 @@ export const crawlerDisallowedPaths = [
   "/progress",
   "/earnings",
   "/wallet",
+  "/compliance",
   "/withdraw",
   "/share",
   "/manage-orders",

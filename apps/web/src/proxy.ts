@@ -20,6 +20,7 @@ const DYNAMIC_POLICY_PATH_PREFIXES = [
   "/earnings",
   "/progress",
   "/wallet",
+  "/compliance",
   "/withdraw",
   "/products",
   "/manage-orders",
