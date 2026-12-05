@@ -19,6 +19,13 @@ export const accountPrivacyErrors = {
       HTTP_STATUS.FORBIDDEN,
     ),
 
+  shopStillOpen: () =>
+    new AppError(
+      "SHOP_STILL_OPEN",
+      "Suspend this person's shop before closing the account.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   unavailableWhileImpersonating: () =>
     new AppError(
       "UNAVAILABLE_WHILE_IMPERSONATING",
