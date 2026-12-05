@@ -18,6 +18,8 @@ import { useForm } from "react-hook-form";
 import { authApi } from "@/features/auth/api/authApi";
 import type { CrmInviteInfo } from "@/features/auth/api/authSchemas";
 import { useAuth } from "@/features/auth/components/AuthContext";
+import { SignupAgreementField } from "@/features/auth/components/SignupAgreementField";
+import { useSignupAgreement } from "@/features/auth/hooks/useSignupAgreement";
 import {
   crmRegisterFormSchema,
   type CrmRegisterFormValues,
@@ -52,9 +54,17 @@ export const CrmInviteRegisterPage = () => {
     mode: FORM_VALIDATION_MODE,
   });
 
+  const agreement = useSignupAgreement();
+
   const register = useApiMutation({
     mutationFn: (values: CrmRegisterFormValues) =>
-      authApi.registerFromCrmInvite({ inviteToken: token, ...values, name: values.name.trim() }),
+      authApi.registerFromCrmInvite({
+        inviteToken: token,
+        ...values,
+        name: values.name.trim(),
+        acceptedPolicyVersionIds: agreement.acceptedPolicyVersionIds,
+      }),
+    onError: () => agreement.refreshDocuments(),
     onSuccess: ({ accessToken, user }) => {
       setAccessToken(accessToken);
       setSession(user);
@@ -76,7 +86,9 @@ export const CrmInviteRegisterPage = () => {
       );
   }, [token]);
 
-  const submitRegistration = form.handleSubmit((values) => register.mutate(values));
+  const submitRegistration = form.handleSubmit((values) => {
+    if (agreement.confirmAcceptance()) register.mutate(values);
+  });
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-10">
@@ -171,7 +183,14 @@ export const CrmInviteRegisterPage = () => {
                   )}
                 />
 
-                <Button type="submit" className="w-full" isLoading={register.isPending}>
+                <SignupAgreementField agreement={agreement} />
+
+                <Button
+                  type="submit"
+                  className="w-full"
+                  isLoading={register.isPending}
+                  disabled={agreement.isLoading}
+                >
                   Create account & join
                 </Button>
               </form>

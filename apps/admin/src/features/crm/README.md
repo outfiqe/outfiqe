@@ -61,7 +61,8 @@ support reports, and review the organization's audit log — against the `/api/c
 - `components/CrmInviteRegisterPage.tsx` — the public counterpart for an invitee who has **no** Outfiqe
   account. `inviteMember` points the email at `/crm/invites/register` instead of
   `/crm/invites/accept` in that case. It reads `authApi.getCrmInvite(token)` for the org/role,
-  collects name + phone + password (mirroring `RegisterInvitePage`), then
+  collects name + phone + password (mirroring `RegisterInvitePage`), asks for acceptance of the
+  published documents (`features/auth/components/SignupAgreementField.tsx`), then
   `authApi.registerFromCrmInvite(...)` — which creates the account + tenant membership and issues a
   session server-side. On success it `setAccessToken`s and does a hard `window.location.assign("/crm")`
   so `AuthProvider` re-initialises signed-in. Its route (`routes/crm.invites.register.tsx`) sits
