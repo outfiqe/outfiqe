@@ -1,5 +1,7 @@
 import "server-only";
 
+import { WEB_REVALIDATE_TAGS } from "@outfiqe/utils";
+
 const apiUrl = process.env.API_URL ?? "http://localhost:4000";
 
 const SITEMAP_REVALIDATE_SECONDS = 60 * 60 * 6;
@@ -12,10 +14,10 @@ interface SitemapEntity {
   updatedAt?: string;
 }
 
-const fetchJson = async <T>(path: string): Promise<T | null> => {
+const fetchJson = async <T>(path: string, cacheTags: string[] = []): Promise<T | null> => {
   try {
     const response = await fetch(`${apiUrl}/api${path}`, {
-      next: { revalidate: SITEMAP_REVALIDATE_SECONDS },
+      next: { revalidate: SITEMAP_REVALIDATE_SECONDS, tags: cacheTags },
     });
     if (!response.ok) return null;
     const json = (await response.json()) as { success?: boolean; data?: T };
@@ -94,6 +96,7 @@ export const getSitemapCategories = async (): Promise<SitemapEntity[]> => {
 export const getSitemapCreators = async (): Promise<SitemapEntity[]> => {
   const leaderboard = await fetchJson<{ entries?: { creatorHandle: string }[] }>(
     "/creator-leaderboard?category=TOP_CREATOR&limit=100",
+    [WEB_REVALIDATE_TAGS.peopleContent],
   );
   const handles = new Set(
     (leaderboard?.entries ?? []).map((entry) => entry.creatorHandle).filter(Boolean),

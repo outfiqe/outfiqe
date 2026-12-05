@@ -92,3 +92,9 @@ act on closure requests.
   manage it. It does not check open orders, balances or payouts; the person handling the request
   does.
 - Selling and agreement gates do not apply to these endpoints.
+
+## Cached web pages
+
+Closing and reopening ask the web app to expire the `people-content` cache tag, which covers the
+explore feed first page, public build pages and the creator entries of the sitemap. It is
+best effort; those caches also expire on their own.

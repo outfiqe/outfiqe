@@ -1,4 +1,4 @@
-import { ACCOUNT_REOPEN_WINDOW_DAYS } from "@outfiqe/utils";
+import { ACCOUNT_REOPEN_WINDOW_DAYS, WEB_REVALIDATE_TAGS } from "@outfiqe/utils";
 import { addDays } from "date-fns/addDays";
 
 import { env } from "#config/env.config.js";
@@ -10,6 +10,7 @@ import { AccountStatus } from "#generated/prisma/enums.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { signPurposeToken } from "#lib/purpose-token.utils.js";
+import { revalidateWebCache } from "#lib/web-cache.utils.js";
 import logger from "#lib/winston.utils.js";
 import { authRepository } from "#modules/auth/auth.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
@@ -82,4 +83,5 @@ export const commitClosure = async ({
 
   await markAccountClosed(userId);
   await disconnectSockets(userId);
+  void revalidateWebCache([WEB_REVALIDATE_TAGS.peopleContent]);
 };
