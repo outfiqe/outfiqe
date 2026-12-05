@@ -5085,6 +5085,7 @@ enum AccountClosureStatus {
   PENDING
   COMPLETED
   CANCELLED
+  REOPENED
 }
 
 model AccountClosureRequest {
@@ -5100,6 +5101,8 @@ model AccountClosureRequest {
   resolvedById     String?              @map("resolved_by_id") @db.Uuid
   resolvedBy       User?                @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
   resolutionNote   String?              @map("resolution_note")
+  reopenableUntil  DateTime?            @map("reopenable_until")
+  reopenedAt       DateTime?            @map("reopened_at")
 
   @@index([userId, requestedAt])
   @@index([status, requestedAt])

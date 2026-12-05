@@ -8,10 +8,12 @@ import { validate } from "#middlewares/validate.js";
 import {
   CLOSURE_REQUEST_RATE_LIMIT_MAX_REQUESTS,
   DATA_EXPORT_RATE_LIMIT_MAX_REQUESTS,
+  REOPEN_IP_RATE_LIMIT_MAX_REQUESTS,
+  REOPEN_IP_RATE_LIMIT_WINDOW_MS,
 } from "./account-privacy.constants.js";
 import { accountPrivacyController } from "./account-privacy.controller.js";
 import { requireAccountHolder } from "./account-privacy.guards.js";
-import { createClosureRequestSchema } from "./account-privacy.schemas.js";
+import { createClosureRequestSchema, reopenAccountSchema } from "./account-privacy.schemas.js";
 
 const buildHourlyUserRateLimit = (namespace: string, max: number) =>
   rateLimit({
@@ -32,7 +34,28 @@ const closureRequestRateLimit = buildHourlyUserRateLimit(
   CLOSURE_REQUEST_RATE_LIMIT_MAX_REQUESTS,
 );
 
+const reopenIpRateLimit = rateLimit({
+  namespace: "account-reopen-ip",
+  windowMs: REOPEN_IP_RATE_LIMIT_WINDOW_MS,
+  max: REOPEN_IP_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (req) => req.ip,
+  message: "Too many attempts to reopen an account. Please try again in 15 minutes.",
+});
+
 export const accountPrivacyRoutes = Router();
+
+accountPrivacyRoutes.post(
+  "/reopen",
+  reopenIpRateLimit,
+  validate({ body: reopenAccountSchema }),
+  accountPrivacyController.reopenAccount,
+);
+
+accountPrivacyRoutes.get(
+  "/closure-options",
+  requireAuth,
+  accountPrivacyController.getClosureOptions,
+);
 
 accountPrivacyRoutes.get(
   "/data-export",

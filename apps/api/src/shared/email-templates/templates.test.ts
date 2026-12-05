@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   accountBannedTemplate,
+  accountClosedTemplate,
   accountRestoredTemplate,
   accountSuspendedTemplate,
   adminInviteTemplate,
@@ -345,6 +346,14 @@ describe("account moderation templates", () => {
 
   it("accountRestoredTemplate returns a fixed subject", () => {
     expect(accountRestoredTemplate().subject).toBe("Your Outfiqe account is active again");
+  });
+
+  it("accountClosedTemplate links the reopen button and states the window", () => {
+    const { html } = accountClosedTemplate("https://outfiqe.com/reopen-account?token=abc", 7);
+
+    expect(html).toContain("https://outfiqe.com/reopen-account?token=abc");
+    expect(html).toContain("Reopen my account");
+    expect(html).toContain("within 7 days");
   });
 });
 

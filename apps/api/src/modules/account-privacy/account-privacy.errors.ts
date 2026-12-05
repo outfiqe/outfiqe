@@ -1,7 +1,35 @@
+import type { AccountClosureBlocker } from "@outfiqe/types";
+
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AppError } from "#middlewares/error-handler.js";
 
 export const accountPrivacyErrors = {
+  closureBlocked: (reasons: AccountClosureBlocker[]) =>
+    new AppError("CLOSURE_BLOCKED", "Your account can't be closed yet.", HTTP_STATUS.CONFLICT, {
+      reasons,
+    }),
+
+  closureEmailFailed: () =>
+    new AppError(
+      "CLOSURE_EMAIL_FAILED",
+      "We couldn't send the email needed to reopen the account, so nothing was changed. Please try again later.",
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
+    ),
+
+  closureConflict: () =>
+    new AppError(
+      "CLOSURE_CONFLICT",
+      "Something changed on this account just now. Please try again.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  reopenLinkInvalid: () =>
+    new AppError(
+      "REOPEN_LINK_INVALID",
+      "This reopen link is invalid or has expired.",
+      HTTP_STATUS.BAD_REQUEST,
+    ),
+
   requestNotFound: () =>
     new AppError("CLOSURE_REQUEST_NOT_FOUND", "Closure request not found.", HTTP_STATUS.NOT_FOUND),
 

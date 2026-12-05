@@ -1,10 +1,10 @@
 import type {
+  AccountClosureOptionsView,
   AccountClosureRequestView,
   AdminAccountClosureRequestPage,
   AdminAccountClosureRequestView,
 } from "@outfiqe/types";
 
-import { prisma } from "#db/prisma.js";
 import type { AccountClosureRequest } from "#generated/prisma/client.js";
 import {
   AccountClosureSource,
@@ -16,20 +16,17 @@ import {
 import { generateOpaqueToken } from "#lib/opaque-token.utils.js";
 import { buildCursorPage, NEXT_PAGE_PROBE_ROWS } from "#lib/pagination.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
-import logger from "#lib/winston.utils.js";
-import { authRepository } from "#modules/auth/auth.repository.js";
+import { authErrors } from "#modules/auth/auth.errors.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
-import { markAccountClosed } from "#redis/closed-account.js";
-import { describeError } from "#redis/redis.utils.js";
-import { userRoom } from "#socket/socket.keys.js";
-import { getIO } from "#socket/socket.server.js";
+import type { UserRecord } from "#modules/users/user.types.js";
 
+import { commitClosure, sendReopenEmail } from "./account-closure.commit.js";
+import { closeAccountImmediately } from "./account-closure.immediate.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import type { ListClosureRequestsQuery } from "./account-privacy.schemas.js";
-
-const CLOSE_UNDERLYING_CONNECTION = true;
+import { isImmediateClosureAccount } from "./account-privacy.utils.js";
 
 type ClosureViewSource = Pick<
   AccountClosureRequest,
@@ -56,6 +53,7 @@ const toClosureView = ({
 
 const toAdminClosureView = (row: AdminClosureRow): AdminAccountClosureRequestView => ({
   ...toClosureView(row),
+  reopenedAt: row.reopenedAt?.toISOString() ?? null,
   resolutionNote: row.resolutionNote,
   resolvedByName: row.resolvedBy?.name ?? null,
   user: row.user,
@@ -85,14 +83,6 @@ const findOrCreatePending = async (
   }
 };
 
-const disconnectSockets = async (userId: string): Promise<void> => {
-  try {
-    await getIO().in(userRoom(userId)).disconnectSockets(CLOSE_UNDERLYING_CONNECTION);
-  } catch (error) {
-    logger.error(`Failed to disconnect closed account ${userId}: ${describeError(error)}`);
-  }
-};
-
 const requireRequest = async (requestId: string) => {
   const request = await accountClosureRepository.findById(requestId);
   if (!request) throw accountPrivacyErrors.requestNotFound();
@@ -107,11 +97,46 @@ const assertNoOpenShop = async (userId: string): Promise<void> => {
   if (accountStatus === AccountStatus.ACTIVE) throw accountPrivacyErrors.shopStillOpen();
 };
 
+const closesImmediately = async ({
+  id,
+  role,
+  accountStatus,
+}: Pick<UserRecord, "id" | "role" | "accountStatus">): Promise<boolean> => {
+  const brandProfile = await brandRepository.findByMemberUserId(id);
+  return isImmediateClosureAccount({
+    role,
+    accountStatus,
+    hasBrandMembership: Boolean(brandProfile),
+  });
+};
+
+const requireUser = async (userId: string): Promise<UserRecord> => {
+  const user = await userRepository.findById(userId);
+  if (!user) throw authErrors.invalidToken();
+  return user;
+};
+
 export const accountClosureService = {
+  async getOptions(userId: string): Promise<AccountClosureOptionsView> {
+    return { isImmediate: await closesImmediately(await requireUser(userId)) };
+  },
+
   async request(
     userId: string,
     reason: string | undefined,
   ): Promise<{ view: AccountClosureRequestView; isNew: boolean }> {
+    const user = await requireUser(userId);
+    if (user.accountStatus === AccountStatus.CLOSED) {
+      const latest = await accountClosureRepository.findLatestForUser(userId);
+      if (!latest) throw authErrors.accountClosed();
+      return { view: toClosureView(latest), isNew: false };
+    }
+
+    if (await closesImmediately(user)) {
+      const closed = await closeAccountImmediately(user, reason ?? null);
+      return { view: toClosureView(closed), isNew: true };
+    }
+
     const { request, isNew } = await findOrCreatePending(
       userId,
       AccountClosureSource.SELF_SERVICE,
@@ -162,28 +187,33 @@ export const accountClosureService = {
   },
 
   async complete(requestId: string, reviewerUserId: string, note: string): Promise<string> {
-    const { user } = await requireRequest(requestId);
+    const { status, user } = await requireRequest(requestId);
     if (user.role === UserRole.ADMIN) throw accountPrivacyErrors.cannotCloseAdmin();
     await assertNoOpenShop(user.id);
+    if (status !== AccountClosureStatus.PENDING) {
+      throw accountPrivacyErrors.requestAlreadyResolved();
+    }
 
-    await prisma.$transaction(async (tx) => {
-      const wasPending = await accountClosureRepository.resolvePending(
-        { id: requestId },
-        {
-          status: AccountClosureStatus.COMPLETED,
-          resolvedById: reviewerUserId,
-          resolutionNote: note,
-        },
-        tx,
-      );
-      if (!wasPending) throw accountPrivacyErrors.requestAlreadyResolved();
+    const hasReopenEmail = user.accountStatus === AccountStatus.ACTIVE;
+    if (hasReopenEmail) await sendReopenEmail(user.email, requestId);
 
-      await userRepository.markClosed(user.id, tx);
-      await authRepository.deleteAllRefreshTokensForUser(user.id, tx);
+    await commitClosure({
+      userId: user.id,
+      hasReopenEmail,
+      recordClosure: async (tx, timing) => {
+        const wasPending = await accountClosureRepository.resolvePending(
+          { id: requestId },
+          {
+            ...timing,
+            status: AccountClosureStatus.COMPLETED,
+            resolvedById: reviewerUserId,
+            resolutionNote: note,
+          },
+          tx,
+        );
+        if (!wasPending) throw accountPrivacyErrors.requestAlreadyResolved();
+      },
     });
-
-    await markAccountClosed(user.id);
-    await disconnectSockets(user.id);
     return user.id;
   },
 

@@ -1,3 +1,4 @@
+export * from "./account-closure";
 export * from "./analytics";
 export * from "./avatar";
 export * from "./email-logo";

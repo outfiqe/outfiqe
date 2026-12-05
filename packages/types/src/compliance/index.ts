@@ -23,7 +23,19 @@ export type SellerDisclosure = {
   returnTerms: string;
 };
 
-export type AccountClosureStatus = "PENDING" | "COMPLETED" | "CANCELLED";
+export type AccountClosureStatus = "PENDING" | "COMPLETED" | "CANCELLED" | "REOPENED";
+
+export type AccountClosureBlocker =
+  | "OPEN_ORDERS"
+  | "UNSETTLED_REFUNDS"
+  | "OPEN_DELIVERY_DISPUTES"
+  | "UNPAID_COMMISSIONS"
+  | "OPEN_OUTFIT_OFFERS"
+  | "UNPAID_OFFER_PAYOUTS"
+  | "OPEN_WITHDRAW_REQUESTS"
+  | "AVAILABLE_BALANCE";
+
+export type AccountClosureOptionsView = { isImmediate: boolean };
 
 export type AccountClosureSource = "SELF_SERVICE" | "FACEBOOK_DATA_DELETION";
 
@@ -38,6 +50,7 @@ export type AccountClosureRequestView = {
 };
 
 export type AdminAccountClosureRequestView = AccountClosureRequestView & {
+  reopenedAt: string | null;
   resolutionNote: string | null;
   resolvedByName: string | null;
   user: {

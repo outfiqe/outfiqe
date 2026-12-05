@@ -126,7 +126,7 @@ export const registerCrmInviteSchema = z
 
 export const validateTokenQuerySchema = z.object({
   token: z.string().min(1),
-  purpose: z.enum(TokenPurpose),
+  purpose: z.enum([TokenPurpose.EMAIL_VERIFICATION, TokenPurpose.PASSWORD_RESET]),
 });
 
 export const resendVerificationSchema = z.object({

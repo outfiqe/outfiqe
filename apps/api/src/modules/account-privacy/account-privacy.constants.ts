@@ -1,3 +1,8 @@
+import type { AccountClosureBlocker } from "@outfiqe/types";
+import { millisecondsInMinute } from "date-fns/constants";
+
+import { CommissionStatus, FulfilmentStatus, OutfitOfferStatus } from "#generated/prisma/enums.js";
+
 export const DATA_EXPORT_COLLECTION_LIMIT = 1_000;
 
 export const DATA_EXPORT_RATE_LIMIT_MAX_REQUESTS = 5;
@@ -10,3 +15,37 @@ export const DEFAULT_CLOSURE_PAGE_SIZE = 20;
 export const MAX_CLOSURE_PAGE_SIZE = 50;
 
 export const CLOSURE_AUDIT_TARGET_TYPE = "account-closure-request";
+
+export const REOPEN_PATH = "/reopen-account";
+export const REOPEN_IP_RATE_LIMIT_WINDOW_MS = 15 * millisecondsInMinute;
+export const REOPEN_IP_RATE_LIMIT_MAX_REQUESTS = 10;
+export const REOPEN_TOKEN_MAX_LENGTH = 2_000;
+
+export const CLOSURE_BLOCKERS = [
+  "OPEN_ORDERS",
+  "UNSETTLED_REFUNDS",
+  "OPEN_DELIVERY_DISPUTES",
+  "UNPAID_COMMISSIONS",
+  "OPEN_OUTFIT_OFFERS",
+  "UNPAID_OFFER_PAYOUTS",
+  "OPEN_WITHDRAW_REQUESTS",
+  "AVAILABLE_BALANCE",
+] as const satisfies readonly AccountClosureBlocker[];
+
+export const OPEN_ORDER_STATUSES: FulfilmentStatus[] = [
+  FulfilmentStatus.PLACED,
+  FulfilmentStatus.PACKED,
+  FulfilmentStatus.SHIPPED,
+];
+
+export const UNPAID_COMMISSION_STATUSES: CommissionStatus[] = [
+  CommissionStatus.PENDING,
+  CommissionStatus.APPROVED,
+  CommissionStatus.AVAILABLE,
+];
+
+export const OPEN_OUTFIT_OFFER_STATUSES: OutfitOfferStatus[] = [
+  OutfitOfferStatus.AWAITING_RESPONSE,
+  OutfitOfferStatus.ACCEPTED,
+  OutfitOfferStatus.POSTED,
+];

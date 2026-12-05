@@ -23,6 +23,14 @@ export const markAccountClosed = async (userId: string): Promise<void> => {
   }
 };
 
+export const clearAccountClosed = async (userId: string): Promise<void> => {
+  try {
+    await redis.del(redisKeys.closedAccount(userId));
+  } catch (error) {
+    logger.error(`Failed to clear closed account flag for ${userId}: ${describeError(error)}`);
+  }
+};
+
 export const isAccountMarkedClosed = async (userId: string): Promise<boolean> => {
   try {
     return (await redis.get(redisKeys.closedAccount(userId))) !== null;

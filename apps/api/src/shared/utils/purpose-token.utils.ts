@@ -16,8 +16,7 @@ type SignPurposeTokenInput = {
 const isPurposeTokenPayload = (payload: JwtPayload): payload is PurposeTokenPayload =>
   typeof payload.sub === "string" &&
   typeof payload.jti === "string" &&
-  (payload.purpose === TokenPurpose.EMAIL_VERIFICATION ||
-    payload.purpose === TokenPurpose.PASSWORD_RESET);
+  Object.values(TokenPurpose).some((purpose) => purpose === payload.purpose);
 
 export const signPurposeToken = (payload: SignPurposeTokenInput, expiresIn: string): string => {
   const options: jwt.SignOptions = {

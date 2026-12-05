@@ -216,6 +216,7 @@ export const dataExportRepository = {
           reason: true,
           requestedAt: true,
           resolvedAt: true,
+          reopenedAt: true,
         },
       }),
     ]);

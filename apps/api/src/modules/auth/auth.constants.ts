@@ -11,6 +11,10 @@ export const PURPOSE_ERROR_COPY: Record<TokenPurpose, { invalid: string; expired
     invalid: "This reset link is invalid or has expired.",
     expired: "This reset link has expired. Please request a new one.",
   },
+  [TokenPurpose.ACCOUNT_REOPEN]: {
+    invalid: "This reopen link is invalid or has expired.",
+    expired: "This reopen link is invalid or has expired.",
+  },
 };
 
 export const REFRESH_TOKEN_RETENTION_DAYS = 30;

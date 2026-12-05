@@ -1,9 +1,12 @@
+import { subDays } from "date-fns/subDays";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  AccountClosureSource,
   AccountClosureStatus,
   AccountStatus,
   BrandRole,
@@ -15,11 +18,27 @@ import {
   csrfCookie,
   DEFAULT_TEST_PASSWORD,
   insertRefreshToken,
+  mintPurposeToken,
   TEST_CSRF_TOKEN,
 } from "#test/integration/auth-fixtures.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import { createOrder } from "#test/integration/order-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
+import { grantAvailableCommission } from "#test/integration/withdraw-fixtures.js";
+
+const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
+
+vi.mock("#lib/email.utils.js", () => ({ sendEmail: sendEmailMock }));
+
+const REOPEN_TOKEN_PATTERN = /reopen-account\?token=([\w.-]+)/;
+const PAST_REOPEN_WINDOW_DAYS = 8;
+const COMMISSION_AMOUNT = 250;
+
+beforeEach(() => {
+  sendEmailMock.mockReset();
+  sendEmailMock.mockResolvedValue(true);
+});
 
 const requestClosure = (authHeader: string) =>
   request(testApp)
@@ -33,9 +52,165 @@ const completeClosure = (requestId: string, authHeader: string) =>
     .set("Authorization", authHeader)
     .send({ note: "Confirmed with the account holder" });
 
-describe("account closure requests", () => {
-  it("keeps one pending request that the account holder can cancel", async () => {
+const reopenAccount = (token: string) =>
+  request(testApp).post("/api/account/reopen").send({ token });
+
+const signIn = (email: string) =>
+  request(testApp).post("/api/auth/login").send({ email, password: DEFAULT_TEST_PASSWORD });
+
+const readEmailedReopenToken = (): string => {
+  const sentBody: string = sendEmailMock.mock.lastCall?.[0].body ?? "";
+  const token = REOPEN_TOKEN_PATTERN.exec(sentBody)?.[1];
+  if (!token) throw new Error("No reopen link was emailed");
+  return token;
+};
+
+const findAccountStatus = async (userId: string) => {
+  const { accountStatus } = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  return accountStatus;
+};
+
+const findClosureRequest = (requestId: string) =>
+  prisma.accountClosureRequest.findUniqueOrThrow({ where: { id: requestId } });
+
+describe("self-service account closure", () => {
+  it("closes a customer account at once, keeping its records", async () => {
     const holder = await createSignedInUser();
+    const refreshToken = await insertRefreshToken(holder.userId);
+
+    const options = await request(testApp)
+      .get("/api/account/closure-options")
+      .set("Authorization", holder.authHeader);
+    const closed = await requestClosure(holder.authHeader);
+    const repeated = await requestClosure(holder.authHeader);
+
+    expect(options.body.data).toEqual({ isImmediate: true });
+    expect(closed.status).toBe(HTTP_STATUS.CREATED);
+    expect(closed.body.data).toMatchObject({ status: AccountClosureStatus.COMPLETED });
+    expect(repeated.status).toBe(HTTP_STATUS.OK);
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(sendEmailMock.mock.lastCall?.[0]).toMatchObject({ to: holder.email });
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: holder.userId } });
+    expect(user).toMatchObject({ accountStatus: AccountStatus.CLOSED, email: holder.email });
+    expect(await prisma.refreshToken.count({ where: { userId: holder.userId } })).toBe(0);
+
+    const login = await signIn(holder.email);
+    const refresh = await request(testApp)
+      .post("/api/auth/refresh")
+      .set("Cookie", [`refresh_token=${refreshToken}`, csrfCookie()])
+      .set(CSRF_HEADER_NAME, TEST_CSRF_TOKEN);
+
+    expect(login.body.code).toBe("ACCOUNT_CLOSED");
+    expect(refresh.status).toBe(HTTP_STATUS.UNAUTHORIZED);
+    await expect(issueTokens(user)).rejects.toMatchObject({ code: "ACCOUNT_CLOSED" });
+  });
+
+  it("reopens from the emailed link exactly once", async () => {
+    const holder = await createSignedInUser();
+    const { body } = await requestClosure(holder.authHeader);
+    const token = readEmailedReopenToken();
+
+    const reopened = await reopenAccount(token);
+    const repeated = await reopenAccount(token);
+
+    expect(reopened.status).toBe(HTTP_STATUS.OK);
+    expect(repeated.body.code).toBe("REOPEN_LINK_INVALID");
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+    expect((await signIn(holder.email)).status).toBe(HTTP_STATUS.OK);
+    const closureRequest = await findClosureRequest(body.data.id);
+    expect(closureRequest.status).toBe(AccountClosureStatus.REOPENED);
+    expect(closureRequest.reopenedAt).not.toBeNull();
+  });
+
+  it("makes the closure permanent once the window has passed", async () => {
+    const holder = await createSignedInUser();
+    const { body } = await requestClosure(holder.authHeader);
+    await prisma.accountClosureRequest.update({
+      where: { id: body.data.id },
+      data: {
+        resolvedAt: subDays(new Date(), PAST_REOPEN_WINDOW_DAYS),
+        reopenableUntil: subDays(new Date(), 1),
+      },
+    });
+
+    const response = await reopenAccount(readEmailedReopenToken());
+
+    expect(response.body.code).toBe("REOPEN_LINK_INVALID");
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+  });
+
+  it("rejects links that are forged, expired or meant for something else", async () => {
+    const holder = await createSignedInUser();
+    const { body } = await requestClosure(holder.authHeader);
+
+    const responses = await Promise.all(
+      [
+        "not-a-token",
+        mintPurposeToken(body.data.id, TokenPurpose.ACCOUNT_REOPEN, "-1h"),
+        mintPurposeToken(body.data.id, TokenPurpose.PASSWORD_RESET),
+      ].map(reopenAccount),
+    );
+
+    expect(responses.map((response) => response.body.code)).toEqual([
+      "REOPEN_LINK_INVALID",
+      "REOPEN_LINK_INVALID",
+      "REOPEN_LINK_INVALID",
+    ]);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+  });
+
+  it("changes nothing when the reopen email cannot be sent", async () => {
+    const holder = await createSignedInUser();
+    sendEmailMock.mockResolvedValue(false);
+
+    const response = await requestClosure(holder.authHeader);
+
+    expect(response.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+    expect(response.body.code).toBe("CLOSURE_EMAIL_FAILED");
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+    expect(await prisma.accountClosureRequest.count({ where: { userId: holder.userId } })).toBe(0);
+  });
+
+  it("names what still has to be settled and leaves the account open", async () => {
+    const holder = await createSignedInUser();
+    await createOrder(holder.userId, "SHIPPED");
+    await grantAvailableCommission(holder.userId, COMMISSION_AMOUNT);
+
+    const response = await requestClosure(holder.authHeader);
+
+    expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(response.body.code).toBe("CLOSURE_BLOCKED");
+    expect(response.body.details).toEqual({
+      reasons: ["OPEN_ORDERS", "UNPAID_COMMISSIONS", "AVAILABLE_BALANCE"],
+    });
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+  });
+
+  it("completes a request that was already waiting", async () => {
+    const holder = await createSignedInUser();
+    const waiting = await prisma.accountClosureRequest.create({
+      data: {
+        userId: holder.userId,
+        source: AccountClosureSource.FACEBOOK_DATA_DELETION,
+        confirmationCode: "waiting-code",
+      },
+    });
+
+    const response = await requestClosure(holder.authHeader);
+
+    expect(response.body.data).toMatchObject({
+      id: waiting.id,
+      status: AccountClosureStatus.COMPLETED,
+    });
+    expect((await reopenAccount(readEmailedReopenToken())).status).toBe(HTTP_STATUS.OK);
+  });
+});
+
+describe("account closure requests handled by the platform", () => {
+  it("keeps one pending request that the account holder can cancel", async () => {
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
 
     const first = await requestClosure(holder.authHeader);
     const repeated = await requestClosure(holder.authHeader);
@@ -47,6 +222,7 @@ describe("account closure requests", () => {
       .set("Authorization", holder.authHeader);
 
     expect(first.status).toBe(HTTP_STATUS.CREATED);
+    expect(first.body.data).toMatchObject({ status: AccountClosureStatus.PENDING });
     expect(repeated.status).toBe(HTTP_STATUS.OK);
     expect(repeated.body.data.id).toBe(first.body.data.id);
     expect(cancelled.status).toBe(HTTP_STATUS.OK);
@@ -54,10 +230,9 @@ describe("account closure requests", () => {
     expect(await prisma.accountClosureRequest.count({ where: { userId: holder.userId } })).toBe(1);
   });
 
-  it("closes the account on completion so it cannot sign in again, keeping its records", async () => {
+  it("closes an active account on completion and emails a reopen link", async () => {
     const admin = await createAdminSession();
-    const holder = await createSignedInUser();
-    const refreshToken = await insertRefreshToken(holder.userId);
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
     const { body } = await requestClosure(holder.authHeader);
 
     const queue = await request(testApp)
@@ -69,27 +244,51 @@ describe("account closure requests", () => {
     expect(queue.body.data.requests).toMatchObject([{ user: { id: holder.userId } }]);
     expect(completed.status).toBe(HTTP_STATUS.OK);
     expect(repeated.status).toBe(HTTP_STATUS.CONFLICT);
-
-    const closed = await prisma.user.findUniqueOrThrow({ where: { id: holder.userId } });
-    expect(closed).toMatchObject({ accountStatus: AccountStatus.CLOSED, email: holder.email });
-    expect(await prisma.refreshToken.count({ where: { userId: holder.userId } })).toBe(0);
-
-    const login = await request(testApp)
-      .post("/api/auth/login")
-      .send({ email: holder.email, password: DEFAULT_TEST_PASSWORD });
-    const refresh = await request(testApp)
-      .post("/api/auth/refresh")
-      .set("Cookie", [`refresh_token=${refreshToken}`, csrfCookie()])
-      .set(CSRF_HEADER_NAME, TEST_CSRF_TOKEN);
-
-    expect(login.body.code).toBe("ACCOUNT_CLOSED");
-    expect(refresh.status).toBe(HTTP_STATUS.UNAUTHORIZED);
-    await expect(issueTokens(closed)).rejects.toMatchObject({ code: "ACCOUNT_CLOSED" });
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
 
     const audit = await prisma.platformAuditLog.findFirst({
       where: { targetId: body.data.id, actorUserId: admin.userId },
     });
     expect(audit).not.toBeNull();
+
+    expect((await reopenAccount(readEmailedReopenToken())).status).toBe(HTTP_STATUS.OK);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+  });
+
+  it.each([AccountStatus.SUSPENDED, AccountStatus.BANNED])(
+    "never offers a way back to a %s account",
+    async (accountStatus) => {
+      const admin = await createAdminSession();
+      const holder = await createSignedInUser();
+      await prisma.user.update({ where: { id: holder.userId }, data: { accountStatus } });
+      const { body } = await requestClosure(holder.authHeader);
+
+      const completed = await completeClosure(body.data.id, admin.authHeader);
+      const reopened = await reopenAccount(
+        mintPurposeToken(body.data.id, TokenPurpose.ACCOUNT_REOPEN),
+      );
+
+      expect(completed.status).toBe(HTTP_STATUS.OK);
+      expect(sendEmailMock).not.toHaveBeenCalled();
+      expect(reopened.body.code).toBe("REOPEN_LINK_INVALID");
+      expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSED);
+    },
+  );
+
+  it("keeps the request waiting when the reopen email cannot be sent", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    const { body } = await requestClosure(holder.authHeader);
+    sendEmailMock.mockResolvedValue(false);
+
+    const response = await completeClosure(body.data.id, admin.authHeader);
+
+    expect(response.body.code).toBe("CLOSURE_EMAIL_FAILED");
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+    expect(await findClosureRequest(body.data.id)).toMatchObject({
+      status: AccountClosureStatus.PENDING,
+    });
   });
 
   it("does not close a platform team account", async () => {
@@ -104,7 +303,7 @@ describe("account closure requests", () => {
 
   it("lets the platform cancel a pending request", async () => {
     const admin = await createAdminSession();
-    const holder = await createSignedInUser();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
     const { body } = await requestClosure(holder.authHeader);
 
     const response = await request(testApp)
@@ -113,9 +312,10 @@ describe("account closure requests", () => {
       .send({});
 
     expect(response.status).toBe(HTTP_STATUS.OK);
-    expect(
-      await prisma.accountClosureRequest.findUniqueOrThrow({ where: { id: body.data.id } }),
-    ).toMatchObject({ status: AccountClosureStatus.CANCELLED, resolvedById: admin.userId });
+    expect(await findClosureRequest(body.data.id)).toMatchObject({
+      status: AccountClosureStatus.CANCELLED,
+      resolvedById: admin.userId,
+    });
   });
 
   it("refuses to close the owner of a shop that is still open", async () => {
@@ -138,11 +338,6 @@ describe("account closure requests", () => {
     const completion = await completeClosure(body.data.id, admin.authHeader);
 
     expect(completion.status).toBe(HTTP_STATUS.CONFLICT);
-    expect(
-      await prisma.user.findUnique({
-        where: { id: owner.userId },
-        select: { accountStatus: true },
-      }),
-    ).toEqual({ accountStatus: AccountStatus.ACTIVE });
+    expect(await findAccountStatus(owner.userId)).toBe(AccountStatus.ACTIVE);
   });
 });
