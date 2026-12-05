@@ -294,6 +294,17 @@ export const OrderDetailBody = ({ orderId }: OrderDetailBodyProps) => {
         />
       )}
 
+      {!awaitingPayment && (
+        <p className="mt-6 text-center text-sm">
+          <Link
+            href={`/print/receipt/${id}`}
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            View receipt
+          </Link>
+        </p>
+      )}
+
       <div className="mt-6 flex justify-center gap-2.5">
         <Button asChild variant="outline">
           <Link href="/orders">All orders</Link>

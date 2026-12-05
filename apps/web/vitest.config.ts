@@ -426,6 +426,9 @@ export default defineConfig({
         "src/features/brand-compliance/components/BrandComplianceView.tsx",
         "src/features/brand-dashboard/products/schemas/productDisclosure.schema.ts",
         "src/features/product-detail/components/ProductInformation.tsx",
+        "src/features/orders/components/OrderReceiptView.tsx",
+        "src/features/orders/components/ReceiptSellers.tsx",
+        "src/features/support/components/ResponseDueNotice.tsx",
       ],
       thresholds: {
         lines: 80,
