@@ -12,9 +12,9 @@ export const reviewSortSchema = z.enum([
 export type ReviewSort = z.infer<typeof reviewSortSchema>;
 
 export const reviewAuthorSchema = z.object({
-  id: z.string(),
+  id: z.string().nullable(),
   name: z.string(),
-  handle: z.string(),
+  handle: z.string().nullable(),
   avatarUrl: z.string().nullable(),
 });
 

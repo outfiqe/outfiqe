@@ -1,5 +1,6 @@
 import type { ResponsiveImage } from "@outfiqe/types";
 
+import type { AccountStatus } from "#generated/prisma/enums.js";
 import type { ImageAssetForResponsiveImage } from "#lib/responsive-image.utils.js";
 
 import type { REVIEW_SORT_VALUES } from "./product-review.constants.js";
@@ -7,10 +8,18 @@ import type { REVIEW_SORT_VALUES } from "./product-review.constants.js";
 export type ReviewSort = (typeof REVIEW_SORT_VALUES)[number];
 
 export type ReviewAuthor = {
+  id: string | null;
+  name: string;
+  handle: string | null;
+  avatarUrl: string | null;
+};
+
+type ReviewAuthorRow = {
   id: string;
   name: string;
   handle: string;
   avatarUrl: string | null;
+  accountStatus: AccountStatus;
 };
 
 export type ProductReviewRow = {
@@ -22,7 +31,7 @@ export type ProductReviewRow = {
   helpfulCount: number;
   createdAt: Date;
   updatedAt: Date;
-  user: ReviewAuthor;
+  user: ReviewAuthorRow;
   images: { url: string; imageAsset: ImageAssetForResponsiveImage | null }[];
 };
 

@@ -12,7 +12,9 @@ import type {
 } from "./product-review.types.js";
 
 const withAuthorAndImages = {
-  user: { select: { id: true, name: true, handle: true, avatarUrl: true } },
+  user: {
+    select: { id: true, name: true, handle: true, avatarUrl: true, accountStatus: true },
+  },
   images: {
     orderBy: { sortOrder: "asc" as const },
     select: { url: true, imageAsset: { select: RESPONSIVE_IMAGE_ASSET_SELECT } },
