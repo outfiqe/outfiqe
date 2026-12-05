@@ -13,6 +13,7 @@ export const riderRegisterSchema = z
     phone: phoneField,
     password: passwordField,
     confirmPassword: z.string(),
+    acceptedPolicyVersionIds: z.array(z.string()).optional(),
   })
   .refine(passwordsMatch, CONFIRM_PASSWORD_ISSUE);
 

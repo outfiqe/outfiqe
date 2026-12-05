@@ -1,4 +1,4 @@
-import type { ApiErrorEnvelope, ApiSuccessEnvelope } from "@outfiqe/types";
+import type { ApiErrorEnvelope, ApiSuccessEnvelope, PendingPolicyDocument } from "@outfiqe/types";
 import type { AxiosError } from "axios";
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
 
@@ -11,6 +11,17 @@ type RetriableConfig = InternalAxiosRequestConfig & { skipAuthRetry?: boolean; _
 const CSRF_TOKEN_COOKIE_NAME = "csrf_token";
 const CSRF_TOKEN_HEADER_NAME = "X-CSRF-Token";
 const ACCOUNT_SUSPENDED_CODE = "ACCOUNT_SUSPENDED";
+const AGREEMENT_REQUIRED_CODE = "AGREEMENT_REQUIRED";
+const FORBIDDEN_STATUS = 403;
+
+export type AgreementRequiredDetails = { pendingDocuments: PendingPolicyDocument[] };
+type AgreementRequiredHandler = (details: AgreementRequiredDetails) => void;
+
+const isAgreementRequiredDetails = (value: unknown): value is AgreementRequiredDetails =>
+  typeof value === "object" &&
+  value !== null &&
+  "pendingDocuments" in value &&
+  Array.isArray(value.pendingDocuments);
 
 export type SuspendedAccountDetails = { reason: string; expiresAt: string | null };
 type SuspendedHandler = (details: SuspendedAccountDetails) => void;
@@ -42,6 +53,7 @@ export const createApiClient = ({
   let pendingSession: Promise<void> | null = null;
   let unauthorizedHandler: (() => void) | null = null;
   let suspendedHandler: SuspendedHandler | null = null;
+  let agreementRequiredHandler: AgreementRequiredHandler | null = null;
   let refreshPromise: Promise<string> | null = null;
 
   const setAccessToken = (token: string | null): void => {
@@ -56,6 +68,10 @@ export const createApiClient = ({
 
   const setSuspendedHandler = (handler: SuspendedHandler | null): void => {
     suspendedHandler = handler;
+  };
+
+  const setAgreementRequiredHandler = (handler: AgreementRequiredHandler | null): void => {
+    agreementRequiredHandler = handler;
   };
 
   const http = axios.create({ baseURL, withCredentials: true });
@@ -134,6 +150,12 @@ export const createApiClient = ({
         suspendedHandler?.(details);
       }
 
+      const isGatedByAgreement =
+        code === AGREEMENT_REQUIRED_CODE && error.response?.status === FORBIDDEN_STATUS;
+      if (isGatedByAgreement && isAgreementRequiredDetails(details)) {
+        agreementRequiredHandler?.(details);
+      }
+
       throw new ApiClientError(
         message ?? error.message ?? "Request failed",
         code ?? "UNKNOWN_ERROR",
@@ -196,6 +218,7 @@ export const createApiClient = ({
     getAccessToken,
     setUnauthorizedHandler,
     setSuspendedHandler,
+    setAgreementRequiredHandler,
     waitForSession,
     refresh: refreshAccessToken,
   };

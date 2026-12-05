@@ -7,8 +7,9 @@ export const {
   getAccessToken,
   setUnauthorizedHandler,
   setSuspendedHandler,
+  setAgreementRequiredHandler,
   waitForSession,
 } = client;
 export const apiClient = client;
 export { ApiClientError };
-export type { SuspendedAccountDetails } from "@outfiqe/client";
+export type { AgreementRequiredDetails, SuspendedAccountDetails } from "@outfiqe/client";

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { LegalDocument, MarketingShell } from "@/features/marketing";
+import { LegalDocument } from "@/features/marketing";
+import { PolicyPage } from "@/features/policies/components/PolicyPage";
 import { buildPageMetadata } from "@/shared/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -12,8 +13,8 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 const CookiesPage = () => (
-  <MarketingShell
-    width="prose"
+  <PolicyPage
+    documentType="COOKIE_POLICY"
     breadcrumbs={[
       { name: "Home", path: "/" },
       { name: "Legal", path: "/legal/cookies" },
@@ -83,7 +84,7 @@ const CookiesPage = () => (
         We will update this policy as our use of cookies changes and publish the new version here.
       </p>
     </LegalDocument>
-  </MarketingShell>
+  </PolicyPage>
 );
 
 export default CookiesPage;
