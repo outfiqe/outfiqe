@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
+import { isPubliclyVisiblePerson } from "#lib/person-visibility.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import { isUserOnline } from "#socket/socket.presence.js";
@@ -63,7 +64,7 @@ export const conversationService = {
     }
 
     const target = await userRepository.findById(targetUserId);
-    if (!target) {
+    if (!target || !isPubliclyVisiblePerson(target)) {
       throw chatErrors.notFound();
     }
 

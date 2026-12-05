@@ -263,3 +263,11 @@ plumbing rather than introducing a parallel mechanism:
 6. Remaining hardening not already covered by Phase 2's day-one rate limiting: socket message-size
    caps, reconnection message replay, an origin-allowlist review for the socket handshake (OWASP
    WebSocket Security Cheat Sheet).
+
+## Hidden accounts
+
+Messages from an account that is not `ACTIVE` stay for the other people. The sender, the other
+participant, group members, blocked contacts and the names inside system messages show
+"Deactivated account" with no handle, avatar, online state or last seen time. Contact search and
+conversation search by name do not match the account, and a new direct conversation with it cannot
+be started. Stored messages and previews are unchanged.
