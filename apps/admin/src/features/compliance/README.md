@@ -17,6 +17,7 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 - `acceptances/` - accepted and pending counts for the versions in force, and the filterable list of
   acceptance records.
 - `business-details/` - the platform's own business and grievance officer details.
+- `selling-requirements/` - the switch that holds brands back from selling, with its counts.
 
 ## Funnel
 
@@ -35,6 +36,9 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 
 6. Business details holds optional fields. Saving replaces the whole set, so an emptied field is
    cleared. Nothing is filled in on the business's behalf.
+7. Selling requirements shows how many active brands do not meet the requirements. Turning the
+   switch on or off asks for confirmation with that count. It cannot be turned on until a seller
+   agreement is published.
 
 **Technical:** route → page → feature `api/` → `/api/platform/brand-compliance` or
 `/api/platform/policies`.
