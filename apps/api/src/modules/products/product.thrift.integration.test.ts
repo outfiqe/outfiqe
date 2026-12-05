@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { BrandRole, ProductStatus, UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { giveBrandBusinessDetails } from "#test/integration/brand-compliance-fixtures.js";
 import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import {
   createSizeStandard,
@@ -38,6 +39,7 @@ const createBrand = async () => {
     },
   });
   await makeBrandPickupReady(brand.id);
+  await giveBrandBusinessDetails(brand.id);
   return brand;
 };
 

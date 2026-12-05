@@ -9,6 +9,7 @@ import { BrandRole, PolicyDocumentType } from "#generated/prisma/enums.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
   approveCurrentSubmission,
+  giveBrandBusinessDetails,
   saveVerification,
   setSellingEnforcement,
 } from "#test/integration/brand-compliance-fixtures.js";
@@ -28,6 +29,7 @@ import { testApp } from "#test/integration/test-app.js";
 const prepareProductBody = async (brandId: string) => {
   await ensureProductType();
   await makeBrandPickupReady(brandId);
+  await giveBrandBusinessDetails(brandId);
   const { sizeStandardId, standardLabelId } = await createSizeStandard(brandId);
   const category = await prisma.category.create({
     data: { slug: `disclosure-${randomUUID().slice(0, 8)}`, name: "Disclosure Category" },

@@ -1,6 +1,7 @@
 import request from "supertest";
 
-import { BrandBusinessType } from "#generated/prisma/enums.js";
+import { prisma } from "#db/prisma.js";
+import { BrandBusinessType, BrandVerificationStatus } from "#generated/prisma/enums.js";
 
 import { testApp } from "./test-app.js";
 
@@ -21,6 +22,16 @@ export const verificationBody = (overrides: Record<string, unknown> = {}) => ({
   returnTerms: "Returns within the stated period.",
   ...overrides,
 });
+
+export const giveBrandBusinessDetails = (
+  brandId: string,
+  status: BrandVerificationStatus = BrandVerificationStatus.SUBMITTED,
+) =>
+  prisma.brandVerification.upsert({
+    where: { brandId },
+    create: { ...verificationBody(), brandId, status },
+    update: { status },
+  });
 
 export const saveVerification = (authHeader: string, overrides: Record<string, unknown> = {}) =>
   request(testApp)

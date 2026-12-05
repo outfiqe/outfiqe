@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { InventoryMovementKind, ProductStatus } from "#generated/prisma/enums.js";
 import { createAdminSessionWithPlatformPermissions } from "#test/integration/auth-helpers.js";
+import { giveBrandBusinessDetails } from "#test/integration/brand-compliance-fixtures.js";
 import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import {
   type BrandOwnerSession,
@@ -16,6 +17,7 @@ import { testApp } from "#test/integration/test-app.js";
 const createUploadingBrandOwnerSession = async (): Promise<BrandOwnerSession> => {
   const session = await createBrandOwnerSession();
   await makeBrandPickupReady(session.brandId);
+  await giveBrandBusinessDetails(session.brandId);
   return session;
 };
 

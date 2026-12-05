@@ -11,7 +11,8 @@ The product catalogue: brands list, edit, discount and restock products; the adm
 - `product.service.ts` — `productService`, the only object the controller and other modules import. Holds `create`, `update` (both resolve sizes from the brand's size standard and refuse fit data for types without charts), `updateSizeChart`, `delete` and `listMine` (a brand's own products) and spreads in every topic service below.
 - `product.repository.ts` — `productRepository`: product create/update/approve/reject/soft-delete, `updateSizeChart`, lookups by id, a brand's own list and the admin review list (with each size's fit range). Spreads in every topic repository below, and re-exports `DbClient`.
 - `product.query-helpers.ts` — the Prisma include and stock helpers several topics share: `withActiveDiscount` (also used by `../outfits` and `../sale`), `withBrandAndCategories` (sizes carry their fit-range columns), `withTotalStock`, and `withTotalStockAndSizes` / `toWithTotalStockAndSizes` (sizes mapped to `{ id, label, stock, fitRange }`).
-- `product.guards.ts` — `requireOwnedProduct`, the brand-ownership check every write path uses.
+- `product.guards.ts` — `requireOwnedProduct`, the brand-ownership check every write path uses,
+  and `assertBusinessDetailsProvided`, the check before a new product.
 - `product.utils.ts`, `product.constants.ts`, `product.types.ts`, `product.schemas.ts` — mappers, named values, shapes and request validation.
 - `product.jobs.ts` — the nightly inventory-ledger reconciliation.
 - `catalog/` — public browsing: `catalog.service.ts` (`productCatalogService`: listing with filters and sort, search, `autocomplete`, the trending/sale/new-arrival rails, brand storefronts, the product page with its size chart, `listFitting` for `GET /products/fits`, batched `isSaved` flags) and `catalog.repository.ts` (`productCatalogRepository`: the public filters including the fit-range condition, the thrift sold-out exclusion, per-page sales stats).
@@ -27,6 +28,15 @@ Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `in
 **User-facing:** a brand adds a product with sizes, images and stock; the admin team approves it; shoppers find it by browsing, searching or filtering, see who has worn it and how many sold, and buy it. The brand can restock, discount, edit or delete it at any time.
 
 **Technical:** `product.routes.ts` → `product.controller.ts` → `productService` (or the topic service it spreads in) → `productRepository` (or a topic repository) → Postgres via Prisma, with Redis and an in-process LRU caching autocomplete. `../orders` calls `decrementStockForItems`/`restoreStockForItems` inside its own checkout and cancellation transactions.
+
+## A brand adds its business details before it uploads
+
+`productService.create` refuses with `403 BUSINESS_DETAILS_REQUIRED` while the brand has no
+business details (`BrandVerification`, see `../brand-compliance`) or they were sent back
+(`REJECTED`). `SUBMITTED` and `VERIFIED` details are enough, and the check applies whether or not
+the selling requirements are switched on. `assertBusinessDetailsProvided` (`product.guards.ts`)
+is the check. It covers only adding a product: viewing, editing, stock, discounts and delete do not
+ask for business details. `productService.create` is the one path that creates a brand product.
 
 ## A brand needs a pickup address Outfiqe collects from before it uploads
 

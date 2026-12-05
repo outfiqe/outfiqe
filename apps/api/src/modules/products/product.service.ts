@@ -16,7 +16,7 @@ import { productCatalogService } from "./catalog/catalog.service.js";
 import { productDiscountService } from "./discounts/discount.service.js";
 import { productInventoryService, recordNewSizeStock } from "./inventory/inventory.service.js";
 import { productErrors } from "./product.errors.js";
-import { requireOwnedProduct } from "./product.guards.js";
+import { assertBusinessDetailsProvided, requireOwnedProduct } from "./product.guards.js";
 import { productRepository } from "./product.repository.js";
 import type {
   CreateProductBody,
@@ -166,6 +166,7 @@ export const productService = {
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
     const brandId = await requireBrandId(userId);
+    await assertBusinessDetailsProvided(brandId);
     if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
       throw logisticsErrors.pickupAddressRequired();
     }
