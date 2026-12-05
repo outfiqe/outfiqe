@@ -1,4 +1,4 @@
-import type { AccountClosureRequestView } from "@outfiqe/types";
+import type { AccountClosureOptionsView, AccountClosureRequestView } from "@outfiqe/types";
 
 import { apiClient } from "@/shared/lib/apiClient";
 
@@ -8,6 +8,15 @@ export const accountPrivacyApi = {
   async exportData(): Promise<unknown> {
     const res = await apiClient.get<unknown>("/account/data-export");
     return res.data;
+  },
+
+  async getClosureOptions(): Promise<AccountClosureOptionsView> {
+    const res = await apiClient.get<AccountClosureOptionsView>("/account/closure-options");
+    return res.data;
+  },
+
+  async reopenAccount(token: string): Promise<void> {
+    await apiClient.post("/account/reopen", { token });
   },
 
   async getClosureRequest(): Promise<AccountClosureRequestView | null> {

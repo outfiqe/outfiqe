@@ -55,7 +55,8 @@ const MESSAGES: Record<AuthErrorCode, string> = {
     "Your account's email isn't verified with this provider. Please verify it and try again.",
   [AuthErrorCode.OAUTH_EXCHANGE_FAILED]: "Could not complete sign-in. Please try again.",
   [AuthErrorCode.ACCOUNT_SUSPENDED]: "This account has been suspended.",
-  [AuthErrorCode.ACCOUNT_CLOSED]: "This account has been closed.",
+  [AuthErrorCode.ACCOUNT_CLOSED]:
+    "This account has been closed. If you closed it recently, use the reopen button in the email we sent you.",
   [AuthErrorCode.AGREEMENT_REQUIRED]: "Please accept the latest agreements to continue.",
 };
 

@@ -19,13 +19,21 @@ export const useClosureRequest = () => {
     queryFn: accountPrivacyApi.getClosureRequest,
     enabled: isAuthenticated,
   });
+  const closureOptions = useQuery({
+    queryKey: ["account-closure-options", state.user?.id],
+    queryFn: accountPrivacyApi.getClosureOptions,
+    enabled: isAuthenticated,
+  });
   const requestClosure = useMutation<AccountClosureRequestView, ApiClientError, string | undefined>(
-    { mutationFn: accountPrivacyApi.requestClosure, onSuccess: refreshRequest },
+    {
+      mutationFn: accountPrivacyApi.requestClosure,
+      onSuccess: ({ status }) => (status === "PENDING" ? refreshRequest() : undefined),
+    },
   );
   const cancelClosure = useMutation<void, ApiClientError>({
     mutationFn: accountPrivacyApi.cancelClosureRequest,
     onSuccess: refreshRequest,
   });
 
-  return { closureRequest, requestClosure, cancelClosure };
+  return { closureRequest, closureOptions, requestClosure, cancelClosure };
 };
