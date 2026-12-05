@@ -9,6 +9,7 @@ import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import { useReplyToSupportRequest, useSupportRequestThread } from "../hooks/useSupportRequests";
 import { STATUS_LABELS } from "../schemas/support.schema";
+import { ResponseDueNotice } from "./ResponseDueNotice";
 
 const AUTHOR_LABEL: Record<string, string> = {
   REQUESTER: "You",
@@ -41,6 +42,11 @@ export const SupportThread = ({ ticketId, onBack }: { ticketId: string; onBack: 
       <p className="mt-3 font-mono text-xs text-muted-foreground">{ticket.reference}</p>
       <h2 className="mt-1 font-display text-xl font-bold text-foreground">{ticket.subject}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{STATUS_LABELS[ticket.status]}</p>
+      <ResponseDueNotice
+        status={ticket.status}
+        responseDueAt={ticket.responseDueAt}
+        isResponseOverdue={ticket.isResponseOverdue}
+      />
 
       <div className="mt-5 space-y-3">
         {ticket.messages.map((message) => (

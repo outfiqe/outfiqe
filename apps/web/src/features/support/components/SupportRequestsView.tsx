@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { useMySupportRequests } from "../hooks/useSupportRequests";
 import { CATEGORY_LABELS, STATUS_LABELS } from "../schemas/support.schema";
+import { ResponseDueNotice } from "./ResponseDueNotice";
 import { SupportRequestForm } from "./SupportRequestForm";
 import { SupportThread } from "./SupportThread";
 
@@ -86,6 +87,11 @@ export const SupportRequestsView = () => {
               <span>{STATUS_LABELS[ticket.status]}</span>
             </p>
             <p className="mt-1 text-sm font-medium text-foreground">{ticket.subject}</p>
+            <ResponseDueNotice
+              status={ticket.status}
+              responseDueAt={ticket.responseDueAt}
+              isResponseOverdue={ticket.isResponseOverdue}
+            />
           </button>
         ))}
 

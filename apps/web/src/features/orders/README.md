@@ -151,3 +151,9 @@ to pay" no longer sits beside an unexplained total. A fully cancelled order hide
 The "Keep Rs. X ready for the rider" line under the heading uses that same "You pay" amount, not the
 order total, so a cash order asks only for what is left after cancellations. When nothing is left
 (every item on a parcel still on its way was refunded) the line goes and Payment reads "Nothing to pay".
+
+## Order receipt
+
+`components/OrderReceiptView.tsx` (route `/print/receipt/[orderId]`, linked from the order detail once
+payment is no longer awaited) shows the printable receipt from `GET /api/orders/:orderId/receipt`.
+It is a receipt, not a tax invoice, and calculates no tax.
