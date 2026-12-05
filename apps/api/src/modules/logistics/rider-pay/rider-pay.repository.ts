@@ -167,8 +167,8 @@ export const logisticsRiderPayRepository = {
     return Object.fromEntries(sums.map(({ status, _sum }) => [status, _sum.amount ?? NO_AMOUNT]));
   },
 
-  async sumAvailableForUser(userId: string): Promise<number> {
-    const { _sum } = await prisma.riderEarning.aggregate({
+  async sumAvailableForUser(userId: string, client: DbClient = prisma): Promise<number> {
+    const { _sum } = await client.riderEarning.aggregate({
       where: { status: RiderEarningStatus.AVAILABLE, rider: { userId } },
       _sum: { amount: true },
     });
