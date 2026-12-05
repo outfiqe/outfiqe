@@ -110,3 +110,91 @@ export type OwnPolicyAcceptancePage = {
   acceptances: OwnPolicyAcceptance[];
   nextCursor: string | null;
 };
+
+export type BrandVerificationStatus = "SUBMITTED" | "VERIFIED" | "REJECTED";
+
+export type BrandBusinessType =
+  | "SOLE_PROPRIETORSHIP"
+  | "PARTNERSHIP"
+  | "PRIVATE_LIMITED"
+  | "PUBLIC_LIMITED"
+  | "COOPERATIVE"
+  | "OTHER";
+
+export type BrandVerificationDocumentKind =
+  "BUSINESS_REGISTRATION" | "TAX_REGISTRATION" | "REPRESENTATIVE_AUTHORITY" | "OTHER";
+
+export type BrandVerificationDetails = {
+  legalName: string;
+  businessType: BrandBusinessType;
+  registrationNumber: string;
+  registrationAuthority: string;
+  panNumber: string;
+  isVatRegistered: boolean;
+  vatNumber: string | null;
+  registeredAddress: string;
+  representativeName: string;
+  representativeRole: string;
+  representativePhone: string;
+  representativeEmail: string;
+  complaintContact: string;
+  returnTerms: string;
+};
+
+export type BrandVerificationView = BrandVerificationDetails & {
+  status: BrandVerificationStatus;
+  submittedAt: string;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+};
+
+export type BrandVerificationDocumentView = {
+  id: string;
+  kind: BrandVerificationDocumentKind;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+};
+
+export type BrandOutstandingRequirement =
+  | "VERIFICATION_NOT_SUBMITTED"
+  | "VERIFICATION_AWAITING_REVIEW"
+  | "VERIFICATION_REJECTED"
+  | "SELLER_AGREEMENT_NOT_ACCEPTED";
+
+export type BrandSellingBlocker = "ACCOUNT_SUSPENDED" | "REQUIREMENTS_OUTSTANDING";
+
+export type BrandCommissionTier = {
+  id: string;
+  minPrice: number;
+  maxPrice: number | null;
+  feeType: "FLAT" | "PERCENT";
+  flatAmount: number | null;
+  ratePercent: number | null;
+};
+
+export type BrandComplianceOverview = {
+  brand: { id: string; name: string };
+  account: {
+    status: string;
+    suspendedAt: string | null;
+    suspensionReason: string | null;
+    suspensionExpiresAt: string | null;
+  };
+  verification: BrandVerificationView | null;
+  documents: BrandVerificationDocumentView[];
+  agreement: { pendingDocument: PendingPolicyDocument | null; history: OwnPolicyAcceptance[] };
+  commission: {
+    rule: { minimumFeePerUnit: number; tiers: BrandCommissionTier[] } | null;
+    exemptions: { id: string; startsAt: string; endsAt: string; isActive: boolean }[];
+  };
+  settlement: { holdDays: number };
+  selling: {
+    isEnforced: boolean;
+    isHeld: boolean;
+    canSell: boolean;
+    blockers: BrandSellingBlocker[];
+  };
+  outstandingRequirements: BrandOutstandingRequirement[];
+};

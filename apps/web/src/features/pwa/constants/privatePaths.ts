@@ -18,6 +18,7 @@ export const PRIVATE_PATH_PREFIXES = [
   "/checkout",
   "/wishlist",
   "/wallet",
+  "/compliance",
   "/withdraw",
   "/earnings",
   "/payments",

@@ -131,6 +131,7 @@ const BRAND_NAV: SidebarNavItem[] = [
   { id: "orders", href: "/manage-orders", label: "Orders", icon: ShoppingBag },
   { id: "pickup-locations", href: "/pickup-locations", label: "Pickup locations", icon: MapPin },
   { id: "wallet", href: "/wallet", label: "Wallet", icon: Wallet },
+  { id: "compliance", href: "/compliance", label: "Compliance", icon: ShieldCheck },
   CHAT_SETTINGS_NAV_ITEM,
   SECURITY_NAV_ITEM,
   PRIVACY_NAV_ITEM,
