@@ -12,6 +12,8 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 - `constants/` - the query key root, page size and empty value text.
 - `verifications/` - the brand verification queue and one brand's review (details, documents,
   selling standing, approve, reject and reopen).
+- `agreements/` - versions of each document, the draft editor with preview, publishing and the
+  read-only view of a version.
 
 ## Funnel
 
@@ -21,8 +23,11 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
    not submitted and all brands.
 2. Opening a brand shows its business details, documents and whether it can sell.
 3. A manager approves, rejects with a reason, or reopens a verified record.
+4. Under Agreements a manager picks a document, writes a draft (a new one starts from the latest
+   published text), checks the preview, saves, and publishes now or from a later date.
 
-**Technical:** route → page → `verifications/api` → `/api/platform/brand-compliance`.
+**Technical:** route → page → feature `api/` → `/api/platform/brand-compliance` or
+`/api/platform/policies`.
 
 ## Non-obvious rationale
 
@@ -30,5 +35,9 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
   have no public address.
 - **A review sends the `submittedAt` it was looking at.** If the brand changed something in between,
   the server refuses, the message is shown and the record reloads.
+- **Publishing is permanent.** The dialog says so and shows the effective date. A draft with
+  unsaved changes cannot be published, so what is published is what was saved.
+- **The preview reads the text the same way the web app does** (`parsePolicyMarkup` in
+  `@outfiqe/utils`).
 - **Manage actions are hidden, not disabled,** without the manage permission. The server enforces it
   either way.

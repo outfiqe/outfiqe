@@ -11,6 +11,7 @@ import {
   ClipboardList,
   CreditCard,
   Crown,
+  FileText,
   Fingerprint,
   Flag,
   GalleryHorizontal,
@@ -289,6 +290,14 @@ export const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
     label: "Compliance",
     icon: Scale,
     group: "moderation",
+    items: [
+      {
+        id: "compliance-agreements",
+        href: "/compliance/agreements",
+        label: "Agreements",
+        icon: FileText,
+      },
+    ],
   },
   {
     id: "content-browser",
