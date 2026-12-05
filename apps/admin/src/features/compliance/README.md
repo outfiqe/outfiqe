@@ -18,6 +18,7 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
   acceptance records.
 - `business-details/` - the platform's own business and grievance officer details.
 - `selling-requirements/` - the switch that holds brands back from selling, with its counts.
+- `account-closures/` - requests to close an account, completed with a note or cancelled.
 
 ## Funnel
 
@@ -39,6 +40,9 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 7. Selling requirements shows how many active brands do not meet the requirements. Turning the
    switch on or off asks for confirmation with that count. It cannot be turned on until a seller
    agreement is published.
+8. Account closures lists requests by status. Completing needs a note; cancelling does not. When
+   the person still has an open shop or is on the platform team, the server's message is shown with
+   a link to where that is sorted out.
 
 **Technical:** route → page → feature `api/` → `/api/platform/brand-compliance` or
 `/api/platform/policies`.
