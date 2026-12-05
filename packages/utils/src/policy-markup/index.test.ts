@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePolicyMarkup } from "./parsePolicyMarkup";
+import { parsePolicyMarkup } from "./index";
 
 describe("parsePolicyMarkup", () => {
   it("splits headings, bullet lists and paragraphs", () => {

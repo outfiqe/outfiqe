@@ -12,7 +12,8 @@ Shows published platform documents and collects a person's acceptance of them.
   for signed-in people with something to accept; `PolicyLinks`.
 - `hooks/` — current versions, agreement status, acceptance, and the sign-up checkbox state.
 - `constants/` — the page path of each document type and query keys.
-- `utils/` — the light markup parser and the merge of pending documents.
+- `utils/` — the merge of pending documents. The light markup parser and the document page paths
+  are shared with the admin app from `@outfiqe/utils`.
 
 ## Funnel
 
