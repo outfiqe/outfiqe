@@ -36,7 +36,7 @@ export type AccountClosureBlocker =
   | "OPEN_WITHDRAW_REQUESTS"
   | "AVAILABLE_BALANCE";
 
-export type AccountClosureOptionsView = { isImmediate: boolean };
+export type AccountClosureOptionsView = { isImmediate: boolean; requiresPassword: boolean };
 
 export type AccountClosureSource = "SELF_SERVICE" | "FACEBOOK_DATA_DELETION";
 

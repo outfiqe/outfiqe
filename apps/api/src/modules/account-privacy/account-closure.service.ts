@@ -26,6 +26,7 @@ import type { UserRecord } from "#modules/users/user.types.js";
 import { assertNothingOutstanding } from "./account-closure.blockers.js";
 import { commitClosure, sendReopenEmail } from "./account-closure.commit.js";
 import { closeAccountImmediately } from "./account-closure.immediate.js";
+import { assertClosurePasswordConfirmed } from "./account-closure.password.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import type { ListClosureRequestsQuery } from "./account-privacy.schemas.js";
@@ -121,12 +122,14 @@ const requireUser = async (userId: string): Promise<UserRecord> => {
 
 export const accountClosureService = {
   async getOptions(userId: string): Promise<AccountClosureOptionsView> {
-    return { isImmediate: await closesImmediately(await requireUser(userId)) };
+    const user = await requireUser(userId);
+    const isImmediate = await closesImmediately(user);
+    return { isImmediate, requiresPassword: isImmediate && Boolean(user.passwordHash) };
   },
 
   async request(
     userId: string,
-    reason: string | undefined,
+    { reason, password, remoteIp }: { reason?: string; password?: string; remoteIp?: string },
   ): Promise<{ view: AccountClosureRequestView; isNew: boolean }> {
     const user = await requireUser(userId);
     if (isClosedAccountStatus(user.accountStatus)) {
@@ -136,6 +139,7 @@ export const accountClosureService = {
     }
 
     if (await closesImmediately(user)) {
+      await assertClosurePasswordConfirmed(user, password, remoteIp);
       const closed = await closeAccountImmediately(user, reason ?? null);
       return { view: toClosureView(closed), isNew: true };
     }

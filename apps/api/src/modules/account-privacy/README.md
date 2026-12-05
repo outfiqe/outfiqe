@@ -13,6 +13,7 @@ act on closure requests.
   `/api/platform/account-closure-requests`, guarded by the compliance permissions and audited.
 - `account-closure.service.ts` / `account-closure.repository.ts`: the closure request lifecycle.
 - `account-closure.immediate.ts`: self-service closure.
+- `account-closure.password.ts`: the password confirmation before self-service closure.
 - `account-closure.commit.ts`: what every closure shares: the reopen email, the transaction and
   ending sessions.
 - `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it.
@@ -26,11 +27,14 @@ act on closure requests.
 
 - A person downloads their data: `GET /api/account/data-export` reads each collection with the
   caller's id in the query and returns JSON.
-- `GET /api/account/closure-options` says whether the caller's account closes at once.
+- `GET /api/account/closure-options` says whether the caller's account closes at once, and whether
+  closing it asks for the password.
 - A shopper or muse with an active account and no shop membership sends
   `POST /api/account/closure-request`. The account closes at once, the response is `COMPLETED`, the
   session cookies are cleared and an email with a reopen button is sent. Anything unsettled answers
   `409 CLOSURE_BLOCKED` with `details.reasons`.
+- When that account has a password, the request carries it as `password`. A missing one answers
+  `400 PASSWORD_REQUIRED` and a wrong one `403 INVALID_CURRENT_PASSWORD`.
 - Everyone else gets a pending request from the same endpoint, or the one already pending. `GET`
   returns the latest request and `DELETE` cancels the pending one.
 - The platform team lists requests, then completes one (a note is required) or cancels it.
@@ -43,6 +47,11 @@ act on closure requests.
 
 ## Rationale
 
+- Self-service closure asks for the current password, within the closure request rate limit. An
+  account that only signs in with a connected provider has no password and closes without one; the
+  emailed reopen link is its safety net.
+- A wrong password answers 403 rather than 401, because the web client treats 401 as an expired
+  session and retries after refreshing it.
 - The export names every field it returns, so a new column is left out until someone adds it here.
   Support tickets carry only the holder's own public messages.
 - Each collection holds at most `DATA_EXPORT_COLLECTION_LIMIT` rows, oldest first.

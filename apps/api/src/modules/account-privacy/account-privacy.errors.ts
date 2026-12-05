@@ -14,6 +14,20 @@ export const accountPrivacyErrors = {
       },
     ),
 
+  passwordRequired: () =>
+    new AppError(
+      "PASSWORD_REQUIRED",
+      "Enter your current password to close your account.",
+      HTTP_STATUS.BAD_REQUEST,
+    ),
+
+  incorrectPassword: () =>
+    new AppError(
+      "INVALID_CURRENT_PASSWORD",
+      "Your current password is incorrect.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
   closureEmailFailed: () =>
     new AppError(
       "CLOSURE_EMAIL_FAILED",
