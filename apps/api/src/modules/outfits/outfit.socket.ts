@@ -5,6 +5,7 @@ import { featureFlagsService } from "#modules/feature-flags/feature-flags.servic
 import { redis } from "#redis/redis.client.js";
 import { redisKeys } from "#redis/redis.keys.js";
 import { describeError } from "#redis/redis.utils.js";
+import { joinRoomWithinLimit } from "#socket/socket.guards.js";
 import { OUTFIT_SOCKET_RATE_LIMIT, outfitRoom, SOCKET_EVENTS } from "#socket/socket.keys.js";
 import { getIO } from "#socket/socket.server.js";
 import type { AppSocket } from "#socket/socket.types.js";
@@ -51,7 +52,9 @@ const subscribeToBuild = async (socket: AppSocket, rawPayload: unknown): Promise
   if (!parsed.success || !userId) return;
 
   const { outfitId } = parsed.data;
-  if (await canWatchLiveBoard(userId, outfitId)) await socket.join(outfitRoom(outfitId));
+  if (await canWatchLiveBoard(userId, outfitId)) {
+    await joinRoomWithinLimit(socket, outfitRoom(outfitId));
+  }
 };
 
 const syncBuild = async (socket: AppSocket, rawPayload: unknown): Promise<void> => {

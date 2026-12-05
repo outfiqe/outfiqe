@@ -2,16 +2,13 @@ import { subscribeToDomainEvent } from "#events/event-bus.consumer.js";
 import { DomainEvents } from "#events/event-bus.js";
 import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
+import { joinRoomWithinLimit } from "#socket/socket.guards.js";
 import { commentsRoom, SOCKET_EVENTS } from "#socket/socket.keys.js";
 import { getIO } from "#socket/socket.server.js";
-import type {
-  CommentCreatedPayload,
-  CommentReplyCreatedPayload,
-  CommentSubscriptionPayload,
-} from "#socket/socket.types.js";
+import type { CommentCreatedPayload, CommentReplyCreatedPayload } from "#socket/socket.types.js";
 
 import { creatorLookRepository } from "./creator-look.repository.js";
-import { feedSyncRequestSchema } from "./creator-look.schemas.js";
+import { commentSubscriptionSchema, feedSyncRequestSchema } from "./creator-look.schemas.js";
 import { creatorLookService } from "./creator-look.service.js";
 
 export const registerCreatorLookSocketHandlers = (): void => {
@@ -31,14 +28,14 @@ export const registerCreatorLookSocketHandlers = (): void => {
       }
     });
 
-    socket.on(SOCKET_EVENTS.COMMENTS_SUBSCRIBE, ({ lookId }: CommentSubscriptionPayload) => {
-      if (!lookId) return;
-      void socket.join(commentsRoom(lookId));
+    socket.on(SOCKET_EVENTS.COMMENTS_SUBSCRIBE, (rawPayload: unknown) => {
+      const parsed = commentSubscriptionSchema.safeParse(rawPayload);
+      if (parsed.success) void joinRoomWithinLimit(socket, commentsRoom(parsed.data.lookId));
     });
 
-    socket.on(SOCKET_EVENTS.COMMENTS_UNSUBSCRIBE, ({ lookId }: CommentSubscriptionPayload) => {
-      if (!lookId) return;
-      void socket.leave(commentsRoom(lookId));
+    socket.on(SOCKET_EVENTS.COMMENTS_UNSUBSCRIBE, (rawPayload: unknown) => {
+      const parsed = commentSubscriptionSchema.safeParse(rawPayload);
+      if (parsed.success) void socket.leave(commentsRoom(parsed.data.lookId));
     });
   });
 };

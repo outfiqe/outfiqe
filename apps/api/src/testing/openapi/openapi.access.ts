@@ -2,6 +2,12 @@ import { formatDuration } from "date-fns/formatDuration";
 import { intervalToDuration } from "date-fns/intervalToDuration";
 
 import { HTTP_STATUS, IDEMPOTENCY_HEADER } from "#constants/http.constants.js";
+import {
+  BYTES_PER_MEGABYTE,
+  UPLOAD_CONCURRENCY_LIMIT,
+  UPLOAD_ERROR,
+  UPLOAD_VOLUME_LIMIT,
+} from "#constants/request-limits.constants.js";
 import type { RouteDocsInfo } from "#types/route-docs.types.js";
 
 import type {
@@ -35,6 +41,24 @@ const formatAcceptedKeys = (keys: readonly string[]): string =>
 
 const formatRateLimitWindow = (windowMs: number): string =>
   formatDuration(intervalToDuration({ start: DURATION_START, end: windowMs }));
+
+const formatMegabytes = (bytes: number): string => `${bytes / BYTES_PER_MEGABYTE} MB`;
+
+const describeUploadVolume = ({
+  USER_HOURLY,
+  USER_DAILY,
+  NETWORK_DAILY,
+}: (typeof UPLOAD_VOLUME_LIMIT)[keyof typeof UPLOAD_VOLUME_LIMIT]): string =>
+  `${formatMegabytes(USER_HOURLY.maxBytes)} an hour and ` +
+  `${formatMegabytes(USER_DAILY.maxBytes)} a day for each account, ` +
+  `${formatMegabytes(NETWORK_DAILY.maxBytes)} a day for each network`;
+
+const UPLOAD_CAPACITY_ACCESS_NOTE =
+  "Shares one upload allowance with every other upload route. " +
+  `Brand owner and staff accounts: ${describeUploadVolume(UPLOAD_VOLUME_LIMIT.VERIFIED)}. ` +
+  `Other accounts: ${describeUploadVolume(UPLOAD_VOLUME_LIMIT.STANDARD)}. ` +
+  `Each account can have ${UPLOAD_CONCURRENCY_LIMIT.MAX_PER_USER} uploads at once. ` +
+  "Uploads pause while the server is short of disk space.";
 
 const NAMED_GUARD_DOCS: Record<string, NamedGuardDocs> = {
   requireActiveAccount: {
@@ -129,8 +153,17 @@ const describeGuardAccess = (docs: RouteDocsInfo): Omit<NamedGuardDocs, "header"
         accessNote: `Rate limit: ${docs.max} requests per ${formatRateLimitWindow(docs.windowMs)}.`,
         guardError: {
           status: HTTP_STATUS.TOO_MANY_REQUESTS,
-          code: "RATE_LIMITED",
-          message: "Too many requests. Please try again later.",
+          code: docs.errorCode ?? "RATE_LIMITED",
+          message: docs.errorMessage ?? "Too many requests. Please try again later.",
+        },
+      };
+    case "upload-capacity":
+      return {
+        accessNote: UPLOAD_CAPACITY_ACCESS_NOTE,
+        guardError: {
+          status: HTTP_STATUS.SERVICE_UNAVAILABLE,
+          code: UPLOAD_ERROR.PAUSED.code,
+          message: UPLOAD_ERROR.PAUSED.message,
         },
       };
     case "idempotency":

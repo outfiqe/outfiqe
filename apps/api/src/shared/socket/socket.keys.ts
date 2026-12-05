@@ -64,5 +64,15 @@ export const OUTFIT_SOCKET_RATE_LIMIT = {
 export const SOCKET_RATE_LIMIT = {
   NAMESPACE: "socket-connect",
   WINDOW_MS: 60_000,
-  MAX_CONNECTIONS: 30,
+  MAX_CONNECTIONS: 60,
 } as const;
+
+export const SOCKET_INBOUND_EVENT_LIMIT = {
+  WINDOW_MS: 10_000,
+  MAX_EVENTS: 100,
+  DISCONNECT_ABOVE_EVENTS: 300,
+} as const;
+
+export const MAX_ROOMS_PER_SOCKET = 100;
+
+export const MAX_SOCKET_MESSAGE_BYTES = 16 * 1024;

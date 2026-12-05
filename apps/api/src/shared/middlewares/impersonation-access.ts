@@ -1,6 +1,5 @@
+import { SAFE_HTTP_METHODS } from "#constants/http.constants.js";
 import type { AuthPrincipal } from "#types/token.types.js";
-
-const SAFE_HTTP_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export const isBlockedByReadOnlyImpersonation = (
   { impersonation }: AuthPrincipal,

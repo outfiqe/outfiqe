@@ -44,6 +44,11 @@ persists the returned `assetId` on its `ProductImage` / `CreatorLookImage` row.
 
 ## Non-obvious rationale
 
+- **Both routes, and `POST /api/image-processing`, share one capacity protection**
+  (`#middlewares/upload-capacity.js`): free disk space, uploads in progress, requests per hour and
+  volume per hour and day. The values and the reasoning are in `shared/middlewares/README.md`. The
+  multer parser also allows only a few small text fields, since clients send files only.
+- **A file multer refuses is not counted in the volume allowances**, only in the request count.
 - `/pipeline` decodes each image before storing anything, so an unreadable file is rejected (422)
   without leaving a stored copy. If a later step fails after the file was stored, the stored file and
   its temp copy are deleted before the error is returned.
