@@ -276,6 +276,7 @@ describe("self-service account closure", () => {
         .send({
           token: mintPurposeToken(holder.userId, TokenPurpose.PASSWORD_RESET),
           password: "a-brand-new-Passphrase-91",
+          confirmPassword: "a-brand-new-Passphrase-91",
         });
 
       expect(reopened.body.code).toBe("REOPEN_LINK_INVALID");

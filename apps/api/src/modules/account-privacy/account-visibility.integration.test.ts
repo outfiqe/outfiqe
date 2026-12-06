@@ -105,9 +105,13 @@ const writeAtCurrentVersion = async (
 const createPublicBuild = async (owner: OutfitTestUser, title: string): Promise<string> => {
   const outfitId = await startBuildOrFail(owner);
   const shirt = await createOutfitProduct("tops");
+  const trousers = await createOutfitProduct("bottoms");
   await writeAtCurrentVersion(owner, "patch", outfitId, "/settings", { title });
   await writeAtCurrentVersion(owner, "put", outfitId, "/slots/top/positions/0", {
     productId: shirt.id,
+  });
+  await writeAtCurrentVersion(owner, "put", outfitId, "/slots/bottom/positions/0", {
+    productId: trousers.id,
   });
   await writeAtCurrentVersion(owner, "put", outfitId, "/happy", { isHappy: true });
   await writeAtCurrentVersion(owner, "post", outfitId, "/lock");

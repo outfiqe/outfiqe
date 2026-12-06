@@ -50,6 +50,6 @@ describe("product reports", () => {
 
     const response = await reportTarget("CREATOR_LOOK", product.id, "COUNTERFEIT");
 
-    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    expect(response.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
   });
 });

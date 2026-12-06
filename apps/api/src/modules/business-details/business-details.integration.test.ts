@@ -49,7 +49,7 @@ describe("platform business details", () => {
 
     const response = await saveDetails(admin.authHeader, { grievanceOfficerEmail: "nobody" });
 
-    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    expect(response.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
   });
 
   it("refuses a save from someone outside the platform team", async () => {
