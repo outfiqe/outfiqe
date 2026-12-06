@@ -15,6 +15,12 @@ describe("readClosureBlockerMessages", () => {
     ]);
   });
 
+  it("sends a person owed money to their wallet to add a verified bank account", () => {
+    expect(readClosureBlockerMessages({ reasons: ["PAYOUT_ACCOUNT_NEEDED"] })).toEqual([
+      "You have earnings that haven't been paid out. Add a verified bank account in your wallet so we can pay you.",
+    ]);
+  });
+
   it.each([undefined, null, "reasons", {}, { reasons: "OPEN_ORDERS" }])(
     "reads nothing from %o",
     (details) => {

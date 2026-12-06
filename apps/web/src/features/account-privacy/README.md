@@ -7,6 +7,7 @@ and the ways to raise a complaint) and the pages around a closed account.
 
 ## Structure
 
+- `components/ClosurePayoutChoice.tsx` - the bank account choice shown while earnings are owed.
 - `components/` - one component per settings section, composed by `PrivacySettings`, plus
   `ReopenAccountScreen` (`/reopen-account`) and `AccountClosedNotice` (`/account-closed`).
 - `api/accountPrivacyApi.ts` - data export, closure and reopen endpoints.
@@ -21,6 +22,8 @@ and the ways to raise a complaint) and the pages around a closed account.
 1. The person reads documents and history, accepts anything pending and downloads their data.
 2. A shopper or muse closes their account at once after a confirmation, is signed out and lands on
    `/account-closed`. An account with a password types it first. If something is unsettled, the reasons are listed instead.
+   A person who is owed earnings first picks which verified bank account is paid after the reopen
+   window; with none they are sent to the wallet to add one, and closing stays disabled.
 3. Other accounts send a closure request and can cancel it while it waits.
 4. The email button opens `/reopen-account`, where pressing the button reopens the account.
 

@@ -4,7 +4,11 @@ import { apiClient } from "@/shared/lib/apiClient";
 
 const CLOSURE_REQUEST_PATH = "/account/closure-request";
 
-export type ClosureSubmission = { reason?: string; password?: string };
+export type ClosureSubmission = {
+  reason?: string;
+  password?: string;
+  payoutBankAccountId?: string;
+};
 
 export const accountPrivacyApi = {
   async exportData(): Promise<unknown> {
