@@ -1,7 +1,12 @@
 import type { AccountClosureBlocker } from "@outfiqe/types";
-import { millisecondsInMinute } from "date-fns/constants";
+import { millisecondsInHour, millisecondsInMinute } from "date-fns/constants";
 
-import { CommissionStatus, FulfilmentStatus, OutfitOfferStatus } from "#generated/prisma/enums.js";
+import {
+  AccountStatus,
+  CommissionStatus,
+  FulfilmentStatus,
+  OutfitOfferStatus,
+} from "#generated/prisma/enums.js";
 
 export const DATA_EXPORT_COLLECTION_LIMIT = 1_000;
 
@@ -28,11 +33,8 @@ export const CLOSURE_BLOCKERS = [
   "RECENT_DELIVERIES",
   "UNSETTLED_REFUNDS",
   "OPEN_DELIVERY_DISPUTES",
-  "UNPAID_COMMISSIONS",
   "OPEN_OUTFIT_OFFERS",
-  "UNPAID_OFFER_PAYOUTS",
-  "OPEN_WITHDRAW_REQUESTS",
-  "AVAILABLE_BALANCE",
+  "PAYOUT_ACCOUNT_NEEDED",
 ] as const satisfies readonly AccountClosureBlocker[];
 
 export const OPEN_ORDER_STATUSES: FulfilmentStatus[] = [
@@ -45,6 +47,15 @@ export const UNPAID_COMMISSION_STATUSES: CommissionStatus[] = [
   CommissionStatus.PENDING,
   CommissionStatus.APPROVED,
   CommissionStatus.AVAILABLE,
+];
+
+export const CLOSURE_PAYOUT_SWEEP_INTERVAL_MS = millisecondsInHour;
+export const CLOSURE_PAYOUT_SWEEP_BATCH_SIZE = 100;
+
+export const PAYOUT_ELIGIBLE_ACCOUNT_STATUSES: AccountStatus[] = [
+  AccountStatus.CLOSURE_REQUESTED,
+  AccountStatus.ERASURE_PENDING,
+  AccountStatus.ERASED,
 ];
 
 export const OPEN_OUTFIT_OFFER_STATUSES: OutfitOfferStatus[] = [

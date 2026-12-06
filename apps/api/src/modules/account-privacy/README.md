@@ -82,10 +82,34 @@ act on closure requests.
   parcels, delivered within the last `RETURN_WINDOW_DAYS` days, so a return can still be made;
   refunds not succeeded
   (including a paid order still marked for a manual refund with no refund record); an unresolved
-  delivery dispute; commissions pending, approved or available; outfit offers awaiting a response,
-  accepted or posted; offer payouts available; withdraw requests pending, under review or approved;
-  and an available earnings balance above zero, computed by `withdraw/withdraw.balance.ts`.
+  delivery dispute; outfit offers awaiting a response, accepted or posted; and money owed with no
+  verified bank account to pay it to (`PAYOUT_ACCOUNT_NEEDED`).
+- Earnings never block closing. Money is owed when the holder has commissions pending, approved or
+  available, offer payouts available, withdraw requests open, or an available balance above zero
+  (`account-closure.payout-account.ts`). The holder picks one of their verified bank accounts, or
+  the default verified one is used; `AccountClosureRequest.payoutBankAccountId` records it.
 - An unpaid outfit offer is not counted: the creator cannot see it and it expires by itself.
+
+## Paying out a closed account
+
+`account-closure.payout.ts` runs hourly (`closure-payouts` job). It looks at completed closures
+that have a payout account, are neither blocked nor settled, whose reopen window has ended (or never
+existed), and whose account is closed, closing for good or erased. Payouts are created only after the
+window so a reopened account never has one to cancel. For each one it creates a single
+`WithdrawRequest` with source `ACCOUNT_CLOSURE` for the whole payable balance (available balance
+minus open requests). That request skips the minimum, the window, the attempt limit and the cooldown
+and goes into the normal finance queue with its cross-check. It is created only while no closure
+payout is open, so a later earning is paid in a following request. When nothing is owed any more
+the closure is stamped `payoutSettledAt` and is not looked at again.
+
+Rejecting a closure payout stamps `payoutBlockedAt`, so the sweep stops until new bank details are
+arranged. The signed link to give new details is not built yet; until then someone from the team
+contacts the person.
+
+Held earnings (`CreatorCommission.heldAt`) are left out of the available balance and the payout, and
+cannot be marked paid, until released. Staff with `platform:commissions:manage` hold and release
+from `POST /api/commissions/:id/hold` and `/release`. Offer payouts have no hold.
+
 - Platform team accounts cannot be closed here; remove their team membership first.
 - Completion by the platform is refused for the owner of an active shop with `SHOP_STILL_OPEN`: the
   shop is suspended first, so closing a sign-in never leaves a shop selling with no one able to

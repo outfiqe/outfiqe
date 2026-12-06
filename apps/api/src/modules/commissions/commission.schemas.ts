@@ -71,3 +71,6 @@ export type CommissionIdParam = z.infer<typeof commissionIdParamSchema>;
 
 export const voidCommissionSchema = z.object({ reason: z.string().trim().min(1).max(500) });
 export type VoidCommissionBody = z.infer<typeof voidCommissionSchema>;
+
+export const holdCommissionSchema = z.object({ reason: z.string().trim().min(1).max(500) });
+export type HoldCommissionBody = z.infer<typeof holdCommissionSchema>;

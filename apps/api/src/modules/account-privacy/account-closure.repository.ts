@@ -6,6 +6,8 @@ import type { Prisma } from "#generated/prisma/client.js";
 import { AccountClosureStatus } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
+import { PAYOUT_ELIGIBLE_ACCOUNT_STATUSES } from "./account-privacy.constants.js";
+
 const adminSelect = {
   id: true,
   status: true,
@@ -61,6 +63,7 @@ export const accountClosureRepository = {
       resolutionNote: string | null;
       resolvedAt?: Date;
       reopenableUntil?: Date | null;
+      payoutBankAccountId?: string | null;
     },
     client: DbClient = prisma,
   ): Promise<boolean> {
@@ -87,6 +90,45 @@ export const accountClosureRepository = {
       select: { userId: true },
     });
     return reopened?.userId ?? null;
+  },
+
+  listDueForPayout(
+    { now, cursor, take }: { now: Date; cursor?: string; take: number },
+    client: DbClient = prisma,
+  ) {
+    return client.accountClosureRequest.findMany({
+      where: {
+        status: AccountClosureStatus.COMPLETED,
+        payoutBankAccountId: { not: null },
+        payoutBlockedAt: null,
+        payoutSettledAt: null,
+        OR: [{ reopenableUntil: null }, { reopenableUntil: { lte: now } }],
+        user: { accountStatus: { in: PAYOUT_ELIGIBLE_ACCOUNT_STATUSES } },
+      },
+      orderBy: { id: "asc" },
+      take,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: { id: true, userId: true, payoutBankAccountId: true },
+    });
+  },
+
+  async markPayoutBlocked(userId: string, client: DbClient = prisma): Promise<void> {
+    await client.accountClosureRequest.updateMany({
+      where: {
+        userId,
+        status: AccountClosureStatus.COMPLETED,
+        payoutBankAccountId: { not: null },
+        payoutBlockedAt: null,
+      },
+      data: { payoutBlockedAt: new Date() },
+    });
+  },
+
+  async markPayoutSettled(requestId: string, client: DbClient = prisma): Promise<void> {
+    await client.accountClosureRequest.update({
+      where: { id: requestId },
+      data: { payoutSettledAt: new Date() },
+    });
   },
 
   listForAdmin({

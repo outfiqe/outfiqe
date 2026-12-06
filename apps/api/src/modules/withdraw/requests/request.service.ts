@@ -161,9 +161,9 @@ const assertAmountCoveredByBalance = async (
   }
 };
 
-const emailOpsAboutWithdrawRequest = async (
+export const emailOpsAboutWithdrawRequest = async (
   owner: WithdrawOwner,
-  { ownerType, amount }: CreateWithdrawRequestBody,
+  { ownerType, amount }: Pick<CreateWithdrawRequestBody, "ownerType" | "amount">,
 ): Promise<void> => {
   const ownerName = await getOwnerDisplayName(owner);
   const { subject, html } = withdrawRequestReceivedInternalTemplate({

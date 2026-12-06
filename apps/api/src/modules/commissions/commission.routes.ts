@@ -11,6 +11,7 @@ import {
   commissionScopeQuerySchema,
   commissionTierIdParamSchema,
   createCommissionTierSchema,
+  holdCommissionSchema,
   listAdminCommissionsQuerySchema,
   listCommissionTierHistoryQuerySchema,
   listEarningsQuerySchema,
@@ -115,6 +116,20 @@ commissionRoutes.post(
   ...requireCommissionMutationAdmin,
   validate({ params: commissionIdParamSchema, body: voidCommissionSchema }),
   commissionController.void,
+);
+
+commissionRoutes.post(
+  "/:id/hold",
+  ...requireCommissionMutationAdmin,
+  validate({ params: commissionIdParamSchema, body: holdCommissionSchema }),
+  commissionController.hold,
+);
+
+commissionRoutes.post(
+  "/:id/release",
+  ...requireCommissionMutationAdmin,
+  validate({ params: commissionIdParamSchema }),
+  commissionController.release,
 );
 
 commissionRoutes.post(

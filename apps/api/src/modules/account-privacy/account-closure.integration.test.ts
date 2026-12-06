@@ -195,7 +195,7 @@ describe("self-service account closure", () => {
     expect(response.status).toBe(HTTP_STATUS.CONFLICT);
     expect(response.body.code).toBe("CLOSURE_BLOCKED");
     expect(response.body.details).toEqual({
-      reasons: ["OPEN_ORDERS", "UNPAID_COMMISSIONS", "AVAILABLE_BALANCE"],
+      reasons: ["OPEN_ORDERS", "PAYOUT_ACCOUNT_NEEDED"],
     });
     expect(sendEmailMock).not.toHaveBeenCalled();
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);

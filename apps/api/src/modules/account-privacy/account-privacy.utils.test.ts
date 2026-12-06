@@ -15,11 +15,8 @@ const nothingOutstanding = {
   RECENT_DELIVERIES: 0,
   UNSETTLED_REFUNDS: 0,
   OPEN_DELIVERY_DISPUTES: 0,
-  UNPAID_COMMISSIONS: 0,
   OPEN_OUTFIT_OFFERS: 0,
-  UNPAID_OFFER_PAYOUTS: 0,
-  OPEN_WITHDRAW_REQUESTS: 0,
-  AVAILABLE_BALANCE: 0,
+  PAYOUT_ACCOUNT_NEEDED: 0,
 };
 
 describe("createCollectionCapper", () => {
@@ -69,7 +66,7 @@ describe("toClosureBlockers", () => {
 
   it("names each thing that is outstanding", () => {
     expect(
-      toClosureBlockers({ ...nothingOutstanding, OPEN_ORDERS: 2, AVAILABLE_BALANCE: 150 }),
-    ).toEqual(["OPEN_ORDERS", "AVAILABLE_BALANCE"]);
+      toClosureBlockers({ ...nothingOutstanding, OPEN_ORDERS: 2, PAYOUT_ACCOUNT_NEEDED: 1 }),
+    ).toEqual(["OPEN_ORDERS", "PAYOUT_ACCOUNT_NEEDED"]);
   });
 });
