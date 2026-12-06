@@ -19,8 +19,9 @@ import { accountPrivacyErrors } from "./account-privacy.errors.js";
 export const closeAccountImmediately = async (
   { id: userId, email }: Pick<UserRecord, "id" | "email">,
   reason: string | null,
+  chosenPayoutAccountId: string | undefined,
 ): Promise<AccountClosureRequest> => {
-  await assertNothingOutstanding(userId, prisma);
+  await assertNothingOutstanding(userId, prisma, chosenPayoutAccountId);
 
   const pending = await accountClosureRepository.findPendingForUser(userId);
   const requestId = pending?.id ?? randomUUID();
@@ -30,7 +31,7 @@ export const closeAccountImmediately = async (
     userId,
     hasReopenEmail: true,
     recordClosure: async (tx, timing) => {
-      await assertNothingOutstanding(userId, tx);
+      const payoutBankAccountId = await assertNothingOutstanding(userId, tx, chosenPayoutAccountId);
       const user = await userRepository.findById(userId, tx);
       if (user?.accountStatus !== AccountStatus.ACTIVE) {
         throw accountPrivacyErrors.closureConflict();
@@ -41,6 +42,7 @@ export const closeAccountImmediately = async (
         status: AccountClosureStatus.COMPLETED,
         resolvedById: userId,
         resolutionNote: null,
+        payoutBankAccountId,
       };
       if (pending) {
         const wasPending = await accountClosureRepository.resolvePending(

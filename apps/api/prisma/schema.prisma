@@ -2163,6 +2163,8 @@ model CreatorCommission {
   // deleted, so a creator's dashboard can explain a missing earning instead
   // of it silently vanishing.
   voidedReason String?   @map("voided_reason")
+  heldAt       DateTime? @map("held_at")
+  heldReason   String?   @map("held_reason")
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -2797,8 +2799,9 @@ model BankAccount {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  withdrawRequests WithdrawRequest[]
-  accessLogs       BankAccountAccessLog[]
+  withdrawRequests      WithdrawRequest[]
+  accessLogs            BankAccountAccessLog[]
+  closurePayoutRequests AccountClosureRequest[] @relation("ClosurePayoutAccount")
 
   @@index([userId])
   @@index([userId, isDefault])
@@ -3021,6 +3024,11 @@ enum WithdrawRequestStatus {
   REJECTED
 }
 
+enum WithdrawRequestSource {
+  STANDARD
+  ACCOUNT_CLOSURE
+}
+
 model WithdrawRequest {
   id            String            @id @default(uuid()) @db.Uuid
   ownerType     WithdrawOwnerType @map("owner_type")
@@ -3043,6 +3051,7 @@ model WithdrawRequest {
   amount          Int
   claimedAmount   Int?                  @map("claimed_amount")
   status          WithdrawRequestStatus @default(PENDING)
+  source          WithdrawRequestSource @default(STANDARD)
   rejectionReason String?               @map("rejection_reason")
   referenceNote   String?               @map("reference_note")
 
@@ -5092,20 +5101,24 @@ enum AccountClosureStatus {
 }
 
 model AccountClosureRequest {
-  id               String               @id @default(uuid()) @db.Uuid
-  userId           String               @map("user_id") @db.Uuid
-  user             User                 @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
-  source           AccountClosureSource
-  reason           String?
-  status           AccountClosureStatus @default(PENDING)
-  confirmationCode String               @unique @map("confirmation_code")
-  requestedAt      DateTime             @default(now()) @map("requested_at")
-  resolvedAt       DateTime?            @map("resolved_at")
-  resolvedById     String?              @map("resolved_by_id") @db.Uuid
-  resolvedBy       User?                @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
-  resolutionNote   String?              @map("resolution_note")
-  reopenableUntil  DateTime?            @map("reopenable_until")
-  reopenedAt       DateTime?            @map("reopened_at")
+  id                  String               @id @default(uuid()) @db.Uuid
+  userId              String               @map("user_id") @db.Uuid
+  user                User                 @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
+  source              AccountClosureSource
+  reason              String?
+  status              AccountClosureStatus @default(PENDING)
+  confirmationCode    String               @unique @map("confirmation_code")
+  requestedAt         DateTime             @default(now()) @map("requested_at")
+  resolvedAt          DateTime?            @map("resolved_at")
+  resolvedById        String?              @map("resolved_by_id") @db.Uuid
+  resolvedBy          User?                @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote      String?              @map("resolution_note")
+  reopenableUntil     DateTime?            @map("reopenable_until")
+  reopenedAt          DateTime?            @map("reopened_at")
+  payoutBankAccountId String?              @map("payout_bank_account_id") @db.Uuid
+  payoutBankAccount   BankAccount?         @relation("ClosurePayoutAccount", fields: [payoutBankAccountId], references: [id], onDelete: Restrict)
+  payoutBlockedAt     DateTime?            @map("payout_blocked_at")
+  payoutSettledAt     DateTime?            @map("payout_settled_at")
 
   @@index([userId, requestedAt])
   @@index([status, requestedAt])

@@ -2,10 +2,11 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import { WithdrawRequestSource, WithdrawRequestStatus } from "#generated/prisma/enums.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { accountClosurePayoutService } from "#modules/account-privacy/account-closure.payout.js";
 import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repository.js";
 import { brandBankAccountRepository } from "#modules/brand-bank-accounts/brand-bank-account.repository.js";
 import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
@@ -296,6 +297,12 @@ export const withdrawReviewService = {
     }
 
     const requestRecord = await withdrawRepository.findById(requestId);
+    if (
+      requestRecord?.source === WithdrawRequestSource.ACCOUNT_CLOSURE &&
+      requestRecord.creatorId
+    ) {
+      await accountClosurePayoutService.blockPayout(requestRecord.creatorId);
+    }
     if (requestRecord) {
       await publishWithdrawRequestStatusChanged(
         requestRecord,

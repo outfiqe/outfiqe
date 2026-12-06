@@ -189,7 +189,7 @@ export const grantAvailableCommission = async (creatorId: string, amount: number
   const orderItemId = order.items[0]?.id;
   if (!orderItemId) throw new Error("order item not created");
 
-  await prisma.creatorCommission.create({
+  return prisma.creatorCommission.create({
     data: {
       creatorId,
       orderItemId,

@@ -15,13 +15,13 @@ import type { OwnerContext } from "./withdraw.types.js";
 
 const sumAvailableLedgerRows = async (owner: OwnerContext, client: DbClient): Promise<number> => {
   if (owner.ownerType === "CREATOR") {
-    const [commissionSums, offerPayoutSums, availableRiderEarnings] = await Promise.all([
-      commissionRepository.sumByStatusForCreator(owner.creatorId, client),
+    const [availableCommissionAmount, offerPayoutSums, availableRiderEarnings] = await Promise.all([
+      commissionRepository.sumAvailableForCreator(owner.creatorId, client),
       outfitOfferRepository.sumPayoutsByStatusForCreator(owner.creatorId, client),
       logisticsRiderPayRepository.sumAvailableForUser(owner.creatorId, client),
     ]);
     return (
-      (commissionSums[CommissionStatus.AVAILABLE] ?? 0) +
+      availableCommissionAmount +
       (offerPayoutSums[OutfitOfferPayoutStatus.AVAILABLE] ?? 0) +
       availableRiderEarnings
     );

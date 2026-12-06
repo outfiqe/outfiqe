@@ -16,6 +16,7 @@ const noteSchema = z.string().trim().min(1).max(CLOSURE_NOTE_MAX_LENGTH);
 export const createClosureRequestSchema = z.object({
   reason: z.string().trim().min(1).max(CLOSURE_REASON_MAX_LENGTH).optional(),
   password: z.string().min(1).max(CLOSURE_PASSWORD_MAX_LENGTH).optional(),
+  payoutBankAccountId: z.uuid().optional(),
 });
 
 export const reopenAccountSchema = z.object({

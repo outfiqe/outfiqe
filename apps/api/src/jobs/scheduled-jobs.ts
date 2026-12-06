@@ -4,6 +4,8 @@ import {
   runIdempotencyKeyRetentionSweep,
 } from "#lib/idempotency.utils.js";
 import { nextIsoWeekStart } from "#lib/iso-week.utils.js";
+import { accountClosurePayoutService } from "#modules/account-privacy/account-closure.payout.js";
+import { CLOSURE_PAYOUT_SWEEP_INTERVAL_MS } from "#modules/account-privacy/account-privacy.constants.js";
 import { DYNAMIC_BADGE_RECHECK_INTERVAL_MS } from "#modules/achievements/achievement.constants.js";
 import { achievementService } from "#modules/achievements/achievement.service.js";
 import { ANNOUNCEMENT_SCHEDULE_SWEEP_INTERVAL_MS } from "#modules/announcements/announcement.constants.js";
@@ -140,6 +142,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "payment-reconciliation",
     run: runPaymentReconciliationSweep,
     intervalMs: RECONCILE_CHECK_INTERVAL_MS,
+  },
+  {
+    name: "closure-payouts",
+    run: () => accountClosurePayoutService.createDuePayouts(),
+    intervalMs: CLOSURE_PAYOUT_SWEEP_INTERVAL_MS,
   },
   {
     name: "commission-lifecycle",

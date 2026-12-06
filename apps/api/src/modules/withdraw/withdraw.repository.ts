@@ -1,6 +1,10 @@
 import { prisma } from "#db/prisma.js";
 import type { WithdrawOwnerType, WithdrawWindowType } from "#generated/prisma/enums.js";
-import { LedgerEntryKind, WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import {
+  LedgerEntryKind,
+  WithdrawRequestSource,
+  WithdrawRequestStatus,
+} from "#generated/prisma/enums.js";
 import logger from "#lib/winston.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -141,8 +145,16 @@ export const withdrawRepository = {
       requiresSecondSignOff: boolean;
     },
   ): Promise<WithdrawRequestRecord> {
-    const { owner, requestedById, bankAccountId, amount, policyId, status, requiresSecondSignOff } =
-      input;
+    const {
+      owner,
+      requestedById,
+      bankAccountId,
+      amount,
+      policyId,
+      status,
+      requiresSecondSignOff,
+      source,
+    } = input;
 
     return client.withdrawRequest.create({
       data: {
@@ -156,8 +168,21 @@ export const withdrawRepository = {
         amount,
         status,
         requiresSecondSignOff,
+        source,
       },
     });
+  },
+
+  async hasOpenClosureRequest(creatorId: string, client: DbClient = prisma): Promise<boolean> {
+    const open = await client.withdrawRequest.findFirst({
+      where: {
+        creatorId,
+        source: WithdrawRequestSource.ACCOUNT_CLOSURE,
+        status: { in: RESERVED_WITHDRAW_STATUSES },
+      },
+      select: { id: true },
+    });
+    return open !== null;
   },
 
   async listForOwner(

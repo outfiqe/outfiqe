@@ -31,10 +31,11 @@ export const accountPrivacyController = {
 
   async requestClosure(req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const { reason, password } = validated.body<CreateClosureRequestBody>(res);
+    const { reason, password, payoutBankAccountId } = validated.body<CreateClosureRequestBody>(res);
     const { view, isNew } = await accountClosureService.request(userId, {
       reason,
       password,
+      payoutBankAccountId,
       remoteIp: req.ip,
     });
     const isClosed = view.status === AccountClosureStatus.COMPLETED;
