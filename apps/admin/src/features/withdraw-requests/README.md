@@ -17,7 +17,8 @@ ceiling).
 
 ## Funnel
 
-**Admin-facing:** filter by status, approve/reject/mark-paid a request from its row. Each row
+**Admin-facing:** a row marked "Account closure" is the payout of a closed account's earnings,
+created automatically after its reopen window; it is reviewed and paid like any other. Filter by status, approve/reject/mark-paid a request from its row. Each row
 already shows the owner's uploaded bank QR code; "View bank details" reveals the real account
 number next to it, so an admin keying a manual bank transfer for a payout doesn't have to leave
 this screen to look the account up. Reject and mark-paid prompt for a reason/reference via the

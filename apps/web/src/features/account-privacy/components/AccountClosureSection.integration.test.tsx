@@ -29,9 +29,31 @@ const pendingRequest = {
 
 const envelope = (data: unknown) => HttpResponse.json({ success: true, message: "Done.", data });
 
-const useClosureOptions = (isImmediate: boolean, requiresPassword = false) =>
+const SAVINGS_ACCOUNT = {
+  id: "account-1",
+  bankName: "Nabil Bank",
+  accountNumberLast4: "4321",
+  isDefault: true,
+};
+const SECOND_ACCOUNT = {
+  id: "account-2",
+  bankName: "Global IME Bank",
+  accountNumberLast4: "8765",
+  isDefault: false,
+};
+
+const useClosureOptions = (
+  isImmediate: boolean,
+  requiresPassword = false,
+  {
+    isMoneyOwed = false,
+    payoutAccounts = [],
+  }: { isMoneyOwed?: boolean; payoutAccounts?: unknown[] } = {},
+) =>
   mswServer.use(
-    http.get("/api/account/closure-options", () => envelope({ isImmediate, requiresPassword })),
+    http.get("/api/account/closure-options", () =>
+      envelope({ isImmediate, requiresPassword, isMoneyOwed, payoutAccounts }),
+    ),
   );
 
 const renderSection = () =>
@@ -97,7 +119,7 @@ describe("AccountClosureSection", () => {
             success: false,
             code: "CLOSURE_BLOCKED",
             message: "Your account can't be closed yet.",
-            details: { reasons: ["OPEN_ORDERS", "AVAILABLE_BALANCE"] },
+            details: { reasons: ["OPEN_ORDERS", "PAYOUT_ACCOUNT_NEEDED"] },
           },
           { status: 409 },
         ),
@@ -110,8 +132,56 @@ describe("AccountClosureSection", () => {
     expect(
       await screen.findByText("You have orders that haven't been delivered or cancelled yet."),
     ).toBeInTheDocument();
-    expect(screen.getByText("You still have a balance to withdraw.")).toBeInTheDocument();
+    expect(screen.getByText(/Add a verified bank account in your wallet/)).toBeInTheDocument();
     expect(logoutMock).not.toHaveBeenCalled();
+  });
+
+  it("asks which bank account to pay when earnings are owed and sends the choice", async () => {
+    useClosureOptions(true, false, {
+      isMoneyOwed: true,
+      payoutAccounts: [SAVINGS_ACCOUNT, SECOND_ACCOUNT],
+    });
+    let submittedBody: unknown = null;
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-request", async ({ request }) => {
+        submittedBody = await request.json();
+        return envelope({ ...pendingRequest, status: "COMPLETED" });
+      }),
+    );
+    renderSection();
+
+    expect(await screen.findByText("Account ending 4321")).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/Global IME Bank/));
+    await confirmImmediateClosure();
+
+    await waitFor(() => expect(submittedBody).toEqual({ payoutBankAccountId: "account-2" }));
+  });
+
+  it("pays the first account by default", async () => {
+    useClosureOptions(true, false, { isMoneyOwed: true, payoutAccounts: [SAVINGS_ACCOUNT] });
+    let submittedBody: unknown = null;
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-request", async ({ request }) => {
+        submittedBody = await request.json();
+        return envelope({ ...pendingRequest, status: "COMPLETED" });
+      }),
+    );
+    renderSection();
+
+    await confirmImmediateClosure();
+
+    await waitFor(() => expect(submittedBody).toEqual({ payoutBankAccountId: "account-1" }));
+  });
+
+  it("will not start closing while earnings are owed and no bank account is verified", async () => {
+    useClosureOptions(true, false, { isMoneyOwed: true, payoutAccounts: [] });
+    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
+    renderSection();
+
+    expect(await screen.findByRole("link", { name: "wallet" })).toHaveAttribute("href", "/wallet");
+    expect(screen.getByRole("button", { name: "Close my account" })).toBeDisabled();
   });
 
   it("sends a closure request after confirmation and shows its code", async () => {
