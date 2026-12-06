@@ -10,8 +10,10 @@ const PHONE_MAX_LENGTH = 40;
 const textDetail = (maxLength: number) =>
   z.string().trim().max(maxLength, `Use at most ${maxLength} characters.`);
 
-const emailDetail = z.union([z.literal(""), z.email().max(EMAIL_MAX_LENGTH)], {
-  error: "Enter a valid email address.",
+const INVALID_EMAIL_MESSAGE = "Enter a valid email address.";
+
+const emailDetail = z.union([z.literal(""), z.email(INVALID_EMAIL_MESSAGE).max(EMAIL_MAX_LENGTH)], {
+  error: INVALID_EMAIL_MESSAGE,
 });
 
 export const businessDetailsFormSchema = z.object({
