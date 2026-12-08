@@ -16,6 +16,10 @@ act on closure requests.
 - `account-closure.password.ts`: the password confirmation before self-service closure.
 - `account-closure.commit.ts`: what every closure shares: the reopen email, the transaction and
   ending sessions.
+- `account-erasure.worker.ts` / `account-erasure.repository.ts` / `account-erasure.steps.ts`: the
+  erasure sweep, its claim and step records, and the list of steps it runs.
+- `account-erasure.personal-extras.ts` / `account-erasure.files.ts`: the first two steps: personal
+  extras, and the queue of files to delete.
 - `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it.
 - `account-reopen.service.ts`: reopening from the emailed link.
 - `data-export.service.ts` / `data-export.repository.ts`: assembles the export.
@@ -116,6 +120,33 @@ from `POST /api/commissions/:id/hold` and `/release`. Offer payouts have no hold
   manage it. It does not check open orders, balances or payouts; the person handling the request
   does.
 - Selling and agreement gates do not apply to these endpoints.
+
+## Erasing a closed account
+
+`account-erasure.worker.ts` runs every 15 minutes (`account-erasure` job) in two parts.
+
+**Claim.** A completed closure with a reopen deadline that has passed, whose account is still
+`CLOSURE_REQUESTED`, is claimed by one guarded update of the user row to `ERASURE_PENDING`. Reopening
+makes the same guarded update from the other side, so exactly one of them succeeds. Closures with no
+deadline (suspended or banned accounts closed by staff) are never claimed. Claiming also stamps
+`erasureClaimedAt` and creates one `AccountErasureStep` row per step.
+
+**Steps.** Each runs in order and is recorded when done, so a restart or a second run skips finished
+work. A failing step stores its error, waits with doubling delays and stops at five attempts, when
+operations is emailed once. Later steps do not run past a failed one. There is no admin screen or
+retry action yet; a stuck step needs a database update.
+
+- `PERSONAL_EXTRAS`: saved addresses, measurements, taste picks, saved items, cart, push
+  subscriptions, notifications and their settings, connected sign-in providers, sessions,
+  chat settings and saved request replies. Height is cleared on the user row.
+- `FILE_DELETION`: deletes every path in `file_deletion_queue` for the request. A file that is
+  already gone counts as deleted. Steps that remove content call `queueFilesForDeletion` first, so the
+  path survives the row.
+- `CACHE_REFRESH`: tells the web app to refresh pages that showed the person.
+
+The account stays `ERASURE_PENDING`. Replacing the name, email and phone, moving them to the
+restricted identity record, removing the profile photo, asking outside services to delete, content
+tombstones and the final email are not built yet, so no account reaches `ERASED`.
 
 ## Cached web pages
 
