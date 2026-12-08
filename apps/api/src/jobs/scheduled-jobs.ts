@@ -5,7 +5,11 @@ import {
 } from "#lib/idempotency.utils.js";
 import { nextIsoWeekStart } from "#lib/iso-week.utils.js";
 import { accountClosurePayoutService } from "#modules/account-privacy/account-closure.payout.js";
-import { CLOSURE_PAYOUT_SWEEP_INTERVAL_MS } from "#modules/account-privacy/account-privacy.constants.js";
+import { accountErasureWorker } from "#modules/account-privacy/account-erasure.worker.js";
+import {
+  CLOSURE_PAYOUT_SWEEP_INTERVAL_MS,
+  ERASURE_SWEEP_INTERVAL_MS,
+} from "#modules/account-privacy/account-privacy.constants.js";
 import { DYNAMIC_BADGE_RECHECK_INTERVAL_MS } from "#modules/achievements/achievement.constants.js";
 import { achievementService } from "#modules/achievements/achievement.service.js";
 import { ANNOUNCEMENT_SCHEDULE_SWEEP_INTERVAL_MS } from "#modules/announcements/announcement.constants.js";
@@ -147,6 +151,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "closure-payouts",
     run: () => accountClosurePayoutService.createDuePayouts(),
     intervalMs: CLOSURE_PAYOUT_SWEEP_INTERVAL_MS,
+  },
+  {
+    name: "account-erasure",
+    run: () => accountErasureWorker.runSweep(),
+    intervalMs: ERASURE_SWEEP_INTERVAL_MS,
   },
   {
     name: "commission-lifecycle",

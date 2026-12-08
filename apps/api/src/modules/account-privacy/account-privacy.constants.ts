@@ -63,3 +63,11 @@ export const OPEN_OUTFIT_OFFER_STATUSES: OutfitOfferStatus[] = [
   OutfitOfferStatus.ACCEPTED,
   OutfitOfferStatus.POSTED,
 ];
+
+export const ERASURE_SWEEP_INTERVAL_MS = 15 * millisecondsInMinute;
+export const ERASURE_SWEEP_BATCH_SIZE = 25;
+export const ERASURE_MAX_STEP_ATTEMPTS = 5;
+export const ERASURE_RETRY_BASE_DELAY_MS = millisecondsInMinute;
+export const ERASURE_RETRY_MAX_DELAY_MS = millisecondsInHour;
+export const ERASURE_ERROR_MAX_LENGTH = 500;
+export const FILE_DELETION_BATCH_SIZE = 200;
