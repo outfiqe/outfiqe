@@ -11,6 +11,8 @@ import { toClosureBlockers } from "./account-privacy.utils.js";
 
 type ClosureClearance = { blockers: AccountClosureBlocker[]; payoutBankAccountId: string | null };
 
+const NO_BLOCKERS = 0;
+
 const findClosureClearance = async (
   userId: string,
   chosenPayoutAccountId: string | undefined,
@@ -69,6 +71,6 @@ export const assertNothingOutstanding = async (
     chosenPayoutAccountId,
     client,
   );
-  if (blockers.length > 0) throw accountPrivacyErrors.closureBlocked(blockers);
+  if (blockers.length > NO_BLOCKERS) throw accountPrivacyErrors.closureBlocked(blockers);
   return payoutBankAccountId;
 };
