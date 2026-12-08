@@ -285,19 +285,19 @@ export const commissionRepository = {
   },
 
   async hold(id: string, heldReason: string): Promise<boolean> {
-    const result = await prisma.creatorCommission.updateMany({
+    const { count: heldCount } = await prisma.creatorCommission.updateMany({
       where: { id, heldAt: null, status: { in: UNSETTLED_COMMISSION_STATUSES } },
       data: { heldAt: new Date(), heldReason },
     });
-    return result.count > 0;
+    return heldCount > NO_ROWS;
   },
 
   async release(id: string): Promise<boolean> {
-    const result = await prisma.creatorCommission.updateMany({
+    const { count: releasedCount } = await prisma.creatorCommission.updateMany({
       where: { id, heldAt: { not: null } },
       data: { heldAt: null, heldReason: null },
     });
-    return result.count > 0;
+    return releasedCount > NO_ROWS;
   },
 
   async markPaid(id: string): Promise<boolean> {

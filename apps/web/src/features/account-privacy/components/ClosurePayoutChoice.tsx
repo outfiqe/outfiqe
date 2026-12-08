@@ -3,6 +3,7 @@ import type { ClosurePayoutAccountView } from "@outfiqe/types";
 import Link from "next/link";
 
 const WALLET_PATH = "/wallet";
+const NO_ACCOUNTS = 0;
 
 type ClosurePayoutChoiceProps = {
   accounts: ClosurePayoutAccountView[];
@@ -23,7 +24,7 @@ export const ClosurePayoutChoice = ({
       Nothing is forfeited. Once your account has been closed for good, we pay what you are owed to
       the bank account below, even if it is under the usual minimum.
     </p>
-    {accounts.length === 0 ? (
+    {accounts.length === NO_ACCOUNTS ? (
       <p className="mt-3 text-foreground">
         Add a verified bank account in your{" "}
         <Link href={WALLET_PATH} className="underline">
