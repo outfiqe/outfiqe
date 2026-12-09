@@ -43,13 +43,6 @@ const leaveBuild = (
     });
     const isSoloBuild = successor === null;
 
-    if (role === OutfitMemberRole.OWNER && successor) {
-      await tx.outfitMember.update({
-        where: { outfitId_userId: { outfitId, userId: successor.userId } },
-        data: { role: OutfitMemberRole.OWNER },
-      });
-    }
-
     const photos = await tx.outfitPhoto.findMany({
       where: { outfitId, ...(isSoloBuild ? {} : { uploaderId: userId }) },
       select: { id: true, imageAssetId: true, imageUrl: true },
@@ -80,6 +73,12 @@ const leaveBuild = (
       });
     }
     await tx.outfitMember.delete({ where: { outfitId_userId: { outfitId, userId } } });
+    if (role === OutfitMemberRole.OWNER && successor) {
+      await tx.outfitMember.update({
+        where: { outfitId_userId: { outfitId, userId: successor.userId } },
+        data: { role: OutfitMemberRole.OWNER },
+      });
+    }
   });
 
 export const eraseBuildParticipation = async (target: BuildTarget): Promise<void> => {
