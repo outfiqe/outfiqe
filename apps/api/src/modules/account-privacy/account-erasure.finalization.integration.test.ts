@@ -111,7 +111,7 @@ const reportTarget = (targetType: ContentReportTarget, targetId: string) =>
 const resolveReports = (targetId: string) =>
   prisma.contentReport.updateMany({
     where: { targetId },
-    data: { status: ContentReportStatus.RESOLVED, resolvedAt: new Date() },
+    data: { status: ContentReportStatus.ACTIONED, resolvedAt: new Date() },
   });
 
 describe("replacing the identity of an erased account", () => {
@@ -283,7 +283,7 @@ describe("asking outside services to delete", () => {
 
     await accountErasureWorker.runSweep();
 
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls.at(0) ?? [];
     expect(String(url)).toContain(`/api/projects/${POSTHOG_PROJECT_ID}/persons/bulk_delete/`);
     expect(init.headers.Authorization).toBe(`Bearer ${POSTHOG_DELETE_KEY}`);
     expect(JSON.parse(init.body)).toEqual({ distinct_ids: [closed.userId], delete_events: true });
