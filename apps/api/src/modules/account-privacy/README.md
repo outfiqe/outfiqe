@@ -147,7 +147,7 @@ retry action yet; a stuck step needs a database update.
   make sense, but their text becomes "Comment removed".
 - `CONTENT_REVIEWS`: review pictures are removed. The written review and rating stay.
 - `CONTENT_BUILDS`: the person leaves every outfit build. If they owned a shared build, the member
-  who has been in it longest becomes owner, and only the leaver's photos go. A solo build loses its
+  who has been in it longest becomes owner (after the leaver is removed, because a build can have only one owner), and only the leaver's photos go. A solo build loses its
   title, photos and comments and stays as an empty, hidden tombstone. A build or photo with an open
   content report is skipped.
 - `FILE_DELETION`: deletes every path in `file_deletion_queue` for the request. A file that is
