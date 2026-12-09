@@ -139,14 +139,33 @@ retry action yet; a stuck step needs a database update.
 - `PERSONAL_EXTRAS`: saved addresses, measurements, taste picks, saved items, cart, push
   subscriptions, notifications and their settings, connected sign-in providers, sessions,
   chat settings and saved request replies. Height is cleared on the user row.
+- `CONTENT_POSTS`: in batches, deletes a post's pictures, hashtags, likes, saves, comments and
+  views, blanks its caption and picture address, hides it and stamps `erasedAt`. The row stays, with
+  its author, dates, product tags, tag clicks and order attribution, so commission records still
+  add up. A post with an open content report is skipped.
+- `CONTENT_COMMENTS`: the person's comments on posts and builds keep their place, so replies still
+  make sense, but their text becomes "Comment removed".
+- `CONTENT_REVIEWS`: review pictures are removed. The written review and rating stay.
+- `CONTENT_BUILDS`: the person leaves every outfit build. If they owned a shared build, the member
+  who has been in it longest becomes owner, and only the leaver's photos go. A solo build loses its
+  title, photos and comments and stays as an empty, hidden tombstone. A build or photo with an open
+  content report is skipped.
 - `FILE_DELETION`: deletes every path in `file_deletion_queue` for the request. A file that is
   already gone counts as deleted. Steps that remove content call `queueFilesForDeletion` first, so the
   path survives the row.
 - `CACHE_REFRESH`: tells the web app to refresh pages that showed the person.
 
+Pictures are removed in two stages. A step first queues every storage path of an image (original,
+thumbnail, each resized and encoded version) in the same transaction that deletes its rows, so the
+paths cannot be lost. An image still used elsewhere (a product, banner, avatar or collection) is
+left alone. `FILE_DELETION` then removes the queued files.
+
+Content that an open report points at is skipped, not held: nothing records that it still has to be
+erased once the report closes. The legal hold work must revisit those rows.
+
 The account stays `ERASURE_PENDING`. Replacing the name, email and phone, moving them to the
-restricted identity record, removing the profile photo, asking outside services to delete, content
-tombstones and the final email are not built yet, so no account reaches `ERASED`.
+restricted identity record, removing the profile photo, asking outside services to delete and the
+final email are not built yet, so no account reaches `ERASED`.
 
 ## Cached web pages
 

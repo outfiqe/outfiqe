@@ -10,6 +10,10 @@ import { ERASURE_MAX_STEP_ATTEMPTS } from "./account-privacy.constants.js";
 
 export const ERASURE_STEP_ORDER: AccountErasureStepName[] = [
   AccountErasureStepName.PERSONAL_EXTRAS,
+  AccountErasureStepName.CONTENT_POSTS,
+  AccountErasureStepName.CONTENT_COMMENTS,
+  AccountErasureStepName.CONTENT_REVIEWS,
+  AccountErasureStepName.CONTENT_BUILDS,
   AccountErasureStepName.FILE_DELETION,
   AccountErasureStepName.CACHE_REFRESH,
 ];

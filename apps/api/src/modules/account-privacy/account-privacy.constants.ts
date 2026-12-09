@@ -71,3 +71,6 @@ export const ERASURE_RETRY_BASE_DELAY_MS = millisecondsInMinute;
 export const ERASURE_RETRY_MAX_DELAY_MS = millisecondsInHour;
 export const ERASURE_ERROR_MAX_LENGTH = 500;
 export const FILE_DELETION_BATCH_SIZE = 200;
+export const ERASURE_CONTENT_BATCH_SIZE = 100;
+export const ERASED_COMMENT_PLACEHOLDER = "Comment removed";
+export const ERASED_POST_IMAGE_URL = "";

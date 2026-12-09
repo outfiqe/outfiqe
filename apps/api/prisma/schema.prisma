@@ -851,6 +851,7 @@ model CreatorLook {
   saveCount           Int        @default(0) @map("save_count")
   viewCount           Int        @default(0) @map("view_count")
   deletedAt           DateTime?  @map("deleted_at")
+  erasedAt            DateTime?  @map("erased_at")
   createdAt           DateTime   @default(now()) @map("created_at")
 
   taggedProducts       CreatorLookProduct[]
@@ -1047,6 +1048,7 @@ model CreatorLookComment {
   body            String
   replyCount      Int                  @default(0) @map("reply_count")
   deletedAt       DateTime?            @map("deleted_at")
+  erasedAt        DateTime?            @map("erased_at")
   createdAt       DateTime             @default(now()) @map("created_at")
   creatorLook     CreatorLook          @relation(fields: [creatorLookId], references: [id], onDelete: Cascade)
   user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -3327,6 +3329,7 @@ model Outfit {
   commentCount         Int              @default(0) @map("comment_count")
   madePublicAt         DateTime?        @map("made_public_at")
   removedAt            DateTime?        @map("removed_at")
+  erasedAt             DateTime?        @map("erased_at")
   createdAt            DateTime         @default(now()) @map("created_at")
   updatedAt            DateTime         @updatedAt @map("updated_at")
 
@@ -3384,6 +3387,7 @@ model OutfitComment {
   body            String
   replyCount      Int             @default(0) @map("reply_count")
   deletedAt       DateTime?       @map("deleted_at")
+  erasedAt        DateTime?       @map("erased_at")
   createdAt       DateTime        @default(now()) @map("created_at")
   outfit          Outfit          @relation(fields: [outfitId], references: [id], onDelete: Cascade)
   user            User            @relation("OutfitComments", fields: [userId], references: [id], onDelete: Cascade)
@@ -5130,6 +5134,10 @@ model AccountClosureRequest {
 
 enum AccountErasureStepName {
   PERSONAL_EXTRAS
+  CONTENT_POSTS
+  CONTENT_COMMENTS
+  CONTENT_REVIEWS
+  CONTENT_BUILDS
   FILE_DELETION
   CACHE_REFRESH
 }

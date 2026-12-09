@@ -2,6 +2,7 @@ import { prisma } from "#db/prisma.js";
 import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
 import { storage } from "#storage/storage.js";
+import type { DbClient } from "#types/db.types.js";
 
 import { ERASURE_ERROR_MAX_LENGTH, FILE_DELETION_BATCH_SIZE } from "./account-privacy.constants.js";
 
@@ -10,9 +11,10 @@ const NO_FILES = 0;
 export const queueFilesForDeletion = async (
   closureRequestId: string,
   storageKeys: string[],
+  client: DbClient = prisma,
 ): Promise<void> => {
   if (storageKeys.length === NO_FILES) return;
-  await prisma.fileDeletionQueueEntry.createMany({
+  await client.fileDeletionQueueEntry.createMany({
     data: storageKeys.map((storageKey) => ({ storageKey, closureRequestId })),
     skipDuplicates: true,
   });
