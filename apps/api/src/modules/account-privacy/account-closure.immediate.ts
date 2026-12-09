@@ -29,7 +29,6 @@ export const closeAccountImmediately = async (
 
   await commitClosure({
     userId,
-    hasReopenEmail: true,
     recordClosure: async (tx, timing) => {
       const payoutBankAccountId = await assertNothingOutstanding(userId, tx, chosenPayoutAccountId);
       const user = await userRepository.findById(userId, tx);

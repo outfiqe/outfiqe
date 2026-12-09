@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { env } from "#config/env.config.js";
 import { prisma } from "#db/prisma.js";
-import { OAuthProvider } from "#generated/prisma/enums.js";
+import { AccountStatus, OAuthProvider } from "#generated/prisma/enums.js";
 import { hashPassword } from "#lib/password.utils.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -129,6 +129,37 @@ describe("POST /api/webhooks/facebook/data-deletion", () => {
     const stillExistingUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(stillExistingUser.email).toBe(user.email);
 
+    const closureRequest = await prisma.accountClosureRequest.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    expect(closureRequest).toMatchObject({
+      source: "FACEBOOK_DATA_DELETION",
+      status: "PENDING",
+      confirmationCode: response.body.confirmation_code,
+    });
+  });
+
+  it("records a pending request for a banned account without changing its status", async () => {
+    const providerUserId = `fb-${randomUUID()}`;
+    const user = await createUserWithFacebookIdentity(providerUserId);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { accountStatus: AccountStatus.BANNED },
+    });
+    const signedRequest = buildSignedRequest({
+      algorithm: "HMAC-SHA256",
+      issued_at: 1700000000,
+      user_id: providerUserId,
+    });
+
+    const response = await request(testApp)
+      .post("/api/webhooks/facebook/data-deletion")
+      .type("form")
+      .send({ signed_request: signedRequest });
+
+    expect(response.status).toBe(200);
+    const bannedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(bannedUser.accountStatus).toBe(AccountStatus.BANNED);
     const closureRequest = await prisma.accountClosureRequest.findFirstOrThrow({
       where: { userId: user.id },
     });

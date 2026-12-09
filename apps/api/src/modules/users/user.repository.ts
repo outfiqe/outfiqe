@@ -62,11 +62,12 @@ const createRetryingWhenOwningConnection = (
     : runWithHandleCollisionRetry(() => createWithClient(prisma));
 
 export const userRepository = {
-  async markClosed(userId: string, client: DbClient = prisma): Promise<void> {
-    await client.user.update({
-      where: { id: userId },
+  async closeActiveAccount(userId: string, client: DbClient = prisma): Promise<boolean> {
+    const { count } = await client.user.updateMany({
+      where: { id: userId, accountStatus: AccountStatus.ACTIVE },
       data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
     });
+    return count > 0;
   },
 
   async reactivateClosed(userId: string, client: DbClient = prisma): Promise<boolean> {

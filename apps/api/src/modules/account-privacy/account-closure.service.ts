@@ -211,14 +211,15 @@ export const accountClosureService = {
     if (status !== AccountClosureStatus.PENDING) {
       throw accountPrivacyErrors.requestAlreadyResolved();
     }
+    if (user.accountStatus !== AccountStatus.ACTIVE) {
+      throw accountPrivacyErrors.closureHeldForRestrictedAccount();
+    }
     await assertNothingOutstanding(user.id, prisma);
 
-    const hasReopenEmail = user.accountStatus === AccountStatus.ACTIVE;
-    if (hasReopenEmail) await sendReopenEmail(user.email, requestId);
+    await sendReopenEmail(user.email, requestId);
 
     await commitClosure({
       userId: user.id,
-      hasReopenEmail,
       recordClosure: async (tx, timing) => {
         const payoutBankAccountId = await assertNothingOutstanding(user.id, tx);
         const wasPending = await accountClosureRepository.resolvePending(
