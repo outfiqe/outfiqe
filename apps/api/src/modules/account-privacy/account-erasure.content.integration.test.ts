@@ -98,8 +98,9 @@ describe("erasing a closed account's posts", () => {
   it("keeps a picture that something else still uses", async () => {
     const closed = await createClosedAccountPastReopenWindow();
     const { asset } = await createLookWithPhoto(closed.userId, "Shared picture");
+    const otherUser = await createPlainUser("Other", `ot-${randomUUID().slice(0, 8)}`);
     await prisma.user.update({
-      where: { id: closed.userId },
+      where: { id: otherUser.id },
       data: { avatarImageAssetId: asset.id },
     });
 
