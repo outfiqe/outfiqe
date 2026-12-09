@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 
 import { addDays } from "date-fns/addDays";
-import { subDays } from "date-fns/subDays";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +14,7 @@ import {
   OAuthProvider,
 } from "#generated/prisma/enums.js";
 import { storage } from "#storage/storage.js";
-import { DEFAULT_TEST_PASSWORD } from "#test/integration/auth-fixtures.js";
+import { closeAccountWithPassword, endReopenWindow } from "#test/integration/erasure-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
@@ -28,7 +27,6 @@ const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
 vi.mock("#lib/email.utils.js", () => ({ sendEmail: sendEmailMock }));
 
 const REOPEN_TOKEN_PATTERN = /reopen-account\?token=([\w.-]+)/;
-const PAST_REOPEN_WINDOW_DAYS = 8;
 const ONE_DAY = 1;
 const HEIGHT_CM = 172;
 const WEIGHT_KG = 64;
@@ -38,21 +36,6 @@ beforeEach(() => {
   sendEmailMock.mockReset();
   sendEmailMock.mockResolvedValue(true);
 });
-
-const closeAccount = (authHeader: string) =>
-  request(testApp)
-    .post("/api/account/closure-request")
-    .set("Authorization", authHeader)
-    .send({ password: DEFAULT_TEST_PASSWORD });
-
-const endReopenWindow = (userId: string) =>
-  prisma.accountClosureRequest.updateMany({
-    where: { userId },
-    data: {
-      reopenableUntil: subDays(new Date(), 1),
-      resolvedAt: subDays(new Date(), PAST_REOPEN_WINDOW_DAYS),
-    },
-  });
 
 const createPersonalExtras = async (userId: string) => {
   await prisma.user.update({
@@ -103,7 +86,7 @@ const countPersonalExtras = async (userId: string) => {
 const closeAndEndWindow = async () => {
   const account = await createSignedInUser();
   await createPersonalExtras(account.userId);
-  const closed = await closeAccount(account.authHeader);
+  const closed = await closeAccountWithPassword(account.authHeader);
   expect(closed.status).toBe(HTTP_STATUS.CREATED);
   await endReopenWindow(account.userId);
   return account;
@@ -152,7 +135,7 @@ describe("erasing a closed account", () => {
   it("leaves an account alone while its reopen window is still open", async () => {
     const account = await createSignedInUser();
     await createPersonalExtras(account.userId);
-    await closeAccount(account.authHeader);
+    await closeAccountWithPassword(account.authHeader);
 
     await accountErasureWorker.runSweep();
 
@@ -174,7 +157,7 @@ describe("erasing a closed account", () => {
 
   it("does not claim an account that was reopened first", async () => {
     const account = await createSignedInUser();
-    await closeAccount(account.authHeader);
+    await closeAccountWithPassword(account.authHeader);
     const reopenToken = REOPEN_TOKEN_PATTERN.exec(sendEmailMock.mock.lastCall?.[0].body ?? "")?.[1];
     const reopened = await request(testApp)
       .post("/api/account/reopen")
@@ -189,7 +172,7 @@ describe("erasing a closed account", () => {
 
   it("refuses to reopen an account once it has been claimed", async () => {
     const account = await createSignedInUser();
-    await closeAccount(account.authHeader);
+    await closeAccountWithPassword(account.authHeader);
     const reopenToken = REOPEN_TOKEN_PATTERN.exec(sendEmailMock.mock.lastCall?.[0].body ?? "")?.[1];
     await endReopenWindow(account.userId);
     await accountErasureWorker.runSweep();
