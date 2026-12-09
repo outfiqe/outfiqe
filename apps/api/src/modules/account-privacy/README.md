@@ -203,14 +203,33 @@ address, for instance) stay with them.
 is not given to any built-in role, and writes an audit entry for every view (without the details).
 `purge_after` is null on purpose and nothing purges the record yet.
 
-### Open decisions (not decided in code)
+### Outstanding work
 
-- **D13: how long is the restricted identity record kept?** No period is set, and nothing deletes
-  it. Someone with legal advice must choose one; then a purge job and `purge_after` can be added.
-- **D14: should permanently banned accounts ever be erased?** Today they are not: only
-  `CLOSURE_REQUESTED` accounts are claimed (`ERASABLE_ACCOUNT_STATUSES`), so a suspended or banned
-  account is never anonymised, whatever closure request it has. Adding `BANNED` to that list is the
-  one-line change once the decision is made; the reopen path would then need a matching review.
+Three items are tracked apart. The first two are defects in existing behaviour with proposed fixes
+awaiting review; the third is a product and legal decision. None is changed by this module yet, and
+Stages 4 and 5 still ship together.
+
+**Issue A: staff closure replaces a ban or suspension status.** `markClosed` sets
+`CLOSURE_REQUESTED` whatever the user's status was, and a closure that did not start from `ACTIVE`
+has no `reopenableUntil`. Such an account cannot be unbanned (unban needs `BANNED`), cannot be
+reopened and is never claimed for erasure. Proposed fix: do not overwrite `BANNED` or `SUSPENDED`
+on closure; record the closure on the request and decide the path explicitly. Not implemented.
+
+**Issue B: reported comments are not preserved.** Open reports and holds defer posts, builds and
+photos only. Reports on `CREATOR_LOOK_COMMENT` and `OUTFIT_BUILD_COMMENT` do not defer anything,
+holds cannot target comments, and deleting a parent post removes comments reported by others.
+Proposed fix: let deferrals and holds target comments, and defer a parent post while any of its
+comments is reported or held. Not implemented.
+
+**D14: should permanently banned accounts ever be erased?** A product and legal decision, pending.
+Direction under review: a separate, staff-started, separately approved ban-erasure path that keeps
+suspensions and bans distinguishable, reuses the same blockers and deferrals, and is audited.
+Unresolved: waiting period after a ban, appeal window, fraud and legal-investigation exceptions,
+what the restricted record keeps, and whether an account-level hold is needed. Nothing here changes
+who can be erased until these are approved, and Issue A should be settled first.
+
+**D13: how long is the restricted identity record kept?** No period is set, and nothing deletes it.
+Someone with legal advice must choose one; then a purge job and `purge_after` can be added.
 
 ### Operations
 
