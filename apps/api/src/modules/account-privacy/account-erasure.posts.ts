@@ -1,7 +1,8 @@
 import { prisma } from "#db/prisma.js";
-import { ContentReportStatus, ContentReportTarget } from "#generated/prisma/enums.js";
+import { ErasureDeferralTarget } from "#generated/prisma/enums.js";
 
 import { retireImageAssets } from "./account-erasure.assets.js";
+import { findBlockedTargets, recordDeferrals } from "./account-erasure.deferrals.js";
 import { ERASED_POST_IMAGE_URL, ERASURE_CONTENT_BATCH_SIZE } from "./account-privacy.constants.js";
 
 const NOTHING = 0;
@@ -20,17 +21,17 @@ const erasePostBatch = (
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: { id: true, imageUrl: true, images: { select: { url: true, imageAssetId: true } } },
     });
-    const postIds = posts.map(({ id }) => id);
-    const reportedPosts = await tx.contentReport.findMany({
-      where: {
-        targetType: ContentReportTarget.CREATOR_LOOK,
-        status: ContentReportStatus.OPEN,
-        targetId: { in: postIds },
-      },
-      select: { targetId: true },
+    const blockedPosts = await findBlockedTargets(
+      tx,
+      ErasureDeferralTarget.CREATOR_LOOK,
+      posts.map(({ id }) => id),
+    );
+    await recordDeferrals(tx, {
+      closureRequestId,
+      targetType: ErasureDeferralTarget.CREATOR_LOOK,
+      blocked: blockedPosts,
     });
-    const reportedPostIds = new Set(reportedPosts.map(({ targetId }) => targetId));
-    const erasablePosts = posts.filter(({ id }) => !reportedPostIds.has(id));
+    const erasablePosts = posts.filter(({ id }) => !blockedPosts.has(id));
     const erasablePostIds = erasablePosts.map(({ id }) => id);
     const lastId = posts.at(-1)?.id ?? null;
     if (erasablePostIds.length === NOTHING) return { lastId, readCount: posts.length };

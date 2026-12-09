@@ -29,4 +29,6 @@ export const platformGuards = {
   analyticsRead: requirePlatformRole("platform:analytics:read"),
   complianceRead: requirePlatformRole("platform:compliance:read", "platform:compliance:manage"),
   complianceManage: requirePlatformRole("platform:compliance:manage"),
+  legalHoldsManage: requirePlatformRole("platform:legal-holds:manage"),
+  identityRecordsRead: requirePlatformRole("platform:identity-records:read"),
 } as const;

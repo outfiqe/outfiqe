@@ -52,6 +52,20 @@ export const accountPrivacyErrors = {
   requestNotFound: () =>
     new AppError("CLOSURE_REQUEST_NOT_FOUND", "Closure request not found.", HTTP_STATUS.NOT_FOUND),
 
+  erasureNotStarted: () =>
+    new AppError(
+      "ERASURE_NOT_STARTED",
+      "Erasure has not started for this closure request.",
+      HTTP_STATUS.NOT_FOUND,
+    ),
+
+  identityRecordNotFound: () =>
+    new AppError(
+      "IDENTITY_RECORD_NOT_FOUND",
+      "No restricted identity record exists for this account.",
+      HTTP_STATUS.NOT_FOUND,
+    ),
+
   requestAlreadyResolved: () =>
     new AppError(
       "CLOSURE_REQUEST_ALREADY_RESOLVED",

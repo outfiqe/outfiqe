@@ -1,12 +1,16 @@
 import { prisma } from "#db/prisma.js";
 import {
   AccountClosureStatus,
+  AccountErasureStatus,
   AccountErasureStepName,
   AccountStatus,
 } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
-import { ERASURE_MAX_STEP_ATTEMPTS } from "./account-privacy.constants.js";
+import {
+  ERASABLE_ACCOUNT_STATUSES,
+  ERASURE_MAX_STEP_ATTEMPTS,
+} from "./account-privacy.constants.js";
 
 export const ERASURE_STEP_ORDER: AccountErasureStepName[] = [
   AccountErasureStepName.PERSONAL_EXTRAS,
@@ -14,8 +18,12 @@ export const ERASURE_STEP_ORDER: AccountErasureStepName[] = [
   AccountErasureStepName.CONTENT_COMMENTS,
   AccountErasureStepName.CONTENT_REVIEWS,
   AccountErasureStepName.CONTENT_BUILDS,
+  AccountErasureStepName.IDENTITY_RECORD,
   AccountErasureStepName.FILE_DELETION,
+  AccountErasureStepName.EXTERNAL_DELETION,
   AccountErasureStepName.CACHE_REFRESH,
+  AccountErasureStepName.REVISIT_DEFERRED,
+  AccountErasureStepName.FINALIZE,
 ];
 
 const NO_ROWS = 0;
@@ -27,7 +35,7 @@ export const accountErasureRepository = {
         status: AccountClosureStatus.COMPLETED,
         erasureClaimedAt: null,
         reopenableUntil: { not: null, lte: now },
-        user: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+        user: { accountStatus: { in: ERASABLE_ACCOUNT_STATUSES } },
       },
       orderBy: { id: "asc" },
       take,
@@ -40,14 +48,14 @@ export const accountErasureRepository = {
     client: DbClient,
   ): Promise<boolean> {
     const { count } = await client.user.updateMany({
-      where: { id: userId, accountStatus: AccountStatus.CLOSURE_REQUESTED },
+      where: { id: userId, accountStatus: { in: ERASABLE_ACCOUNT_STATUSES } },
       data: { accountStatus: AccountStatus.ERASURE_PENDING },
     });
     if (count === NO_ROWS) return false;
 
     await client.accountClosureRequest.update({
       where: { id: requestId },
-      data: { erasureClaimedAt: now },
+      data: { erasureClaimedAt: now, erasureStatus: AccountErasureStatus.IN_PROGRESS },
     });
     await client.accountErasureStep.createMany({
       data: ERASURE_STEP_ORDER.map((step) => ({ closureRequestId: requestId, step })),
@@ -100,6 +108,17 @@ export const accountErasureRepository = {
       select: { attempts: true, alertedAt: true },
     });
     return { attempts, alertedAt };
+  },
+
+  async deferStep(stepId: string, nextAttemptAt: Date): Promise<void> {
+    await prisma.accountErasureStep.update({ where: { id: stepId }, data: { nextAttemptAt } });
+  },
+
+  async setErasureStatus(closureRequestId: string, erasureStatus: AccountErasureStatus) {
+    await prisma.accountClosureRequest.update({
+      where: { id: closureRequestId },
+      data: { erasureStatus },
+    });
   },
 
   async markStepAlerted(stepId: string, alertedAt: Date): Promise<void> {

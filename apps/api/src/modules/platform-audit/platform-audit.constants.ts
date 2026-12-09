@@ -77,5 +77,11 @@ export const PLATFORM_AUDIT_ACTION = {
   BUSINESS_DETAILS_UPDATED: "platform-business-details.updated",
   ACCOUNT_CLOSURE_COMPLETED: "account-closure.completed",
   ACCOUNT_CLOSURE_CANCELLED: "account-closure.cancelled",
+  LEGAL_HOLD_OPENED: "legal-hold.opened",
+  LEGAL_HOLD_VIEWED: "legal-hold.viewed",
+  LEGAL_HOLD_REVIEW_DATE_CHANGED: "legal-hold.review-date-changed",
+  LEGAL_HOLD_RELEASED: "legal-hold.released",
+  IDENTITY_RECORD_VIEWED: "identity-record.viewed",
+  ERASURE_STEPS_RETRIED: "account-erasure.steps-retried",
 } as const;
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

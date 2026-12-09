@@ -145,6 +145,22 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
       `/api/platform/brand-compliance/brands/${SOME_ID}/reopen`,
       "platform:compliance:manage",
     ),
+    route("get", `/api/platform/account-closure-requests/${SOME_ID}/erasure`, ...COMPLIANCE_READ),
+    route(
+      "post",
+      `/api/platform/account-closure-requests/${SOME_ID}/erasure/retry`,
+      "platform:compliance:manage",
+    ),
+    route(
+      "get",
+      `/api/platform/closed-account-identities/${SOME_ID}`,
+      "platform:identity-records:read",
+    ),
+    route("post", "/api/platform/legal-holds", "platform:legal-holds:manage"),
+    route("get", "/api/platform/legal-holds", "platform:legal-holds:manage"),
+    route("get", `/api/platform/legal-holds/${SOME_ID}`, "platform:legal-holds:manage"),
+    route("patch", `/api/platform/legal-holds/${SOME_ID}/review`, "platform:legal-holds:manage"),
+    route("post", `/api/platform/legal-holds/${SOME_ID}/release`, "platform:legal-holds:manage"),
   ],
   commissions: [
     route("get", "/api/commissions/tiers", ...COMMISSIONS_READ),

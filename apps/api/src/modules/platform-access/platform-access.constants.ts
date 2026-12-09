@@ -229,6 +229,16 @@ export const PLATFORM_PERMISSION_CATALOG = [
     label: "Publish agreements, review brand verification and handle account closure requests",
     group: "Compliance",
   },
+  {
+    key: "platform:legal-holds:manage",
+    label: "Open, view, extend and release legal holds on content",
+    group: "Compliance",
+  },
+  {
+    key: "platform:identity-records:read",
+    label: "View the restricted identity record of an erased account",
+    group: "Compliance",
+  },
 ] as const;
 
 export type PlatformPermissionKey = (typeof PLATFORM_PERMISSION_CATALOG)[number]["key"];

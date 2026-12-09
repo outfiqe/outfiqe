@@ -20,6 +20,15 @@ act on closure requests.
   erasure sweep, its claim and step records, and the list of steps it runs.
 - `account-erasure.personal-extras.ts` / `account-erasure.files.ts`: the first two steps: personal
   extras, and the queue of files to delete.
+- `account-erasure.deferrals.ts`: finds content that an open report or a legal hold keeps from being
+  erased, records why, and settles each record once it has been erased.
+- `account-erasure.identity.ts`: stores the restricted identity record, replaces the account's
+  name, email, handle and phone, and removes the profile photo.
+- `account-erasure.external.ts`: asks outside services to delete, one tracked request per service.
+- `account-erasure.revisit.ts` / `account-erasure.finalize.ts`: revisit deferred content, then
+  verify everything and mark the account `ERASED`.
+- `account-erasure.admin.service.ts`: progress, retry and the audited identity record read behind
+  the compliance endpoints.
 - `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it.
 - `account-reopen.service.ts`: reopening from the emailed link.
 - `data-export.service.ts` / `data-export.repository.ts`: assembles the export.
@@ -133,8 +142,8 @@ deadline (suspended or banned accounts closed by staff) are never claimed. Claim
 
 **Steps.** Each runs in order and is recorded when done, so a restart or a second run skips finished
 work. A failing step stores its error, waits with doubling delays and stops at five attempts, when
-operations is emailed once. Later steps do not run past a failed one. There is no admin screen or
-retry action yet; a stuck step needs a database update.
+operations is emailed once. Later steps do not run past a failed one. Compliance staff reset a stuck
+step through the retry endpoint below; there is no admin screen for it yet.
 
 - `PERSONAL_EXTRAS`: saved addresses, measurements, taste picks, saved items, cart, push
   subscriptions, notifications and their settings, connected sign-in providers, sessions,
@@ -142,30 +151,81 @@ retry action yet; a stuck step needs a database update.
 - `CONTENT_POSTS`: in batches, deletes a post's pictures, hashtags, likes, saves, comments and
   views, blanks its caption and picture address, hides it and stamps `erasedAt`. The row stays, with
   its author, dates, product tags, tag clicks and order attribution, so commission records still
-  add up. A post with an open content report is skipped.
+  add up. A post with an open content report or a legal hold is deferred.
 - `CONTENT_COMMENTS`: the person's comments on posts and builds keep their place, so replies still
   make sense, but their text becomes "Comment removed".
 - `CONTENT_REVIEWS`: review pictures are removed. The written review and rating stay.
 - `CONTENT_BUILDS`: the person leaves every outfit build. If they owned a shared build, the member
   who has been in it longest becomes owner (after the leaver is removed, because a build can have only one owner), and only the leaver's photos go. A solo build loses its
   title, photos and comments and stays as an empty, hidden tombstone. A build or photo with an open
-  content report is skipped.
+  content report or a legal hold is deferred.
 - `FILE_DELETION`: deletes every path in `file_deletion_queue` for the request. A file that is
   already gone counts as deleted. Steps that remove content call `queueFilesForDeletion` first, so the
   path survives the row.
+- `IDENTITY_RECORD`: copies name, email and phone into `closed_account_identities` (only if no
+  record exists yet, so a repeat never overwrites the original), then replaces them on the account
+  with "Deleted account", `erased-<id>@erased.invalid` and `erased-<id>`, clears the phone, password
+  and profile photo, and queues the photo's files. Everything happens in one transaction.
+- `EXTERNAL_DELETION`: one `external_deletion_requests` row per outside service. Today that is
+  PostHog: when `POSTHOG_PROJECT_TOKEN` is set the person and their events are deleted through its API
+  and need `POSTHOG_PROJECT_ID` and `POSTHOG_PERSON_DELETE_API_KEY`. With the token set but no key,
+  the step fails and retries instead of silently skipping. With no token the row is
+  `NOT_APPLICABLE`. Error text holds only the status code, never a person's details.
 - `CACHE_REFRESH`: tells the web app to refresh pages that showed the person.
+- `REVISIT_DEFERRED`: runs the post and build steps again. Content blocked by an open report or an
+  active legal hold is recorded in `erasure_deferrals` (reason `OPEN_REPORT` or `LEGAL_HOLD`) and
+  kept whole. Each pass erases whatever is no longer blocked and settles its record (`ERASED` or
+  `TARGET_ALREADY_REMOVED`). While anything is still blocked the step is not done and does not
+  count a failure: it waits one day, or until a hold is released, and the request is
+  `PARTIALLY_COMPLETED`.
+- `FINALIZE`: checks that the email and phone are replaced, the photo is gone, the identity record
+  exists, no deferred content or queued file is left and every outside service is settled. Only then
+  does the account become `ERASED` and the request `COMPLETED`. A failed check fails the step.
+
+Erasure status on the closure request: `IN_PROGRESS`, `PARTIALLY_COMPLETED` (everything done except
+deferred content), `COMPLETED`, `FAILED` (a step ran out of attempts). Compliance staff see the
+steps, deferred records and outside-service requests at
+`GET /api/platform/account-closure-requests/:id/erasure` and reset stuck steps with
+`POST .../erasure/retry` (audited).
+
+Content is blocked from erasure by an open report or by an active legal hold (see the legal-holds
+module). Holds are checked inside the same transaction that erases, after locking the rows, so a hold
+opened at the same moment cannot be missed.
+
+Orders, payments, refunds, commissions, withdrawals, bank accounts, agreements and support tickets
+are not touched: they keep their own retention. Their personal fields (an order's delivery name and
+address, for instance) stay with them.
+
+### Restricted identity record
+
+`closed_account_identities` holds the original name, email and phone. No user-facing query reads it.
+`GET /api/platform/closed-account-identities/:userId` needs `platform:identity-records:read`, which
+is not given to any built-in role, and writes an audit entry for every view (without the details).
+`purge_after` is null on purpose and nothing purges the record yet.
+
+### Open decisions (not decided in code)
+
+- **D13: how long is the restricted identity record kept?** No period is set, and nothing deletes
+  it. Someone with legal advice must choose one; then a purge job and `purge_after` can be added.
+- **D14: should permanently banned accounts ever be erased?** Today they are not: only
+  `CLOSURE_REQUESTED` accounts are claimed (`ERASABLE_ACCOUNT_STATUSES`), so a suspended or banned
+  account is never anonymised, whatever closure request it has. Adding `BANNED` to that list is the
+  one-line change once the decision is made; the reopen path would then need a matching review.
+
+### Operations
+
+- Set `POSTHOG_PERSON_DELETE_API_KEY` (a personal key with person write access) wherever PostHog is
+  on, and check the request format against PostHog before release.
+- Sentry and the email provider have nothing this code can delete; check their retention settings.
+- The final "your data was erased" email and the day-5 reminder belong to the notifications stage.
 
 Pictures are removed in two stages. A step first queues every storage path of an image (original,
 thumbnail, each resized and encoded version) in the same transaction that deletes its rows, so the
 paths cannot be lost. An image still used elsewhere (a product, banner, avatar or collection) is
 left alone. `FILE_DELETION` then removes the queued files.
 
-Content that an open report points at is skipped, not held: nothing records that it still has to be
-erased once the report closes. The legal hold work must revisit those rows.
-
-The account stays `ERASURE_PENDING`. Replacing the name, email and phone, moving them to the
-restricted identity record, removing the profile photo, asking outside services to delete and the
-final email are not built yet, so no account reaches `ERASED`.
+Content that an open report or a hold points at is deferred and recorded, and `REVISIT_DEFERRED`
+comes back to it.
 
 ## Cached web pages
 

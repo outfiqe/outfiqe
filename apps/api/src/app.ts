@@ -79,6 +79,7 @@ import { imageProcessingQueues } from "./modules/image-processing/image-processi
 import { imageProcessingRoutes } from "./modules/image-processing/image-processing.routes.js";
 import { resolvedImageStorageRootDir } from "./modules/image-processing/image-processing.storage.js";
 import { leaderboardRoutes } from "./modules/leaderboard/leaderboard.routes.js";
+import { legalHoldRoutes } from "./modules/legal-holds/legal-holds.routes.js";
 import { locationRoutes } from "./modules/locations/location.routes.js";
 import { logisticsRoutes } from "./modules/logistics/logistics.routes.js";
 import { partnerWebhookRoutes } from "./modules/logistics/partner-webhooks/partner-webhook.routes.js";
@@ -255,6 +256,7 @@ const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", brandComplianceAdminRoutes);
   app.use("/api/platform", businessDetailsAdminRoutes);
   app.use("/api/platform", accountClosureAdminRoutes);
+  app.use("/api/platform", legalHoldRoutes);
 };
 
 const mountCommunityAndFinanceRoutes = (app: Express): void => {

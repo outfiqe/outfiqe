@@ -2,6 +2,7 @@ import { addMilliseconds } from "date-fns/addMilliseconds";
 
 import { env } from "#config/env.config.js";
 import { prisma } from "#db/prisma.js";
+import { AccountErasureStatus } from "#generated/prisma/enums.js";
 import { sendEmail } from "#lib/email.utils.js";
 import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
@@ -9,10 +10,12 @@ import { describeError } from "#redis/redis.utils.js";
 import { accountErasureRepository, ERASURE_STEP_ORDER } from "./account-erasure.repository.js";
 import { ERASURE_STEP_RUNNERS } from "./account-erasure.steps.js";
 import {
+  DEFERRED_ERASURE_RECHECK_INTERVAL_MS,
   ERASURE_ERROR_MAX_LENGTH,
   ERASURE_MAX_STEP_ATTEMPTS,
   ERASURE_RETRY_BASE_DELAY_MS,
   ERASURE_RETRY_MAX_DELAY_MS,
+  ERASURE_STEP_RESULT,
   ERASURE_SWEEP_BATCH_SIZE,
 } from "./account-privacy.constants.js";
 
@@ -53,6 +56,9 @@ const recordFailure = async (
     lastError: describeError(error).slice(0, ERASURE_ERROR_MAX_LENGTH),
     nextAttemptAt: addMilliseconds(new Date(), backoffDelayMs(step.attempts + FIRST_ATTEMPT)),
   });
+  if (attempts >= ERASURE_MAX_STEP_ATTEMPTS) {
+    await accountErasureRepository.setErasureStatus(target.id, AccountErasureStatus.FAILED);
+  }
   if (attempts >= ERASURE_MAX_STEP_ATTEMPTS && !alertedAt) {
     await alertOperationsAboutStuckErasure(step.id, step.step, target.id);
   }
@@ -69,10 +75,17 @@ const runStepsInOrder = async (target: ErasureTarget, now: Date): Promise<void> 
     const isWaitingToRetry = step.nextAttemptAt !== null && step.nextAttemptAt > now;
     if (step.attempts >= ERASURE_MAX_STEP_ATTEMPTS || isWaitingToRetry) return;
     try {
-      await ERASURE_STEP_RUNNERS[step.step]({
+      const result = await ERASURE_STEP_RUNNERS[step.step]({
         userId: target.userId,
         closureRequestId: target.id,
       });
+      if (result === ERASURE_STEP_RESULT.WAITING) {
+        await accountErasureRepository.deferStep(
+          step.id,
+          addMilliseconds(new Date(), DEFERRED_ERASURE_RECHECK_INTERVAL_MS),
+        );
+        return;
+      }
       await accountErasureRepository.markStepDone(step.id, new Date());
     } catch (error) {
       await recordFailure(target, step, error);

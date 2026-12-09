@@ -178,6 +178,7 @@ model User {
   policyAcceptances                        PolicyAcceptance[]          @relation("PolicyAcceptanceUser")
   reviewedBrandVerifications               BrandVerification[]         @relation("BrandVerificationReviewer")
   accountClosureRequests                   AccountClosureRequest[]     @relation("AccountClosureRequester")
+  closedIdentity                           ClosedAccountIdentity?
   resolvedAccountClosureRequests           AccountClosureRequest[]     @relation("AccountClosureResolver")
 
   @@index([isCreator, creatorStatus, followerCount])
@@ -5124,8 +5125,12 @@ model AccountClosureRequest {
   payoutBlockedAt     DateTime?                @map("payout_blocked_at")
   payoutSettledAt     DateTime?                @map("payout_settled_at")
   erasureClaimedAt    DateTime?                @map("erasure_claimed_at")
+  erasureStatus       AccountErasureStatus?    @map("erasure_status")
   erasureSteps        AccountErasureStep[]
   queuedFiles         FileDeletionQueueEntry[]
+  closedIdentity      ClosedAccountIdentity?
+  deferrals           ErasureDeferral[]
+  externalDeletions   ExternalDeletionRequest[]
 
   @@index([userId, requestedAt])
   @@index([status, requestedAt])
@@ -5140,6 +5145,10 @@ enum AccountErasureStepName {
   CONTENT_BUILDS
   FILE_DELETION
   CACHE_REFRESH
+  IDENTITY_RECORD
+  EXTERNAL_DELETION
+  REVISIT_DEFERRED
+  FINALIZE
 }
 
 model AccountErasureStep {
@@ -5173,4 +5182,124 @@ model FileDeletionQueueEntry {
   @@index([doneAt, queuedAt])
   @@index([closureRequestId])
   @@map("file_deletion_queue")
+}
+
+enum AccountErasureStatus {
+  IN_PROGRESS
+  PARTIALLY_COMPLETED
+  COMPLETED
+  FAILED
+}
+
+enum ErasureDeferralTarget {
+  CREATOR_LOOK
+  OUTFIT_BUILD
+  OUTFIT_PHOTO
+}
+
+enum ErasureDeferralReason {
+  OPEN_REPORT
+  LEGAL_HOLD
+}
+
+enum ErasureDeferralResolution {
+  ERASED
+  TARGET_ALREADY_REMOVED
+}
+
+enum ExternalDeletionService {
+  POSTHOG
+}
+
+enum ExternalDeletionStatus {
+  PENDING
+  DONE
+  NOT_APPLICABLE
+}
+
+enum LegalHoldTarget {
+  CREATOR_LOOK
+  OUTFIT_BUILD
+  OUTFIT_PHOTO
+}
+
+enum LegalHoldReason {
+  COPYRIGHT_COMPLAINT
+  FRAUD_INVESTIGATION
+  LEGAL_DEMAND
+  LIVE_DISPUTE
+}
+
+enum LegalHoldStatus {
+  ACTIVE
+  RELEASED
+}
+
+model ClosedAccountIdentity {
+  id               String                @id @default(uuid()) @db.Uuid
+  userId           String                @unique @map("user_id") @db.Uuid
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  closureRequestId String                @unique @map("closure_request_id") @db.Uuid
+  closureRequest   AccountClosureRequest @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
+  name             String
+  email            String
+  phone            String?
+  capturedAt       DateTime              @default(now()) @map("captured_at")
+  purgeAfter       DateTime?             @map("purge_after")
+
+  @@index([purgeAfter])
+  @@map("closed_account_identities")
+}
+
+model ErasureDeferral {
+  id               String                     @id @default(uuid()) @db.Uuid
+  closureRequestId String                     @map("closure_request_id") @db.Uuid
+  closureRequest   AccountClosureRequest      @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
+  targetType       ErasureDeferralTarget      @map("target_type")
+  targetId         String                     @map("target_id") @db.Uuid
+  reason           ErasureDeferralReason
+  deferredAt       DateTime                   @default(now()) @map("deferred_at")
+  lastCheckedAt    DateTime                   @default(now()) @map("last_checked_at")
+  resolvedAt       DateTime?                  @map("resolved_at")
+  resolution       ErasureDeferralResolution?
+
+  @@unique([closureRequestId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@index([closureRequestId, resolvedAt])
+  @@map("erasure_deferrals")
+}
+
+model ExternalDeletionRequest {
+  id               String                  @id @default(uuid()) @db.Uuid
+  closureRequestId String                  @map("closure_request_id") @db.Uuid
+  closureRequest   AccountClosureRequest   @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
+  service          ExternalDeletionService
+  status           ExternalDeletionStatus  @default(PENDING)
+  attempts         Int                     @default(0)
+  lastError        String?                 @map("last_error")
+  doneAt           DateTime?               @map("done_at")
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+
+  @@unique([closureRequestId, service])
+  @@map("external_deletion_requests")
+}
+
+model LegalHold {
+  id           String          @id @default(uuid()) @db.Uuid
+  targetType   LegalHoldTarget @map("target_type")
+  targetId     String          @map("target_id") @db.Uuid
+  reason       LegalHoldReason
+  note         String
+  status       LegalHoldStatus @default(ACTIVE)
+  reviewDueAt  DateTime        @map("review_due_at")
+  createdById  String          @map("created_by_id") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at")
+  releasedAt   DateTime?       @map("released_at")
+  releasedById String?         @map("released_by_id") @db.Uuid
+  releaseNote  String?         @map("release_note")
+
+  @@index([targetType, targetId, status])
+  @@index([status, reviewDueAt])
+  @@map("legal_holds")
 }

@@ -108,7 +108,7 @@ describe("erasing a closed account", () => {
 
     await accountErasureWorker.runSweep();
 
-    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.ERASURE_PENDING);
+    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.ERASED);
     expect(await countPersonalExtras(closed.userId)).toBe(0);
     const erasedUser = await prisma.user.findUniqueOrThrow({ where: { id: closed.userId } });
     expect(erasedUser.heightCm).toBeNull();
@@ -182,7 +182,7 @@ describe("erasing a closed account", () => {
       .send({ token: reopenToken });
 
     expect(reopened.status).not.toBe(HTTP_STATUS.OK);
-    expect(await findAccountStatus(account.userId)).toBe(AccountStatus.ERASURE_PENDING);
+    expect(await findAccountStatus(account.userId)).toBe(AccountStatus.ERASED);
   });
 
   it("deletes queued files, treating one that is already gone as done", async () => {

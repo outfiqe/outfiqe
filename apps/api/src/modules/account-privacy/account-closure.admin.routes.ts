@@ -8,6 +8,7 @@ import {
   cancelClosureRequestSchema,
   closureRequestIdParamSchema,
   completeClosureRequestSchema,
+  identityRecordParamSchema,
   listClosureRequestsQuerySchema,
 } from "./account-privacy.schemas.js";
 
@@ -32,4 +33,25 @@ accountClosureAdminRoutes.post(
   ...platformGuards.complianceManage,
   validate({ params: closureRequestIdParamSchema, body: cancelClosureRequestSchema }),
   accountClosureAdminController.cancel,
+);
+
+accountClosureAdminRoutes.get(
+  "/account-closure-requests/:requestId/erasure",
+  ...platformGuards.complianceRead,
+  validate({ params: closureRequestIdParamSchema }),
+  accountClosureAdminController.erasureProgress,
+);
+
+accountClosureAdminRoutes.post(
+  "/account-closure-requests/:requestId/erasure/retry",
+  ...platformGuards.complianceManage,
+  validate({ params: closureRequestIdParamSchema }),
+  accountClosureAdminController.retryErasure,
+);
+
+accountClosureAdminRoutes.get(
+  "/closed-account-identities/:userId",
+  ...platformGuards.identityRecordsRead,
+  validate({ params: identityRecordParamSchema }),
+  accountClosureAdminController.readIdentityRecord,
 );
