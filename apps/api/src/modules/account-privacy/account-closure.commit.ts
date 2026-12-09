@@ -6,7 +6,6 @@ import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { prisma } from "#db/prisma.js";
 import { accountClosedTemplate } from "#email-templates/account.templates.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { AccountStatus } from "#generated/prisma/enums.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { signPurposeToken } from "#lib/purpose-token.utils.js";
@@ -24,7 +23,7 @@ import { accountPrivacyErrors } from "./account-privacy.errors.js";
 
 const CLOSE_UNDERLYING_CONNECTION = true;
 
-export type ClosureTiming = { resolvedAt: Date; reopenableUntil: Date | null };
+export type ClosureTiming = { resolvedAt: Date; reopenableUntil: Date };
 
 export const sendReopenEmail = async (email: string, requestId: string): Promise<void> => {
   const reopenToken = signPurposeToken(
@@ -53,25 +52,20 @@ const disconnectSockets = async (userId: string): Promise<void> => {
 
 export const commitClosure = async ({
   userId,
-  hasReopenEmail,
   recordClosure,
 }: {
   userId: string;
-  hasReopenEmail: boolean;
   recordClosure: (tx: Prisma.TransactionClient, timing: ClosureTiming) => Promise<void>;
 }): Promise<void> => {
   try {
     await prisma.$transaction(
       async (tx) => {
-        const user = await userRepository.findById(userId, tx);
-        const wasActive = user?.accountStatus === AccountStatus.ACTIVE;
-        if (wasActive && !hasReopenEmail) throw accountPrivacyErrors.closureConflict();
-
         const resolvedAt = new Date();
-        const reopenableUntil = wasActive ? addDays(resolvedAt, ACCOUNT_REOPEN_WINDOW_DAYS) : null;
+        const reopenableUntil = addDays(resolvedAt, ACCOUNT_REOPEN_WINDOW_DAYS);
 
         await recordClosure(tx, { resolvedAt, reopenableUntil });
-        await userRepository.markClosed(userId, tx);
+        const wasActive = await userRepository.closeActiveAccount(userId, tx);
+        if (!wasActive) throw accountPrivacyErrors.closureConflict();
         await authRepository.deleteAllRefreshTokensForUser(userId, tx);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },

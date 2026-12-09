@@ -80,8 +80,14 @@ act on closure requests.
   fail on routes that check account status and treats their socket connections as guests. Routes
   that use only `requireAuth` accept such a token until it expires.
 - A `CLOSURE_REQUESTED` account can be reopened only for `ACCOUNT_REOPEN_WINDOW_DAYS`, only from the emailed link,
-  and only if it was `ACTIVE` when it closed. `reopenableUntil` records that; it stays empty for a
-  suspended or banned account. After the window there is no other way to reopen.
+  and only if it was `ACTIVE` when it closed. `reopenableUntil` records that. After the window there
+  is no other way to reopen.
+- Only an `ACTIVE` account can be closed: the status change is a guarded update from `ACTIVE`. Staff
+  cannot complete a request for a suspended or banned account; it answers
+  `409 CLOSURE_HELD_ACCOUNT_RESTRICTED` and the request stays `PENDING` with the account status
+  unchanged. Once a suspension ends, staff can complete it. A banned account's request stays pending
+  until a ban-erasure path is approved (D14). The Facebook data-deletion callback only records a
+  pending request and never changes the account status.
 - The reopen token is a signed purpose token bound to the closure request. It works once because the
   request moves from `COMPLETED` to `REOPENED` with a conditional update.
 - Opening the link changes nothing, because mail scanners open links.
@@ -137,7 +143,8 @@ from `POST /api/commissions/:id/hold` and `/release`. Offer payouts have no hold
 **Claim.** A completed closure with a reopen deadline that has passed, whose account is still
 `CLOSURE_REQUESTED`, is claimed by one guarded update of the user row to `ERASURE_PENDING`. Reopening
 makes the same guarded update from the other side, so exactly one of them succeeds. Closures with no
-deadline (suspended or banned accounts closed by staff) are never claimed. Claiming also stamps
+deadline are never claimed; only accounts closed by staff while suspended or banned, before closure
+was limited to `ACTIVE` accounts, have one. Claiming also stamps
 `erasureClaimedAt` and creates one `AccountErasureStep` row per step.
 
 **Steps.** Each runs in order and is recorded when done, so a restart or a second run skips finished
@@ -209,11 +216,10 @@ Three items are tracked apart. The first two are defects in existing behaviour w
 awaiting review; the third is a product and legal decision. None is changed by this module yet, and
 Stages 4 and 5 still ship together.
 
-**Issue A: staff closure replaces a ban or suspension status.** `markClosed` sets
-`CLOSURE_REQUESTED` whatever the user's status was, and a closure that did not start from `ACTIVE`
-has no `reopenableUntil`. Such an account cannot be unbanned (unban needs `BANNED`), cannot be
-reopened and is never claimed for erasure. Proposed fix: do not overwrite `BANNED` or `SUSPENDED`
-on closure; record the closure on the request and decide the path explicitly. Not implemented.
+**Issue A: staff closure replaced a ban or suspension status.** Fixed: closure is now limited to
+`ACTIVE` accounts and staff completion of a suspended or banned account's request is held (see the
+closure rules above). Accounts closed this way before the fix stay in `CLOSURE_REQUESTED` with no
+`reopenableUntil`; they are listed for individual review and are not repaired automatically.
 
 **Issue B: reported comments are not preserved.** Open reports and holds defer posts, builds and
 photos only. Reports on `CREATOR_LOOK_COMMENT` and `OUTFIT_BUILD_COMMENT` do not defer anything,
