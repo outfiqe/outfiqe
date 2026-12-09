@@ -235,6 +235,7 @@ export default defineConfig({
         "src/modules/brand-compliance/**/*.ts",
         "src/modules/business-details/**/*.ts",
         "src/modules/account-privacy/**/*.ts",
+        "src/modules/legal-holds/**/*.ts",
         "src/modules/withdraw/withdraw.balance.ts",
         "src/shared/redis/closed-account.ts",
         "src/shared/utils/seller-disclosure.utils.ts",

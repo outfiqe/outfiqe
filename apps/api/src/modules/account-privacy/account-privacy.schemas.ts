@@ -36,6 +36,8 @@ export const listClosureRequestsQuerySchema = z.object({
 
 export const closureRequestIdParamSchema = z.object({ requestId: z.uuid() });
 
+export const identityRecordParamSchema = z.object({ userId: z.uuid() });
+
 export const completeClosureRequestSchema = z.object({ note: noteSchema });
 
 export const cancelClosureRequestSchema = z.object({ note: noteSchema.optional() });
@@ -44,5 +46,6 @@ export type CreateClosureRequestBody = z.infer<typeof createClosureRequestSchema
 export type ReopenAccountBody = z.infer<typeof reopenAccountSchema>;
 export type ListClosureRequestsQuery = z.infer<typeof listClosureRequestsQuerySchema>;
 export type ClosureRequestIdParam = z.infer<typeof closureRequestIdParamSchema>;
+export type IdentityRecordParam = z.infer<typeof identityRecordParamSchema>;
 export type CompleteClosureRequestBody = z.infer<typeof completeClosureRequestSchema>;
 export type CancelClosureRequestBody = z.infer<typeof cancelClosureRequestSchema>;

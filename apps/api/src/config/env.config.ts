@@ -87,6 +87,7 @@ const envSchema = z
       .regex(/^\d+$/, "POSTHOG_PROJECT_ID must be the numeric PostHog project id")
       .optional(),
     POSTHOG_QUERY_API_KEY: z.string().min(1).optional(),
+    POSTHOG_PERSON_DELETE_API_KEY: z.string().min(1).optional(),
   })
   .refine(
     ({ ADMIN_URL, TENANT_BASE_DOMAIN }) =>

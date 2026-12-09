@@ -1,5 +1,5 @@
 import type { AccountClosureBlocker } from "@outfiqe/types";
-import { millisecondsInHour, millisecondsInMinute } from "date-fns/constants";
+import { millisecondsInDay, millisecondsInHour, millisecondsInMinute } from "date-fns/constants";
 
 import {
   AccountStatus,
@@ -74,3 +74,18 @@ export const FILE_DELETION_BATCH_SIZE = 200;
 export const ERASURE_CONTENT_BATCH_SIZE = 100;
 export const ERASED_COMMENT_PLACEHOLDER = "Comment removed";
 export const ERASED_POST_IMAGE_URL = "";
+
+export const ERASURE_STEP_RESULT = { DONE: "DONE", WAITING: "WAITING" } as const;
+export type ErasureStepResult = (typeof ERASURE_STEP_RESULT)[keyof typeof ERASURE_STEP_RESULT];
+
+export const DEFERRED_ERASURE_RECHECK_INTERVAL_MS = millisecondsInDay;
+
+export const ERASABLE_ACCOUNT_STATUSES: AccountStatus[] = [AccountStatus.CLOSURE_REQUESTED];
+
+export const ERASED_ACCOUNT_NAME = "Deleted account";
+export const ERASED_HANDLE_PREFIX = "erased-";
+export const ERASED_EMAIL_DOMAIN = "erased.invalid";
+
+export const IDENTITY_RECORD_AUDIT_TARGET_TYPE = "closed-account-identity";
+
+export const POSTHOG_PERSON_DELETE_TIMEOUT_MS = 10_000;
