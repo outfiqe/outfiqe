@@ -1,9 +1,11 @@
+import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import {
   type ContentReportReason,
   ContentReportStatus,
   ContentReportTarget,
+  ModerationDecidedBy,
   OutfitMemberRole,
   OutfitPhotoStatus,
   OutfitVisibility,
@@ -14,6 +16,8 @@ import {
   encodeCursor,
   NEXT_PAGE_PROBE_ROWS,
 } from "#lib/pagination.utils.js";
+import { AppError } from "#middlewares/error-handler.js";
+import { moderationRecordRepository } from "#modules/moderation-records/moderation-record.repository.js";
 
 import type {
   ContentReportListItem,
@@ -21,7 +25,10 @@ import type {
   ContentReportTargetPreview,
   ReportableTarget,
   ResolvableContentReport,
+  ResolveReportInput,
 } from "./content-report.types.js";
+
+const NO_ROWS_UPDATED = 0;
 
 type ReportCursor = { c: string; i: string };
 
@@ -384,17 +391,46 @@ export const contentReportRepository = {
   async findResolvableReport(id: string): Promise<ResolvableContentReport | null> {
     return prisma.contentReport.findUnique({
       where: { id },
-      select: { id: true, status: true, targetType: true, targetId: true },
+      select: {
+        id: true,
+        status: true,
+        targetType: true,
+        targetId: true,
+        reason: true,
+        note: true,
+        createdAt: true,
+      },
     });
   },
 
-  async markResolved(
-    id: string,
-    data: { status: ContentReportStatus; resolutionNote: string | null; resolvedById: string },
-  ): Promise<void> {
-    await prisma.contentReport.update({
-      where: { id },
-      data: { ...data, resolvedAt: new Date() },
+  resolveWithModerationRecord({
+    reportId,
+    status,
+    resolutionNote,
+    resolvedById,
+    resolvedAt,
+    moderationRecord,
+  }: ResolveReportInput): Promise<void> {
+    return prisma.$transaction(async (tx) => {
+      const { count: resolvedCount } = await tx.contentReport.updateMany({
+        where: { id: reportId, status: ContentReportStatus.OPEN },
+        data: { status, resolutionNote, resolvedById, resolvedAt },
+      });
+      if (resolvedCount === NO_ROWS_UPDATED) {
+        throw new AppError(
+          "CONTENT_REPORT_ALREADY_RESOLVED",
+          "This report has already been resolved.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+
+      await moderationRecordRepository.create(tx, {
+        ...moderationRecord,
+        reportId,
+        decidedAt: resolvedAt,
+        decidedBy: ModerationDecidedBy.MODERATOR,
+        decidedById: resolvedById,
+      });
     });
   },
 };

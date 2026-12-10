@@ -1085,6 +1085,40 @@ model ContentReport {
   @@map("content_reports")
 }
 
+enum ModerationDecision {
+  REMOVE_CONTENT
+  DISMISS
+}
+
+enum ModerationDecidedBy {
+  MODERATOR
+  SYSTEM
+  UNKNOWN
+}
+
+model ModerationRecord {
+  id            String              @id @default(uuid()) @db.Uuid
+  reportId      String              @unique @map("report_id") @db.Uuid
+  targetType    ContentReportTarget @map("target_type")
+  targetId      String              @map("target_id") @db.Uuid
+  reportReason  ContentReportReason @map("report_reason")
+  reportNote    String?             @map("report_note")
+  reportedAt    DateTime            @map("reported_at")
+  decision      ModerationDecision
+  decisionNote  String?             @map("decision_note")
+  decidedAt     DateTime            @map("decided_at")
+  decidedBy     ModerationDecidedBy @map("decided_by")
+  decidedById   String?             @map("decided_by_id") @db.Uuid
+  targetExisted Boolean?            @map("target_existed")
+  isBackfilled  Boolean             @default(false) @map("is_backfilled")
+  purgeAfter    DateTime?           @map("purge_after")
+  createdAt     DateTime            @default(now()) @map("created_at")
+
+  @@index([targetType, targetId])
+  @@index([decidedAt])
+  @@map("moderation_records")
+}
+
 model CreatorLookHashtag {
   creatorLookId String      @map("creator_look_id") @db.Uuid
   tag           String
