@@ -18,7 +18,7 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
   acceptance records.
 - `business-details/` - the platform's own business and grievance officer details.
 - `selling-requirements/` - the switch that holds brands back from selling, with its counts.
-- `account-closures/` - requests to close an account, completed with a note or cancelled.
+- `account-closures/` - requests to close an account, completed with a note or cancelled, plus issuing and revoking the bank details link for blocked closure payouts.
 
 ## Funnel
 
@@ -44,7 +44,10 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 8. Account closures lists requests by status, including accounts that closed themselves and those
    reopened since. Completing needs a note; cancelling does not. Completing an active account emails
    its holder a reopen link. When the person still has an open shop or is on the platform team, the
-   server's message is shown with a link to where that is sorted out.
+   server's message is shown with a link to where that is sorted out. A completed closure whose
+   payout is blocked shows "Waiting for new bank details" with the state of the link. Staff with
+   the manage permission can email a new link (after confirming; an earlier link stops working) or
+   revoke the active one with a required reason.
 
 **Technical:** route → page → feature `api/` → `/api/platform/brand-compliance` or
 `/api/platform/policies`.

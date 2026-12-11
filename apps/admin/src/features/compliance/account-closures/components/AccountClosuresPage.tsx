@@ -5,7 +5,7 @@ import type {
   AccountClosureStatus,
   AdminAccountClosureRequestView,
 } from "@outfiqe/types";
-import { ACCOUNT_REOPEN_WINDOW_DAYS, formatDateTime, toTitleCase } from "@outfiqe/utils";
+import { formatDateTime, toTitleCase } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
@@ -15,14 +15,13 @@ import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 import { CompliancePageHeader } from "../../components/CompliancePageHeader";
 import { LoadError } from "../../components/LoadError";
 import { LoadMoreButton } from "../../components/LoadMoreButton";
-import { ReasonModal } from "../../components/ReasonModal";
 import { COMPLIANCE_QUERY_ROOT, LOADING_ROW_COUNT } from "../../constants/compliance.constants";
 import { accountClosuresApi, CLOSURE_STATUS_VALUES } from "../api/accountClosuresApi";
-import { ClosureErrorMessage } from "./ClosureErrorMessage";
+import type { Resolution } from "./closureResolution.types";
+import { ClosureResolutionModal } from "./ClosureResolutionModal";
 
 const CLOSURES_KEY = [COMPLIANCE_QUERY_ROOT, "account-closures"] as const;
 const STATUS_FILTER = oneOfFilter<AccountClosureStatus>(CLOSURE_STATUS_VALUES, "PENDING");
-const CLOSURE_NOTE_MAX_LENGTH = 1_000;
 
 const STATUS_LABELS: Record<AccountClosureStatus, string> = {
   PENDING: "Waiting",
@@ -36,8 +35,6 @@ const SOURCE_LABELS: Record<AccountClosureSource, string> = {
   FACEBOOK_DATA_DELETION: "Facebook data deletion",
 };
 
-type Resolution = { kind: "complete" | "cancel"; request: AdminAccountClosureRequestView };
-
 type ClosureRowProps = {
   request: AdminAccountClosureRequestView;
   canManage: boolean;
@@ -46,7 +43,8 @@ type ClosureRowProps = {
 
 const ClosureRow = ({ request, canManage, onResolve }: ClosureRowProps) => {
   const { user, status, source, reason, confirmationCode, requestedAt } = request;
-  const { resolvedAt, resolvedByName, resolutionNote, reopenedAt } = request;
+  const { resolvedAt, resolvedByName, resolutionNote, reopenedAt, payoutDetails } = request;
+  const { isAwaitingNewDetails, hasActiveLink, activeLinkExpiresAt } = payoutDetails;
   const resolutionLabel = status === "REOPENED" ? STATUS_LABELS.COMPLETED : STATUS_LABELS[status];
 
   return (
@@ -76,6 +74,35 @@ const ClosureRow = ({ request, canManage, onResolve }: ClosureRowProps) => {
         <p className="text-muted-foreground">
           Reopened by the account holder {formatDateTime(reopenedAt)}
         </p>
+      )}
+      {isAwaitingNewDetails && (
+        <p className="text-muted-foreground">
+          Waiting for new bank details.{" "}
+          {hasActiveLink
+            ? `Link sent, expires ${formatDateTime(activeLinkExpiresAt)}.`
+            : "No active link."}
+        </p>
+      )}
+      {isAwaitingNewDetails && canManage && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button
+            size="sm"
+            aria-label={`${hasActiveLink ? "Send a new link" : "Email bank details link"} to ${user.name}`}
+            onClick={() => onResolve({ kind: "issueLink", request })}
+          >
+            {hasActiveLink ? "Send a new link" : "Email bank details link"}
+          </Button>
+          {hasActiveLink && (
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={`Revoke bank details link for ${user.name}`}
+              onClick={() => onResolve({ kind: "revokeLink", request })}
+            >
+              Revoke link
+            </Button>
+          )}
+        </div>
       )}
       {status === "PENDING" && canManage && (
         <div className="flex flex-wrap gap-2 pt-1">
@@ -127,14 +154,46 @@ export const AccountClosuresPage = () => {
     onSuccess: () => setResolution(null),
   });
 
+  const issueLink = useApiMutation({
+    successMessage: "Bank details link emailed.",
+    invalidateKeys: [[...CLOSURES_KEY]],
+    mutationFn: (requestId: string) => accountClosuresApi.issuePayoutDetailLink(requestId),
+    onSuccess: () => setResolution(null),
+  });
+  const revokeLink = useApiMutation({
+    successMessage: "Link revoked.",
+    invalidateKeys: [[...CLOSURES_KEY]],
+    mutationFn: ({ requestId, reason }: { requestId: string; reason: string }) =>
+      accountClosuresApi.revokePayoutDetailLink(requestId, reason),
+    onSuccess: () => setResolution(null),
+  });
+  const mutationByAction = { complete, cancel, issueLink, revokeLink };
+
   const switchResolution = (nextResolution: Resolution | null) => {
     complete.reset();
     cancel.reset();
+    issueLink.reset();
+    revokeLink.reset();
     setResolution(nextResolution);
   };
 
-  const isCompleting = resolution?.kind === "complete";
-  const activeMutation = isCompleting ? complete : cancel;
+  const confirmResolution = ({ kind, request }: Resolution, note: string) => {
+    const requestId = request.id;
+    switch (kind) {
+      case "complete":
+        return complete.mutate({ requestId, note });
+      case "cancel":
+        return cancel.mutate({ requestId, note });
+      case "issueLink":
+        return issueLink.mutate(requestId);
+      case "revokeLink":
+        return revokeLink.mutate({ requestId, reason: note });
+      default: {
+        const unhandledAction: never = kind;
+        throw new Error(`Unhandled closure action: ${String(unhandledAction)}`);
+      }
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -187,26 +246,12 @@ export const AccountClosuresPage = () => {
       />
 
       {resolution && (
-        <ReasonModal
-          title={
-            isCompleting
-              ? `Close the account of ${resolution.request.user.name}?`
-              : `Cancel the request from ${resolution.request.user.name}?`
-          }
-          description={
-            isCompleting
-              ? `The person is signed out and their records are kept. An active account gets an email that can reopen it within ${ACCOUNT_REOPEN_WINDOW_DAYS} days; a suspended or banned account does not.`
-              : "The account stays open."
-          }
-          label={isCompleting ? "Note" : "Note (optional)"}
-          maxLength={CLOSURE_NOTE_MAX_LENGTH}
-          confirmLabel={isCompleting ? "Close account" : "Confirm cancellation"}
-          isReasonRequired={isCompleting}
-          isPending={activeMutation.isPending}
-          errorMessage={
-            activeMutation.isError ? <ClosureErrorMessage error={activeMutation.error} /> : null
-          }
-          onConfirm={(note) => activeMutation.mutate({ requestId: resolution.request.id, note })}
+        <ClosureResolutionModal
+          resolution={resolution}
+          isPending={mutationByAction[resolution.kind].isPending}
+          hasError={mutationByAction[resolution.kind].isError}
+          error={mutationByAction[resolution.kind].error}
+          onConfirm={(note) => confirmResolution(resolution, note)}
           onCancel={() => switchResolution(null)}
         />
       )}
