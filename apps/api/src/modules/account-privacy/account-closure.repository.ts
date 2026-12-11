@@ -9,6 +9,7 @@ import type { DbClient } from "#types/db.types.js";
 import { PAYOUT_ELIGIBLE_ACCOUNT_STATUSES } from "./account-privacy.constants.js";
 
 const SINGLE_CLOSURE = 1;
+const LATEST_LINK_ONLY = 1;
 
 const adminSelect = {
   id: true,
@@ -25,7 +26,7 @@ const adminSelect = {
   payoutDetailLinks: {
     where: { usedAt: null, revokedAt: null },
     orderBy: { createdAt: "desc" },
-    take: SINGLE_CLOSURE,
+    take: LATEST_LINK_ONLY,
     select: { expiresAt: true, failedAttempts: true },
   },
   resolvedBy: { select: { name: true } },
