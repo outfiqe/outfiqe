@@ -8,7 +8,7 @@ because the account is closed.
 
 ## Structure
 
-- `components/ClosurePayoutDetailsScreen.tsx` - reads `?token=`, checks the link and shows the
+- `components/ClosurePayoutDetailsScreen.tsx` - reads `?token=` through `hooks/useLinkTokenFromAddress.ts`, checks the link and shows the
   loading, invalid, retry, form or received state.
 - `components/ClosurePayoutDetailsForm.tsx` - bank, account name, account number (typed twice) and
   branch, with the bank list's own loading and error states.
@@ -33,9 +33,10 @@ because the account is closed.
 
 ## Non-obvious rationale
 
-- The token travels only in request bodies. The page keeps it in the address because the link is a
-  plain URL; analytics redacts `*token` parameters, and the page sends `Referrer-Policy: no-referrer`
-  (`next.config.ts` and page metadata) so it is not passed on to other sites.
+- The token travels only in request bodies. `useLinkTokenFromAddress` reads it once and then removes
+  it from the address bar, so it does not stay in browser history; a reload after that shows "Open
+  the link from your email". Analytics also redacts `*token` parameters, and the page sends
+  `Referrer-Policy: no-referrer` (`next.config.ts` and page metadata) so it is not passed on.
 - The page is listed as a private path: not indexed and not cached by the service worker.
 - The bank list comes from a public endpoint because `GET /api/banks` needs a sign-in.
 - No QR image is asked for: uploading needs a session, and staff verify the account manually.

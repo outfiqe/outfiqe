@@ -2,7 +2,6 @@
 
 import { Button, Skeleton } from "@outfiqe/design-system";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { useFocusOnMount } from "@/shared/hooks/useFocusOnMount";
@@ -11,6 +10,7 @@ import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import { CLOSURE_PAYOUT_LINK_INVALID_CODE } from "../api/closurePayoutDetailsSchemas";
 import { useClosurePayoutLink } from "../hooks/useClosurePayoutLink";
+import { useLinkTokenFromAddress } from "../hooks/useLinkTokenFromAddress";
 import { useSubmitClosurePayoutDetails } from "../hooks/useSubmitClosurePayoutDetails";
 import { ClosurePayoutDetailsForm } from "./ClosurePayoutDetailsForm";
 
@@ -40,6 +40,20 @@ const InvalidLinkMessage = () => (
   <ScreenMessage title="This link is no longer valid">
     <p className="mt-2.5 text-sm text-muted-foreground">
       A link to send bank details works once and expires after a few days.
+    </p>
+    <p className="mt-5 text-sm">
+      <Link href={CONTACT_PATH} className="font-medium text-foreground underline">
+        Contact us
+      </Link>
+    </p>
+  </ScreenMessage>
+);
+
+const MissingLinkMessage = () => (
+  <ScreenMessage title="Open the link from your email">
+    <p className="mt-2.5 text-sm text-muted-foreground">
+      This page only works from the button in the email we sent you. If you already used it, the
+      link no longer works.
     </p>
     <p className="mt-5 text-sm">
       <Link href={CONTACT_PATH} className="font-medium text-foreground underline">
@@ -79,11 +93,12 @@ const LinkCheckLoading = () => (
 );
 
 export const ClosurePayoutDetailsScreen = () => {
-  const token = useSearchParams().get("token");
+  const token = useLinkTokenFromAddress();
   const link = useClosurePayoutLink(token);
   const submission = useSubmitClosurePayoutDetails(token ?? "");
 
-  if (token === null || isInvalidLinkError(link.error) || isInvalidLinkError(submission.error)) {
+  if (token === null) return <MissingLinkMessage />;
+  if (isInvalidLinkError(link.error) || isInvalidLinkError(submission.error)) {
     return <InvalidLinkMessage />;
   }
   if (submission.isSuccess) return <DetailsReceivedMessage />;

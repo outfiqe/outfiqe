@@ -100,12 +100,26 @@ describe("ClosurePayoutDetailsScreen", () => {
     ).toBeVisible();
   });
 
-  it("treats a missing token as an invalid link without calling the server", () => {
+  it("asks for the emailed link when there is no token, without calling the server", () => {
     searchParams.delete("token");
+    const replaceState = vi.spyOn(window.history, "replaceState");
 
     renderScreen();
 
-    expect(screen.getByRole("heading", { name: "This link is no longer valid" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Open the link from your email" })).toBeVisible();
+    expect(replaceState).not.toHaveBeenCalled();
+    replaceState.mockRestore();
+  });
+
+  it("removes the token from the address bar once it has been read", async () => {
+    useValidLink();
+    window.history.pushState(null, "", `/closure-payout-details?token=${LINK_TOKEN}`);
+
+    renderScreen();
+
+    expect(await screen.findByLabelText("Bank")).toBeVisible();
+    expect(window.location.search).toBe("");
+    expect(window.location.pathname).toBe("/closure-payout-details");
   });
 
   it("offers another try when the check fails for a reason other than the link", async () => {
