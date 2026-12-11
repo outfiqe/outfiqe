@@ -95,6 +95,11 @@ export const PLATFORM_PERMISSION_CATALOG = [
     group: "Moderation",
   },
   {
+    key: "platform:moderation-records:read",
+    label: "View the permanent record of moderation decisions",
+    group: "Moderation",
+  },
+  {
     key: "platform:catalog:read",
     label: "View products, collections, categories, sizes, banners and trending",
     group: "Catalog",

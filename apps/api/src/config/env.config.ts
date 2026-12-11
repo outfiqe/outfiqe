@@ -54,6 +54,7 @@ const envSchema = z
       .int()
       .nonnegative()
       .default(DEFAULT_UPLOADS_MIN_FREE_DISK_MEGABYTES),
+    MODERATION_RECORD_RETENTION_DAYS: z.coerce.number().int().positive().optional(),
     API_PUBLIC_URL: z.url(),
     TENANT_BASE_DOMAIN: z.string().min(1),
     REDIS_URL: z.string().min(1),
