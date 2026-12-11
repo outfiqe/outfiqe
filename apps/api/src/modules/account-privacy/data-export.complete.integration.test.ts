@@ -111,7 +111,7 @@ describe("GET /api/account/data-export: builds, wallet, bank accounts and notifi
     });
     const commission = await grantAvailableCommission(caller.id, 1_500);
     const policy = await createOpenPolicy("CREATOR");
-    const requester = await createWithdrawUser("CREATOR");
+    const requester = await createWithdrawUser();
     await prisma.withdrawRequest.create({
       data: {
         ownerType: "CREATOR",
