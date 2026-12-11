@@ -3,12 +3,15 @@ import { SupportAuthorKind, SupportVisibility } from "#generated/prisma/enums.js
 
 import {
   DATA_EXPORT_COLLECTION_LIMIT,
+  DATA_EXPORT_CONVERSATION_LIMIT,
   DATA_EXPORT_CONVERSATION_TYPES,
   DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT,
 } from "./account-privacy.constants.js";
 import { toBlockedSenderCutoffs } from "./account-privacy.utils.js";
 
 const ROWS_TO_DETECT_TRUNCATION = DATA_EXPORT_COLLECTION_LIMIT + 1;
+
+const CONVERSATION_ROWS_TO_DETECT_TRUNCATION = DATA_EXPORT_CONVERSATION_LIMIT + 1;
 
 const ROWS_TO_DETECT_MESSAGE_TRUNCATION = DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT + 1;
 
@@ -341,7 +344,7 @@ export const dataExportRepository = {
       prisma.conversationParticipant.findMany({
         where: { userId, conversation: { type: { in: DATA_EXPORT_CONVERSATION_TYPES } } },
         orderBy: { joinedAt: "asc" },
-        take: ROWS_TO_DETECT_TRUNCATION,
+        take: CONVERSATION_ROWS_TO_DETECT_TRUNCATION,
         select: {
           joinedAt: true,
           conversation: {
@@ -357,39 +360,39 @@ export const dataExportRepository = {
     ]);
     const blockedSenderCutoffs = toBlockedSenderCutoffs(blocks, userId);
 
-    return Promise.all(
-      memberships.map(async ({ joinedAt, conversation }) => {
-        const { id: conversationId, participants, ...conversationFields } = conversation;
-        const messages = await prisma.message.findMany({
-          where: {
-            conversationId,
-            createdAt: { gte: joinedAt },
-            NOT: blockedSenderCutoffs.map(({ senderId, blockedAt }) => ({
-              senderId,
-              createdAt: { gt: blockedAt },
-            })),
-          },
-          orderBy: [oldestFirst, { id: "asc" }],
-          take: ROWS_TO_DETECT_MESSAGE_TRUNCATION,
-          select: {
-            id: true,
-            kind: true,
-            body: true,
-            createdAt: true,
-            deletedAt: true,
-            outfitId: true,
-            systemEvent: true,
-            sender: { select: { id: true, name: true, handle: true } },
-            attachments: { select: { url: true, mimeType: true } },
-          },
-        });
-        return {
-          id: conversationId,
-          ...conversationFields,
-          participants: participants.map(({ user }) => user),
-          messages,
-        };
-      }),
-    );
+    const exportedConversations = [];
+    for (const { joinedAt, conversation } of memberships) {
+      const { id: conversationId, participants, ...conversationFields } = conversation;
+      const messages = await prisma.message.findMany({
+        where: {
+          conversationId,
+          createdAt: { gte: joinedAt },
+          NOT: blockedSenderCutoffs.map(({ senderId, blockedAt }) => ({
+            senderId,
+            createdAt: { gt: blockedAt },
+          })),
+        },
+        orderBy: [oldestFirst, { id: "asc" }],
+        take: ROWS_TO_DETECT_MESSAGE_TRUNCATION,
+        select: {
+          id: true,
+          kind: true,
+          body: true,
+          createdAt: true,
+          deletedAt: true,
+          outfitId: true,
+          systemEvent: true,
+          sender: { select: { id: true, name: true, handle: true } },
+          attachments: { select: { url: true, mimeType: true } },
+        },
+      });
+      exportedConversations.push({
+        id: conversationId,
+        ...conversationFields,
+        participants: participants.map(({ user }) => user),
+        messages,
+      });
+    }
+    return exportedConversations;
   },
 };

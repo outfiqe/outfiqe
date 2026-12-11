@@ -2,6 +2,7 @@ import { formatReference } from "#modules/support/support.constants.js";
 
 import {
   DATA_EXPORT_COLLECTION_LIMIT,
+  DATA_EXPORT_CONVERSATION_LIMIT,
   DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT,
 } from "./account-privacy.constants.js";
 import { createCollectionCapper, toExportedChatMessage } from "./account-privacy.utils.js";
@@ -18,17 +19,19 @@ export const dataExportService = {
       account;
     const { capCollection, truncatedCollections } = createCollectionCapper();
 
-    const exportedConversations = capCollection("conversations", conversations).map(
-      ({ id, messages, ...conversation }) => ({
-        id,
-        ...conversation,
-        messages: capCollection(
-          `conversationMessages:${id}`,
-          messages,
-          DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT,
-        ).map((message) => toExportedChatMessage(message, userId)),
-      }),
-    );
+    const exportedConversations = capCollection(
+      "conversations",
+      conversations,
+      DATA_EXPORT_CONVERSATION_LIMIT,
+    ).map(({ id, messages, ...conversation }) => ({
+      id,
+      ...conversation,
+      messages: capCollection(
+        `conversationMessages:${id}`,
+        messages,
+        DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT,
+      ).map((message) => toExportedChatMessage(message, userId)),
+    }));
 
     return {
       exportedAt: new Date().toISOString(),

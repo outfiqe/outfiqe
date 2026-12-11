@@ -88,6 +88,9 @@ act on closure requests.
   - A conversation holds at most `DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT` messages, the oldest
     kept. A cut conversation is named `conversationMessages:<conversationId>` in
     `truncatedCollections`.
+  - At most `DATA_EXPORT_CONVERSATION_LIMIT` conversations are exported, oldest membership first.
+    Their messages are read one conversation at a time so an export never holds more than one
+    conversation's query open or exhausts the connection pool.
 - Closing sets the account status to `CLOSURE_REQUESTED` and deletes its refresh tokens. No records
   are removed or anonymised. The status is refused at password sign-in, OAuth sign-in and linking,
   token refresh and session checks, and cannot be changed by suspend or ban actions. The email stays
