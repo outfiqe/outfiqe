@@ -89,6 +89,29 @@ describe("AccountClosureSection", () => {
     expect(logoutMock).toHaveBeenCalled();
   });
 
+  it("shows the explanation before the close button, with the payout note only when owed", async () => {
+    useClosureOptions(true);
+    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
+    renderSection();
+
+    const openButton = await screen.findByRole("button", { name: "Close my account" });
+    const explanationHeading = screen.getByRole("heading", {
+      name: "Before you close your account",
+    });
+    expect(
+      explanationHeading.compareDocumentPosition(openButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByText(/We will email you about the payout/)).not.toBeInTheDocument();
+  });
+
+  it("includes the payout note in the explanation when money is owed", async () => {
+    useClosureOptions(true, false, { isMoneyOwed: true, payoutAccounts: [SAVINGS_ACCOUNT] });
+    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
+    renderSection();
+
+    expect(await screen.findByText(/We will email you about the payout/)).toBeInTheDocument();
+  });
+
   it("asks for the current password and sends it with the request", async () => {
     useClosureOptions(true, true);
     let submittedBody: unknown = null;

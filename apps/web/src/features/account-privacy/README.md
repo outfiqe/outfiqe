@@ -7,6 +7,9 @@ and the ways to raise a complaint) and the pages around a closed account.
 
 ## Structure
 
+- `components/ClosureExplanation.tsx` - the plain-language explanation shown above the closure form.
+- `components/DownloadDataButton.tsx` - the data export button, shared by the download section and the closure explanation.
+- `constants/closureExplanation.ts` - all wording of the closure explanation.
 - `components/ClosurePayoutChoice.tsx` - the bank account choice shown while earnings are owed.
 - `components/` - one component per settings section, composed by `PrivacySettings`, plus
   `ReopenAccountScreen` (`/reopen-account`) and `AccountClosedNotice` (`/account-closed`).
@@ -21,7 +24,7 @@ and the ways to raise a complaint) and the pages around a closed account.
 
 1. The person reads documents and history, accepts anything pending and downloads their data.
 2. A shopper or muse closes their account at once after a confirmation, is signed out and lands on
-   `/account-closed`. An account with a password types it first. If something is unsettled, the reasons are listed instead.
+   `/account-closed`. Above the form, an explanation lists what is hidden at once, what is deleted after the reopen window, what is kept, how money owed is paid (only when owed), the reopen window and reminder, and a "Download my data" button, since data can't be downloaded after closing. An account with a password types it first. If something is unsettled, the reasons are listed instead.
    A person who is owed earnings first picks which verified bank account is paid after the reopen
    window; with none they are sent to the wallet to add one, and closing stays disabled.
 3. Other accounts send a closure request and can cancel it while it waits.
@@ -31,6 +34,7 @@ and the ways to raise a complaint) and the pages around a closed account.
 
 ## Non-obvious rationale
 
+- The closure explanation wording in `constants/closureExplanation.ts` is draft, pending legal review (question L-C). Keep it limited to facts the API module README states.
 - `GET /account/closure-options` decides which wording to show; the server makes the same decision
   when the closure is sent. Its `requiresPassword` shows the password field; an account that only
   signs in with a connected provider is not asked.

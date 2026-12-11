@@ -20,6 +20,7 @@ import { formatNepalDate } from "@/shared/lib/nepalFormatting";
 import { useClosureRequest } from "../hooks/useClosureRequest";
 import { CLOSURE_BLOCKED_CODE, readClosureBlockerMessages } from "../utils/closureBlockers";
 import { ClosureBlockedNotice } from "./ClosureBlockedNotice";
+import { ClosureExplanation } from "./ClosureExplanation";
 import { ClosurePayoutChoice } from "./ClosurePayoutChoice";
 import { PrivacySection } from "./PrivacySection";
 
@@ -143,6 +144,7 @@ export const AccountClosureSection = () => {
 
       {canStartClosure && (
         <>
+          <ClosureExplanation isMoneyOwed={isMoneyOwed} />
           <Label htmlFor={reasonId}>Reason (optional)</Label>
           <Textarea
             id={reasonId}
