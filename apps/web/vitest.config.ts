@@ -435,6 +435,7 @@ export default defineConfig({
         "src/features/closure-payout-details/hooks/useClosurePayoutLink.ts",
         "src/features/closure-payout-details/hooks/useClosurePayoutBanks.ts",
         "src/features/closure-payout-details/hooks/useSubmitClosurePayoutDetails.ts",
+        "src/features/closure-payout-details/hooks/useLinkTokenFromAddress.ts",
         "src/features/brand-compliance/schemas/verification.schema.ts",
         "src/features/brand-compliance/utils/needsComplianceAttention.ts",
         "src/features/brand-compliance/components/BrandComplianceView.tsx",
