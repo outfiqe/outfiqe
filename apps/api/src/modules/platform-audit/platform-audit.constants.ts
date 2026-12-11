@@ -89,6 +89,8 @@ export const PLATFORM_AUDIT_ACTION = {
   CLOSURE_PAYOUT_LINK_OPENED: "closure-payout-link.opened",
   CLOSURE_PAYOUT_LINK_USED: "closure-payout-link.used",
   CLOSURE_PAYOUT_LINK_ATTEMPT_REJECTED: "closure-payout-link.attempt-rejected",
+  CONTENT_REPORT_RESOLVED: "content-report.resolved",
+  MODERATION_RECORD_VIEWED: "moderation-record.viewed",
 } as const;
 export const PLATFORM_AUDIT_SYSTEM_ACTOR_USER_ID = "00000000-0000-0000-0000-000000000000";
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

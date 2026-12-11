@@ -84,6 +84,7 @@ import { legalHoldRoutes } from "./modules/legal-holds/legal-holds.routes.js";
 import { locationRoutes } from "./modules/locations/location.routes.js";
 import { logisticsRoutes } from "./modules/logistics/logistics.routes.js";
 import { partnerWebhookRoutes } from "./modules/logistics/partner-webhooks/partner-webhook.routes.js";
+import { moderationRecordRoutes } from "./modules/moderation-records/moderation-record.routes.js";
 import { nepalBankRoutes } from "./modules/nepal-banks/nepal-bank.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
@@ -243,6 +244,7 @@ const mountCrmRoutes = (app: Express): void => {
 
 const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", platformAuditRoutes);
+  app.use("/api/platform/moderation-records", moderationRecordRoutes);
   app.use("/api/platform", platformMetricsRoutes);
   app.use("/api/platform", productAnalyticsRoutes);
   app.use("/api/platform", platformFeaturesRoutes);

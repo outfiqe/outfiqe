@@ -287,6 +287,8 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
     route("get", "/api/content-reports/open-count", "platform:content:moderate"),
     route("get", "/api/content-reports", "platform:content:moderate"),
     route("post", `/api/content-reports/${SOME_ID}/resolve`, "platform:content:moderate"),
+    route("get", "/api/platform/moderation-records", "platform:moderation-records:read"),
+    route("get", `/api/platform/moderation-records/${SOME_ID}`, "platform:moderation-records:read"),
     route("get", "/api/creator-looks/admin", "platform:content:moderate"),
   ],
   finance: [

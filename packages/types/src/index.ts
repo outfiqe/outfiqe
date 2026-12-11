@@ -13,6 +13,7 @@ export * from "./content-report";
 export * from "./hero-slide";
 export * from "./image";
 export * from "./leaderboard";
+export * from "./moderation-record";
 export * from "./notification";
 export * from "./order";
 export * from "./product";

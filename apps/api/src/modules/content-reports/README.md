@@ -24,16 +24,18 @@ See "Automatic content check" below.
 - `content-report.controller.ts` — request/response glue; pulls `req.ip` / `user-agent` for the
   submit path.
 - `content-report.service.ts` — `submitReport` (drops bot traffic silently, 404s a target that's
-  already been removed), `listReports` / `countOpen`, and `resolveReport` — marks the report
-  `ACTIONED` / `DISMISSED`; on `REMOVE_CONTENT` it explicitly checks
+  already been removed), `listReports` / `countOpen`, and `resolveReport` — on `REMOVE_CONTENT` it
+  first explicitly checks
   `platformAccessService.principalHasPermission(principal, CONTENT_MODERATE_PERMISSION_KEY)` itself
-  (a clear 403 if missing) before delegating the actual takedown to
-  `creatorLookService.remove`/`removeComment`, then bumps the target author's `contentFlagCount`.
+  (a clear 403 if missing); it then resolves the report and writes its moderation record in one
+  transaction, records a `content-report.resolved` platform audit entry, and only afterwards
+  delegates the actual takedown to `creatorLookService.remove`/`removeComment` and bumps the target
+  author's `contentFlagCount`.
 - `content-report.repository.ts` — Prisma queries: `findReportableTarget` (branches on
   `ContentReportTarget` since a look and a comment live in different tables — there's no single
   polymorphic relation Prisma can join), `create`, `countOpen`, the keyset-paginated `listForAdmin`
   (batches a second lookup per target type — `hydrateLookTargets`/`hydrateCommentTargets` — rather
-  than N+1 per row), `findResolvableReport`, `markResolved`, `incrementUserFlagCount`.
+  than N+1 per row), `findResolvableReport`, `markResolved`, `resolveWithModerationRecord` (the transaction), `incrementUserFlagCount`.
 - `content-report.schemas.ts` / `content-report.types.ts` — Zod validation and DTO shapes.
 
 ## Funnel
@@ -47,9 +49,13 @@ direct admin takedown works.
 
 **Technical:** `POST /api/content-reports` → `contentReport.controller` →
 `contentReport.service.submitReport` → `contentReport.repository.create`.
-`POST /api/content-reports/:id/resolve` with `REMOVE_CONTENT` →
-`contentReport.service.resolveReport` → `platformAccessService.principalHasPermission` (explicit
-403 if it fails) → `creatorLookService.remove` / `.removeComment` (the same function a direct
+`POST /api/content-reports/:id/resolve` →
+`contentReport.service.resolveReport` → (`REMOVE_CONTENT` only)
+`platformAccessService.principalHasPermission` (explicit 403 if it fails) →
+`contentReport.repository.resolveWithModerationRecord` (one transaction: guarded
+`updateMany ... WHERE status = OPEN`, a 409 when it matches nothing, then the
+`moderationRecord` insert) → `platformAudit.record` → (`REMOVE_CONTENT` only)
+`creatorLookService.remove` / `.removeComment` (the same function a direct
 `DELETE /api/creator-looks/:lookId[/comments/:commentId]` call uses, principal-checked and
 audit-logged there) → `contentReport.repository.incrementUserFlagCount`.
 
@@ -91,7 +97,15 @@ is hidden entirely for an admin viewer rather than left to error.
 re-checks `findReportableTarget` before attempting a takedown; if the content is already gone (e.g. a
 different moderator deleted it directly moments earlier), it marks the report `ACTIONED` with
 `contentRemoved: false` instead of throwing the `LOOK_NOT_FOUND`/`COMMENT_NOT_FOUND` that
-`creatorLookService` would otherwise raise.
+`creatorLookService` would otherwise raise. The moderation record notes this as
+`targetExisted: false`.
+
+**The decision is committed before the takedown runs.** The report update and its immutable
+moderation record share one transaction, guarded by `status = OPEN`, so two moderators resolving at
+once get one success and one 409, and a failed record insert leaves the report open. The takedown
+runs after the commit: if it fails, the error still reaches the client but the decision stands and
+is on record (the audit entry is written right after the commit, because `platformAudit.record`
+does not take a transaction client). See `../moderation-records`.
 
 **Five target types, one queue.** `ContentReportTarget` covers `CREATOR_LOOK`,
 `CREATOR_LOOK_COMMENT`, `OUTFIT_BUILD`, `OUTFIT_BUILD_COMMENT` and `OUTFIT_PHOTO`.

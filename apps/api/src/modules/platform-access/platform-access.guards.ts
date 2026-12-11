@@ -22,6 +22,7 @@ export const platformGuards = {
   creatorsManage: requirePlatformRole("platform:creators:manage"),
   reviewsModerate: requirePlatformRole("platform:reviews:moderate"),
   contentModerate: requirePlatformRole("platform:content:moderate"),
+  moderationRecordsRead: requirePlatformRole("platform:moderation-records:read"),
   financeRead: requirePlatformRole("platform:finance:read"),
   withdrawRead: requirePlatformRole("platform:withdraw:read", "platform:withdraw:manage"),
   withdrawManage: requirePlatformRole("platform:withdraw:manage"),
