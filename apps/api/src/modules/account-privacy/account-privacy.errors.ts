@@ -35,6 +35,13 @@ export const accountPrivacyErrors = {
       HTTP_STATUS.SERVICE_UNAVAILABLE,
     ),
 
+  closureHeldForRestrictedAccount: () =>
+    new AppError(
+      "CLOSURE_HELD_ACCOUNT_RESTRICTED",
+      "This account is suspended or banned, so the request stays open and the account is not closed.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   closureConflict: () =>
     new AppError(
       "CLOSURE_CONFLICT",
