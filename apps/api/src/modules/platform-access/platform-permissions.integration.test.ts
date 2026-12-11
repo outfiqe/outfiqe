@@ -152,6 +152,16 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
       "platform:compliance:manage",
     ),
     route(
+      "post",
+      `/api/platform/account-closure-requests/${SOME_ID}/payout-detail-link`,
+      "platform:compliance:manage",
+    ),
+    route(
+      "post",
+      `/api/platform/account-closure-requests/${SOME_ID}/payout-detail-link/revoke`,
+      "platform:compliance:manage",
+    ),
+    route(
       "get",
       `/api/platform/closed-account-identities/${SOME_ID}`,
       "platform:identity-records:read",

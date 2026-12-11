@@ -33,6 +33,10 @@ act on closure requests.
 - `account-reopen.service.ts`: reopening from the emailed link.
 - `account-closure.reminder.ts`: the one reminder sent 2 days before the reopen window ends.
 - `account-erasure.notice.ts`: the erasure confirmation email, sent by the erasure sweep.
+- `closure-payout-notice.ts` / `closure-payout-notice.repository.ts`: the emails sent when a closure
+  payout is created, paid or rejected, each at most once per payout.
+- `closure-payout-link.service.ts` / `.repository.ts` / `.token.ts` / `.routes.ts` / `.controller.ts`: the
+  single-use bank details link: issuing, revoking, opening and submitting.
 - `closed-account-contact.ts`: the only way to get an email address for a closed or erased account.
 - `data-export.service.ts` / `data-export.repository.ts`: assembles the export.
 - `account-privacy.guards.ts`: keeps export and closure actions with the account holder, not an
@@ -141,8 +145,54 @@ payout is open, so a later earning is paid in a following request. When nothing 
 the closure is stamped `payoutSettledAt` and is not looked at again.
 
 Rejecting a closure payout stamps `payoutBlockedAt`, so the sweep stops until new bank details are
-arranged. The signed link to give new details is not built yet; until then someone from the team
-contacts the person.
+arranged. The person gets them to us through the single-use link below.
+
+### Payout emails
+
+`closure-payout-notice.ts` emails the holder when a closure payout is created (in the sweep), marked
+paid and rejected. Each email goes to `resolveClosedAccountEmail(userId, CLOSURE_PAYOUT_NOTICE)`,
+shows the amount and the last 4 digits of the bank account only, and is sent after the money
+transaction has committed. A failed or missing email is logged and never changes the payout.
+
+A row in `closure_payout_notices` (unique per withdraw request and outcome) is inserted before
+sending, so a repeated event sends nothing. If the email fails the row is deleted again so a later
+attempt can send it; if the holder has no address left the row stays and nothing more is tried.
+
+### Bank details link
+
+When a closure payout is rejected the system issues a link and puts it in the rejected email. Staff
+with `platform:compliance:manage` can issue (and email) or revoke one from
+`POST /api/platform/account-closure-requests/:requestId/payout-detail-link` and `.../revoke`
+(a reason is required). Staff never see the token. Issuing needs the closure to be waiting for new
+details (`payoutBlockedAt` set, not settled).
+
+- The token is 32 random bytes in base64url. Only its sha256 is stored (`closure_payout_detail_links`).
+  The URL is `${FRONTEND_URL}/closure-payout-details?token=...`; nothing else is in it.
+- A link lasts `CLOSURE_PAYOUT_LINK_VALIDITY_DAYS` (7) days and works once. One active link exists
+  per closure: a partial unique index (`used_at IS NULL AND revoked_at IS NULL`, SQL only because
+  Prisma cannot express it) enforces that, and issuing a new link revokes the old one in the same
+  transaction. If the link email cannot be delivered the new link is revoked again.
+- `POST /api/account-closure/payout-details/verify` takes `{ token }` and answers `{ valid: true }`
+  or `410 CLOSURE_PAYOUT_LINK_INVALID`. The same error covers an unknown, expired, used, revoked or
+  exhausted link and a closure that no longer waits for details, so validity cannot be probed.
+  `POST /api/account-closure/payout-details` takes the token plus bank, account name, account number
+  (typed twice) and branch. `GET /api/account-closure/payout-details/banks` serves the same
+  active bank list as `GET /api/banks` without sign-in (rate limited per IP) so the form can show
+  the bank choice. These are public, bodies only (the token never appears in an API URL),
+  and rate limited per IP and per token hash.
+- Submitting marks the link used first, with one guarded `UPDATE` on the usable-link conditions, then
+  creates an unverified `BankAccount` with the existing encryption and points the closure at it, all
+  in one transaction. Two simultaneous submissions therefore give one success. Field errors and an
+  unknown bank are answered before the link is touched, so the person can correct and retry.
+- Attempts that reach a real but unusable link add to `failed_attempts`; at
+  `CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS` the link stops working. Each is audited without the
+  token. Issue, revoke, open, use and rejected attempts are all audited
+  (`closure-payout-link.*`); metadata holds only the last 4 digits.
+- No QR image is accepted: uploading one needs a signed-in session, and without one the account can
+  only be verified by staff, which is the intended path. `BankAccountService.verify` clears
+  `payoutBlockedAt` in the same transaction when the verified account is the payout account of a
+  blocked, unsettled closure, so the sweep resumes only after staff verification.
+- The HTTP logger redacts a `token` query parameter. The web page sends `Referrer-Policy: no-referrer`.
 
 Held earnings (`CreatorCommission.heldAt`) are left out of the available balance and the payout, and
 cannot be marked paid, until released. Staff with `platform:commissions:manage` hold and release

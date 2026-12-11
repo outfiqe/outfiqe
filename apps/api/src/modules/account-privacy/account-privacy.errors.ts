@@ -93,4 +93,28 @@ export const accountPrivacyErrors = {
       "Only the account holder can do this.",
       HTTP_STATUS.FORBIDDEN,
     ),
+
+  closurePayoutLinkInvalid: () =>
+    new AppError("CLOSURE_PAYOUT_LINK_INVALID", "This link is no longer valid.", HTTP_STATUS.GONE),
+
+  closurePayoutLinkNotAllowed: () =>
+    new AppError(
+      "CLOSURE_PAYOUT_LINK_NOT_ALLOWED",
+      "A bank details link can only be issued while this closure's payout is waiting for new details.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  closurePayoutLinkNotFound: () =>
+    new AppError(
+      "CLOSURE_PAYOUT_LINK_NOT_FOUND",
+      "There is no active bank details link for this closure request.",
+      HTTP_STATUS.NOT_FOUND,
+    ),
+
+  closurePayoutLinkEmailFailed: () =>
+    new AppError(
+      "CLOSURE_PAYOUT_LINK_EMAIL_FAILED",
+      "We couldn't email the link, so it was not issued. Please try again later.",
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
+    ),
 };

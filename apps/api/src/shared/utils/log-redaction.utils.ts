@@ -3,7 +3,11 @@ const QUERY_STRING_SEPARATOR = "?";
 const QUERY_PAIR_SEPARATOR = "&";
 const QUERY_KEY_VALUE_SEPARATOR = "=";
 
-export const SENSITIVE_QUERY_PARAMS: ReadonlySet<string> = new Set(["heightCm", "weightKg"]);
+export const SENSITIVE_QUERY_PARAMS: ReadonlySet<string> = new Set([
+  "heightCm",
+  "weightKg",
+  "token",
+]);
 
 export const redactSensitiveQueryString = (queryString: string): string =>
   queryString

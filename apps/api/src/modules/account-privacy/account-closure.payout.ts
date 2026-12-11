@@ -12,13 +12,15 @@ import { describeError } from "#redis/redis.utils.js";
 import { isMoneyOwed } from "./account-closure.payout-account.js";
 import { accountClosureRepository } from "./account-closure.repository.js";
 import { CLOSURE_PAYOUT_SWEEP_BATCH_SIZE } from "./account-privacy.constants.js";
+import { closurePayoutNoticeService } from "./closure-payout-notice.js";
 
 const NOTHING_PAYABLE = 0;
 
 type DuePayoutRequest = { id: string; userId: string; payoutBankAccountId: string | null };
 
 type PayoutOutcome =
-  { kind: "CREATED"; amount: number } | { kind: "BLOCKED" | "WAITING" | "NOTHING_DUE" | "SETTLED" };
+  | { kind: "CREATED"; withdrawRequestId: string; bankAccountId: string; amount: number }
+  | { kind: "BLOCKED" | "WAITING" | "NOTHING_DUE" | "SETTLED" };
 
 const createPayoutRequest = (request: DuePayoutRequest): Promise<PayoutOutcome> =>
   prisma.$transaction(
@@ -51,7 +53,7 @@ const createPayoutRequest = (request: DuePayoutRequest): Promise<PayoutOutcome> 
       }
 
       const policy = await withdrawRepository.getOrCreateActivePolicy("CREATOR", tx);
-      await withdrawRepository.create(tx, {
+      const { id: withdrawRequestId } = await withdrawRepository.create(tx, {
         owner,
         requestedById: userId,
         bankAccountId: bankAccount.id,
@@ -61,7 +63,12 @@ const createPayoutRequest = (request: DuePayoutRequest): Promise<PayoutOutcome> 
         requiresSecondSignOff: false,
         source: WithdrawRequestSource.ACCOUNT_CLOSURE,
       });
-      return { kind: "CREATED", amount: payableAmount };
+      return {
+        kind: "CREATED",
+        withdrawRequestId,
+        bankAccountId: bankAccount.id,
+        amount: payableAmount,
+      };
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
@@ -70,6 +77,12 @@ const processDuePayout = async (request: DuePayoutRequest): Promise<void> => {
   try {
     const outcome = await createPayoutRequest(request);
     if (outcome.kind === "CREATED") {
+      await closurePayoutNoticeService.notifyCreated({
+        id: outcome.withdrawRequestId,
+        creatorId: request.userId,
+        bankAccountId: outcome.bankAccountId,
+        amount: outcome.amount,
+      });
       await emailOpsAboutWithdrawRequest(
         { ownerType: "CREATOR", creatorId: request.userId },
         { ownerType: "CREATOR", amount: outcome.amount },

@@ -84,6 +84,11 @@ export const PLATFORM_AUDIT_ACTION = {
   IDENTITY_RECORD_VIEWED: "identity-record.viewed",
   ERASURE_STEPS_RETRIED: "account-erasure.steps-retried",
   CLOSED_ACCOUNT_CONTACT_USED: "closed-account-contact.used",
+  CLOSURE_PAYOUT_LINK_ISSUED: "closure-payout-link.issued",
+  CLOSURE_PAYOUT_LINK_REVOKED: "closure-payout-link.revoked",
+  CLOSURE_PAYOUT_LINK_OPENED: "closure-payout-link.opened",
+  CLOSURE_PAYOUT_LINK_USED: "closure-payout-link.used",
+  CLOSURE_PAYOUT_LINK_ATTEMPT_REJECTED: "closure-payout-link.attempt-rejected",
 } as const;
 export const PLATFORM_AUDIT_SYSTEM_ACTOR_USER_ID = "00000000-0000-0000-0000-000000000000";
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;
