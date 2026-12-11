@@ -373,10 +373,10 @@ describe("GET /api/platform/moderation-records", () => {
           .set("Authorization", authHeader)
       ).status;
 
-    expect(await fetchStatus("limit=0")).toBe(400);
-    expect(await fetchStatus(`limit=${OVER_MAX_PAGE_SIZE}`)).toBe(400);
-    expect(await fetchStatus("decision=MAYBE")).toBe(400);
-    expect(await fetchStatus("targetId=not-a-uuid")).toBe(400);
+    expect(await fetchStatus("limit=0")).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    expect(await fetchStatus(`limit=${OVER_MAX_PAGE_SIZE}`)).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    expect(await fetchStatus("decision=MAYBE")).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
+    expect(await fetchStatus("targetId=not-a-uuid")).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
   });
 
   it("writes one audit entry per list request without record contents", async () => {
