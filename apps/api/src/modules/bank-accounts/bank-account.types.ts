@@ -45,7 +45,7 @@ export type CreateBankAccountRepositoryInput = {
   accountNumberCiphertext: string;
   accountNumberLast4: string;
   branchName: string;
-  qrCodeImageUrl: string;
+  qrCodeImageUrl: string | null;
   isDefault: boolean;
 } & BankAccountQrCheckFields;
 

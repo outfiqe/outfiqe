@@ -18,7 +18,12 @@ import type {
   CompleteClosureRequestBody,
   IdentityRecordParam,
   ListClosureRequestsQuery,
+  RevokeClosurePayoutLinkBody,
 } from "./account-privacy.schemas.js";
+import {
+  issueAndEmailClosurePayoutDetailLink,
+  revokeClosurePayoutDetailLink,
+} from "./closure-payout-link.service.js";
 
 export const accountClosureAdminController = {
   async list(_req: Request, res: Response) {
@@ -47,6 +52,30 @@ export const accountClosureAdminController = {
       metadata: { retriedStepCount },
     });
     sendSuccess(res, { retriedStepCount }, "Stuck erasure steps will be retried.");
+  },
+
+  async issuePayoutDetailLink(req: Request, res: Response) {
+    const { requestId } = validated.params<ClosureRequestIdParam>(res);
+    const { actorUserId } = getPlatformPrincipal(res);
+    await issueAndEmailClosurePayoutDetailLink(
+      requestId,
+      { kind: "STAFF", userId: actorUserId },
+      req.ip ?? null,
+    );
+    sendSuccess(res, null, "The bank details link has been emailed.");
+  },
+
+  async revokePayoutDetailLink(req: Request, res: Response) {
+    const { requestId } = validated.params<ClosureRequestIdParam>(res);
+    const { reason } = validated.body<RevokeClosurePayoutLinkBody>(res);
+    const { actorUserId } = getPlatformPrincipal(res);
+    await revokeClosurePayoutDetailLink(
+      requestId,
+      { kind: "STAFF", userId: actorUserId },
+      reason,
+      req.ip ?? null,
+    );
+    sendSuccess(res, null, "The bank details link has been revoked.");
   },
 
   async readIdentityRecord(req: Request, res: Response) {

@@ -12,6 +12,7 @@ import type {
 import { isNameMismatch } from "#lib/name-mismatch.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { accountClosureRepository } from "#modules/account-privacy/account-closure.repository.js";
 import { bankQrVerificationService } from "#modules/bank-qr-verification/bank-qr-verification.service.js";
 import { toBankAccountQrCheckFields } from "#modules/bank-qr-verification/bank-qr-verification.utils.js";
 import { nepalBankService } from "#modules/nepal-banks/nepal-bank.service.js";
@@ -80,7 +81,11 @@ export const bankAccountService = {
   async verify(id: string, adminId: string): Promise<void> {
     const account = await bankAccountRepository.findById(id);
     if (!account) throw bankAccountErrors.notFound();
-    await bankAccountRepository.verify(id, adminId);
+    await prisma.$transaction(async (tx) => {
+      const isNewlyVerified = await bankAccountRepository.verify(id, adminId, tx);
+      if (isNewlyVerified)
+        await accountClosureRepository.clearPayoutBlockForVerifiedAccount(id, tx);
+    });
   },
 
   async reveal(id: string, adminId: string): Promise<RevealedBankAccount> {

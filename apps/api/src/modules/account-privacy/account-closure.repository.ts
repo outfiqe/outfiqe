@@ -23,6 +23,13 @@ const adminSelect = {
 } satisfies Prisma.AccountClosureRequestSelect;
 
 const NO_ROWS = 0;
+const SINGLE_CLOSURE = 1;
+
+export const awaitingNewPayoutDetailsWhere = {
+  status: AccountClosureStatus.COMPLETED,
+  payoutBlockedAt: { not: null },
+  payoutSettledAt: null,
+} satisfies Prisma.AccountClosureRequestWhereInput;
 
 export type AdminClosureRow = Prisma.AccountClosureRequestGetPayload<{
   select: typeof adminSelect;
@@ -162,6 +169,38 @@ export const accountClosureRepository = {
         payoutBlockedAt: null,
       },
       data: { payoutBlockedAt: new Date() },
+    });
+  },
+
+  async findAwaitingNewPayoutDetails(
+    where: { id: string } | { userId: string },
+    client: DbClient = prisma,
+  ): Promise<{ id: string; userId: string } | null> {
+    const [closure] = await client.accountClosureRequest.findMany({
+      where: { ...where, ...awaitingNewPayoutDetailsWhere },
+      orderBy: [{ requestedAt: "desc" }, { id: "desc" }],
+      take: SINGLE_CLOSURE,
+      select: { id: true, userId: true },
+    });
+    return closure ?? null;
+  },
+
+  async replacePayoutAccountWhileBlocked(
+    requestId: string,
+    bankAccountId: string,
+    client: DbClient,
+  ): Promise<boolean> {
+    const { count } = await client.accountClosureRequest.updateMany({
+      where: { id: requestId, ...awaitingNewPayoutDetailsWhere },
+      data: { payoutBankAccountId: bankAccountId },
+    });
+    return count > NO_ROWS;
+  },
+
+  async clearPayoutBlockForVerifiedAccount(bankAccountId: string, client: DbClient): Promise<void> {
+    await client.accountClosureRequest.updateMany({
+      where: { payoutBankAccountId: bankAccountId, ...awaitingNewPayoutDetailsWhere },
+      data: { payoutBlockedAt: null },
     });
   },
 

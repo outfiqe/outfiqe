@@ -174,4 +174,5 @@ NOTHING` never raises, so the losing side of a concurrent first-insert just fall
   requests are created by the closure payout job (`account-privacy`) for the whole payable
   balance of a closed account and skip the minimum, window, attempts and cooldown. Both go through
   the same review, cross-check and payment steps. Rejecting a closure payout blocks further closure
-  payouts for that account.
+  payouts for that account. Creating, paying and rejecting one also emails the holder (and a
+  rejection issues the bank details link); see the `account-privacy` README.

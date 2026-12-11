@@ -91,8 +91,8 @@ export const bankAccountRepository = {
     });
   },
 
-  async verify(id: string, adminId: string): Promise<boolean> {
-    const result = await prisma.bankAccount.updateMany({
+  async verify(id: string, adminId: string, client: DbClient = prisma): Promise<boolean> {
+    const result = await client.bankAccount.updateMany({
       where: { id, isVerified: false },
       data: {
         isVerified: true,

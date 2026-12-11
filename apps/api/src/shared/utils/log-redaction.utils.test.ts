@@ -9,6 +9,12 @@ describe("redactSensitiveQueryParams", () => {
     ).toBe("/api/products/fits?heightCm=[redacted]&type=kurta&weightKg=[redacted]&limit=12");
   });
 
+  it("redacts a single-use link token", () => {
+    expect(redactSensitiveQueryParams("/closure-payout-details?token=abc123&x=1")).toBe(
+      "/closure-payout-details?token=[redacted]&x=1",
+    );
+  });
+
   it("leaves a URL without a query string alone", () => {
     expect(redactSensitiveQueryParams("/api/products/123")).toBe("/api/products/123");
   });

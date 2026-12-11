@@ -7,6 +7,7 @@ import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { accountClosurePayoutService } from "#modules/account-privacy/account-closure.payout.js";
+import { closurePayoutNoticeService } from "#modules/account-privacy/closure-payout-notice.js";
 import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repository.js";
 import { brandBankAccountRepository } from "#modules/brand-bank-accounts/brand-bank-account.repository.js";
 import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
@@ -302,6 +303,7 @@ export const withdrawReviewService = {
       requestRecord.creatorId
     ) {
       await accountClosurePayoutService.blockPayout(requestRecord.creatorId);
+      await closurePayoutNoticeService.notifyRejected(requestRecord);
     }
     if (requestRecord) {
       await publishWithdrawRequestStatusChanged(
@@ -328,6 +330,9 @@ export const withdrawReviewService = {
       throw error;
     }
 
+    if (requestRecord.source === WithdrawRequestSource.ACCOUNT_CLOSURE) {
+      await closurePayoutNoticeService.notifyPaid(requestRecord);
+    }
     await publishWithdrawRequestStatusChanged(requestRecord, adminId, WithdrawRequestStatus.PAID);
   },
 };

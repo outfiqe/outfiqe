@@ -20,6 +20,7 @@ import { describeError } from "#redis/redis.utils.js";
 
 import { accountClosureAdminRoutes } from "./modules/account-privacy/account-closure.admin.routes.js";
 import { accountPrivacyRoutes } from "./modules/account-privacy/account-privacy.routes.js";
+import { closurePayoutLinkRoutes } from "./modules/account-privacy/closure-payout-link.routes.js";
 import { achievementRoutes } from "./modules/achievements/achievement.routes.js";
 import { addressRoutes } from "./modules/addresses/address.routes.js";
 import { adminInviteRoutes } from "./modules/admin-invites/admin-invite.routes.js";
@@ -224,6 +225,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/brand-compliance", brandComplianceRoutes);
   app.use("/api/business-details", businessDetailsRoutes);
   app.use("/api/account", accountPrivacyRoutes);
+  app.use("/api/account-closure", closurePayoutLinkRoutes);
 };
 
 const mountCrmRoutes = (app: Express): void => {
