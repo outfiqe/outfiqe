@@ -59,7 +59,14 @@ export type AccountClosureRequestView = {
   resolvedAt: string | null;
 };
 
+export type AccountClosurePayoutDetailsView = {
+  isAwaitingNewDetails: boolean;
+  hasActiveLink: boolean;
+  activeLinkExpiresAt: string | null;
+};
+
 export type AdminAccountClosureRequestView = AccountClosureRequestView & {
+  payoutDetails: AccountClosurePayoutDetailsView;
   reopenedAt: string | null;
   resolutionNote: string | null;
   resolvedByName: string | null;

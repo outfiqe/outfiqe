@@ -395,6 +395,61 @@ describe("resuming the payout", () => {
   });
 });
 
+const findPayoutDetailsInList = async (closureId: string, authHeader: string) => {
+  const response = await request(testApp)
+    .get("/api/platform/account-closure-requests?status=COMPLETED")
+    .set("Authorization", authHeader);
+  const listed = response.body.data.requests.find(({ id }: { id: string }) => id === closureId);
+  return listed?.payoutDetails;
+};
+
+describe("payout details state in the admin closure list", () => {
+  it("shows a blocked closure with its active link and expiry", async () => {
+    const { token, closure } = await setUpRejectedPayout();
+    const admin = await createComplianceAdmin();
+    const link = await findLink(token);
+
+    const payoutDetails = await findPayoutDetailsInList(closure.id, admin.authHeader);
+
+    expect(payoutDetails).toEqual({
+      isAwaitingNewDetails: true,
+      hasActiveLink: true,
+      activeLinkExpiresAt: link.expiresAt.toISOString(),
+    });
+    expect(JSON.stringify(payoutDetails)).not.toContain(token);
+  });
+
+  it("shows a blocked closure with no link once the link is revoked", async () => {
+    const { token, closure } = await setUpRejectedPayout();
+    const admin = await createComplianceAdmin();
+    await prisma.closurePayoutDetailLink.update({
+      where: { tokenHash: hashClosurePayoutLinkToken(token) },
+      data: { revokedAt: new Date() },
+    });
+
+    const payoutDetails = await findPayoutDetailsInList(closure.id, admin.authHeader);
+
+    expect(payoutDetails).toEqual({
+      isAwaitingNewDetails: true,
+      hasActiveLink: false,
+      activeLinkExpiresAt: null,
+    });
+  });
+
+  it("does not wait for details once the payout is no longer blocked", async () => {
+    const { closure } = await setUpRejectedPayout();
+    const admin = await createComplianceAdmin();
+    await prisma.accountClosureRequest.update({
+      where: { id: closure.id },
+      data: { payoutBlockedAt: null },
+    });
+
+    const payoutDetails = await findPayoutDetailsInList(closure.id, admin.authHeader);
+
+    expect(payoutDetails.isAwaitingNewDetails).toBe(false);
+  });
+});
+
 describe("staff control of the link", () => {
   it("refuses to issue a link while the payout is not waiting for details", async () => {
     const { closure } = await setUpRejectedPayout();

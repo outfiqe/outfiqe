@@ -1,10 +1,16 @@
-import type { AccountClosureBlocker } from "@outfiqe/types";
+import type { AccountClosureBlocker, AccountClosurePayoutDetailsView } from "@outfiqe/types";
 
-import { AccountStatus, MessageKind, UserRole } from "#generated/prisma/enums.js";
+import {
+  AccountClosureStatus,
+  AccountStatus,
+  MessageKind,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { describeSystemEvent, parseSystemEvent } from "#modules/chat/messages/message.utils.js";
 
 import {
   CLOSURE_BLOCKERS,
+  CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS,
   DATA_EXPORT_COLLECTION_LIMIT,
   DATA_EXPORT_OUTFIT_CARD_DESCRIPTION,
   DATA_EXPORT_UNKNOWN_EVENT_DESCRIPTION,
@@ -97,5 +103,34 @@ export const toExportedChatMessage = (
     description: describeNonUserMessage(message),
     outfitId: kind === MessageKind.OUTFIT_CARD ? outfitId : null,
     attachments,
+  };
+};
+
+export const toPayoutDetailsView = (
+  {
+    status,
+    payoutBlockedAt,
+    payoutSettledAt,
+    payoutDetailLinks,
+  }: {
+    status: AccountClosureStatus;
+    payoutBlockedAt: Date | null;
+    payoutSettledAt: Date | null;
+    payoutDetailLinks: { expiresAt: Date; failedAttempts: number }[];
+  },
+  now: Date,
+): AccountClosurePayoutDetailsView => {
+  const [pendingLink] = payoutDetailLinks;
+  const isUsableLink =
+    pendingLink !== undefined &&
+    pendingLink.expiresAt > now &&
+    pendingLink.failedAttempts < CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS;
+  return {
+    isAwaitingNewDetails:
+      status === AccountClosureStatus.COMPLETED &&
+      payoutBlockedAt !== null &&
+      payoutSettledAt === null,
+    hasActiveLink: isUsableLink,
+    activeLinkExpiresAt: isUsableLink ? pendingLink.expiresAt.toISOString() : null,
   };
 };
