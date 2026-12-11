@@ -367,7 +367,7 @@ describe("account closure requests handled by the platform", () => {
   });
 
   it.each([AccountStatus.SUSPENDED, AccountStatus.BANNED])(
-    "never offers a way back to a %s account",
+    "holds the request open and leaves a %s account as it is",
     async (accountStatus) => {
       const admin = await createAdminSession();
       const holder = await createSignedInUser();
@@ -379,12 +379,42 @@ describe("account closure requests handled by the platform", () => {
         mintPurposeToken(body.data.id, TokenPurpose.ACCOUNT_REOPEN),
       );
 
-      expect(completed.status).toBe(HTTP_STATUS.OK);
+      expect(completed.status).toBe(HTTP_STATUS.CONFLICT);
+      expect(completed.body.code).toBe("CLOSURE_HELD_ACCOUNT_RESTRICTED");
       expect(sendEmailMock).not.toHaveBeenCalled();
       expect(reopened.body.code).toBe("REOPEN_LINK_INVALID");
-      expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
+      expect(await findAccountStatus(holder.userId)).toBe(accountStatus);
+      expect(await findClosureRequest(body.data.id)).toMatchObject({
+        status: AccountClosureStatus.PENDING,
+        resolvedAt: null,
+        reopenableUntil: null,
+      });
     },
   );
+
+  it("completes a held request once the suspension has ended", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser();
+    await prisma.user.update({
+      where: { id: holder.userId },
+      data: { accountStatus: AccountStatus.SUSPENDED },
+    });
+    const { body } = await requestClosure(holder.authHeader);
+    const held = await completeClosure(body.data.id, admin.authHeader);
+    await prisma.user.update({
+      where: { id: holder.userId },
+      data: { accountStatus: AccountStatus.ACTIVE },
+    });
+
+    const completed = await completeClosure(body.data.id, admin.authHeader);
+
+    expect(held.body.code).toBe("CLOSURE_HELD_ACCOUNT_RESTRICTED");
+    expect(completed.status).toBe(HTTP_STATUS.OK);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
+    const { reopenableUntil } = await findClosureRequest(body.data.id);
+    expect(reopenableUntil).not.toBeNull();
+    expect((await reopenAccount(readEmailedReopenToken())).status).toBe(HTTP_STATUS.OK);
+  });
 
   it("keeps the request waiting when the reopen email cannot be sent", async () => {
     const admin = await createAdminSession();
