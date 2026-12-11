@@ -7,9 +7,9 @@ import { prisma } from "#db/prisma.js";
 import { AccountErasureStatus } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { storage } from "#storage/storage.js";
-import { DEFAULT_TEST_PASSWORD } from "#testing/integration/auth-fixtures.js";
-import { createClosedAccountPastReopenWindow } from "#testing/integration/erasure-fixtures.js";
-import { testApp } from "#testing/integration/test-app.js";
+import { DEFAULT_TEST_PASSWORD } from "#test/integration/auth-fixtures.js";
+import { createClosedAccountPastReopenWindow } from "#test/integration/erasure-fixtures.js";
+import { testApp } from "#test/integration/test-app.js";
 
 import { accountErasureWorker } from "./account-erasure.worker.js";
 import {

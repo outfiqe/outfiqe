@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { AccountClosureStatus, AccountStatus } from "#generated/prisma/enums.js";
-import { closeAccountWithPassword } from "#testing/integration/erasure-fixtures.js";
-import { createSignedInUser } from "#testing/integration/policy-fixtures.js";
-import { testApp } from "#testing/integration/test-app.js";
+import { closeAccountWithPassword } from "#test/integration/erasure-fixtures.js";
+import { createSignedInUser } from "#test/integration/policy-fixtures.js";
+import { testApp } from "#test/integration/test-app.js";
 
 import { accountClosureReminderService } from "./account-closure.reminder.js";
 
