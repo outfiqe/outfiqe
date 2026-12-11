@@ -58,6 +58,40 @@ export const accountClosedTemplate = (
   }),
 });
 
+export const accountReopenReminderTemplate = (
+  reopenUrl: string,
+  lastReopenDate: string,
+): { subject: string; html: string } => ({
+  subject: "Last chance to reopen your Outfiqe account",
+  html: renderEmailLayout({
+    preheader: `You can reopen your account until ${lastReopenDate}.`,
+    bodyHtml: `
+      ${emailEyebrow("Account")}
+      ${emailHeading("Your account closure becomes permanent soon")}
+      ${emailLede(`You can reopen your account until ${lastReopenDate}. After that the closure is permanent and your personal details are erased.`)}
+      ${emailButtonHtml("Reopen my account", reopenUrl)}
+      ${emailMuted("If you want your account closed, you don't need to do anything.")}
+      ${emailSecurityNote("If you didn't ask to close your account, reopen it and change your password.")}
+    `,
+  }),
+});
+
+export const accountErasureCompleteTemplate = (
+  hasOutstandingPayout: boolean,
+): { subject: string; html: string } => ({
+  subject: "Your Outfiqe account has been erased",
+  html: renderEmailLayout({
+    preheader: "Your account erasure is complete.",
+    bodyHtml: `
+      ${emailEyebrow("Account")}
+      ${emailHeading("Your account has been erased")}
+      ${emailLede("Your personal details have been removed from Outfiqe.")}
+      ${emailText("Some records are kept because the law requires it, such as order and payment records. Content that is part of an open report or a legal matter is kept until that is settled.")}
+      ${hasOutstandingPayout ? emailText("The payment you are owed from your closed account is still being processed and will continue.") : ""}
+    `,
+  }),
+});
+
 export const creatorApprovedTemplate = (): { subject: string; html: string } => ({
   subject: "You're an approved Outfiqe muse",
   html: renderEmailLayout({

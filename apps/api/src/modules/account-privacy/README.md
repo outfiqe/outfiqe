@@ -31,6 +31,9 @@ act on closure requests.
   the compliance endpoints.
 - `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it.
 - `account-reopen.service.ts`: reopening from the emailed link.
+- `account-closure.reminder.ts`: the one reminder sent 2 days before the reopen window ends.
+- `account-erasure.notice.ts`: the erasure confirmation email, sent by the erasure sweep.
+- `closed-account-contact.ts`: the only way to get an email address for a closed or erased account.
 - `data-export.service.ts` / `data-export.repository.ts`: assembles the export.
 - `account-privacy.guards.ts`: keeps export and closure actions with the account holder, not an
   impersonating session.
@@ -258,7 +261,52 @@ Someone with legal advice must choose one; then a purge job and `purge_after` ca
 - Set `POSTHOG_PERSON_DELETE_API_KEY` (a personal key with person write access) wherever PostHog is
   on, and check the request format against PostHog before release.
 - Sentry and the email provider have nothing this code can delete; check their retention settings.
-- The final "your data was erased" email and the day-5 reminder belong to the notifications stage.
+
+### Reopen reminder
+
+The hourly job `closure-reopen-reminder` (`apps/api/src/jobs/scheduled-jobs.ts`) emails every
+closed account once, when its `reopenableUntil` is at most `REOPEN_REMINDER_LEAD_DAYS` (2) away.
+The query only returns completed closures whose account is still `CLOSURE_REQUESTED` and not yet
+claimed for erasure, so reopened, cancelled, claimed and erased accounts are skipped by the query.
+Each run takes at most `REOPEN_REMINDER_BATCH_SIZE` closures, oldest deadline first.
+
+A reminder is claimed by stamping `reopen_reminder_sent_at` with a guarded update before sending,
+so overlapping runs send once. When delivery fails the stamp is cleared by a second guarded update
+and the next run retries, until the window ends. The email carries a fresh reopen link for the same
+closure request; the token expires exactly at `reopenableUntil`, and the existing reopen endpoint
+accepts it unchanged. Closures already past their window when this shipped get no reminder.
+
+### Contacting a closed account
+
+`resolveClosedAccountEmail(userId, purpose)` in `closed-account-contact.ts` is the only code that
+may produce an address for an account that is closed. `purpose` is one of `ERASURE_CONFIRMATION`,
+`CLOSURE_PAYOUT_NOTICE` and `CLOSURE_FINANCIAL_NOTICE`; never marketing or general account mail.
+
+- Before anonymisation it returns the account email.
+- After anonymisation it returns the email in `closed_account_identities`, or null when that
+  record is gone; the notice is then skipped and a warning is logged without the address.
+- Each time the restricted address is returned, an audit entry `closed-account-contact.used` is
+  written with the user id and purpose only. The audit write is not best effort: if it fails, no
+  address is returned and nothing is sent. The entry's actor is the nil UUID
+  (`PLATFORM_AUDIT_SYSTEM_ACTOR_USER_ID`), because the audit log has no nullable actor.
+- The address is never written back to the user row. Sign-in and password reset look users up by
+  the account email, so the retained address finds nothing; integration tests pin this.
+
+### Erasure confirmation
+
+After `FINALIZE` marks the account `ERASED`, the same erasure sweep runs a separate pass,
+`sendDueErasureNotices`, over closures with `erasure_status = COMPLETED` and no
+`erasure_notice_sent_at`. It is outside the finalize transaction and is not an erasure step, so a
+failed email never changes the erasure status or the step order.
+
+The pass claims a closure with a guarded update that stamps `erasure_notice_sent_at` and increments
+`erasure_notice_attempts`, then sends through `resolveClosedAccountEmail`. A failed or thrown send
+clears the stamp so the next sweep retries, at most `ERASURE_NOTICE_MAX_ATTEMPTS` (5) times; after
+the last failure an error is logged and operations are emailed. No retained address means no email
+and no retry. The text says erasure is complete, that records the law requires and content held for
+reports or legal reasons are kept, and, while a closure payout is unsettled, that payment continues.
+The wording is draft until the lawyer supplies approved text. Accounts erased before this shipped
+get no confirmation.
 
 Pictures are removed in two stages. A step first queues every storage path of an image (original,
 thumbnail, each resized and encoded version) in the same transaction that deletes its rows, so the

@@ -5106,31 +5106,34 @@ enum AccountClosureStatus {
 }
 
 model AccountClosureRequest {
-  id                  String                   @id @default(uuid()) @db.Uuid
-  userId              String                   @map("user_id") @db.Uuid
-  user                User                     @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
-  source              AccountClosureSource
-  reason              String?
-  status              AccountClosureStatus     @default(PENDING)
-  confirmationCode    String                   @unique @map("confirmation_code")
-  requestedAt         DateTime                 @default(now()) @map("requested_at")
-  resolvedAt          DateTime?                @map("resolved_at")
-  resolvedById        String?                  @map("resolved_by_id") @db.Uuid
-  resolvedBy          User?                    @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
-  resolutionNote      String?                  @map("resolution_note")
-  reopenableUntil     DateTime?                @map("reopenable_until")
-  reopenedAt          DateTime?                @map("reopened_at")
-  payoutBankAccountId String?                  @map("payout_bank_account_id") @db.Uuid
-  payoutBankAccount   BankAccount?             @relation("ClosurePayoutAccount", fields: [payoutBankAccountId], references: [id], onDelete: Restrict)
-  payoutBlockedAt     DateTime?                @map("payout_blocked_at")
-  payoutSettledAt     DateTime?                @map("payout_settled_at")
-  erasureClaimedAt    DateTime?                @map("erasure_claimed_at")
-  erasureStatus       AccountErasureStatus?    @map("erasure_status")
-  erasureSteps        AccountErasureStep[]
-  queuedFiles         FileDeletionQueueEntry[]
-  closedIdentity      ClosedAccountIdentity?
-  deferrals           ErasureDeferral[]
-  externalDeletions   ExternalDeletionRequest[]
+  id                    String                    @id @default(uuid()) @db.Uuid
+  userId                String                    @map("user_id") @db.Uuid
+  user                  User                      @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
+  source                AccountClosureSource
+  reason                String?
+  status                AccountClosureStatus      @default(PENDING)
+  confirmationCode      String                    @unique @map("confirmation_code")
+  requestedAt           DateTime                  @default(now()) @map("requested_at")
+  resolvedAt            DateTime?                 @map("resolved_at")
+  resolvedById          String?                   @map("resolved_by_id") @db.Uuid
+  resolvedBy            User?                     @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote        String?                   @map("resolution_note")
+  reopenableUntil       DateTime?                 @map("reopenable_until")
+  reopenedAt            DateTime?                 @map("reopened_at")
+  payoutBankAccountId   String?                   @map("payout_bank_account_id") @db.Uuid
+  payoutBankAccount     BankAccount?              @relation("ClosurePayoutAccount", fields: [payoutBankAccountId], references: [id], onDelete: Restrict)
+  payoutBlockedAt       DateTime?                 @map("payout_blocked_at")
+  payoutSettledAt       DateTime?                 @map("payout_settled_at")
+  erasureClaimedAt      DateTime?                 @map("erasure_claimed_at")
+  erasureStatus         AccountErasureStatus?     @map("erasure_status")
+  reopenReminderSentAt  DateTime?                 @map("reopen_reminder_sent_at")
+  erasureNoticeSentAt   DateTime?                 @map("erasure_notice_sent_at")
+  erasureNoticeAttempts Int                       @default(0) @map("erasure_notice_attempts")
+  erasureSteps          AccountErasureStep[]
+  queuedFiles           FileDeletionQueueEntry[]
+  closedIdentity        ClosedAccountIdentity?
+  deferrals             ErasureDeferral[]
+  externalDeletions     ExternalDeletionRequest[]
 
   @@index([userId, requestedAt])
   @@index([status, requestedAt])
