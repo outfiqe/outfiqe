@@ -32,6 +32,11 @@ const closureRequestSchema = z.object({
   reopenedAt: z.string().nullable(),
   resolutionNote: z.string().nullable(),
   resolvedByName: z.string().nullable(),
+  payoutDetails: z.object({
+    isAwaitingNewDetails: z.boolean(),
+    hasActiveLink: z.boolean(),
+    activeLinkExpiresAt: z.string().nullable(),
+  }),
   user: z.object({
     id: z.string(),
     name: z.string(),
@@ -65,5 +70,13 @@ export const accountClosuresApi = {
 
   async cancel(requestId: string, note?: string): Promise<void> {
     await apiClient.post(`${BASE_PATH}/${requestId}/cancel`, note ? { note } : {});
+  },
+
+  async issuePayoutDetailLink(requestId: string): Promise<void> {
+    await apiClient.post(`${BASE_PATH}/${requestId}/payout-detail-link`);
+  },
+
+  async revokePayoutDetailLink(requestId: string, reason: string): Promise<void> {
+    await apiClient.post(`${BASE_PATH}/${requestId}/payout-detail-link/revoke`, { reason });
   },
 };
