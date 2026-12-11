@@ -120,6 +120,7 @@ export const CommentThread = ({ lookId, comment, isAuthenticated }: CommentThrea
   } = comment;
   const { state } = useAuth();
   const isOwn = state.user?.id === userId;
+  const isAuthorHidden = userId === null;
   const [repliesExpanded, setRepliesExpanded] = useState(false);
   const [replyBoxOpen, setReplyBoxOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -146,32 +147,36 @@ export const CommentThread = ({ lookId, comment, isAuthenticated }: CommentThrea
 
   return (
     <li className="flex items-start gap-3">
-      <CommentAvatar userId={userId} name={userName} avatarUrl={userAvatarUrl} />
+      <CommentAvatar userId={userId ?? id} name={userName} avatarUrl={userAvatarUrl} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-[13px] font-semibold text-foreground">@{userHandle}</span>
+          <span className="truncate text-[13px] font-semibold text-foreground">
+            {userHandle ? `@${userHandle}` : userName}
+          </span>
           <span className="shrink-0 text-[11px] text-muted-foreground">
             {formatRelativeTime(createdAt)}
           </span>
         </div>
         <p className="mt-0.5 text-[13px] leading-relaxed text-foreground">{body}</p>
 
-        <div className="mt-1 flex items-center gap-3">
-          {isAuthenticated && (
-            <button
-              type="button"
-              onClick={() => setReplyBoxOpen((open) => !open)}
-              className="cursor-pointer text-[11.5px] font-semibold text-muted-foreground hover:text-foreground"
-            >
-              Reply
-            </button>
-          )}
-          <CommentRowActions
-            isOwn={isOwn}
-            onDelete={() => setConfirmingDelete(true)}
-            onReport={() => setReporting(true)}
-          />
-        </div>
+        {!isAuthorHidden && (
+          <div className="mt-1 flex items-center gap-3">
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => setReplyBoxOpen((open) => !open)}
+                className="cursor-pointer text-[11.5px] font-semibold text-muted-foreground hover:text-foreground"
+              >
+                Reply
+              </button>
+            )}
+            <CommentRowActions
+              isOwn={isOwn}
+              onDelete={() => setConfirmingDelete(true)}
+              onReport={() => setReporting(true)}
+            />
+          </div>
+        )}
 
         {(displayedReplies.length > 0 || (repliesExpanded && repliesLoading)) && (
           <ul className="mt-2.5 flex flex-col gap-2.5 border-l border-border pl-3">

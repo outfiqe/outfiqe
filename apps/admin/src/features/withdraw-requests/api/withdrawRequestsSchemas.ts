@@ -17,6 +17,7 @@ export type WithdrawRequestStatusValue = z.infer<typeof withdrawRequestStatusSch
 
 export const adminWithdrawRequestSchema = z.object({
   id: z.string(),
+  source: z.enum(["STANDARD", "ACCOUNT_CLOSURE"]),
   ownerType: ownerTypeSchema,
   ownerName: z.string(),
   bankAccountId: z.string(),

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { BrandApplicationStatus, MakesOwnPieces } from "#generated/prisma/enums.js";
 import { phoneSchema } from "#lib/phone.utils.js";
+import { acceptedPolicyVersionIdsSchema } from "#modules/policies/policy.schemas.js";
 
 export const makesOwnPiecesSchema = z.enum(MakesOwnPieces);
 
@@ -13,6 +14,7 @@ export const createBrandApplicationSchema = z.object({
   instagram: z.string().min(1).max(100),
   makesOwnPieces: makesOwnPiecesSchema,
   locationId: z.uuid().optional(),
+  acceptedPolicyVersionIds: acceptedPolicyVersionIdsSchema.optional(),
 });
 
 const DEFAULT_PAGE_SIZE = 12;

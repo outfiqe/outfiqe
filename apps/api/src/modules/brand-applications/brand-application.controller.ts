@@ -4,6 +4,9 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { getPlatformPrincipal } from "#modules/platform-access/platform-access.middleware.js";
+import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
+import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 
 import type {
   BrandApplicationIdParam,
@@ -12,6 +15,24 @@ import type {
   RejectBrandApplicationBody,
 } from "./brand-application.schemas.js";
 import { brandApplicationService } from "./brand-application.service.js";
+
+const BRAND_APPLICATION_AUDIT_TARGET_TYPE = "brand-application";
+
+type ApplicationAudit = { action: string; summary: string; applicationId: string };
+
+const recordApplicationAudit = (
+  req: Request,
+  res: Response,
+  { action, summary, applicationId }: ApplicationAudit,
+) =>
+  platformAudit.record({
+    actorUserId: getPlatformPrincipal(res).actorUserId,
+    action,
+    summary,
+    targetType: BRAND_APPLICATION_AUDIT_TARGET_TYPE,
+    targetId: applicationId,
+    ipAddress: req.ip ?? null,
+  });
 
 export const brandApplicationController = {
   async create(_req: Request, res: Response) {
@@ -33,11 +54,19 @@ export const brandApplicationController = {
     sendSuccess(res, page, "Brand applications.");
   },
 
-  async approve(_req: Request, res: Response) {
+  async approve(req: Request, res: Response) {
     const { id } = validated.params<BrandApplicationIdParam>(res);
     const principal = requireAuthPrincipal(res);
 
-    const inviteDelivery = await brandApplicationService.approve(id, principal.userId);
+    const { brandName, ...inviteDelivery } = await brandApplicationService.approve(
+      id,
+      principal.userId,
+    );
+    await recordApplicationAudit(req, res, {
+      action: PLATFORM_AUDIT_ACTION.BRAND_APPLICATION_APPROVED,
+      summary: `Approved the brand application of ${brandName}`,
+      applicationId: id,
+    });
 
     sendSuccess(res, inviteDelivery, "Application approved.");
   },
@@ -51,12 +80,17 @@ export const brandApplicationController = {
     sendSuccess(res, inviteDelivery, "Invite resent.");
   },
 
-  async reject(_req: Request, res: Response) {
+  async reject(req: Request, res: Response) {
     const { id } = validated.params<BrandApplicationIdParam>(res);
     const { reason } = validated.body<RejectBrandApplicationBody>(res);
     const principal = requireAuthPrincipal(res);
 
-    await brandApplicationService.reject(id, principal.userId, reason);
+    const { brandName } = await brandApplicationService.reject(id, principal.userId, reason);
+    await recordApplicationAudit(req, res, {
+      action: PLATFORM_AUDIT_ACTION.BRAND_APPLICATION_REJECTED,
+      summary: `Rejected the brand application of ${brandName}`,
+      applicationId: id,
+    });
 
     sendSuccess(res, null, "Application rejected.");
   },

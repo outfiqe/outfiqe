@@ -1,29 +1,30 @@
 import { describe, expect, it } from "vitest";
 
 import { ConversationMemberRole, ConversationType } from "#generated/prisma/enums.js";
+import { AccountStatus } from "#generated/prisma/enums.js";
 
-import type {
-  ConversationParticipantPresence,
-  ConversationParticipantSummary,
-} from "./conversation.types.js";
+import type { ConversationParticipantPresence } from "./conversation.types.js";
+import type { ChatPersonRow } from "./conversation.utils.js";
 import {
   buildDirectKey,
   otherParticipantIdOf,
   toConversationPreview,
 } from "./conversation.utils.js";
 
-const otherUser: ConversationParticipantSummary = {
+const otherPerson = {
   id: "user-2",
   name: "Bea",
   handle: "bea",
   avatarUrl: null,
 };
 
+const otherUser: ChatPersonRow = { ...otherPerson, accountStatus: AccountStatus.ACTIVE };
+
 const JOINED_AT = new Date("2026-01-01T10:00:00.000Z");
 
 const participantRow = (
   userId: string,
-  user: ConversationParticipantSummary,
+  user: ChatPersonRow,
   overrides: Partial<{ unreadCount: number; role: ConversationMemberRole; joinedAt: Date }> = {},
 ) => ({
   userId,
@@ -47,11 +48,16 @@ const baseConversation = {
   ],
 };
 
-const memberSummary = (id: string): ConversationParticipantSummary => ({
+const memberSummary = (id: string) => ({
   id,
   name: `Member ${id}`,
   handle: id,
   avatarUrl: null,
+});
+
+const memberRow = (id: string): ChatPersonRow => ({
+  ...memberSummary(id),
+  accountStatus: AccountStatus.ACTIVE,
 });
 
 describe("buildDirectKey", () => {
@@ -73,7 +79,7 @@ describe("toConversationPreview", () => {
     const preview = toConversationPreview(baseConversation, "user-1", presence);
 
     expect(preview.otherParticipant).toEqual({
-      ...otherUser,
+      ...otherPerson,
       isOnline: true,
       lastSeenAt: "2026-01-01T11:00:00.000Z",
     });
@@ -85,10 +91,37 @@ describe("toConversationPreview", () => {
     const preview = toConversationPreview(baseConversation, "user-1", new Map());
 
     expect(preview.otherParticipant).toEqual({
-      ...otherUser,
+      ...otherPerson,
       isOnline: false,
       lastSeenAt: null,
     });
+  });
+
+  it("hides the identity and presence of a participant who is not active", () => {
+    const hiddenUser = { ...otherUser, accountStatus: AccountStatus.CLOSURE_REQUESTED };
+    const conversation = {
+      ...baseConversation,
+      lastMessagePreview: "Bea: see you",
+      participants: [
+        participantRow("user-1", memberRow("user-1")),
+        participantRow("user-2", hiddenUser),
+      ],
+    };
+    const presence = new Map<string, ConversationParticipantPresence>([
+      ["user-2", { isOnline: true, lastSeenAt: "2026-01-01T11:00:00.000Z" }],
+    ]);
+
+    const preview = toConversationPreview(conversation, "user-1", presence);
+
+    expect(preview.otherParticipant).toEqual({
+      id: "user-2",
+      name: "Deactivated account",
+      handle: null,
+      avatarUrl: null,
+      isOnline: false,
+      lastSeenAt: null,
+    });
+    expect(preview.lastMessagePreview).toBe("Deactivated account: see you");
   });
 
   it("has no other participant when the caller is the only one left", () => {
@@ -125,7 +158,7 @@ describe("toConversationPreview", () => {
   it("describes a group by name, size, earliest members and the caller's own role", () => {
     const joinedAtOffsetMs = 1000;
     const groupMembers = ["u1", "u2", "u3", "u4", "u5"].map((id, index) =>
-      participantRow(id, memberSummary(id), {
+      participantRow(id, memberRow(id), {
         joinedAt: new Date(JOINED_AT.getTime() + index * joinedAtOffsetMs),
         role: id === "u1" ? ConversationMemberRole.ADMIN : ConversationMemberRole.MEMBER,
         unreadCount: id === "u3" ? 4 : 0,

@@ -3,6 +3,7 @@ export const WEB_REVALIDATE_TAGS = {
   productTypes: "product-types",
   heroSlides: "hero-slides",
   collections: "collections",
+  peopleContent: "people-content",
 } as const;
 
 export type WebRevalidateTag = (typeof WEB_REVALIDATE_TAGS)[keyof typeof WEB_REVALIDATE_TAGS];

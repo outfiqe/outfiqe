@@ -100,3 +100,9 @@ listing itself, not a report queue) at the time this module was built, so one wa
 reviews either. `productReviewService.remove` allows the review's own author or platform staff holding
 `platform:reviews:moderate` — enforced in the service, not the route, since a route guard can't
 express "owner OR moderator." Any other staff member, including tenant staff, gets `403`.
+
+## Reviews by hidden accounts
+
+While the author's account is not `ACTIVE`, the rating and text stay, the author is shown as
+"Anonymous" with no id, handle or avatar, and the review's photos are left out. The author still
+sees their own review in full. Rating summaries are unchanged.

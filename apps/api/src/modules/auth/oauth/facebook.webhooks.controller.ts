@@ -5,6 +5,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { OAuthProvider } from "#generated/prisma/enums.js";
 import { generateOpaqueToken } from "#lib/opaque-token.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { accountClosureService } from "#modules/account-privacy/account-closure.service.js";
 
 import { parseFacebookSignedRequest } from "./facebook.webhooks.utils.js";
 import { oauthRepository } from "./oauth.repository.js";
@@ -25,7 +26,7 @@ const parseSignedRequestFromBody = (req: Request): { userId: string } => {
   return parsed;
 };
 
-const revokeFacebookIdentityIfPresent = async (providerUserId: string): Promise<void> => {
+const revokeFacebookIdentityIfPresent = async (providerUserId: string): Promise<string | null> => {
   const identity = await oauthRepository.findByProviderIdentity(
     OAuthProvider.FACEBOOK,
     providerUserId,
@@ -33,6 +34,7 @@ const revokeFacebookIdentityIfPresent = async (providerUserId: string): Promise<
   if (identity && !identity.revokedAt) {
     await oauthRepository.revokeOAuthIdentity(identity.id);
   }
+  return identity?.userId ?? null;
 };
 
 export const facebookWebhooksController = {
@@ -45,11 +47,14 @@ export const facebookWebhooksController = {
 
   async dataDeletion(req: Request, res: Response) {
     const { userId } = parseSignedRequestFromBody(req);
-    await revokeFacebookIdentityIfPresent(userId);
+    const accountUserId = await revokeFacebookIdentityIfPresent(userId);
+    const confirmationCode = accountUserId
+      ? await accountClosureService.requestFromFacebook(accountUserId)
+      : generateOpaqueToken();
 
     res.status(HTTP_STATUS.OK).json({
       url: env.FRONTEND_URL,
-      confirmation_code: generateOpaqueToken(),
+      confirmation_code: confirmationCode,
     });
   },
 };

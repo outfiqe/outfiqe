@@ -1,10 +1,14 @@
 import { prisma } from "#db/prisma.js";
 import type { WithdrawOwnerType, WithdrawWindowType } from "#generated/prisma/enums.js";
-import { LedgerEntryKind, WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import {
+  LedgerEntryKind,
+  WithdrawRequestSource,
+  WithdrawRequestStatus,
+} from "#generated/prisma/enums.js";
 import logger from "#lib/winston.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
-import { DEFAULT_WITHDRAW_POLICY } from "./withdraw.constants.js";
+import { DEFAULT_WITHDRAW_POLICY, RESERVED_WITHDRAW_STATUSES } from "./withdraw.constants.js";
 import type {
   ClaimedLedgerRows,
   CreateWithdrawRequestInput,
@@ -22,12 +26,6 @@ type WithdrawPolicyFields = {
   cooldownAfterRejectionDays: number;
   processingNoteText: string;
 };
-
-const RESERVED_STATUSES: WithdrawRequestStatus[] = [
-  WithdrawRequestStatus.PENDING,
-  WithdrawRequestStatus.UNDER_REVIEW,
-  WithdrawRequestStatus.APPROVED,
-];
 
 const NO_AMOUNT = 0;
 
@@ -121,7 +119,7 @@ export const withdrawRepository = {
 
   async sumReservedAmount(owner: OwnerContext, client: DbClient = prisma): Promise<number> {
     const result = await client.withdrawRequest.aggregate({
-      where: { ...ownerWhere(owner), status: { in: RESERVED_STATUSES } },
+      where: { ...ownerWhere(owner), status: { in: RESERVED_WITHDRAW_STATUSES } },
       _sum: { amount: true },
     });
     return result._sum.amount ?? 0;
@@ -147,8 +145,16 @@ export const withdrawRepository = {
       requiresSecondSignOff: boolean;
     },
   ): Promise<WithdrawRequestRecord> {
-    const { owner, requestedById, bankAccountId, amount, policyId, status, requiresSecondSignOff } =
-      input;
+    const {
+      owner,
+      requestedById,
+      bankAccountId,
+      amount,
+      policyId,
+      status,
+      requiresSecondSignOff,
+      source,
+    } = input;
 
     return client.withdrawRequest.create({
       data: {
@@ -162,8 +168,21 @@ export const withdrawRepository = {
         amount,
         status,
         requiresSecondSignOff,
+        source,
       },
     });
+  },
+
+  async hasOpenClosureRequest(creatorId: string, client: DbClient = prisma): Promise<boolean> {
+    const open = await client.withdrawRequest.findFirst({
+      where: {
+        creatorId,
+        source: WithdrawRequestSource.ACCOUNT_CLOSURE,
+        status: { in: RESERVED_WITHDRAW_STATUSES },
+      },
+      select: { id: true },
+    });
+    return open !== null;
   },
 
   async listForOwner(

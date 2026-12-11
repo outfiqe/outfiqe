@@ -16,6 +16,7 @@ export const registerSchema = z
     phone: phoneField,
     password: passwordField,
     confirmPassword: z.string(),
+    acceptedPolicyVersionIds: z.array(z.string()).optional(),
     captchaToken: z.string().optional(),
   })
   .refine(passwordsMatch, CONFIRM_PASSWORD_ISSUE);

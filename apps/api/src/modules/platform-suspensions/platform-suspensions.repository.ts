@@ -1,3 +1,4 @@
+import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { prisma } from "#db/prisma.js";
 import { AccountStatus } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
@@ -33,7 +34,9 @@ export const platformSuspensionsRepository = {
     const { count } = await client.user.updateMany({
       where: {
         id: input.userId,
-        accountStatus: { notIn: [AccountStatus.SUSPENDED, AccountStatus.BANNED] },
+        accountStatus: {
+          notIn: [AccountStatus.SUSPENDED, AccountStatus.BANNED, ...CLOSED_ACCOUNT_STATUSES],
+        },
       },
       data: {
         accountStatus: AccountStatus.SUSPENDED,
@@ -51,7 +54,10 @@ export const platformSuspensionsRepository = {
     client: DbClient = prisma,
   ): Promise<boolean> {
     const { count } = await client.user.updateMany({
-      where: { id: input.userId, accountStatus: { not: AccountStatus.BANNED } },
+      where: {
+        id: input.userId,
+        accountStatus: { notIn: [AccountStatus.BANNED, ...CLOSED_ACCOUNT_STATUSES] },
+      },
       data: {
         accountStatus: AccountStatus.BANNED,
         suspendedAt: new Date(),

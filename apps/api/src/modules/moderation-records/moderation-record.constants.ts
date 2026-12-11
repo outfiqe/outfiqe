@@ -1,0 +1,5 @@
+export const DEFAULT_MODERATION_RECORD_PAGE_SIZE = 25;
+
+export const MAX_MODERATION_RECORD_PAGE_SIZE = 100;
+
+export const MODERATION_RECORD_AUDIT_TARGET_TYPE = "moderation-record";

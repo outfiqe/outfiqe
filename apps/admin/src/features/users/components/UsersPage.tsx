@@ -39,6 +39,18 @@ const STATUS_TONE: Record<AccountStatusValue, "success" | "neutral" | "negative"
   ACTIVE: "success",
   SUSPENDED: "neutral",
   BANNED: "negative",
+  CLOSURE_REQUESTED: "neutral",
+  ERASURE_PENDING: "neutral",
+  ERASED: "neutral",
+};
+
+const STATUS_LABELS: Record<AccountStatusValue, string> = {
+  ACTIVE: "Active",
+  SUSPENDED: "Suspended",
+  BANNED: "Banned",
+  CLOSURE_REQUESTED: "Closure requested",
+  ERASURE_PENDING: "Erasure pending",
+  ERASED: "Erased",
 };
 
 const formatExpiry = (expiresAt: string | null): string =>
@@ -117,23 +129,23 @@ export const UsersPage = () => {
                       {user.name}
                     </h2>
                     <Badge tone={STATUS_TONE[user.accountStatus]} showDot={false}>
-                      {user.accountStatus[0]}
-                      {user.accountStatus.slice(1).toLowerCase()}
+                      {STATUS_LABELS[user.accountStatus]}
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     @{user.handle} &middot; {user.email} &middot; {user.role.toLowerCase()}
                   </p>
-                  {user.accountStatus !== "ACTIVE" && user.suspensionReason && (
-                    <p className="mt-2 text-sm text-foreground">
-                      {user.suspensionReason}
-                      <span className="text-muted-foreground">
-                        {" "}
-                        — {user.accountStatus === "BANNED" ? "banned" : "suspended"}{" "}
-                        {formatExpiry(user.suspensionExpiresAt)}
-                      </span>
-                    </p>
-                  )}
+                  {(user.accountStatus === "SUSPENDED" || user.accountStatus === "BANNED") &&
+                    user.suspensionReason && (
+                      <p className="mt-2 text-sm text-foreground">
+                        {user.suspensionReason}
+                        <span className="text-muted-foreground">
+                          {" "}
+                          — {user.accountStatus === "BANNED" ? "banned" : "suspended"}{" "}
+                          {formatExpiry(user.suspensionExpiresAt)}
+                        </span>
+                      </p>
+                    )}
                 </div>
 
                 {canModerateAccounts && !isAdmin && (

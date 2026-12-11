@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   WithdrawOwnerType,
+  WithdrawRequestSource,
   WithdrawRequestStatus,
   WithdrawWindowType,
 } from "#generated/prisma/enums.js";
@@ -85,6 +86,7 @@ const baseRequest: WithdrawRequestRecord = {
   brandBankAccountId: null,
   policyId: "policy-1",
   amount: 5000,
+  source: WithdrawRequestSource.STANDARD,
   status: WithdrawRequestStatus.PENDING,
   rejectionReason: null,
   referenceNote: null,

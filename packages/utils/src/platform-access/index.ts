@@ -65,6 +65,7 @@ export const PLATFORM_SECTION_ACCESS: Record<PlatformNavKey, PlatformSectionAcce
   "platform-settings": anyOf("platform:settings:manage"),
   "platform-audit": anyOf("platform:audit:read"),
   "platform-jobs": anyOf("platform:jobs:manage"),
+  compliance: anyOf("platform:compliance:read", "platform:compliance:manage"),
 };
 
 export const PLATFORM_SECTION_KEYS = Object.keys(PLATFORM_SECTION_ACCESS) as PlatformNavKey[];

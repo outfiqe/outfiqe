@@ -56,7 +56,7 @@ export type MessageBroadcastPayload = {
   conversationId: string;
   senderId: string;
   senderName: string;
-  senderHandle: string;
+  senderHandle: string | null;
   senderAvatarUrl: string | null;
   kind: MessageKind;
   systemEvent: ChatSystemEventBroadcast | null;

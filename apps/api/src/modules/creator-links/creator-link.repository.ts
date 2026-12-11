@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { CreatorLinkStatus, CreatorLinkType } from "#generated/prisma/enums.js";
 
@@ -29,7 +30,7 @@ export const creatorLinkRepository = {
 
   async findByToken(token: string): Promise<CreatorLinkWithTarget | null> {
     return prisma.creatorLink.findUnique({
-      where: { token },
+      where: { token, creator: VISIBLE_PERSON_WHERE },
       include: {
         creator: { select: { handle: true } },
         product: { select: { id: true } },

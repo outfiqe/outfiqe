@@ -15,6 +15,8 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { toFitRange } from "#lib/fit-range.utils.js";
+import { toShownPerson } from "#lib/person-visibility.utils.js";
+import { type BrandSellingState, isBrandSellable } from "#lib/sellable-brand.utils.js";
 import {
   resolveBrandFundedUnitPrice,
   toActiveBrandDiscount,
@@ -64,13 +66,11 @@ export const hasStock = (sizes: readonly { stock: number }[]): boolean =>
 type ProductListingFacts = {
   status: ProductStatus;
   deletedAt: Date | null;
-  brand: { accountStatus: AccountStatus };
+  brand: BrandSellingState;
 };
 
 export const isStillSold = ({ status, deletedAt, brand }: ProductListingFacts): boolean =>
-  status === ProductStatus.APPROVED &&
-  deletedAt === null &&
-  brand.accountStatus === AccountStatus.ACTIVE;
+  status === ProductStatus.APPROVED && deletedAt === null && isBrandSellable(brand);
 
 export const isBuyableNow = (
   product: ProductListingFacts & { sizes: readonly { stock: number }[] },
@@ -176,7 +176,7 @@ export const toBoardView = (
     updatedAt: board.updatedAt.toISOString(),
     myRole,
     members: members.map(({ user, role, isHappy, joinedAt }) => ({
-      user: { id: user.id, name: user.name, handle: user.handle, avatarUrl: user.avatarUrl },
+      user: toShownPerson(user),
       role,
       isHappy,
       joinedAt: joinedAt.toISOString(),
@@ -194,7 +194,7 @@ export const toBoardView = (
       items: slot.items.map((item) => ({
         position: item.position,
         product: toProductView(item.product),
-        addedBy: item.addedBy,
+        addedBy: item.addedBy && toShownPerson(item.addedBy),
         addedAt: item.addedAt.toISOString(),
       })),
     })),

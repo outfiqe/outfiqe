@@ -10,6 +10,15 @@ export type CreateBrandApplicationInput = {
   locationId?: string | null;
 };
 
+export type SubmitBrandApplicationInput = CreateBrandApplicationInput & {
+  acceptedPolicyVersionIds?: string[];
+};
+
+export type BrandApplicationAgreements = {
+  acceptedPolicyVersionIds: string[];
+  acceptedPoliciesAt: Date | null;
+};
+
 export type BrandApplicationRecord = CreateBrandApplicationInput & {
   id: string;
   city: string | null;
@@ -17,7 +26,7 @@ export type BrandApplicationRecord = CreateBrandApplicationInput & {
   reviewedAt: Date | null;
   reviewedById: string | null;
   createdAt: Date;
-};
+} & BrandApplicationAgreements;
 
 export type BrandApplicationSummary = BrandApplicationRecord & {
   isAwaitingBrandSetup: boolean;

@@ -15,6 +15,7 @@ import {
   formatReference,
   RESOLVED_STATUSES,
 } from "./support.constants.js";
+import { buildOverdueComplaintWhere, toResponseDeadline } from "./support.deadline.utils.js";
 import type {
   AddSupportMessageInput,
   CreateSupportTicketInput,
@@ -99,6 +100,7 @@ const toTicketRecord = (row: TicketRow): SupportTicketRecord => ({
   resolvedAt: row.resolvedAt?.toISOString() ?? null,
   lastCustomerAt: row.lastCustomerAt?.toISOString() ?? null,
   messageCount: row._count.messages,
+  ...toResponseDeadline(row, new Date()),
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -115,6 +117,7 @@ const buildAdminWhere = (filters: SupportTicketFilters): Prisma.SupportTicketWhe
   ...(filters.search
     ? { subject: { contains: filters.search, mode: Prisma.QueryMode.insensitive } }
     : {}),
+  ...(filters.overdue ? { AND: [buildOverdueComplaintWhere(new Date())] } : {}),
 });
 
 const requesterSearchFilter = (search: string): Prisma.SupportTicketWhereInput => {

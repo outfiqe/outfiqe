@@ -1,12 +1,15 @@
+import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import {
   type ContentReportReason,
   ContentReportStatus,
   ContentReportTarget,
+  ModerationDecidedBy,
   OutfitMemberRole,
   OutfitPhotoStatus,
   OutfitVisibility,
+  ProductStatus,
 } from "#generated/prisma/enums.js";
 import {
   buildCursorPage,
@@ -14,6 +17,8 @@ import {
   encodeCursor,
   NEXT_PAGE_PROBE_ROWS,
 } from "#lib/pagination.utils.js";
+import { AppError } from "#middlewares/error-handler.js";
+import { moderationRecordRepository } from "#modules/moderation-records/moderation-record.repository.js";
 
 import type {
   ContentReportListItem,
@@ -21,7 +26,10 @@ import type {
   ContentReportTargetPreview,
   ReportableTarget,
   ResolvableContentReport,
+  ResolveReportInput,
 } from "./content-report.types.js";
+
+const NO_ROWS_UPDATED = 0;
 
 type ReportCursor = { c: string; i: string };
 
@@ -66,6 +74,7 @@ const hydrateLookTargets = async (
       {
         lookId: row.id,
         outfitId: null,
+        productId: null,
         imageUrl: row.imageUrl,
         snippet: row.caption ?? "",
         isRemoved: row.deletedAt !== null,
@@ -91,6 +100,7 @@ const hydrateCommentTargets = async (
       {
         lookId: row.creatorLookId,
         outfitId: null,
+        productId: null,
         imageUrl: null,
         snippet: row.body,
         isRemoved: row.deletedAt !== null,
@@ -144,6 +154,7 @@ const hydrateBuildTargets = async (
           {
             lookId: null,
             outfitId: row.id,
+            productId: null,
             imageUrl: firstItem?.product.imageUrl ?? null,
             snippet: row.title ?? "",
             isRemoved: row.removedAt !== null,
@@ -177,6 +188,7 @@ const hydrateBuildCommentTargets = async (
       {
         lookId: null,
         outfitId: row.outfitId,
+        productId: null,
         imageUrl: null,
         snippet: row.body,
         isRemoved: row.deletedAt !== null,
@@ -211,6 +223,7 @@ const hydratePhotoTargets = async (
               {
                 lookId: null,
                 outfitId: row.outfitId,
+                productId: null,
                 imageUrl: row.imageUrl,
                 snippet: "",
                 isRemoved: row.status === OutfitPhotoStatus.REMOVED,
@@ -220,6 +233,39 @@ const hydratePhotoTargets = async (
           ]
         : [],
     ),
+  );
+};
+
+const hydrateProductTargets = async (
+  productIds: string[],
+): Promise<Map<string, ContentReportTargetPreview>> => {
+  if (productIds.length === 0) return new Map();
+
+  const rows = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    select: {
+      id: true,
+      name: true,
+      imageUrl: true,
+      status: true,
+      deletedAt: true,
+      brand: { select: { id: true, name: true } },
+    },
+  });
+
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        lookId: null,
+        outfitId: null,
+        productId: row.id,
+        imageUrl: row.imageUrl,
+        snippet: row.name,
+        isRemoved: row.deletedAt !== null || row.status !== ProductStatus.APPROVED,
+        author: { id: row.brand.id, name: row.brand.name, handle: null, contentFlagCount: 0 },
+      },
+    ]),
   );
 };
 
@@ -248,20 +294,28 @@ const buildReportCursorWhere = (cursor?: string): Prisma.ContentReportWhereInput
 const hydrateTargetsByType = async (
   rows: ContentReportListRow[],
 ): Promise<Record<ContentReportTarget, Map<string, ContentReportTargetPreview>>> => {
-  const [lookTargets, commentTargets, buildTargets, buildCommentTargets, photoTargets] =
-    await Promise.all([
-      hydrateLookTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK)),
-      hydrateCommentTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK_COMMENT)),
-      hydrateBuildTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD)),
-      hydrateBuildCommentTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD_COMMENT)),
-      hydratePhotoTargets(idsOfType(rows, ContentReportTarget.OUTFIT_PHOTO)),
-    ]);
+  const [
+    lookTargets,
+    commentTargets,
+    buildTargets,
+    buildCommentTargets,
+    photoTargets,
+    productTargets,
+  ] = await Promise.all([
+    hydrateLookTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK)),
+    hydrateCommentTargets(idsOfType(rows, ContentReportTarget.CREATOR_LOOK_COMMENT)),
+    hydrateBuildTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD)),
+    hydrateBuildCommentTargets(idsOfType(rows, ContentReportTarget.OUTFIT_BUILD_COMMENT)),
+    hydratePhotoTargets(idsOfType(rows, ContentReportTarget.OUTFIT_PHOTO)),
+    hydrateProductTargets(idsOfType(rows, ContentReportTarget.PRODUCT)),
+  ]);
   return {
     [ContentReportTarget.CREATOR_LOOK]: lookTargets,
     [ContentReportTarget.CREATOR_LOOK_COMMENT]: commentTargets,
     [ContentReportTarget.OUTFIT_BUILD]: buildTargets,
     [ContentReportTarget.OUTFIT_BUILD_COMMENT]: buildCommentTargets,
     [ContentReportTarget.OUTFIT_PHOTO]: photoTargets,
+    [ContentReportTarget.PRODUCT]: productTargets,
   };
 };
 
@@ -335,6 +389,13 @@ export const contentReportRepository = {
         });
         return photo?.uploaderId ? { authorId: photo.uploaderId } : null;
       }
+      case ContentReportTarget.PRODUCT: {
+        const product = await prisma.product.findFirst({
+          where: { id: targetId, deletedAt: null, status: ProductStatus.APPROVED },
+          select: { id: true },
+        });
+        return product ? { authorId: null } : null;
+      }
     }
   },
 
@@ -384,17 +445,46 @@ export const contentReportRepository = {
   async findResolvableReport(id: string): Promise<ResolvableContentReport | null> {
     return prisma.contentReport.findUnique({
       where: { id },
-      select: { id: true, status: true, targetType: true, targetId: true },
+      select: {
+        id: true,
+        status: true,
+        targetType: true,
+        targetId: true,
+        reason: true,
+        note: true,
+        createdAt: true,
+      },
     });
   },
 
-  async markResolved(
-    id: string,
-    data: { status: ContentReportStatus; resolutionNote: string | null; resolvedById: string },
-  ): Promise<void> {
-    await prisma.contentReport.update({
-      where: { id },
-      data: { ...data, resolvedAt: new Date() },
+  resolveWithModerationRecord({
+    reportId,
+    status,
+    resolutionNote,
+    resolvedById,
+    resolvedAt,
+    moderationRecord,
+  }: ResolveReportInput): Promise<void> {
+    return prisma.$transaction(async (tx) => {
+      const { count: resolvedCount } = await tx.contentReport.updateMany({
+        where: { id: reportId, status: ContentReportStatus.OPEN },
+        data: { status, resolutionNote, resolvedById, resolvedAt },
+      });
+      if (resolvedCount === NO_ROWS_UPDATED) {
+        throw new AppError(
+          "CONTENT_REPORT_ALREADY_RESOLVED",
+          "This report has already been resolved.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+
+      await moderationRecordRepository.create(tx, {
+        ...moderationRecord,
+        reportId,
+        decidedAt: resolvedAt,
+        decidedBy: ModerationDecidedBy.MODERATOR,
+        decidedById: resolvedById,
+      });
     });
   },
 };

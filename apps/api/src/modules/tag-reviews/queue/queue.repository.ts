@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { FulfilmentStatus, PaymentStatus, TagReviewStatus } from "#generated/prisma/enums.js";
@@ -120,7 +121,7 @@ export const tagReviewQueueRepository = {
       where: {
         reviewStatus: status,
         product: { brandId: { in: brandIds } },
-        creatorLook: { deletedAt: null },
+        creatorLook: { deletedAt: null, creator: VISIBLE_PERSON_WHERE },
         ...buildQueueCursorWhere(cursor),
       },
       orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
@@ -148,7 +149,7 @@ export const tagReviewQueueRepository = {
       where: {
         reviewStatus: TagReviewStatus.PENDING,
         product: { brandId: { in: brandIds } },
-        creatorLook: { deletedAt: null },
+        creatorLook: { deletedAt: null, creator: VISIBLE_PERSON_WHERE },
       },
     });
   },

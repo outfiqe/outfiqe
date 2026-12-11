@@ -4,6 +4,7 @@ import { requireBrandId } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isForeignKeyConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { sellingHoldService } from "#modules/brand-compliance/selling-hold.service.js";
 import { categoryService } from "#modules/categories/category.service.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 import { logisticsErrors } from "#modules/logistics/logistics.errors.js";
@@ -15,7 +16,7 @@ import { productCatalogService } from "./catalog/catalog.service.js";
 import { productDiscountService } from "./discounts/discount.service.js";
 import { productInventoryService, recordNewSizeStock } from "./inventory/inventory.service.js";
 import { productErrors } from "./product.errors.js";
-import { requireOwnedProduct } from "./product.guards.js";
+import { assertBusinessDetailsProvided, requireOwnedProduct } from "./product.guards.js";
 import { productRepository } from "./product.repository.js";
 import type {
   CreateProductBody,
@@ -34,6 +35,14 @@ import { productReviewService } from "./review/review.service.js";
 import { productSocialProofService } from "./social-proof/social-proof.service.js";
 
 const NO_STOCK = 0;
+
+const assertRequiredDisclosures = async ({
+  material,
+  countryOfOrigin,
+}: Pick<CreateProductBody, "material" | "countryOfOrigin">): Promise<void> => {
+  if (material && countryOfOrigin) return;
+  if (await sellingHoldService.isEnforced()) throw productErrors.disclosureRequired();
+};
 
 const resolveSizeInputs = async (
   brandId: string,
@@ -148,15 +157,23 @@ export const productService = {
       isThrift,
       thriftConditionRating,
       thriftConditionNotes,
+      description,
+      material,
+      countryOfOrigin,
+      careInstructions,
+      warrantyTerms,
+      manufacturerName,
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
     const brandId = await requireBrandId(userId);
+    await assertBusinessDetailsProvided(brandId);
     if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
       throw logisticsErrors.pickupAddressRequired();
     }
     if (imageAssetIds?.length) {
       await imageProcessingService.assertAssetsOwnedBy(imageAssetIds, userId);
     }
+    await assertRequiredDisclosures({ material, countryOfOrigin });
     const productType = await productTypeService.getActiveBySlug(type);
     const categories = await categoryService.getManyBySlugs(categorySlugs);
     const resolvedSizes = await resolveSizeInputs(brandId, sizeStandardId, sizes);
@@ -177,6 +194,12 @@ export const productService = {
       sizeStandardId,
       isStretchable,
       sizes: resolvedSizes,
+      description,
+      material,
+      countryOfOrigin,
+      careInstructions,
+      warrantyTerms,
+      manufacturerName,
     };
 
     const product = await prisma.$transaction(async (tx) => {
@@ -205,6 +228,12 @@ export const productService = {
       isThrift,
       thriftConditionRating,
       thriftConditionNotes,
+      description,
+      material,
+      countryOfOrigin,
+      careInstructions,
+      warrantyTerms,
+      manufacturerName,
     }: UpdateProductBody,
   ): Promise<ProductBrandSummary> {
     const brandId = await requireBrandId(userId);
@@ -251,6 +280,12 @@ export const productService = {
           isThrift,
           thriftConditionRating: isThrift === false ? null : (thriftConditionRating ?? undefined),
           thriftConditionNotes: isThrift === false ? null : (thriftConditionNotes ?? undefined),
+          description,
+          material,
+          countryOfOrigin,
+          careInstructions,
+          warrantyTerms,
+          manufacturerName,
         },
         sizeChanges !== undefined,
       );

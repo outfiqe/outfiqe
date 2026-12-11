@@ -60,6 +60,7 @@ export const authApi = {
     phone: string;
     password: string;
     confirmPassword: string;
+    acceptedPolicyVersionIds?: string[];
   }): Promise<LoginResult> {
     const res = await apiClient.post<LoginResult>("/auth/register/admin", input);
     return loginResponseSchema.parse(res.data);
@@ -78,6 +79,7 @@ export const authApi = {
     phone: string;
     password: string;
     confirmPassword: string;
+    acceptedPolicyVersionIds?: string[];
   }): Promise<LoginResult> {
     const res = await apiClient.post<LoginResult>("/auth/register/crm-invite", input);
     return loginResponseSchema.parse(res.data);

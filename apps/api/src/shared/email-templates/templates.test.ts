@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   accountBannedTemplate,
+  accountClosedTemplate,
+  accountClosurePayoutCreatedTemplate,
+  accountClosurePayoutDetailsLinkTemplate,
+  accountClosurePayoutPaidTemplate,
+  accountClosurePayoutRejectedTemplate,
   accountRestoredTemplate,
   accountSuspendedTemplate,
   adminInviteTemplate,
@@ -16,6 +21,8 @@ import {
   brandRejectedTemplate,
   brandRestoredTemplate,
   brandSuspendedTemplate,
+  brandVerificationApprovedTemplate,
+  brandVerificationRejectedTemplate,
   productApprovedTemplate,
   productRejectedTemplate,
   staleShipmentReminderTemplate,
@@ -343,5 +350,83 @@ describe("account moderation templates", () => {
 
   it("accountRestoredTemplate returns a fixed subject", () => {
     expect(accountRestoredTemplate().subject).toBe("Your Outfiqe account is active again");
+  });
+
+  it("accountClosedTemplate links the reopen button and states the window", () => {
+    const { html } = accountClosedTemplate("https://outfiqe.com/reopen-account?token=abc", 7);
+
+    expect(html).toContain("https://outfiqe.com/reopen-account?token=abc");
+    expect(html).toContain("Reopen my account");
+    expect(html).toContain("within 7 days");
+  });
+});
+
+describe("brand verification templates", () => {
+  it("links the approval to the compliance page", () => {
+    const { subject, html } = brandVerificationApprovedTemplate(
+      "Example Brand",
+      "https://outfiqe.com/compliance",
+    );
+    expect(subject).toContain("Example Brand");
+    expect(html).toContain("https://outfiqe.com/compliance");
+  });
+
+  it("quotes the rejection reason with markup escaped", () => {
+    const { html } = brandVerificationRejectedTemplate(
+      "Example Brand",
+      "<b>Wrong number</b>",
+      "https://outfiqe.com/compliance",
+    );
+    expect(html).toContain("&lt;b&gt;Wrong number&lt;/b&gt;");
+  });
+});
+
+describe("closure payout templates", () => {
+  const payout = { amount: 12500, accountNumberLast4: "4821" };
+
+  it("show the amount and only the last four digits on every notice", () => {
+    for (const { html } of [
+      accountClosurePayoutCreatedTemplate(payout),
+      accountClosurePayoutPaidTemplate(payout),
+      accountClosurePayoutRejectedTemplate({
+        ...payout,
+        detailsUrl: null,
+        linkValidityDays: 7,
+      }),
+    ]) {
+      expect(html).toContain((12500).toLocaleString());
+      expect(html).toContain("4821");
+    }
+  });
+
+  it("includes the single-use link and its validity in the rejected notice", () => {
+    const { html } = accountClosurePayoutRejectedTemplate({
+      ...payout,
+      detailsUrl: "https://outfiqe.com/closure-payout-details?token=abc",
+      linkValidityDays: 7,
+    });
+
+    expect(html).toContain("https://outfiqe.com/closure-payout-details?token=abc");
+    expect(html).toContain("expires in 7 days");
+  });
+
+  it("omits the link and points to the team when no link could be issued", () => {
+    const { html } = accountClosurePayoutRejectedTemplate({
+      ...payout,
+      detailsUrl: null,
+      linkValidityDays: 7,
+    });
+
+    expect(html).not.toContain("closure-payout-details");
+    expect(html).toContain("Our team will contact you");
+  });
+
+  it("links the standalone bank details request", () => {
+    const { html } = accountClosurePayoutDetailsLinkTemplate(
+      "https://outfiqe.com/closure-payout-details?token=abc",
+      7,
+    );
+
+    expect(html).toContain("https://outfiqe.com/closure-payout-details?token=abc");
   });
 });

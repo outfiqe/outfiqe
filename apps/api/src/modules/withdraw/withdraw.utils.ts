@@ -28,6 +28,7 @@ export const toWithdrawRequestView = (request: WithdrawRequestRecord): WithdrawR
   id: request.id,
   ownerType: request.ownerType,
   amount: request.amount,
+  source: request.source,
   status: request.status,
   rejectionReason: request.rejectionReason,
   referenceNote: request.referenceNote,

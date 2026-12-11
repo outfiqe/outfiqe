@@ -72,6 +72,9 @@ export default defineConfig({
         "src/features/auth/components/RegisterInvitePage.tsx",
         "src/features/auth/api/authApi.ts",
         "src/features/auth/api/authSchemas.ts",
+        "src/features/auth/api/signupDocumentsApi.ts",
+        "src/features/auth/hooks/useSignupAgreement.ts",
+        "src/features/auth/components/SignupAgreementField.tsx",
         "src/features/profile/**/*.{ts,tsx}",
         "src/components/ProtectedRoute.tsx",
         "src/components/RedirectingToLogin.tsx",
@@ -114,6 +117,7 @@ export default defineConfig({
         "src/components/ImpersonationLinkExpired.tsx",
         "src/lib/tenantHost.ts",
         "src/lib/impersonationHandoff.ts",
+        "src/features/compliance/**/*.{ts,tsx}",
       ],
       thresholds: {
         lines: 80,

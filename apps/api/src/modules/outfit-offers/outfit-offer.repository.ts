@@ -342,8 +342,9 @@ export const outfitOfferRepository = {
 
   async sumPayoutsByStatusForCreator(
     creatorId: string,
+    client: DbClient = prisma,
   ): Promise<Partial<Record<OutfitOfferPayoutStatus, number>>> {
-    const grouped = await prisma.outfitOffer.groupBy({
+    const grouped = await client.outfitOffer.groupBy({
       by: ["payoutStatus"],
       where: { creatorId },
       _sum: { amount: true },

@@ -26,6 +26,12 @@ exposes, and clears the resulting session.
 - `components/RegisterInvitePage.tsx` — the one auth screen the admin app does own: completing an
   admin/CRM invite (`/register?token=…`).
 
+- `components/SignupAgreementField.tsx`, `hooks/useSignupAgreement.ts`, `api/signupDocumentsApi.ts` —
+  the acceptance box on both invite registration pages. It appears when terms of service or a
+  privacy policy is published (`GET /api/policies/current`), links to them on the web app, starts
+  unticked, and sends `acceptedPolicyVersionIds` with the registration. A newly published version
+  unticks the box.
+
 ## Funnel
 
 **User-facing:** an admin opens any `/_authenticated/*` page → `ProtectedRoute` shows "Loading…"

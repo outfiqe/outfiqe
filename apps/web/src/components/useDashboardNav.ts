@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LifeBuoy,
+  Lock,
   MapPin,
   MessageCircleOff,
   Package,
@@ -37,6 +38,13 @@ const SECURITY_NAV_ITEM: SidebarNavItem = {
   href: "/settings/security",
   label: "Security",
   icon: ShieldCheck,
+};
+
+const PRIVACY_NAV_ITEM: SidebarNavItem = {
+  id: "privacy",
+  href: "/settings/privacy",
+  label: "Privacy",
+  icon: Lock,
 };
 
 const CHAT_SETTINGS_NAV_ITEM: SidebarNavItem = {
@@ -101,6 +109,7 @@ const CREATOR_NAV: SidebarNavItem[] = [
   MEASUREMENTS_NAV_ITEM,
   CHAT_SETTINGS_NAV_ITEM,
   SECURITY_NAV_ITEM,
+  PRIVACY_NAV_ITEM,
   SUPPORT_NAV_ITEM,
 ];
 
@@ -122,8 +131,10 @@ const BRAND_NAV: SidebarNavItem[] = [
   { id: "orders", href: "/manage-orders", label: "Orders", icon: ShoppingBag },
   { id: "pickup-locations", href: "/pickup-locations", label: "Pickup locations", icon: MapPin },
   { id: "wallet", href: "/wallet", label: "Wallet", icon: Wallet },
+  { id: "compliance", href: "/compliance", label: "Compliance", icon: ShieldCheck },
   CHAT_SETTINGS_NAV_ITEM,
   SECURITY_NAV_ITEM,
+  PRIVACY_NAV_ITEM,
   SUPPORT_NAV_ITEM,
 ];
 
@@ -131,6 +142,7 @@ const RIDER_NAV: SidebarNavItem[] = [
   { id: "rider-visits", href: "/rider", label: "Visits", icon: Bike },
   { id: "rider-earnings", href: "/rider/earnings", label: "Earnings", icon: Wallet },
   SECURITY_NAV_ITEM,
+  PRIVACY_NAV_ITEM,
   SUPPORT_NAV_ITEM,
 ];
 

@@ -11,13 +11,14 @@ The product catalogue: brands list, edit, discount and restock products; the adm
 - `product.service.ts` — `productService`, the only object the controller and other modules import. Holds `create`, `update` (both resolve sizes from the brand's size standard and refuse fit data for types without charts), `updateSizeChart`, `delete` and `listMine` (a brand's own products) and spreads in every topic service below.
 - `product.repository.ts` — `productRepository`: product create/update/approve/reject/soft-delete, `updateSizeChart`, lookups by id, a brand's own list and the admin review list (with each size's fit range). Spreads in every topic repository below, and re-exports `DbClient`.
 - `product.query-helpers.ts` — the Prisma include and stock helpers several topics share: `withActiveDiscount` (also used by `../outfits` and `../sale`), `withBrandAndCategories` (sizes carry their fit-range columns), `withTotalStock`, and `withTotalStockAndSizes` / `toWithTotalStockAndSizes` (sizes mapped to `{ id, label, stock, fitRange }`).
-- `product.guards.ts` — `requireOwnedProduct`, the brand-ownership check every write path uses.
+- `product.guards.ts` — `requireOwnedProduct`, the brand-ownership check every write path uses,
+  and `assertBusinessDetailsProvided`, the check before a new product.
 - `product.utils.ts`, `product.constants.ts`, `product.types.ts`, `product.schemas.ts` — mappers, named values, shapes and request validation.
 - `product.jobs.ts` — the nightly inventory-ledger reconciliation.
 - `catalog/` — public browsing: `catalog.service.ts` (`productCatalogService`: listing with filters and sort, search, `autocomplete`, the trending/sale/new-arrival rails, brand storefronts, the product page with its size chart, `listFitting` for `GET /products/fits`, batched `isSaved` flags) and `catalog.repository.ts` (`productCatalogRepository`: the public filters including the fit-range condition, the thrift sold-out exclusion, per-page sales stats).
 - `discounts/` — brand-funded discounts: `discount.service.ts` (set/update/remove with the discount ceiling) and `discount.repository.ts`.
 - `inventory/` — stock: `inventory.service.ts` (`decrementStockForItems`/`restoreStockForItems` for orders, `adjustStock` for brands, and the ledger writes) and `inventory.repository.ts`.
-- `review/` — admin moderation: `review.service.ts` (`listForReview`, `approve`, `reject`, and the brand notification).
+- `review/` — admin moderation: `review.service.ts` (`listForReview`, `approve`, `reject`, and the brand notification). The controller writes a platform audit entry for each approval and rejection.
 - `social-proof/` — `social-proof.service.ts` and `social-proof.repository.ts`: the worn-by count, "seen on creators", and the rating summary.
 
 Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `inventory/`); the thrift and image-asset tests cover create, update and listing together, so they stay at the root.
@@ -28,6 +29,15 @@ Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `in
 
 **Technical:** `product.routes.ts` → `product.controller.ts` → `productService` (or the topic service it spreads in) → `productRepository` (or a topic repository) → Postgres via Prisma, with Redis and an in-process LRU caching autocomplete. `../orders` calls `decrementStockForItems`/`restoreStockForItems` inside its own checkout and cancellation transactions.
 
+## A brand adds its business details before it uploads
+
+`productService.create` refuses with `403 BUSINESS_DETAILS_REQUIRED` while the brand has no
+business details (`BrandVerification`, see `../brand-compliance`) or they were sent back
+(`REJECTED`). `SUBMITTED` and `VERIFIED` details are enough, and the check applies whether or not
+the selling requirements are switched on. `assertBusinessDetailsProvided` (`product.guards.ts`)
+is the check. It covers only adding a product: viewing, editing, stock, discounts and delete do not
+ask for business details. `productService.create` is the one path that creates a brand product.
+
 ## A brand needs a pickup address Outfiqe collects from before it uploads
 
 `productService.create` refuses with `409 PICKUP_ADDRESS_REQUIRED` until the brand's main pickup
@@ -37,6 +47,12 @@ bought and then never collected. Products have no draft state, so the check is o
 Editing an existing product isn't blocked. The pickup-location rules in the logistics README keep
 the main address covered while products are listed. `productRepository.hasListedProducts`
 answers that for them.
+
+## Agreements before changing a product
+
+Create, update, size chart, stock and discount writes run `requireAcceptedPolicies` for the user
+and brand documents (`../policies`). Reading, deleting a product and removing a discount are not
+gated.
 
 ## Stock decrement is atomic, not check-then-write
 
@@ -312,3 +328,18 @@ listings, marked `isSoldOut`, for their own record-keeping.
 product attribute, never an earned collectible.
 
 **`cursor` on `GET /products` is opaque but not unchecked.** `publicProductsCursorSchema` accepts either a UUID (the `id`-keyset branches) or text that `isOpaqueCursor` can decode to an object (the trending snapshot and search offset branches), capped at `PUBLIC_PRODUCTS_CURSOR_MAX_LENGTH`. Anything else is a 422 `VALIDATION_ERROR`. Before this, `decodeCursor` swallowed bad input and every branch quietly fell back to page one, so a stale or tampered cursor looked like a successful first page.
+
+## Disclosure fields and seller details
+
+- Products carry optional `description`, `material`, `countryOfOrigin`, `careInstructions`,
+  `warrantyTerms` and `manufacturerName`. An empty value is stored as nothing.
+- While brand selling requirements are on, creating a product needs `material` and
+  `countryOfOrigin`. Updates do not ask for them, so existing listings stay editable.
+- The public product detail adds `seller` from the brand's verification, only while it is
+  `VERIFIED` (`shared/utils/seller-disclosure.utils.ts`). Representative details are never part of
+  it.
+
+## Seen on muses
+
+The "seen on" list of a product leaves out muses whose account is not `ACTIVE`. Counts that name no
+one are unchanged.

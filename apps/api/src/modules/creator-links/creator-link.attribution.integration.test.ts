@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { ATTRIBUTION_WINDOW_MS } from "#constants/commerce.constants.js";
 import { prisma } from "#db/prisma.js";
-import { CreatorLinkType } from "#generated/prisma/enums.js";
+import { AccountStatus, CreatorLinkType } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
@@ -70,6 +70,47 @@ describe("creator link attribution through a client-supplied session id", () => 
     const checkout = await buyWithSession(buyer, purchasable, sessionId);
 
     expect(checkout.status).toBe(201);
+    expect(await countCommissionsFor(creator.id)).toBe(1);
+  });
+
+  it.each([AccountStatus.CLOSURE_REQUESTED, AccountStatus.SUSPENDED, AccountStatus.BANNED])(
+    "does not pay a creator whose account is %s",
+    async (accountStatus) => {
+      const { creator, link, ...purchasable } = await prepare();
+      const sessionId = randomUUID();
+      await recordAnonymousClick(link.token, sessionId);
+      await prisma.user.update({ where: { id: creator.id }, data: { accountStatus } });
+      const buyer = await createBuyer();
+
+      const checkout = await buyWithSession(buyer, purchasable, sessionId);
+
+      expect(checkout.status).toBe(201);
+      expect(await countCommissionsFor(creator.id)).toBe(0);
+    },
+  );
+
+  it("pays the next most recent creator when the latest one has closed", async () => {
+    const { creator, link, ...purchasable } = await prepare();
+    const closedCreator = await createCreator("Closed Creator", "closed");
+    const closedLink = await prisma.creatorLink.create({
+      data: {
+        creatorId: closedCreator.id,
+        type: CreatorLinkType.EXTERNAL_REUSABLE,
+        token: randomUUID().replace(/-/g, ""),
+      },
+    });
+    const sessionId = randomUUID();
+    await recordAnonymousClick(link.token, sessionId);
+    await recordAnonymousClick(closedLink.token, sessionId);
+    await prisma.user.update({
+      where: { id: closedCreator.id },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+    const buyer = await createBuyer();
+
+    await buyWithSession(buyer, purchasable, sessionId);
+
+    expect(await countCommissionsFor(closedCreator.id)).toBe(0);
     expect(await countCommissionsFor(creator.id)).toBe(1);
   });
 

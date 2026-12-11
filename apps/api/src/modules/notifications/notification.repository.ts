@@ -1,6 +1,7 @@
 import { prisma } from "#db/prisma.js";
 import type { NotificationType } from "#generated/prisma/enums.js";
 import { decodeCursor } from "#lib/pagination.utils.js";
+import { userRepository } from "#modules/users/user.repository.js";
 
 import { notificationContextRepository } from "./context/context.repository.js";
 import { notificationDeliveryRepository } from "./delivery/delivery.repository.js";
@@ -10,7 +11,17 @@ import type {
   NotificationRecord,
 } from "./notification.types.js";
 import { toNotificationRecord } from "./notification.utils.js";
+import {
+  peopleReferencedBy,
+  redactHiddenPeople,
+  SHOWN_NOTIFICATION_WHERE,
+} from "./notification.visibility.js";
 import { notificationPreferenceRepository } from "./preferences/preference.repository.js";
+
+const redactForReading = async (records: NotificationRecord[]): Promise<NotificationRecord[]> => {
+  const hiddenPeople = await userRepository.findHiddenPeople(peopleReferencedBy(records));
+  return records.map((record) => redactHiddenPeople(record, hiddenPeople));
+};
 
 const toOrganizationWhere = ({ organizationId }: NotificationOrganizationFilter) =>
   organizationId ? { organizationId } : {};
@@ -26,6 +37,7 @@ export const notificationRepository = {
       where: {
         recipientId,
         ...toOrganizationWhere(params),
+        AND: [SHOWN_NOTIFICATION_WHERE],
         ...(decoded
           ? {
               OR: [
@@ -38,7 +50,7 @@ export const notificationRepository = {
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       take: params.limit + 1,
     });
-    return rows.map(toNotificationRecord);
+    return redactForReading(rows.map(toNotificationRecord));
   },
 
   async countUnread(
@@ -46,7 +58,12 @@ export const notificationRepository = {
     filter: NotificationOrganizationFilter = {},
   ): Promise<number> {
     return prisma.notification.count({
-      where: { recipientId, isRead: false, ...toOrganizationWhere(filter) },
+      where: {
+        recipientId,
+        isRead: false,
+        ...toOrganizationWhere(filter),
+        ...SHOWN_NOTIFICATION_WHERE,
+      },
     });
   },
 
@@ -55,13 +72,17 @@ export const notificationRepository = {
       where: { id: notificationId, recipientId },
     });
     if (!existing) return null;
-    if (existing.isRead) return toNotificationRecord(existing);
+    if (existing.isRead) {
+      const [shownRecord] = await redactForReading([toNotificationRecord(existing)]);
+      return shownRecord ?? null;
+    }
 
     const updated = await prisma.notification.update({
       where: { id: notificationId },
       data: { isRead: true, readAt: new Date() },
     });
-    return toNotificationRecord(updated);
+    const [shownRecord] = await redactForReading([toNotificationRecord(updated)]);
+    return shownRecord ?? null;
   },
 
   async markAllRead(

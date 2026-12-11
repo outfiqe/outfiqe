@@ -40,6 +40,15 @@ export const productRatingSummarySchema = z.object({
 });
 export type ProductRatingSummary = z.infer<typeof productRatingSummarySchema>;
 
+export const sellerDisclosureSchema = z.object({
+  legalName: z.string(),
+  registeredAddress: z.string(),
+  panNumber: z.string(),
+  vatNumber: z.string().nullable(),
+  complaintContact: z.string(),
+  returnTerms: z.string(),
+});
+
 export const productDetailSchema = z
   .object({
     id: z.string(),
@@ -65,6 +74,13 @@ export const productDetailSchema = z
     wornByCount: z.number(),
     seenOnCreators: z.array(seenOnCreatorSchema),
     isSaved: z.boolean(),
+    description: z.string().nullish(),
+    material: z.string().nullish(),
+    countryOfOrigin: z.string().nullish(),
+    careInstructions: z.string().nullish(),
+    warrantyTerms: z.string().nullish(),
+    manufacturerName: z.string().nullish(),
+    seller: sellerDisclosureSchema.nullish(),
   })
   .extend(productRatingSummarySchema.shape);
 export type ProductDetail = z.infer<typeof productDetailSchema>;

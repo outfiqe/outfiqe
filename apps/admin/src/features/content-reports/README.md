@@ -2,8 +2,8 @@
 
 ## Purpose
 
-The staff queue for content people reported on the storefront: Creator Looks, outfit builds, and
-comments on either. Staff read each report in context and either dismiss it or remove the
+The staff queue for content people reported on the storefront: Creator Looks, outfit builds,
+comments on either, and products. Removing a reported product takes it off the storefront. Staff read each report in context and either dismiss it or remove the
 content.
 
 ## Structure

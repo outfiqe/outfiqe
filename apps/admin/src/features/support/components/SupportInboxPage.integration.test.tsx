@@ -79,4 +79,13 @@ describe("SupportInboxPage", () => {
 
     await waitFor(() => expect(router.state.location.search).toEqual({}));
   });
+
+  it("asks for overdue complaints only when the box is ticked", async () => {
+    const inboxQueries = stubInbox();
+    renderWithRouter(<SupportInboxPage />, { path: "/support" });
+
+    await userEvent.click(await screen.findByLabelText("Overdue responses only"));
+
+    await waitFor(() => expect(lastQuery(inboxQueries).get("overdue")).toBe("true"));
+  });
 });

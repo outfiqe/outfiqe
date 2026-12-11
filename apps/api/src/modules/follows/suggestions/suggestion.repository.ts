@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { AccountStatus, CreatorStatus, FollowTargetType } from "#generated/prisma/enums.js";
+import { CreatorStatus, FollowTargetType } from "#generated/prisma/enums.js";
 import {
   computeViewerEngagementAffinity,
   listCreatorsByHashtagAffinity,
 } from "#lib/creator-engagement-affinity.utils.js";
 import { decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
+import { visiblePersonSql } from "#lib/person-visibility.utils.js";
 import { applyWeightedRotation } from "#lib/trend-scoring.utils.js";
 import logger from "#lib/winston.utils.js";
 import type { UserRecord } from "#modules/users/user.types.js";
@@ -49,7 +51,7 @@ const SUGGESTION_SNAPSHOT_CACHE_NAMESPACE = "suggested-creators-snapshot";
 const ELIGIBLE_SUGGESTED_CREATOR_WHERE = {
   isCreator: true,
   creatorStatus: CreatorStatus.APPROVED,
-  accountStatus: AccountStatus.ACTIVE,
+  ...VISIBLE_PERSON_WHERE,
 } as const;
 
 type CandidateSignalSources = {
@@ -71,7 +73,7 @@ const listLegacySuggestedCreators = async (userId: string): Promise<UserRecord[]
     WHERE id NOT IN (${Prisma.join(excludeIds)})
       AND is_creator = true
       AND creator_status = 'APPROVED'
-      AND account_status = 'ACTIVE'
+      AND ${visiblePersonSql("users")}
     ORDER BY follower_count DESC, id ASC
     LIMIT ${SUGGESTED_LIMIT}
   `);

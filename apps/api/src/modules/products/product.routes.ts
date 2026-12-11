@@ -9,6 +9,8 @@ import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
 import { requireFeatureFlag } from "#modules/feature-flags/feature-flags.middleware.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import { productController } from "./product.controller.js";
 import {
@@ -27,6 +29,10 @@ import {
 } from "./product.schemas.js";
 
 const requireBrandOwner = [...requireActiveAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireSellerAgreements = requireAcceptedPolicies([
+  POLICY_AUDIENCE.USER,
+  POLICY_AUDIENCE.BRAND,
+]);
 
 const FIT_SEARCH_RATE_LIMIT_WINDOW_MS = millisecondsInMinute;
 const FIT_SEARCH_RATE_LIMIT_MAX_REQUESTS = 60;
@@ -85,24 +91,28 @@ productRoutes.get(
 productRoutes.post(
   "/",
   ...requireBrandOwner,
+  requireSellerAgreements,
   validate({ body: createProductSchema }),
   productController.create,
 );
 productRoutes.patch(
   "/:id",
   ...requireBrandOwner,
+  requireSellerAgreements,
   validate({ params: productIdParamSchema, body: updateProductSchema }),
   productController.update,
 );
 productRoutes.put(
   "/:id/size-chart",
   ...requireBrandOwner,
+  requireSellerAgreements,
   validate({ params: productIdParamSchema, body: updateSizeChartSchema }),
   productController.updateSizeChart,
 );
 productRoutes.patch(
   "/:id/stock",
   ...requireBrandOwner,
+  requireSellerAgreements,
   validate({ params: productIdParamSchema, body: adjustStockSchema }),
   productController.adjustStock,
 );
@@ -115,12 +125,14 @@ productRoutes.delete(
 productRoutes.post(
   "/:id/discount",
   ...requireBrandOwner,
+  requireSellerAgreements,
   validate({ params: productIdParamSchema, body: setProductDiscountSchema }),
   productController.setDiscount,
 );
 productRoutes.patch(
   "/:id/discount",
   ...requireBrandOwner,
+  requireSellerAgreements,
   validate({ params: productIdParamSchema, body: updateProductDiscountSchema }),
   productController.updateDiscount,
 );

@@ -10,6 +10,7 @@ import type {
   CommissionScopeQuery,
   CommissionTierIdParam,
   CreateCommissionTierBody,
+  HoldCommissionBody,
   ListAdminCommissionsQuery,
   ListCommissionTierHistoryQuery,
   ListEarningsQuery,
@@ -116,6 +117,21 @@ export const commissionController = {
     const { userId } = requireAuthPrincipal(res);
     await commissionService.void(id, reason, userId);
     sendSuccess(res, null, "Commission voided.");
+  },
+
+  async hold(_req: Request, res: Response) {
+    const { id } = validated.params<CommissionIdParam>(res);
+    const { reason } = validated.body<HoldCommissionBody>(res);
+    const { userId } = requireAuthPrincipal(res);
+    await commissionService.hold(id, reason, userId);
+    sendSuccess(res, null, "Commission held.");
+  },
+
+  async release(_req: Request, res: Response) {
+    const { id } = validated.params<CommissionIdParam>(res);
+    const { userId } = requireAuthPrincipal(res);
+    await commissionService.release(id, userId);
+    sendSuccess(res, null, "Commission released.");
   },
 
   async markPaid(_req: Request, res: Response) {

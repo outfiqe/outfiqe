@@ -54,6 +54,9 @@ Unit tests sit next to the file they cover. `creator-look.integration.test.ts` a
 
 ## Non-obvious rationale
 
+Creating a look runs `requireAcceptedPolicies` for the user and creator documents
+(`../policies`). Editing, deleting and engaging with looks are not gated.
+
 - **`CreatorLookFeedPost.taggedProducts[].sizeWorn` and `.creator.heightCm` exist so a viewer can judge fit against the photo they're already looking at**, the same "real fits, real sizes" pairing `../products`' `SeenOnCreators` already shows on a product's own page. `sizeWorn` comes straight off the `CreatorLookProduct` row; `heightCm` is privacy-gated the same way `product.repository.ts` gates it for `SeenOnCreators` — `creator.showHeight ? creator.heightCm : null` — so a creator who hides their height never has it leave the server, on the feed or anywhere else `toFeedPost` is reused (search, saved, by-creator, the `/:lookId/public` deep-link).
 - **Brand tag review — see the dedicated section below.** `CreatorLookProduct.reviewStatus` gates whether a tag is visible, clickable, and countable. The brand-facing approve/reject/revoke endpoints and the pending-tag notifications land in later chunks; the write-path resolution and every public read-path filter are in.
 - **`CreatorLookFeedPost.image` is a `ResponsiveImage` alongside the unchanged `imageUrl`/`images` strings.** `toFeedPost` builds it with `toResponsiveImage` (`#lib/responsive-image.utils.js`) from the first `CreatorLookImage`'s optional `imageAsset` link to `ImageProcessingAsset` (`feedRelationsInclude` selects `{ status, encodedVariants, lqip }` for it). `image.url` is always the same string as `imageUrl`, so every existing consumer is unaffected; `image.sources`/`image.lqip` add per-format `srcSet` + a blur placeholder for a `<picture>`. `POST`/`PATCH /creator-looks` accept an optional `imageAssetIds` array lined up one-to-one with `imageUrls` (`null` for a slot with no processed asset; a Zod refine rejects a length mismatch); `create`/`update` verify every id belongs to the caller via `imageProcessingService.findOwnedAssetShapes` (404 otherwise) and set `CreatorLookImage.imageAssetId` by position. Web supplies these ids from `POST /uploads/pipeline`. Until a create/update sends them, `imageAsset` is null and `image` is `{ url: imageUrl, lqip: null, sources: [] }`.
@@ -220,3 +223,17 @@ module.
 **`following` never falls back to another feed.** A viewer who follows nobody (or whose followed creators have no posts) gets an empty page, and the web `ExploreFeed` renders a "No posts from creators you follow yet" empty state. It used to silently return the trending feed in that case, which showed posts from creators the viewer did not follow under a tab labelled "Following".
 
 **Signed-in `for_you` pads with recent posts the same way anonymous `for_you` and `trending` do.** `buildPersonalizedSnapshot` used to rank only the scored trending pool, so a viewer could get a single post while an anonymous visitor got the full recent feed. That showed up on refresh: the server-rendered anonymous page painted many posts, then the signed-in response replaced them with one. `padWithRecentLooksWhenPoolIsSmall` now appends recent posts, below every scored one, whenever the pool is under `TRENDING_HYBRID_MIN_SCORED_POOL_SIZE`. Only genuinely scored posts keep `isTrending`.
+
+## Hidden authors
+
+Looks of an account that is not `ACTIVE` are left out of every feed tab, featured and saved lists,
+search, suggestions, direct links, likes, saves, views and tag clicks. Cached id lists and
+suggestions are filtered when they are read. A trending hashtag is listed only while at least one
+visible look carries it. Trend metrics keep being collected, so nothing is lost on reopen.
+
+## Chimes by hidden accounts
+
+A reply by an account that is not `ACTIVE` is not returned. Its top-level chime is returned only
+while it has a visible reply, as a placeholder with no author and a neutral body, so the thread
+stays whole; otherwise it is left out. Reply counts count visible replies. Stored chimes and
+counters are unchanged.

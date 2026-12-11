@@ -2,7 +2,12 @@ import { isPast } from "date-fns/isPast";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { RiderEmploymentType, RiderStatus, UserRole } from "#generated/prisma/enums.js";
+import {
+  PolicyAcceptanceSource,
+  RiderEmploymentType,
+  RiderStatus,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { runWithHandleCollisionRetry } from "#lib/handle.utils.js";
 import { hashToken } from "#lib/opaque-token.utils.js";
 import { hashPassword } from "#lib/password.utils.js";
@@ -10,6 +15,7 @@ import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { crmAccessService } from "#modules/crm-access/crm-access.service.js";
 import { logisticsRiderRepository } from "#modules/logistics/riders/rider.repository.js";
+import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
 import { authErrors } from "../auth.errors.js";
@@ -56,10 +62,18 @@ export const authRiderInviteService = {
     return { email, name, hubName: hub.name };
   },
 
-  async registerRider({ inviteToken, phone, password }: RegisterRiderInput): Promise<AuthSession> {
+  async registerRider({
+    inviteToken,
+    phone,
+    password,
+    acceptance,
+  }: RegisterRiderInput): Promise<AuthSession> {
     const invite = await requireAcceptableRiderInvite(inviteToken);
     const { id: inviteId, email, name, hubId, employmentType } = invite;
     await assertRiderContactIsFree(email, phone);
+    const acceptedVersionIds = await policyAcceptanceService.assertUserAgreementsAccepted(
+      acceptance.versionIds,
+    );
 
     const passwordHash = await hashPassword(password);
     const user = await runWithHandleCollisionRetry(() =>
@@ -77,6 +91,15 @@ export const authRiderInviteService = {
           employmentType,
           status: STARTING_STATUS_BY_EMPLOYMENT_TYPE[employmentType],
         });
+        await policyAcceptanceService.recordAccountCreation(
+          {
+            ...acceptance,
+            userId: createdUser.id,
+            versionIds: acceptedVersionIds,
+            source: PolicyAcceptanceSource.INVITE,
+          },
+          tx,
+        );
         return createdUser;
       }),
     );

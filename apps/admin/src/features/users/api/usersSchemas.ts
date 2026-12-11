@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const accountStatusSchema = z.enum(["ACTIVE", "SUSPENDED", "BANNED"]);
+export const accountStatusSchema = z.enum([
+  "ACTIVE",
+  "SUSPENDED",
+  "BANNED",
+  "CLOSURE_REQUESTED",
+  "ERASURE_PENDING",
+  "ERASED",
+]);
 export type AccountStatusValue = z.infer<typeof accountStatusSchema>;
 
 export const adminUserSchema = z.object({

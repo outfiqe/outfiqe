@@ -7,6 +7,7 @@ import type { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { TokenTypeEnum } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AccountStatus, UserRole } from "#generated/prisma/enums.js";
+import { isClosedAccountStatus } from "#lib/account-status.utils.js";
 import { parseDurationMs } from "#lib/duration.utils.js";
 import { generateToken } from "#lib/generate-token.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
@@ -34,7 +35,7 @@ import {
 } from "../auth.lockout.utils.js";
 import { resolvePlatformFields } from "../auth.platform-fields.js";
 import { authRepository } from "../auth.repository.js";
-import { issueTokens, verifyPurposeTokenOrThrow } from "../auth.tokens.js";
+import { assertAccountNotClosed, issueTokens, verifyPurposeTokenOrThrow } from "../auth.tokens.js";
 import type { AuthSession, AuthUser, BrandAuthUser, IssuedTokens } from "../auth.types.js";
 import { toAuthUser } from "../auth.utils.js";
 
@@ -108,6 +109,16 @@ const requireMatchingCredentials = async (
 const assertAccountCanSignIn = (user: LoginUser, email: string, remoteIp?: string): void => {
   const { id } = user;
 
+  if (isClosedAccountStatus(user.accountStatus)) {
+    auditLog("failure", "Login blocked: account closed", {
+      event: "login.account_closed",
+      userId: id,
+      email,
+      ip: remoteIp,
+    });
+    throw authErrors.accountClosed();
+  }
+
   if (!user.emailVerified) {
     auditLog("failure", "Login blocked: email not verified", {
       event: "login.email_not_verified",
@@ -177,6 +188,7 @@ const requireUsableRefreshToken = async (
     await authRepository.deleteRefreshTokenById(storedId);
     throw authErrors.invalidToken();
   }
+  assertAccountNotClosed(user);
 
   return { storedId, userId, familyId, user };
 };
@@ -277,6 +289,7 @@ export const authSessionService = {
     if (!userExists) {
       throw authErrors.invalidToken();
     }
+    assertAccountNotClosed(userExists);
 
     const user = await authSessionService.getCurrentUser(stored.userId);
 

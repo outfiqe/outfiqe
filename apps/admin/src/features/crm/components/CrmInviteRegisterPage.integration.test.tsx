@@ -36,6 +36,13 @@ const validInvite = {
   requiresRegistration: true,
 };
 
+const usePublishedDocuments = (versions: { id: string; documentType: string }[]) =>
+  mswServer.use(
+    http.get(`${API_BASE}/policies/current`, () =>
+      HttpResponse.json({ success: true, data: { versions } }),
+    ),
+  );
+
 const renderPage = (initialPath: string) => {
   const rootRoute = createRootRoute();
   const registerRoute = createRoute({
@@ -68,6 +75,7 @@ describe("CrmInviteRegisterPage", () => {
   beforeEach(() => {
     setAccessToken.mockClear();
     setSession.mockClear();
+    usePublishedDocuments([]);
   });
 
   it("shows an error when the link has no token", async () => {
@@ -193,5 +201,19 @@ describe("CrmInviteRegisterPage", () => {
     expect(
       await screen.findByText("This invite link has expired or was already used."),
     ).toBeInTheDocument();
+  });
+
+  it("asks the invitee to accept the published documents", async () => {
+    usePublishedDocuments([{ id: "privacy-1", documentType: "PRIVACY_POLICY" }]);
+    mswServer.use(
+      http.get(`${API_BASE}/auth/invite/crm`, () =>
+        HttpResponse.json({ success: true, data: validInvite }),
+      ),
+    );
+
+    renderPage("/crm/invites/register?token=raw-token-value");
+
+    expect(await screen.findByRole("checkbox")).not.toBeChecked();
+    expect(screen.getByRole("link", { name: "Privacy policy" })).toBeInTheDocument();
   });
 });

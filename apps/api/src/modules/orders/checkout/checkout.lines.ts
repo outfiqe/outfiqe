@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { ProductStatus } from "#generated/prisma/enums.js";
+import { isBrandSellable } from "#lib/sellable-brand.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { cartRepository } from "#modules/cart/cart.repository.js";
 import { isCartRowSellable } from "#modules/cart/cart.utils.js";
@@ -18,8 +19,13 @@ const buildItemsUnavailableError = (message: string, sizeIds: string[]): AppErro
 const loadBuyNowLine = async (
   buyNow: NonNullable<CheckoutBody["buyNow"]>,
 ): Promise<CheckoutLine[]> => {
-  const product = await productRepository.findById(buyNow.productId);
-  if (!product || product.status !== ProductStatus.APPROVED || product.deletedAt) {
+  const product = await productRepository.findForCheckout(buyNow.productId);
+  if (
+    !product ||
+    product.status !== ProductStatus.APPROVED ||
+    product.deletedAt ||
+    !isBrandSellable(product.brand)
+  ) {
     throw new AppError("NOT_FOUND", "This product is no longer available.", HTTP_STATUS.NOT_FOUND);
   }
   const ownedSizeIds = await productRepository.findSizeIdsForProduct(buyNow.productId, [

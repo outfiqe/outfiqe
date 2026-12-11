@@ -25,7 +25,12 @@ export const submitContentReportSchema = z
   .refine((body) => body.reason !== ContentReportReason.OTHER || Boolean(body.note), {
     error: "Tell us what's wrong with this.",
     path: ["note"],
-  });
+  })
+  .refine(
+    ({ reason, targetType }) =>
+      reason !== ContentReportReason.COUNTERFEIT || targetType === ContentReportTarget.PRODUCT,
+    { error: "Only a product can be reported as counterfeit.", path: ["reason"] },
+  );
 
 export const listContentReportsQuerySchema = z.object({
   status: z.enum(ContentReportStatus).optional(),

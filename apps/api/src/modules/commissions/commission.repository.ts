@@ -37,6 +37,12 @@ const ledgerRowInclude = {
 
 const NO_ROWS = 0;
 
+const UNSETTLED_COMMISSION_STATUSES: CommissionStatus[] = [
+  CommissionStatus.PENDING,
+  CommissionStatus.APPROVED,
+  CommissionStatus.AVAILABLE,
+];
+
 const sumAmountsByStatus = (
   grouped: { status: CommissionStatus; _sum: { amount: number | null } }[],
 ): Partial<Record<CommissionStatus, number>> => {
@@ -164,8 +170,9 @@ export const commissionRepository = {
 
   async sumByStatusForCreator(
     creatorId: string,
+    client: DbClient = prisma,
   ): Promise<Partial<Record<CommissionStatus, number>>> {
-    const grouped = await prisma.creatorCommission.groupBy({
+    const grouped = await client.creatorCommission.groupBy({
       by: ["status"],
       where: { creatorId },
       _sum: { amount: true },
@@ -173,10 +180,19 @@ export const commissionRepository = {
     return sumAmountsByStatus(grouped);
   },
 
+  async sumAvailableForCreator(creatorId: string, client: DbClient = prisma): Promise<number> {
+    const { _sum } = await client.creatorCommission.aggregate({
+      where: { creatorId, status: CommissionStatus.AVAILABLE, heldAt: null },
+      _sum: { amount: true },
+    });
+    return _sum.amount ?? NO_ROWS;
+  },
+
   async sumByStatusForBrand(
     recipientBrandId: string,
+    client: DbClient = prisma,
   ): Promise<Partial<Record<CommissionStatus, number>>> {
-    const grouped = await prisma.creatorCommission.groupBy({
+    const grouped = await client.creatorCommission.groupBy({
       by: ["status"],
       where: { recipientBrandId },
       _sum: { amount: true },
@@ -268,9 +284,25 @@ export const commissionRepository = {
     return result.count > 0;
   },
 
+  async hold(id: string, heldReason: string): Promise<boolean> {
+    const { count: heldCount } = await prisma.creatorCommission.updateMany({
+      where: { id, heldAt: null, status: { in: UNSETTLED_COMMISSION_STATUSES } },
+      data: { heldAt: new Date(), heldReason },
+    });
+    return heldCount > NO_ROWS;
+  },
+
+  async release(id: string): Promise<boolean> {
+    const { count: releasedCount } = await prisma.creatorCommission.updateMany({
+      where: { id, heldAt: { not: null } },
+      data: { heldAt: null, heldReason: null },
+    });
+    return releasedCount > NO_ROWS;
+  },
+
   async markPaid(id: string): Promise<boolean> {
     const result = await prisma.creatorCommission.updateMany({
-      where: { id, status: CommissionStatus.AVAILABLE },
+      where: { id, status: CommissionStatus.AVAILABLE, heldAt: null },
       data: { status: CommissionStatus.PAID, paidAt: new Date() },
     });
     return result.count > 0;
@@ -281,7 +313,7 @@ export const commissionRepository = {
     creatorId: string,
   ): Promise<AvailableLedgerRow[]> {
     return client.creatorCommission.findMany({
-      where: { creatorId, status: CommissionStatus.AVAILABLE },
+      where: { creatorId, status: CommissionStatus.AVAILABLE, heldAt: null },
       orderBy: { createdAt: "asc" },
       select: { id: true, amount: true, createdAt: true },
     });

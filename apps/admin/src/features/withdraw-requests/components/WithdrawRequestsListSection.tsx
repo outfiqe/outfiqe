@@ -155,6 +155,7 @@ export const WithdrawRequestsListSection = () => {
             id,
             ownerType,
             ownerName,
+            source,
             bankAccountId,
             bankAccountLast4,
             qrCodeImageUrl,
@@ -179,6 +180,11 @@ export const WithdrawRequestsListSection = () => {
                     <Badge tone={STATUS_TONE[status]} showDot={false}>
                       {status.replace("_", " ")}
                     </Badge>
+                    {source === "ACCOUNT_CLOSURE" && (
+                      <Badge tone="neutral" showDot={false}>
+                        Account closure
+                      </Badge>
+                    )}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Rs. {amount.toLocaleString()} · Bank account ••••{" "}

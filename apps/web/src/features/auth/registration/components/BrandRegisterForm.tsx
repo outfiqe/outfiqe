@@ -17,6 +17,8 @@ import {
 import { useForm } from "react-hook-form";
 
 import { PasswordInput } from "@/components/PasswordInput";
+import { SignupAgreementField } from "@/features/policies/components/SignupAgreementField";
+import { useSignupAgreement } from "@/features/policies/hooks/useSignupAgreement";
 import { useDelayedPending } from "@/shared/hooks/useDelayedPending";
 
 import { getAuthErrorMessage } from "../../utils/authErrors";
@@ -32,6 +34,7 @@ type BrandRegisterFormProps = {
 export const BrandRegisterForm = ({ inviteToken, email, brandName }: BrandRegisterFormProps) => {
   const brandRegister = useBrandRegister();
   const showPending = useDelayedPending(brandRegister.isPending);
+  const agreement = useSignupAgreement();
 
   const form = useForm<BrandRegisterInput>({
     resolver: zodResolver(brandRegisterSchema),
@@ -40,10 +43,12 @@ export const BrandRegisterForm = ({ inviteToken, email, brandName }: BrandRegist
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (!agreement.confirmAcceptance()) return;
+    const { acceptedPolicyVersionIds } = agreement;
     try {
-      await brandRegister.mutateAsync(values);
+      await brandRegister.mutateAsync({ ...values, acceptedPolicyVersionIds });
     } catch {
-      // Surfaced below via brandRegister.error.
+      agreement.refreshDocuments();
     }
   });
 
@@ -134,6 +139,8 @@ export const BrandRegisterForm = ({ inviteToken, email, brandName }: BrandRegist
               </FormItem>
             )}
           />
+
+          <SignupAgreementField agreement={agreement} />
 
           <Button
             type="submit"

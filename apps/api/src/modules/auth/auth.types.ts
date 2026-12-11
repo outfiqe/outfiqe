@@ -1,4 +1,5 @@
 import type { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
+import type { AccountCreationAcceptance } from "#modules/policies/policy.types.js";
 
 export interface RefreshTokenRecord {
   id: string;
@@ -34,10 +35,12 @@ export type RegisterInput = {
   password: string;
   captchaToken?: string;
   remoteIp?: string;
+  acceptance: AccountCreationAcceptance;
 };
 
 export type RegisterBrandInput = {
   inviteToken: string;
+  acceptance: AccountCreationAcceptance;
   name: string;
   phone: string;
   password: string;
@@ -50,6 +53,7 @@ export type AdminInviteInfo = {
 
 export type RegisterAdminInput = {
   inviteToken: string;
+  acceptance: AccountCreationAcceptance;
   phone: string;
   password: string;
 };
@@ -62,6 +66,7 @@ export type RiderInviteInfo = {
 
 export type RegisterRiderInput = {
   inviteToken: string;
+  acceptance: AccountCreationAcceptance;
   phone: string;
   password: string;
 };
@@ -75,6 +80,7 @@ export type CrmInviteInfo = {
 
 export type RegisterCrmInviteInput = {
   inviteToken: string;
+  acceptance: AccountCreationAcceptance;
   name: string;
   phone: string;
   password: string;

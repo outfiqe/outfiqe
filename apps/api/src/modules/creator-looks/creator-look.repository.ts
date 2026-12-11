@@ -1,3 +1,5 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { ProductStatus, TagReviewStatus } from "#generated/prisma/enums.js";
@@ -368,7 +370,7 @@ export const creatorLookRepository = {
     const rows = await prisma.creatorLookProduct.findMany({
       where: {
         reviewStatus: TagReviewStatus.APPROVED,
-        product: { status: ProductStatus.APPROVED },
+        product: { status: ProductStatus.APPROVED, brand: SELLABLE_BRAND_WHERE },
         creatorLook: { creatorId, deletedAt: null },
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -395,7 +397,7 @@ export const creatorLookRepository = {
     id: string,
   ): Promise<{ id: string; creatorId: string; likeCount: number } | null> {
     return prisma.creatorLook.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, deletedAt: null, creator: VISIBLE_PERSON_WHERE },
       select: { id: true, creatorId: true, likeCount: true },
     });
   },

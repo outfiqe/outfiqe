@@ -3,7 +3,9 @@ import { millisecondsInHour } from "date-fns/constants";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
+import type { AccountStatus } from "#generated/prisma/enums.js";
 import { UserRole } from "#generated/prisma/enums.js";
+import { isClosedAccountStatus } from "#lib/account-status.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { authRepository } from "#modules/auth/auth.repository.js";
@@ -39,8 +41,13 @@ const assertNotSelf = (actorUserId: string, targetUserId: string): void => {
   }
 };
 
-const assertTargetIsModerable = (target: { role: UserRole } | null): void => {
+const assertTargetIsModerable = (
+  target: { role: UserRole; accountStatus: AccountStatus } | null,
+): void => {
   if (!target) throw new AppError("USER_NOT_FOUND", USER_NOT_FOUND_MESSAGE, HTTP_STATUS.NOT_FOUND);
+  if (isClosedAccountStatus(target.accountStatus)) {
+    throw new AppError("ACCOUNT_CLOSED", "This account has been closed.", HTTP_STATUS.CONFLICT);
+  }
   if (target.role === UserRole.ADMIN) {
     throw new AppError(
       "CANNOT_MODERATE_ADMIN",

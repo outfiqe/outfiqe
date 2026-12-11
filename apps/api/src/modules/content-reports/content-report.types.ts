@@ -3,21 +3,23 @@ import type {
   ContentReportStatus,
   ContentReportTarget,
 } from "#generated/prisma/enums.js";
+import type { CreateModerationRecordData } from "#modules/moderation-records/moderation-record.types.js";
 
 export type ReportableTarget = {
-  authorId: string;
+  authorId: string | null;
 };
 
 export type ContentReportTargetPreview = {
   lookId: string | null;
   outfitId: string | null;
+  productId: string | null;
   imageUrl: string | null;
   snippet: string;
   isRemoved: boolean;
   author: {
     id: string;
     name: string;
-    handle: string;
+    handle: string | null;
     contentFlagCount: number;
   };
 };
@@ -46,4 +48,19 @@ export type ResolvableContentReport = {
   status: ContentReportStatus;
   targetType: ContentReportTarget;
   targetId: string;
+  reason: ContentReportReason;
+  note: string | null;
+  createdAt: Date;
+};
+
+export type ResolveReportInput = {
+  reportId: string;
+  status: ContentReportStatus;
+  resolutionNote: string | null;
+  resolvedById: string;
+  resolvedAt: Date;
+  moderationRecord: Omit<
+    CreateModerationRecordData,
+    "reportId" | "decidedAt" | "decidedBy" | "decidedById"
+  >;
 };

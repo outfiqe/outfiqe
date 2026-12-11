@@ -43,6 +43,7 @@ export type OutfitCommentView = {
   replyCount: number;
   createdAt: string;
   isMine: boolean;
+  isUnavailable: boolean;
 };
 
 export type OutfitCommentPage = { items: OutfitCommentView[]; nextCursor: string | null };

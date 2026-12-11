@@ -24,6 +24,7 @@ const toQuery = (filters: SupportInboxFilters, cursor?: string): string => {
   if (filters.segment) params.set("segment", filters.segment);
   if (filters.assigneeUserId) params.set("assigneeUserId", filters.assigneeUserId);
   if (filters.unassigned) params.set("unassigned", "true");
+  if (filters.overdue) params.set("overdue", "true");
   if (filters.search) params.set("search", filters.search);
   if (cursor) params.set("cursor", cursor);
   const query = params.toString();

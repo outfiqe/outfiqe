@@ -95,6 +95,11 @@ export const PLATFORM_PERMISSION_CATALOG = [
     group: "Moderation",
   },
   {
+    key: "platform:moderation-records:read",
+    label: "View the permanent record of moderation decisions",
+    group: "Moderation",
+  },
+  {
     key: "platform:catalog:read",
     label: "View products, collections, categories, sizes, banners and trending",
     group: "Catalog",
@@ -218,6 +223,26 @@ export const PLATFORM_PERMISSION_CATALOG = [
     key: "platform:jobs:manage",
     label: "See background jobs and retry failed ones",
     group: "Platform",
+  },
+  {
+    key: "platform:compliance:read",
+    label: "View agreements, brand verification and account closure requests",
+    group: "Compliance",
+  },
+  {
+    key: "platform:compliance:manage",
+    label: "Publish agreements, review brand verification and handle account closure requests",
+    group: "Compliance",
+  },
+  {
+    key: "platform:legal-holds:manage",
+    label: "Open, view, extend and release legal holds on content",
+    group: "Compliance",
+  },
+  {
+    key: "platform:identity-records:read",
+    label: "View the restricted identity record of an erased account",
+    group: "Compliance",
   },
 ] as const;
 

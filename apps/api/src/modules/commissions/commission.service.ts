@@ -284,6 +284,30 @@ export const commissionService = {
     logger.info(`Commission ${id} voided by admin ${adminUserId}: ${reason}`);
   },
 
+  async hold(id: string, reason: string, adminUserId: string): Promise<void> {
+    const held = await commissionRepository.hold(id, reason);
+    if (!held) {
+      throw new AppError(
+        "INVALID_TRANSITION",
+        "This commission can't be held: it is already held or no longer unpaid.",
+        HTTP_STATUS.CONFLICT,
+      );
+    }
+    logger.info(`Commission ${id} held by admin ${adminUserId}: ${reason}`);
+  },
+
+  async release(id: string, adminUserId: string): Promise<void> {
+    const released = await commissionRepository.release(id);
+    if (!released) {
+      throw new AppError(
+        "INVALID_TRANSITION",
+        "This commission isn't being held.",
+        HTTP_STATUS.CONFLICT,
+      );
+    }
+    logger.info(`Commission ${id} released by admin ${adminUserId}`);
+  },
+
   async markPaid(id: string, adminUserId: string): Promise<void> {
     const paid = await commissionRepository.markPaid(id);
     if (!paid) {

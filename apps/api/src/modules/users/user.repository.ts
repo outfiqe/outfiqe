@@ -1,6 +1,7 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import type { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
+import { AccountStatus, type CreatorStatus, type UserRole } from "#generated/prisma/enums.js";
 import {
   HandleCollisionError,
   runWithHandleCollisionRetry,
@@ -61,6 +62,22 @@ const createRetryingWhenOwningConnection = (
     : runWithHandleCollisionRetry(() => createWithClient(prisma));
 
 export const userRepository = {
+  async closeActiveAccount(userId: string, client: DbClient = prisma): Promise<boolean> {
+    const { count } = await client.user.updateMany({
+      where: { id: userId, accountStatus: AccountStatus.ACTIVE },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+    return count > 0;
+  },
+
+  async reactivateClosed(userId: string, client: DbClient = prisma): Promise<boolean> {
+    const { count } = await client.user.updateMany({
+      where: { id: userId, accountStatus: AccountStatus.CLOSURE_REQUESTED },
+      data: { accountStatus: AccountStatus.ACTIVE },
+    });
+    return count > 0;
+  },
+
   async create(
     input: CreateUserInput & { passwordHash: string },
     client?: DbClient,
@@ -109,8 +126,8 @@ export const userRepository = {
     return prisma.user.findUnique({ where: { phone } });
   },
 
-  async findById(id: string): Promise<UserRecord | null> {
-    return prisma.user.findUnique({ where: { id } });
+  async findById(id: string, client: DbClient = prisma): Promise<UserRecord | null> {
+    return client.user.findUnique({ where: { id } });
   },
 
   async findByHandle(handle: string): Promise<UserRecord | null> {
@@ -126,11 +143,35 @@ export const userRepository = {
     });
   },
 
-  async findManyByIds(ids: string[], q?: string): Promise<UserRecord[]> {
+  async findHiddenPeople({
+    ids,
+    handles,
+  }: {
+    ids: string[];
+    handles: string[];
+  }): Promise<{ id: string; handle: string }[]> {
+    if (ids.length === 0 && handles.length === 0) return [];
+    return prisma.user.findMany({
+      where: { NOT: VISIBLE_PERSON_WHERE, OR: [{ id: { in: ids } }, { handle: { in: handles } }] },
+      select: { id: true, handle: true },
+    });
+  },
+
+  async findVisibleIds(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) return new Set();
+    const visibleUsers = await prisma.user.findMany({
+      where: { id: { in: ids }, ...VISIBLE_PERSON_WHERE },
+      select: { id: true },
+    });
+    return new Set(visibleUsers.map(({ id }) => id));
+  },
+
+  async findVisibleManyByIds(ids: string[], q?: string): Promise<UserRecord[]> {
     if (ids.length === 0) return [];
     return prisma.user.findMany({
       where: {
         id: { in: ids },
+        ...VISIBLE_PERSON_WHERE,
         ...(q
           ? {
               OR: [

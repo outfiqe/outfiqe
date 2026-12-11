@@ -74,8 +74,22 @@ The same `getCurrentUser` object-literal split bit `phone` too: `AuthUser` alrea
 - **Account type says what kind of account it is; it never says what a person may do.** `UserRole.ADMIN` is Outfiqe platform staff and `UserRole.TENANT_STAFF` is staff of a tenant organization (created by `registerFromCrmInvite`). Before the tenant type existed, tenant staff were created as `ADMIN`, so every check that meant "Outfiqe's own team" — platform notifications, the support agent list, announcements, the queue dashboard, review deletion, chat privileges — also matched every tenant's employees. The two are separate now, and what each may do comes from memberships and permissions, never from the account type alone. A platform admin can still hold tenant memberships (they own test tenants), and `isStaffUserRole` in `@outfiqe/utils` is the one definition of "either kind of staff" for the places that only need "not a shopper" (engagement guard, sign-in destination, the admin app gate).
 - **A tenant staff account has no shopper behaviour.** It can't like, comment, follow, save, or report (`assertCanEngage`), and chat treats it as unreachable for everyone except platform staff, so a tenant's employees can't message customers by default. Existing tenant-only staff needed no conversion when this shipped because none existed.
 
+**Agreements at account creation.** `POST /register` and every invite registration take
+`acceptedPolicyVersionIds`. While terms or a privacy policy are published, the account is refused
+(`400 AGREEMENT_REQUIRED`) unless all of them are included, and the acceptances are written in the
+same transaction as the user (`../policies`). Social sign-in creates the account without them.
+
 ## Follow-ups
 
 - Integration coverage (the `*.integration.test.ts` files in `session/`, `registration/`, `password/` and `invites/`) currently covers the core identity/session surface: register, verify-email, resend-verification, login, refresh, session, logout, forgot-password (including its rate limit), reset-password, change-password, and `/me`. The change-password suite does **not** exercise the impersonation guard — minting an impersonation access token needs the helper that lives in `platform-impersonation`'s own test suite, so that branch is covered by inspection only. It does **not** yet cover `registerBrand`/`registerAdmin`/`getBrandInvite`/`getAdminInvite`/`validateToken` — those depend on invite provisioning from `../brand-applications` and `../admin-invites`, which is a natural next phase rather than part of this pass. Once added, `src/modules/auth/**` should go into `vitest.config.ts`'s `coverage.include` allowlist (left out for now since partial coverage would fail the 80% gate).
 - `packages/client`'s CSRF-header-attachment logic (`getCsrfTokenFromCookie`, the request interceptor, and the raw-`axios.post` path inside `refreshAccessToken`) has no automated test — no package under `packages/*` has any test infrastructure set up yet (no vitest config/devDependency/test script anywhere in that directory), unlike the three apps, which each define `unit`/`integration` vitest projects. Standing up testing for a shared package for the first time is a repo-wide convention decision bigger than this one change, so it was flagged rather than added unilaterally. Server-side CSRF enforcement itself is covered by `auth.integration.test.ts`.
 - `verifyEmail`/`resendVerification`/`forgotPassword`/`registerBrand`/`registerAdmin` still log with the older plain-message `logger.info`/`warn` calls rather than the structured `auditLog` helper `register`/`login`/`refresh`/`logout`/`resetPassword` now use — bringing them in line is a natural follow-up, not done here since none of those five were in the specific event list this pass targeted.
+
+## Closed accounts
+
+- An account with status `CLOSURE_REQUESTED`, `ERASURE_PENDING` or `ERASED` is refused with
+  `ACCOUNT_CLOSED` at password sign-in, at every token issue (including OAuth sign-in and linking),
+  at refresh and at session checks. See the `account-privacy` module for how an account becomes
+  closed.
+- Password reset has no way back from `ERASURE_PENDING` or `ERASED`: the request answers as usual
+  but sends nothing, and a token issued earlier is answered with `INVALID_TOKEN`.

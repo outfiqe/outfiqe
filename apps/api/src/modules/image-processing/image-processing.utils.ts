@@ -40,7 +40,9 @@ export const resolvePriorityTier = (uploader: UploaderProfile): ImageJobPriority
   return "standard";
 };
 
-const resizedVariantsSchema = z.array(z.object({ width: z.number(), storageKey: z.string() }));
+export const resizedVariantsSchema = z.array(
+  z.object({ width: z.number(), storageKey: z.string() }),
+);
 
 const toResizedVariants = (value: unknown): ImageAssetRecord["resizedVariants"] => {
   if (value === null || value === undefined) return null;

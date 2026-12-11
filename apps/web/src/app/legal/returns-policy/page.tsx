@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LegalDocument, MarketingShell } from "@/features/marketing";
+import { LegalDocument } from "@/features/marketing";
+import { PolicyPage } from "@/features/policies/components/PolicyPage";
 import { buildPageMetadata } from "@/shared/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -14,8 +15,8 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 const ReturnsPolicyPage = () => (
-  <MarketingShell
-    width="prose"
+  <PolicyPage
+    documentType="RETURNS_POLICY"
     breadcrumbs={[
       { name: "Home", path: "/" },
       { name: "Legal", path: "/legal/returns-policy" },
@@ -102,7 +103,7 @@ const ReturnsPolicyPage = () => (
         <strong>[NEEDS INPUT: confirm consumer-law references.]</strong>
       </p>
     </LegalDocument>
-  </MarketingShell>
+  </PolicyPage>
 );
 
 export default ReturnsPolicyPage;

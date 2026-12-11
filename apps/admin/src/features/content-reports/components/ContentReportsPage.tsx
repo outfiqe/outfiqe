@@ -15,7 +15,11 @@ import type {
   ResolveContentReportInput,
 } from "../api/contentReportsSchemas";
 import { useInfiniteContentReports } from "../hooks/useInfiniteContentReports";
-import { reportedContentHref, TARGET_NOUN } from "../utils/contentReportTarget";
+import {
+  reportedAuthorLabel,
+  reportedContentHref,
+  TARGET_NOUN,
+} from "../utils/contentReportTarget";
 import { ResolveContentReportModal } from "./ResolveContentReportModal";
 
 const TABS: ContentReportStatusValue[] = ["OPEN", "ACTIONED", "DISMISSED"];
@@ -35,6 +39,7 @@ const REASON_LABEL: Record<ContentReport["reason"], string> = {
   VIOLENCE_OR_DANGEROUS_ACTS: "Violence or dangerous acts",
   SCAM_OR_MISLEADING: "Scam or misleading",
   INTELLECTUAL_PROPERTY: "Intellectual property",
+  COUNTERFEIT: "Counterfeit",
   OTHER: "Other",
 };
 
@@ -138,7 +143,7 @@ export const ContentReportsPage = () => {
                 </div>
                 {target ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    By @{target.author.handle}
+                    By {reportedAuthorLabel(target)}
                     {report.reporterName ? ` · Reported by ${report.reporterName}` : ""}
                     {contentHref && (
                       <>

@@ -103,3 +103,11 @@ CLOSED`, with reopen paths). An illegal jump is `409 INVALID_SUPPORT_TRANSITION`
   scope here** (PRD M3/M4). `POST /tickets` is `requireAuth`-only for now; the schema and
   `requesterEmail`/`emailVerifiedAt`/`GUEST` segment columns already exist so guests slot in
   without a migration.
+
+## Complaint response dates
+
+- Tickets in the complaint categories (`COMPLAINT_CATEGORIES`) carry `responseDueAt`, fifteen days
+  after creation, and `isResponseOverdue`, which is true only while the ticket is neither resolved
+  nor closed. Other categories carry no date. Both are worked out when read, not stored.
+- `GET /api/support/admin/tickets?overdue=true` lists the overdue complaints.
+- Feedback, creator programme and brand partner requests are treated as enquiries, not complaints.

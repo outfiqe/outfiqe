@@ -2,7 +2,7 @@ import { Button, Modal } from "@outfiqe/design-system";
 import { useId, useState } from "react";
 
 import type { ContentReport, ResolveContentReportInput } from "../api/contentReportsSchemas";
-import { TARGET_NOUN } from "../utils/contentReportTarget";
+import { reportedAuthorLabel, TARGET_NOUN } from "../utils/contentReportTarget";
 
 type ResolveContentReportModalProps = {
   report: ContentReport;
@@ -23,6 +23,7 @@ export const ResolveContentReportModal = ({
 }: ResolveContentReportModalProps) => {
   const noteId = useId();
   const targetNoun = TARGET_NOUN[report.targetType];
+  const isProduct = report.targetType === "PRODUCT";
   const contentIsLive = report.target !== null && !report.target.isRemoved;
   const [action, setAction] = useState<"REMOVE_CONTENT" | "DISMISS">(
     contentIsLive ? "REMOVE_CONTENT" : "DISMISS",
@@ -38,7 +39,11 @@ export const ResolveContentReportModal = ({
       open
       onClose={onCancel}
       title="Resolve report"
-      description={report.target ? `Dropped by @${report.target.author.handle}` : undefined}
+      description={
+        report.target
+          ? `${isProduct ? "Sold by" : "Posted by"} ${reportedAuthorLabel(report.target)}`
+          : undefined
+      }
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>
@@ -65,7 +70,9 @@ export const ResolveContentReportModal = ({
             <span>
               Remove content
               <span className="block text-xs text-muted-foreground">
-                Takes this {targetNoun} down now. The author is notified.
+                {isProduct
+                  ? "Takes this product off the storefront now."
+                  : `Takes this ${targetNoun} down now. The author is notified.`}
               </span>
             </span>
           </label>

@@ -25,7 +25,9 @@ const PRODUCT_THUMBNAIL_SIZE = "64px";
 const ONLY_ONE_SIZE = 1;
 
 import type { ProductDetail as ProductDetailType } from "../api/productDetailSchemas";
+import { ProductInformation } from "./ProductInformation";
 import { QuantitySelector } from "./QuantitySelector";
+import { ReportProductButton } from "./ReportProductButton";
 import { SeenOnCreators } from "./SeenOnCreators";
 import { ShippingInfo } from "./ShippingInfo";
 import { SizeSelector } from "./SizeSelector";
@@ -359,6 +361,10 @@ export const ProductDetail = ({ product }: ProductDetailProps) => {
           ) : null}
 
           <ShippingInfo />
+
+          <ProductInformation product={product} />
+
+          <ReportProductButton productId={product.id} onSignInRequired={goToSignIn} />
         </div>
       </div>
 

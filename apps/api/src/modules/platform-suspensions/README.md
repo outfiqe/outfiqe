@@ -137,3 +137,9 @@ Everything else authenticated is still open mid-session to a suspended user — 
 - **Web UI.** `apps/web` has no `ACCOUNT_SUSPENDED` handling yet — no dedicated suspended-account
   screen, no `packages/client` hook for the new error code, no socket listener for
   `SOCKET_EVENTS.ACCOUNT_SUSPENDED`.
+
+## Closed accounts
+
+Suspend, ban and restore actions do not apply to an account with status `CLOSURE_REQUESTED`,
+`ERASURE_PENDING` or `ERASED`. See the
+`account-privacy` module.

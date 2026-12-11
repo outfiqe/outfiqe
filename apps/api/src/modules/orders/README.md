@@ -52,6 +52,11 @@ Shared integration-test setup lives in `src/testing/integration/order-fixtures.t
 
 **Technical:** `order.routes.ts` → `order.controller.ts` → `orderService` (or the topic service it spreads in: `checkout/`, `cancellation/`, `returns/`, `fulfilment-groups/`) → `orderRepository` / `orderFulfilmentGroupRepository` → Postgres via Prisma, inside one transaction per write. Checkout and payment confirmation publish domain events over Redis Streams for XP, notifications and commissions.
 
+## Agreements before checkout
+
+`POST /checkout` (cart and Buy Now) runs `requireAcceptedPolicies` for the user documents
+(`../policies`). Reading, cancelling, refunds and delivery disputes are not gated.
+
 ## Only shoppers can buy
 
 The buyer-facing routes — `POST /orders/checkout`, `GET /orders`, `GET /orders/:orderId`,
@@ -175,6 +180,11 @@ This exists because the checkout page only ever renders one persisted cart — a
 `AttributionCandidate.clickId` is the click/tap event (`CreatorLookTagClick.id` or `CreatorLinkClick.id`) and feeds `CreatorCommission.tagClickId`/`linkClickId`. `AttributionCandidate.referenceId` is what the click points to (`CreatorLook.id` or `CreatorLink.id`) and feeds `OrderItem.attributedCreatorLookId`/`attributedLinkId`. These are different rows with different foreign keys — conflating them was an actual bug caught by the verification script (foreign key violation), not a hypothetical one.
 
 A `CreatorLink` with `productId: null` is a general/profile link — it's treated as a candidate for whatever product was actually bought, not just one specific product. A product-scoped `CreatorLink` only counts for that product.
+
+Only an approved creator whose account is active can be credited from a post or a link. A
+creator who is closed, suspended or banned is skipped, so the next most recent eligible click
+earns instead, and nothing is paid back for the skipped period if the account becomes active
+again.
 
 ## Attribution: shopping from a build
 
@@ -611,3 +621,12 @@ A brand that ships its own orders can ask to cancel its whole shipment. The requ
 - The guarded flag-clear is the concurrency control: two staff pressing the same button, or approve racing reject, produce one winner and a `409 CANCELLATION_REQUEST_ALREADY_RESOLVED` for the other. An unknown shipment is a `404`.
 - Approval is refused with `409 SHIPMENT_ALREADY_ON_ITS_WAY` once the shipment has left the brand (the same `isGroupStillWithBrand` rule as customer line cancellations); staff should decline it or handle the parcel as a return.
 - Approval is not stored as a status: the flag is cleared and the refund, incident and audit rows are the record, so the queue only ever lists requests that still need a decision.
+
+## Receipts
+
+- `receipt/` serves `GET /api/orders/:orderId/receipt` to the order's own buyer and
+  `GET /api/orders/admin/:orderId/receipt` to the platform orders permission.
+- A receipt lists the order's lines, discounts, fees, total and payment, with each seller's business
+  details and the platform's filled business details. It is not a tax invoice and works out no tax.
+- Seller details are read at the time of viewing from a `VERIFIED` brand verification, and are
+  empty for a brand without one.
