@@ -1,2 +1,2 @@
-export type { NepalBank } from "./api/nepalBankSchemas";
+export { type NepalBank, nepalBankListSchema } from "./api/nepalBankSchemas";
 export { useNepalBanks } from "./hooks/useNepalBanks";

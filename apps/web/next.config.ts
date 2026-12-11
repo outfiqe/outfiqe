@@ -17,6 +17,8 @@ const isSearchIndexable = process.env.SEO_INDEXABLE === "true";
 
 const PERMISSIONS_POLICY_HEADER = "Permissions-Policy";
 
+const SECRET_LINK_PATH = "/closure-payout-details";
+
 const SCANNER_PATH_SOURCES = ["/rider", "/rider/:path*", "/admin", "/admin/:path*"];
 
 const securityHeaders = [
@@ -106,6 +108,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      {
+        source: SECRET_LINK_PATH,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
       ...SCANNER_PATH_SOURCES.map((source) => ({
         source,
         headers: [
