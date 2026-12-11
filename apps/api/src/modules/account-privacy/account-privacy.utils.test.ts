@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { AccountStatus, UserRole } from "#generated/prisma/enums.js";
+import { AccountStatus, MessageKind, UserRole } from "#generated/prisma/enums.js";
 
 import {
   createCollectionCapper,
   isImmediateClosureAccount,
+  toBlockedSenderCutoffs,
   toClosureBlockers,
+  toExportedChatMessage,
 } from "./account-privacy.utils.js";
 
 const LIMIT = 2;
@@ -32,6 +34,94 @@ describe("createCollectionCapper", () => {
 
     expect(capCollection("orders", [1, 2, 3])).toEqual([1, 2]);
     expect(truncatedCollections).toEqual(["orders"]);
+  });
+
+  it("applies a per-call limit over the default", () => {
+    const { capCollection, truncatedCollections } = createCollectionCapper(LIMIT);
+
+    expect(capCollection("conversationMessages:abc", [1, 2, 3], 3)).toEqual([1, 2, 3]);
+    expect(capCollection("conversationMessages:def", [1, 2], 1)).toEqual([1]);
+    expect(truncatedCollections).toEqual(["conversationMessages:def"]);
+  });
+});
+
+describe("toBlockedSenderCutoffs", () => {
+  const blockedAt = new Date("2026-01-01T00:00:00Z");
+
+  it("names the other person whichever side blocked", () => {
+    const cutoffs = toBlockedSenderCutoffs(
+      [
+        { blockerId: "me", blockedId: "them", createdAt: blockedAt },
+        { blockerId: "other", blockedId: "me", createdAt: blockedAt },
+      ],
+      "me",
+    );
+
+    expect(cutoffs).toEqual([
+      { senderId: "them", blockedAt },
+      { senderId: "other", blockedAt },
+    ]);
+  });
+});
+
+describe("toExportedChatMessage", () => {
+  const sentAt = new Date("2026-01-02T00:00:00Z");
+  const message = {
+    id: "message-1",
+    kind: MessageKind.USER,
+    body: "Hello",
+    createdAt: sentAt,
+    deletedAt: null,
+    outfitId: null,
+    systemEvent: null,
+    sender: { id: "them", name: "Maya", handle: "maya" },
+    attachments: [{ url: "https://cdn.outfiqe.test/a.jpg", mimeType: "image/jpeg" }],
+  };
+
+  it("marks the caller's own messages", () => {
+    expect(
+      toExportedChatMessage({ ...message, sender: { ...message.sender, id: "me" } }, "me"),
+    ).toMatchObject({ sender: { isYou: true } });
+  });
+
+  it("keeps only the date of a deleted message", () => {
+    expect(toExportedChatMessage({ ...message, deletedAt: sentAt }, "me")).toEqual({
+      id: "message-1",
+      sentAt,
+      deleted: true,
+    });
+  });
+
+  it("describes a system event in words", () => {
+    const exported = toExportedChatMessage(
+      {
+        ...message,
+        kind: MessageKind.SYSTEM,
+        body: null,
+        systemEvent: { type: "MEMBER_LEFT" },
+      },
+      "me",
+    );
+
+    expect(exported).toMatchObject({ description: "Maya left" });
+  });
+
+  it("falls back to a generic description for an unreadable system event", () => {
+    const exported = toExportedChatMessage(
+      { ...message, kind: MessageKind.SYSTEM, systemEvent: { nonsense: true } },
+      "me",
+    );
+
+    expect(exported).toMatchObject({ description: "Chat event" });
+  });
+
+  it("gives a build card its build id", () => {
+    const exported = toExportedChatMessage(
+      { ...message, kind: MessageKind.OUTFIT_CARD, outfitId: "outfit-1" },
+      "me",
+    );
+
+    expect(exported).toMatchObject({ description: "Shared a build", outfitId: "outfit-1" });
   });
 });
 
