@@ -10,7 +10,8 @@ import {
 } from "#generated/prisma/enums.js";
 
 export const DATA_EXPORT_COLLECTION_LIMIT = 1_000;
-export const DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT = 1_000;
+export const DATA_EXPORT_CONVERSATION_LIMIT = 200;
+export const DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT = 500;
 export const DATA_EXPORT_CONVERSATION_TYPES: ConversationType[] = [
   ConversationType.DIRECT,
   ConversationType.GROUP,
