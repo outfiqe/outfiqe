@@ -83,5 +83,7 @@ export const PLATFORM_AUDIT_ACTION = {
   LEGAL_HOLD_RELEASED: "legal-hold.released",
   IDENTITY_RECORD_VIEWED: "identity-record.viewed",
   ERASURE_STEPS_RETRIED: "account-erasure.steps-retried",
+  CLOSED_ACCOUNT_CONTACT_USED: "closed-account-contact.used",
 } as const;
+export const PLATFORM_AUDIT_SYSTEM_ACTOR_USER_ID = "00000000-0000-0000-0000-000000000000";
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

@@ -7,6 +7,7 @@ import { sendEmail } from "#lib/email.utils.js";
 import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
 
+import { sendDueErasureNotices } from "./account-erasure.notice.js";
 import { accountErasureRepository, ERASURE_STEP_ORDER } from "./account-erasure.repository.js";
 import { ERASURE_STEP_RUNNERS } from "./account-erasure.steps.js";
 import {
@@ -129,5 +130,6 @@ export const accountErasureWorker = {
   async runSweep(now: Date = new Date()): Promise<void> {
     await claimDueAccounts(now);
     await runDueSteps(now);
+    await sendDueErasureNotices(now);
   },
 };

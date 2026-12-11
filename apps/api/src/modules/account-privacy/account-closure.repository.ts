@@ -3,7 +3,7 @@ import { subDays } from "date-fns/subDays";
 
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { AccountClosureStatus } from "#generated/prisma/enums.js";
+import { AccountClosureStatus, AccountStatus } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { PAYOUT_ELIGIBLE_ACCOUNT_STATUSES } from "./account-privacy.constants.js";
@@ -22,11 +22,52 @@ const adminSelect = {
   user: { select: { id: true, name: true, email: true, role: true, accountStatus: true } },
 } satisfies Prisma.AccountClosureRequestSelect;
 
+const NO_ROWS = 0;
+
 export type AdminClosureRow = Prisma.AccountClosureRequestGetPayload<{
   select: typeof adminSelect;
 }>;
 
 export const accountClosureRepository = {
+  listDueForReopenReminder(
+    { now, windowEnd, take }: { now: Date; windowEnd: Date; take: number },
+    client: DbClient = prisma,
+  ) {
+    return client.accountClosureRequest.findMany({
+      where: {
+        status: AccountClosureStatus.COMPLETED,
+        reopenableUntil: { gt: now, lte: windowEnd },
+        reopenReminderSentAt: null,
+        erasureClaimedAt: null,
+        user: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+      },
+      orderBy: { reopenableUntil: "asc" },
+      take,
+      select: { id: true, reopenableUntil: true, user: { select: { email: true } } },
+    });
+  },
+
+  async claimReopenReminder(requestId: string, claimedAt: Date): Promise<boolean> {
+    const { count } = await prisma.accountClosureRequest.updateMany({
+      where: {
+        id: requestId,
+        status: AccountClosureStatus.COMPLETED,
+        reopenReminderSentAt: null,
+        erasureClaimedAt: null,
+        user: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+      },
+      data: { reopenReminderSentAt: claimedAt },
+    });
+    return count > NO_ROWS;
+  },
+
+  async releaseReopenReminder(requestId: string, claimedAt: Date): Promise<void> {
+    await prisma.accountClosureRequest.updateMany({
+      where: { id: requestId, reopenReminderSentAt: claimedAt },
+      data: { reopenReminderSentAt: null },
+    });
+  },
+
   findPendingForUser(userId: string) {
     return prisma.accountClosureRequest.findFirst({
       where: { userId, status: AccountClosureStatus.PENDING },

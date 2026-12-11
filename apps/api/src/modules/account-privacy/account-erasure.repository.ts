@@ -10,6 +10,7 @@ import type { DbClient } from "#types/db.types.js";
 import {
   ERASABLE_ACCOUNT_STATUSES,
   ERASURE_MAX_STEP_ATTEMPTS,
+  ERASURE_NOTICE_MAX_ATTEMPTS,
 } from "./account-privacy.constants.js";
 
 export const ERASURE_STEP_ORDER: AccountErasureStepName[] = [
@@ -85,6 +86,44 @@ export const accountErasureRepository = {
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: { id: true, userId: true },
     });
+  },
+
+  listNoticeDue({ take }: { take: number }, client: DbClient = prisma) {
+    return client.accountClosureRequest.findMany({
+      where: {
+        erasureStatus: AccountErasureStatus.COMPLETED,
+        erasureNoticeSentAt: null,
+        erasureNoticeAttempts: { lt: ERASURE_NOTICE_MAX_ATTEMPTS },
+      },
+      orderBy: { id: "asc" },
+      take,
+      select: { id: true, userId: true, payoutBankAccountId: true, payoutSettledAt: true },
+    });
+  },
+
+  async claimNotice(requestId: string, claimedAt: Date): Promise<boolean> {
+    const { count } = await prisma.accountClosureRequest.updateMany({
+      where: {
+        id: requestId,
+        erasureStatus: AccountErasureStatus.COMPLETED,
+        erasureNoticeSentAt: null,
+        erasureNoticeAttempts: { lt: ERASURE_NOTICE_MAX_ATTEMPTS },
+      },
+      data: { erasureNoticeSentAt: claimedAt, erasureNoticeAttempts: { increment: 1 } },
+    });
+    return count > NO_ROWS;
+  },
+
+  async releaseNotice(requestId: string, claimedAt: Date): Promise<number> {
+    await prisma.accountClosureRequest.updateMany({
+      where: { id: requestId, erasureNoticeSentAt: claimedAt },
+      data: { erasureNoticeSentAt: null },
+    });
+    const { erasureNoticeAttempts } = await prisma.accountClosureRequest.findUniqueOrThrow({
+      where: { id: requestId },
+      select: { erasureNoticeAttempts: true },
+    });
+    return erasureNoticeAttempts;
   },
 
   listSteps(closureRequestId: string, client: DbClient = prisma) {
