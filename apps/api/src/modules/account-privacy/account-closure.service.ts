@@ -31,7 +31,7 @@ import { isMoneyOwed, listPayoutAccounts } from "./account-closure.payout-accoun
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import type { ListClosureRequestsQuery } from "./account-privacy.schemas.js";
-import { isImmediateClosureAccount } from "./account-privacy.utils.js";
+import { isImmediateClosureAccount, toPayoutDetailsView } from "./account-privacy.utils.js";
 
 type ClosureViewSource = Pick<
   AccountClosureRequest,
@@ -58,6 +58,7 @@ const toClosureView = ({
 
 const toAdminClosureView = (row: AdminClosureRow): AdminAccountClosureRequestView => ({
   ...toClosureView(row),
+  payoutDetails: toPayoutDetailsView(row, new Date()),
   reopenedAt: row.reopenedAt?.toISOString() ?? null,
   resolutionNote: row.resolutionNote,
   resolvedByName: row.resolvedBy?.name ?? null,

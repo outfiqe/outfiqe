@@ -166,6 +166,11 @@ with `platform:compliance:manage` can issue (and email) or revoke one from
 (a reason is required). Staff never see the token. Issuing needs the closure to be waiting for new
 details (`payoutBlockedAt` set, not settled).
 
+`GET /api/platform/account-closure-requests` returns `payoutDetails` on every row
+(`isAwaitingNewDetails`, `hasActiveLink`, `activeLinkExpiresAt`, built by `toPayoutDetailsView`) so
+the admin app knows which closures to show the issue and revoke buttons on. A link counts as active
+only while unexpired and under `CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS`.
+
 - The token is 32 random bytes in base64url. Only its sha256 is stored (`closure_payout_detail_links`).
   The URL is `${FRONTEND_URL}/closure-payout-details?token=...`; nothing else is in it.
 - A link lasts `CLOSURE_PAYOUT_LINK_VALIDITY_DAYS` (7) days and works once. One active link exists

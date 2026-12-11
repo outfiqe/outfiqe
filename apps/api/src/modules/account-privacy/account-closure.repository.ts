@@ -8,6 +8,8 @@ import type { DbClient } from "#types/db.types.js";
 
 import { PAYOUT_ELIGIBLE_ACCOUNT_STATUSES } from "./account-privacy.constants.js";
 
+const SINGLE_CLOSURE = 1;
+
 const adminSelect = {
   id: true,
   status: true,
@@ -18,12 +20,19 @@ const adminSelect = {
   resolvedAt: true,
   reopenedAt: true,
   resolutionNote: true,
+  payoutBlockedAt: true,
+  payoutSettledAt: true,
+  payoutDetailLinks: {
+    where: { usedAt: null, revokedAt: null },
+    orderBy: { createdAt: "desc" },
+    take: SINGLE_CLOSURE,
+    select: { expiresAt: true, failedAttempts: true },
+  },
   resolvedBy: { select: { name: true } },
   user: { select: { id: true, name: true, email: true, role: true, accountStatus: true } },
 } satisfies Prisma.AccountClosureRequestSelect;
 
 const NO_ROWS = 0;
-const SINGLE_CLOSURE = 1;
 
 export const awaitingNewPayoutDetailsWhere = {
   status: AccountClosureStatus.COMPLETED,
