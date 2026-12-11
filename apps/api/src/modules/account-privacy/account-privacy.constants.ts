@@ -4,11 +4,19 @@ import { millisecondsInDay, millisecondsInHour, millisecondsInMinute } from "dat
 import {
   AccountStatus,
   CommissionStatus,
+  ConversationType,
   FulfilmentStatus,
   OutfitOfferStatus,
 } from "#generated/prisma/enums.js";
 
 export const DATA_EXPORT_COLLECTION_LIMIT = 1_000;
+export const DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT = 1_000;
+export const DATA_EXPORT_CONVERSATION_TYPES: ConversationType[] = [
+  ConversationType.DIRECT,
+  ConversationType.GROUP,
+];
+export const DATA_EXPORT_OUTFIT_CARD_DESCRIPTION = "Shared a build";
+export const DATA_EXPORT_UNKNOWN_EVENT_DESCRIPTION = "Chat event";
 
 export const DATA_EXPORT_RATE_LIMIT_MAX_REQUESTS = 5;
 export const CLOSURE_REQUEST_RATE_LIMIT_MAX_REQUESTS = 10;

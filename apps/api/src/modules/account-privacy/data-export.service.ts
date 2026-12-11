@@ -1,23 +1,39 @@
 import { formatReference } from "#modules/support/support.constants.js";
 
-import { DATA_EXPORT_COLLECTION_LIMIT } from "./account-privacy.constants.js";
-import { createCollectionCapper } from "./account-privacy.utils.js";
+import {
+  DATA_EXPORT_COLLECTION_LIMIT,
+  DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT,
+} from "./account-privacy.constants.js";
+import { createCollectionCapper, toExportedChatMessage } from "./account-privacy.utils.js";
 import { dataExportRepository } from "./data-export.repository.js";
 
 export const dataExportService = {
   async build(userId: string) {
-    const [account, collections] = await Promise.all([
+    const [account, collections, conversations] = await Promise.all([
       dataExportRepository.findProfile(userId),
       dataExportRepository.listCollections(userId),
+      dataExportRepository.listConversations(userId),
     ]);
     const { fitProfile, tastePreference, oauthIdentities, notificationPreferences, ...profile } =
       account;
     const { capCollection, truncatedCollections } = createCollectionCapper();
 
+    const exportedConversations = capCollection("conversations", conversations).map(
+      ({ id, messages, ...conversation }) => ({
+        id,
+        ...conversation,
+        messages: capCollection(
+          `conversationMessages:${id}`,
+          messages,
+          DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT,
+        ).map((message) => toExportedChatMessage(message, userId)),
+      }),
+    );
+
     return {
       exportedAt: new Date().toISOString(),
       collectionLimit: DATA_EXPORT_COLLECTION_LIMIT,
-      truncatedCollections,
+      truncatedCollections: truncatedCollections,
       profile,
       measurements: fitProfile,
       stylePreferences: tastePreference,
@@ -41,6 +57,25 @@ export const dataExportService = {
       ),
       policyAcceptances: capCollection("policyAcceptances", collections.policyAcceptances),
       closureRequests: capCollection("closureRequests", collections.closureRequests),
+      builds: capCollection("builds", collections.builds).map(({ outfit, ...membership }) => ({
+        ...membership,
+        build: outfit,
+      })),
+      buildPhotos: capCollection("buildPhotos", collections.buildPhotos),
+      commissions: capCollection("commissions", collections.commissions).map(
+        ({ orderItem, ...commission }) => ({ ...commission, orderId: orderItem.orderId }),
+      ),
+      withdrawals: capCollection("withdrawals", collections.withdrawals).map(
+        ({ bankAccount, ...withdrawal }) => ({
+          ...withdrawal,
+          bankAccountLast4: bankAccount?.accountNumberLast4 ?? null,
+        }),
+      ),
+      bankAccounts: capCollection("bankAccounts", collections.bankAccounts).map(
+        ({ bank, ...bankAccount }) => ({ ...bankAccount, bankName: bank.name }),
+      ),
+      notifications: capCollection("notifications", collections.notifications),
+      conversations: exportedConversations,
     };
   },
 };

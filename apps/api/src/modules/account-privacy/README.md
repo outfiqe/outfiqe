@@ -69,6 +69,25 @@ act on closure requests.
   Support tickets carry only the holder's own public messages.
 - Each collection holds at most `DATA_EXPORT_COLLECTION_LIMIT` rows, oldest first.
   `truncatedCollections` names any that were cut. Messages within one ticket share the same limit.
+- The export also carries the holder's builds (membership role and dates) and the build photos they
+  uploaded, commissions (amount, status, dates, order id, no buyer details), creator withdrawals
+  (with the last 4 digits of the bank account used), bank accounts (bank, account name, branch,
+  last 4 digits, verified and default flags, never the number or QR image) and notifications (type,
+  read state, dates, never their free-form metadata).
+- Chats: `listConversations` returns the DIRECT and GROUP conversations the holder currently takes
+  part in. Support conversations are left out because support tickets already export their public
+  messages. Each conversation lists its participants' public name and handle only, and its messages
+  from the holder's `joinedAt` onwards, oldest first. The filtering runs in the message query.
+  - A deleted message is exported as id, date and `deleted: true`, whoever sent it, with no body
+    and no attachments.
+  - Attachments are listed as `{ url, mimeType }`. System messages carry a plain-words
+    description and build cards carry the build id.
+  - When the holder blocked someone, or was blocked by them, that person's messages are exported only
+    up to the block date. This is a proposal pending legal review (question L-B).
+  - Erased accounts appear under the erased placeholder name already stored on their record.
+  - A conversation holds at most `DATA_EXPORT_MESSAGES_PER_CONVERSATION_LIMIT` messages, the oldest
+    kept. A cut conversation is named `conversationMessages:<conversationId>` in
+    `truncatedCollections`.
 - Closing sets the account status to `CLOSURE_REQUESTED` and deletes its refresh tokens. No records
   are removed or anonymised. The status is refused at password sign-in, OAuth sign-in and linking,
   token refresh and session checks, and cannot be changed by suspend or ban actions. The email stays
