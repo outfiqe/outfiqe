@@ -66,7 +66,7 @@ describe("resolving the contact address of a closed account", () => {
 
     const email = await resolveClosedAccountEmail(
       account.userId,
-      CLOSED_ACCOUNT_CONTACT_PURPOSE.CLOSURE_PAYOUT_NOTICE,
+      CLOSED_ACCOUNT_CONTACT_PURPOSE.ERASURE_CONFIRMATION,
     );
 
     expect(email).toBe(account.email);
@@ -78,17 +78,17 @@ describe("resolving the contact address of a closed account", () => {
 
     const email = await resolveClosedAccountEmail(
       account.userId,
-      CLOSED_ACCOUNT_CONTACT_PURPOSE.CLOSURE_FINANCIAL_NOTICE,
+      CLOSED_ACCOUNT_CONTACT_PURPOSE.ERASURE_CONFIRMATION,
     );
 
     expect(email).toBe(account.email);
     const audits = await listContactAudits(account.userId);
     const audit = audits.find(({ metadata }) =>
-      JSON.stringify(metadata).includes(CLOSED_ACCOUNT_CONTACT_PURPOSE.CLOSURE_FINANCIAL_NOTICE),
+      JSON.stringify(metadata).includes(CLOSED_ACCOUNT_CONTACT_PURPOSE.ERASURE_CONFIRMATION),
     );
     expect(audit?.metadata).toEqual({
       userId: account.userId,
-      purpose: CLOSED_ACCOUNT_CONTACT_PURPOSE.CLOSURE_FINANCIAL_NOTICE,
+      purpose: CLOSED_ACCOUNT_CONTACT_PURPOSE.ERASURE_CONFIRMATION,
     });
     expect(JSON.stringify(audit)).not.toContain(account.email);
   });
@@ -100,7 +100,7 @@ describe("resolving the contact address of a closed account", () => {
 
     const email = await resolveClosedAccountEmail(
       account.userId,
-      CLOSED_ACCOUNT_CONTACT_PURPOSE.CLOSURE_PAYOUT_NOTICE,
+      CLOSED_ACCOUNT_CONTACT_PURPOSE.ERASURE_CONFIRMATION,
     );
 
     expect(email).toBeNull();

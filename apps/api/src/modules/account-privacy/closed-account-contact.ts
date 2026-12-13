@@ -17,10 +17,6 @@ const describeContactPurpose = (purpose: ClosedAccountContactPurpose): string =>
   switch (purpose) {
     case CLOSED_ACCOUNT_CONTACT_PURPOSE.ERASURE_CONFIRMATION:
       return "the erasure confirmation";
-    case CLOSED_ACCOUNT_CONTACT_PURPOSE.CLOSURE_PAYOUT_NOTICE:
-      return "a closure payout notice";
-    case CLOSED_ACCOUNT_CONTACT_PURPOSE.CLOSURE_FINANCIAL_NOTICE:
-      return "a closure financial notice";
     default: {
       const unhandledPurpose: never = purpose;
       throw new Error(`Unhandled closed account contact purpose: ${unhandledPurpose}`);

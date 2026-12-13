@@ -2838,7 +2838,6 @@ model BankAccount {
 
   withdrawRequests      WithdrawRequest[]
   accessLogs            BankAccountAccessLog[]
-  closurePayoutRequests AccountClosureRequest[] @relation("ClosurePayoutAccount")
 
   @@index([userId])
   @@index([userId, isDefault])
@@ -3107,7 +3106,6 @@ model WithdrawRequest {
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
   ledgerEntries WithdrawRequestLedgerEntry[]
-  closurePayoutNotices ClosurePayoutNotice[]
 
   @@index([creatorId, status])
   @@index([brandId, status])
@@ -5155,10 +5153,6 @@ model AccountClosureRequest {
   resolutionNote        String?                   @map("resolution_note")
   reopenableUntil       DateTime?                 @map("reopenable_until")
   reopenedAt            DateTime?                 @map("reopened_at")
-  payoutBankAccountId   String?                   @map("payout_bank_account_id") @db.Uuid
-  payoutBankAccount     BankAccount?              @relation("ClosurePayoutAccount", fields: [payoutBankAccountId], references: [id], onDelete: Restrict)
-  payoutBlockedAt       DateTime?                 @map("payout_blocked_at")
-  payoutSettledAt       DateTime?                 @map("payout_settled_at")
   erasureClaimedAt      DateTime?                 @map("erasure_claimed_at")
   erasureStatus         AccountErasureStatus?     @map("erasure_status")
   reopenReminderSentAt  DateTime?                 @map("reopen_reminder_sent_at")
@@ -5169,7 +5163,6 @@ model AccountClosureRequest {
   closedIdentity        ClosedAccountIdentity?
   deferrals             ErasureDeferral[]
   externalDeletions     ExternalDeletionRequest[]
-  payoutDetailLinks     ClosurePayoutDetailLink[]
 
   @@index([userId, requestedAt])
   @@index([status, requestedAt])
@@ -5341,39 +5334,4 @@ model LegalHold {
   @@index([targetType, targetId, status])
   @@index([status, reviewDueAt])
   @@map("legal_holds")
-}
-
-model ClosurePayoutDetailLink {
-  id               String                @id @default(uuid()) @db.Uuid
-  closureRequestId String                @map("closure_request_id") @db.Uuid
-  closureRequest   AccountClosureRequest @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
-  tokenHash        String                @unique @map("token_hash")
-  expiresAt        DateTime              @map("expires_at")
-  usedAt           DateTime?             @map("used_at")
-  revokedAt        DateTime?             @map("revoked_at")
-  revokedById      String?               @map("revoked_by_id") @db.Uuid
-  revokeReason     String?               @map("revoke_reason")
-  failedAttempts   Int                   @default(0) @map("failed_attempts")
-  createdById      String?               @map("created_by_id") @db.Uuid
-  createdAt        DateTime              @default(now()) @map("created_at")
-
-  @@index([closureRequestId])
-  @@map("closure_payout_detail_links")
-}
-
-enum ClosurePayoutNoticeOutcome {
-  CREATED
-  PAID
-  REJECTED
-}
-
-model ClosurePayoutNotice {
-  id                String                     @id @default(uuid()) @db.Uuid
-  withdrawRequestId String                     @map("withdraw_request_id") @db.Uuid
-  withdrawRequest   WithdrawRequest            @relation(fields: [withdrawRequestId], references: [id], onDelete: Restrict)
-  outcome           ClosurePayoutNoticeOutcome
-  sentAt            DateTime                   @default(now()) @map("sent_at")
-
-  @@unique([withdrawRequestId, outcome])
-  @@map("closure_payout_notices")
 }

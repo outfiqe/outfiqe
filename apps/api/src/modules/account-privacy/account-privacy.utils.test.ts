@@ -1,20 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  AccountClosureStatus,
-  AccountStatus,
-  MessageKind,
-  UserRole,
-} from "#generated/prisma/enums.js";
+import { AccountStatus, MessageKind, UserRole } from "#generated/prisma/enums.js";
 
-import { CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS } from "./account-privacy.constants.js";
 import {
   createCollectionCapper,
   isImmediateClosureAccount,
   toBlockedSenderCutoffs,
   toClosureBlockers,
   toExportedChatMessage,
-  toPayoutDetailsView,
 } from "./account-privacy.utils.js";
 
 const LIMIT = 2;
@@ -25,7 +18,6 @@ const nothingOutstanding = {
   UNSETTLED_REFUNDS: 0,
   OPEN_DELIVERY_DISPUTES: 0,
   OPEN_OUTFIT_OFFERS: 0,
-  PAYOUT_ACCOUNT_NEEDED: 0,
 };
 
 describe("createCollectionCapper", () => {
@@ -163,55 +155,7 @@ describe("toClosureBlockers", () => {
 
   it("names each thing that is outstanding", () => {
     expect(
-      toClosureBlockers({ ...nothingOutstanding, OPEN_ORDERS: 2, PAYOUT_ACCOUNT_NEEDED: 1 }),
-    ).toEqual(["OPEN_ORDERS", "PAYOUT_ACCOUNT_NEEDED"]);
-  });
-});
-
-describe("toPayoutDetailsView", () => {
-  const now = new Date("2026-03-10T12:00:00.000Z");
-  const blockedClosure = {
-    status: AccountClosureStatus.COMPLETED,
-    payoutBlockedAt: new Date("2026-03-01T00:00:00.000Z"),
-    payoutSettledAt: null,
-    payoutDetailLinks: [],
-  };
-  const futureExpiry = new Date("2026-03-12T12:00:00.000Z");
-
-  it("waits for details with no link when the payout is blocked and nothing was sent", () => {
-    expect(toPayoutDetailsView(blockedClosure, now)).toEqual({
-      isAwaitingNewDetails: true,
-      hasActiveLink: false,
-      activeLinkExpiresAt: null,
-    });
-  });
-
-  it("reports an unexpired link that still has attempts left", () => {
-    const payoutDetailLinks = [{ expiresAt: futureExpiry, failedAttempts: 0 }];
-
-    expect(toPayoutDetailsView({ ...blockedClosure, payoutDetailLinks }, now)).toEqual({
-      isAwaitingNewDetails: true,
-      hasActiveLink: true,
-      activeLinkExpiresAt: futureExpiry.toISOString(),
-    });
-  });
-
-  it.each([
-    { expiresAt: new Date("2026-03-09T12:00:00.000Z"), failedAttempts: 0 },
-    { expiresAt: futureExpiry, failedAttempts: CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS },
-  ])("treats the link %o as no longer active", (deadLink) => {
-    const view = toPayoutDetailsView({ ...blockedClosure, payoutDetailLinks: [deadLink] }, now);
-
-    expect(view).toMatchObject({ hasActiveLink: false, activeLinkExpiresAt: null });
-  });
-
-  it.each([
-    { payoutBlockedAt: null },
-    { payoutSettledAt: new Date("2026-03-05T00:00:00.000Z") },
-    { status: AccountClosureStatus.PENDING },
-  ])("does not wait for details when %o", (difference) => {
-    expect(
-      toPayoutDetailsView({ ...blockedClosure, ...difference }, now).isAwaitingNewDetails,
-    ).toBe(false);
+      toClosureBlockers({ ...nothingOutstanding, OPEN_ORDERS: 2, OPEN_OUTFIT_OFFERS: 1 }),
+    ).toEqual(["OPEN_ORDERS", "OPEN_OUTFIT_OFFERS"]);
   });
 });

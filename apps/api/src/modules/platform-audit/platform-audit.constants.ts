@@ -84,11 +84,6 @@ export const PLATFORM_AUDIT_ACTION = {
   IDENTITY_RECORD_VIEWED: "identity-record.viewed",
   ERASURE_STEPS_RETRIED: "account-erasure.steps-retried",
   CLOSED_ACCOUNT_CONTACT_USED: "closed-account-contact.used",
-  CLOSURE_PAYOUT_LINK_ISSUED: "closure-payout-link.issued",
-  CLOSURE_PAYOUT_LINK_REVOKED: "closure-payout-link.revoked",
-  CLOSURE_PAYOUT_LINK_OPENED: "closure-payout-link.opened",
-  CLOSURE_PAYOUT_LINK_USED: "closure-payout-link.used",
-  CLOSURE_PAYOUT_LINK_ATTEMPT_REJECTED: "closure-payout-link.attempt-rejected",
   CONTENT_REPORT_RESOLVED: "content-report.resolved",
   MODERATION_RECORD_VIEWED: "moderation-record.viewed",
 } as const;

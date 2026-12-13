@@ -10,8 +10,8 @@ describe("redactSensitiveQueryParams", () => {
   });
 
   it("redacts a single-use link token", () => {
-    expect(redactSensitiveQueryParams("/closure-payout-details?token=abc123&x=1")).toBe(
-      "/closure-payout-details?token=[redacted]&x=1",
+    expect(redactSensitiveQueryParams("/reopen-account?token=abc123&x=1")).toBe(
+      "/reopen-account?token=[redacted]&x=1",
     );
   });
 

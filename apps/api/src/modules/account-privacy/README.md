@@ -33,10 +33,6 @@ act on closure requests.
 - `account-reopen.service.ts`: reopening from the emailed link.
 - `account-closure.reminder.ts`: the one reminder sent 2 days before the reopen window ends.
 - `account-erasure.notice.ts`: the erasure confirmation email, sent by the erasure sweep.
-- `closure-payout-notice.ts` / `closure-payout-notice.repository.ts`: the emails sent when a closure
-  payout is created, paid or rejected, each at most once per payout.
-- `closure-payout-link.service.ts` / `.repository.ts` / `.token.ts` / `.routes.ts` / `.controller.ts`: the
-  single-use bank details link: issuing, revoking, opening and submitting.
 - `closed-account-contact.ts`: the only way to get an email address for a closed or erased account.
 - `data-export.service.ts` / `data-export.repository.ts`: assembles the export.
 - `account-privacy.guards.ts`: keeps export and closure actions with the account holder, not an
@@ -130,80 +126,13 @@ act on closure requests.
   parcels, delivered within the last `RETURN_WINDOW_DAYS` days, so a return can still be made;
   refunds not succeeded
   (including a paid order still marked for a manual refund with no refund record); an unresolved
-  delivery dispute; outfit offers awaiting a response, accepted or posted; and money owed with no
-  verified bank account to pay it to (`PAYOUT_ACCOUNT_NEEDED`).
-- Earnings never block closing. Money is owed when the holder has commissions pending, approved or
-  available, offer payouts available, withdraw requests open, or an available balance above zero
-  (`account-closure.payout-account.ts`). The holder picks one of their verified bank accounts, or
-  the default verified one is used; `AccountClosureRequest.payoutBankAccountId` records it.
+  delivery dispute; outfit offers awaiting a response, accepted or posted.
+- A closed account receives no automatic payout, and money owed does not block closing yet. Balance
+  handling is covered by closure rules added later. `GET /account/closure-options` still reports
+  `isMoneyOwed` (`account-closure.money-owed.ts`): true when the holder has commissions pending,
+  approved or available, offer payouts available, withdraw requests open, or an available balance
+  above zero.
 - An unpaid outfit offer is not counted: the creator cannot see it and it expires by itself.
-
-## Paying out a closed account
-
-`account-closure.payout.ts` runs hourly (`closure-payouts` job). It looks at completed closures
-that have a payout account, are neither blocked nor settled, whose reopen window has ended (or never
-existed), and whose account is closed, closing for good or erased. Payouts are created only after the
-window so a reopened account never has one to cancel. For each one it creates a single
-`WithdrawRequest` with source `ACCOUNT_CLOSURE` for the whole payable balance (available balance
-minus open requests). That request skips the minimum, the window, the attempt limit and the cooldown
-and goes into the normal finance queue with its cross-check. It is created only while no closure
-payout is open, so a later earning is paid in a following request. When nothing is owed any more
-the closure is stamped `payoutSettledAt` and is not looked at again.
-
-Rejecting a closure payout stamps `payoutBlockedAt`, so the sweep stops until new bank details are
-arranged. The person gets them to us through the single-use link below.
-
-### Payout emails
-
-`closure-payout-notice.ts` emails the holder when a closure payout is created (in the sweep), marked
-paid and rejected. Each email goes to `resolveClosedAccountEmail(userId, CLOSURE_PAYOUT_NOTICE)`,
-shows the amount and the last 4 digits of the bank account only, and is sent after the money
-transaction has committed. A failed or missing email is logged and never changes the payout.
-
-A row in `closure_payout_notices` (unique per withdraw request and outcome) is inserted before
-sending, so a repeated event sends nothing. If the email fails the row is deleted again so a later
-attempt can send it; if the holder has no address left the row stays and nothing more is tried.
-
-### Bank details link
-
-When a closure payout is rejected the system issues a link and puts it in the rejected email. Staff
-with `platform:compliance:manage` can issue (and email) or revoke one from
-`POST /api/platform/account-closure-requests/:requestId/payout-detail-link` and `.../revoke`
-(a reason is required). Staff never see the token. Issuing needs the closure to be waiting for new
-details (`payoutBlockedAt` set, not settled).
-
-`GET /api/platform/account-closure-requests` returns `payoutDetails` on every row
-(`isAwaitingNewDetails`, `hasActiveLink`, `activeLinkExpiresAt`, built by `toPayoutDetailsView`) so
-the admin app knows which closures to show the issue and revoke buttons on. A link counts as active
-only while unexpired and under `CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS`.
-
-- The token is 32 random bytes in base64url. Only its sha256 is stored (`closure_payout_detail_links`).
-  The URL is `${FRONTEND_URL}/closure-payout-details?token=...`; nothing else is in it.
-- A link lasts `CLOSURE_PAYOUT_LINK_VALIDITY_DAYS` (7) days and works once. One active link exists
-  per closure: a partial unique index (`used_at IS NULL AND revoked_at IS NULL`, SQL only because
-  Prisma cannot express it) enforces that, and issuing a new link revokes the old one in the same
-  transaction. If the link email cannot be delivered the new link is revoked again.
-- `POST /api/account-closure/payout-details/verify` takes `{ token }` and answers `{ valid: true }`
-  or `410 CLOSURE_PAYOUT_LINK_INVALID`. The same error covers an unknown, expired, used, revoked or
-  exhausted link and a closure that no longer waits for details, so validity cannot be probed.
-  `POST /api/account-closure/payout-details` takes the token plus bank, account name, account number
-  (typed twice) and branch. `GET /api/account-closure/payout-details/banks` serves the same
-  active bank list as `GET /api/banks` without sign-in (rate limited per IP) so the form can show
-  the bank choice. These are public, bodies only (the token never appears in an API URL),
-  and rate limited per IP and per token hash.
-- Submitting marks the link used first, with one guarded `UPDATE` on the usable-link conditions, then
-  creates an unverified `BankAccount` with the existing encryption and points the closure at it, all
-  in one transaction. Two simultaneous submissions therefore give one success. Field errors and an
-  unknown bank are answered before the link is touched, so the person can correct and retry.
-- Attempts that reach a real but unusable link add to `failed_attempts`; at
-  `CLOSURE_PAYOUT_LINK_MAX_FAILED_ATTEMPTS` the link stops working. Each is audited without the
-  token. Issue, revoke, open, use and rejected attempts are all audited
-  (`closure-payout-link.*`); metadata holds only the last 4 digits.
-- No QR image is accepted: uploading one needs a signed-in session, and without one the account can
-  only be verified by staff, which is the intended path. `BankAccountService.verify` clears
-  `payoutBlockedAt` in the same transaction when the verified account is the payout account of a
-  blocked, unsettled closure, so the sweep resumes only after staff verification.
-- The HTTP logger redacts a `token` query parameter. The web page sends `Referrer-Policy: no-referrer`.
 
 Held earnings (`CreatorCommission.heldAt`) are left out of the available balance and the payout, and
 cannot be marked paid, until released. Staff with `platform:commissions:manage` hold and release
@@ -340,8 +269,8 @@ accepts it unchanged. Closures already past their window when this shipped get n
 ### Contacting a closed account
 
 `resolveClosedAccountEmail(userId, purpose)` in `closed-account-contact.ts` is the only code that
-may produce an address for an account that is closed. `purpose` is one of `ERASURE_CONFIRMATION`,
-`CLOSURE_PAYOUT_NOTICE` and `CLOSURE_FINANCIAL_NOTICE`; never marketing or general account mail.
+may produce an address for an account that is closed. `purpose` is `ERASURE_CONFIRMATION` today; never
+marketing or general account mail.
 
 - Before anonymisation it returns the account email.
 - After anonymisation it returns the email in `closed_account_identities`, or null when that
@@ -365,8 +294,7 @@ The pass claims a closure with a guarded update that stamps `erasure_notice_sent
 clears the stamp so the next sweep retries, at most `ERASURE_NOTICE_MAX_ATTEMPTS` (5) times; after
 the last failure an error is logged and operations are emailed. No retained address means no email
 and no retry. The text says erasure is complete, that records the law requires and content held for
-reports or legal reasons are kept, and, while a closure payout is unsettled, that payment continues.
-The wording is draft until the lawyer supplies approved text. Accounts erased before this shipped
+reports or legal reasons are kept. The wording is draft until the lawyer supplies approved text. Accounts erased before this shipped
 get no confirmation.
 
 Pictures are removed in two stages. A step first queues every storage path of an image (original,

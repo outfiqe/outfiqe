@@ -10,7 +10,6 @@ import {
   completeClosureRequestSchema,
   identityRecordParamSchema,
   listClosureRequestsQuerySchema,
-  revokeClosurePayoutLinkSchema,
 } from "./account-privacy.schemas.js";
 
 export const accountClosureAdminRoutes = Router();
@@ -48,20 +47,6 @@ accountClosureAdminRoutes.post(
   ...platformGuards.complianceManage,
   validate({ params: closureRequestIdParamSchema }),
   accountClosureAdminController.retryErasure,
-);
-
-accountClosureAdminRoutes.post(
-  "/account-closure-requests/:requestId/payout-detail-link",
-  ...platformGuards.complianceManage,
-  validate({ params: closureRequestIdParamSchema }),
-  accountClosureAdminController.issuePayoutDetailLink,
-);
-
-accountClosureAdminRoutes.post(
-  "/account-closure-requests/:requestId/payout-detail-link/revoke",
-  ...platformGuards.complianceManage,
-  validate({ params: closureRequestIdParamSchema, body: revokeClosurePayoutLinkSchema }),
-  accountClosureAdminController.revokePayoutDetailLink,
 );
 
 accountClosureAdminRoutes.get(

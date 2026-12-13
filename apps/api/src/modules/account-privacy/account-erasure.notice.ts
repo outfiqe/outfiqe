@@ -14,12 +14,7 @@ import { resolveClosedAccountEmail } from "./closed-account-contact.js";
 
 type NoticeOutcome = "DELIVERED" | "FAILED" | "NO_ADDRESS";
 
-type DueNotice = {
-  id: string;
-  userId: string;
-  payoutBankAccountId: string | null;
-  payoutSettledAt: Date | null;
-};
+type DueNotice = { id: string; userId: string };
 
 const alertOperationsAboutUnsentNotice = (closureRequestId: string): void => {
   logger.error(
@@ -33,19 +28,14 @@ const alertOperationsAboutUnsentNotice = (closureRequestId: string): void => {
   });
 };
 
-const deliverNotice = async ({
-  userId,
-  payoutBankAccountId,
-  payoutSettledAt,
-}: DueNotice): Promise<NoticeOutcome> => {
+const deliverNotice = async ({ userId }: DueNotice): Promise<NoticeOutcome> => {
   const email = await resolveClosedAccountEmail(
     userId,
     CLOSED_ACCOUNT_CONTACT_PURPOSE.ERASURE_CONFIRMATION,
   );
   if (!email) return "NO_ADDRESS";
 
-  const hasOutstandingPayout = payoutBankAccountId !== null && payoutSettledAt === null;
-  const { subject, html } = accountErasureCompleteTemplate(hasOutstandingPayout);
+  const { subject, html } = accountErasureCompleteTemplate();
   const isDelivered = await sendEmail({
     to: email,
     subject,

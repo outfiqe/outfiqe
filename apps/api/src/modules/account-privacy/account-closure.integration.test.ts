@@ -25,7 +25,6 @@ import { createAdminSession } from "#test/integration/auth-helpers.js";
 import { createOrder } from "#test/integration/order-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
-import { grantAvailableCommission } from "#test/integration/withdraw-fixtures.js";
 
 const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
 
@@ -33,7 +32,6 @@ vi.mock("#lib/email.utils.js", () => ({ sendEmail: sendEmailMock }));
 
 const REOPEN_TOKEN_PATTERN = /reopen-account\?token=([\w.-]+)/;
 const PAST_REOPEN_WINDOW_DAYS = 8;
-const COMMISSION_AMOUNT = 250;
 const INSIDE_RETURN_WINDOW_DAYS = 1;
 const PAST_RETURN_WINDOW_DAYS = 8;
 
@@ -98,7 +96,6 @@ describe("self-service account closure", () => {
       isImmediate: true,
       requiresPassword: true,
       isMoneyOwed: false,
-      payoutAccounts: [],
     });
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
     expect(closed.body.data).toMatchObject({ status: AccountClosureStatus.COMPLETED });
@@ -193,14 +190,14 @@ describe("self-service account closure", () => {
   it("names what still has to be settled and leaves the account open", async () => {
     const holder = await createSignedInUser();
     await createOrder(holder.userId, "SHIPPED");
-    await grantAvailableCommission(holder.userId, COMMISSION_AMOUNT);
+    await createDeliveredOrder(holder.userId, INSIDE_RETURN_WINDOW_DAYS);
 
     const response = await requestClosure(holder.authHeader);
 
     expect(response.status).toBe(HTTP_STATUS.CONFLICT);
     expect(response.body.code).toBe("CLOSURE_BLOCKED");
     expect(response.body.details).toEqual({
-      reasons: ["OPEN_ORDERS", "PAYOUT_ACCOUNT_NEEDED"],
+      reasons: ["OPEN_ORDERS", "RECENT_DELIVERIES"],
     });
     expect(sendEmailMock).not.toHaveBeenCalled();
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
@@ -261,7 +258,6 @@ describe("self-service account closure", () => {
       isImmediate: true,
       requiresPassword: false,
       isMoneyOwed: false,
-      payoutAccounts: [],
     });
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);

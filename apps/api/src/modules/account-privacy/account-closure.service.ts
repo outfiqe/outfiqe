@@ -26,12 +26,12 @@ import type { UserRecord } from "#modules/users/user.types.js";
 import { assertNothingOutstanding } from "./account-closure.blockers.js";
 import { commitClosure, sendReopenEmail } from "./account-closure.commit.js";
 import { closeAccountImmediately } from "./account-closure.immediate.js";
+import { isMoneyOwed } from "./account-closure.money-owed.js";
 import { assertClosurePasswordConfirmed } from "./account-closure.password.js";
-import { isMoneyOwed, listPayoutAccounts } from "./account-closure.payout-account.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import type { ListClosureRequestsQuery } from "./account-privacy.schemas.js";
-import { isImmediateClosureAccount, toPayoutDetailsView } from "./account-privacy.utils.js";
+import { isImmediateClosureAccount } from "./account-privacy.utils.js";
 
 type ClosureViewSource = Pick<
   AccountClosureRequest,
@@ -58,7 +58,6 @@ const toClosureView = ({
 
 const toAdminClosureView = (row: AdminClosureRow): AdminAccountClosureRequestView => ({
   ...toClosureView(row),
-  payoutDetails: toPayoutDetailsView(row, new Date()),
   reopenedAt: row.reopenedAt?.toISOString() ?? null,
   resolutionNote: row.resolutionNote,
   resolvedByName: row.resolvedBy?.name ?? null,
@@ -130,18 +129,12 @@ export const accountClosureService = {
       isImmediate,
       requiresPassword: isImmediate && Boolean(user.passwordHash),
       isMoneyOwed: await isMoneyOwed(userId, prisma),
-      payoutAccounts: await listPayoutAccounts(userId, prisma),
     };
   },
 
   async request(
     userId: string,
-    {
-      reason,
-      password,
-      payoutBankAccountId,
-      remoteIp,
-    }: { reason?: string; password?: string; payoutBankAccountId?: string; remoteIp?: string },
+    { reason, password, remoteIp }: { reason?: string; password?: string; remoteIp?: string },
   ): Promise<{ view: AccountClosureRequestView; isNew: boolean }> {
     const user = await requireUser(userId);
     if (isClosedAccountStatus(user.accountStatus)) {
@@ -152,7 +145,7 @@ export const accountClosureService = {
 
     if (await closesImmediately(user)) {
       await assertClosurePasswordConfirmed(user, password, remoteIp);
-      const closed = await closeAccountImmediately(user, reason ?? null, payoutBankAccountId);
+      const closed = await closeAccountImmediately(user, reason ?? null);
       return { view: toClosureView(closed), isNew: true };
     }
 
@@ -222,12 +215,11 @@ export const accountClosureService = {
     await commitClosure({
       userId: user.id,
       recordClosure: async (tx, timing) => {
-        const payoutBankAccountId = await assertNothingOutstanding(user.id, tx);
+        await assertNothingOutstanding(user.id, tx);
         const wasPending = await accountClosureRepository.resolvePending(
           { id: requestId },
           {
             ...timing,
-            payoutBankAccountId,
             status: AccountClosureStatus.COMPLETED,
             resolvedById: reviewerUserId,
             resolutionNote: note,

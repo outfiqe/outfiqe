@@ -30,21 +30,12 @@ export type AccountClosureBlocker =
   | "RECENT_DELIVERIES"
   | "UNSETTLED_REFUNDS"
   | "OPEN_DELIVERY_DISPUTES"
-  | "OPEN_OUTFIT_OFFERS"
-  | "PAYOUT_ACCOUNT_NEEDED";
-
-export type ClosurePayoutAccountView = {
-  id: string;
-  bankName: string;
-  accountNumberLast4: string;
-  isDefault: boolean;
-};
+  | "OPEN_OUTFIT_OFFERS";
 
 export type AccountClosureOptionsView = {
   isImmediate: boolean;
   requiresPassword: boolean;
   isMoneyOwed: boolean;
-  payoutAccounts: ClosurePayoutAccountView[];
 };
 
 export type AccountClosureSource = "SELF_SERVICE" | "FACEBOOK_DATA_DELETION";
@@ -59,14 +50,7 @@ export type AccountClosureRequestView = {
   resolvedAt: string | null;
 };
 
-export type AccountClosurePayoutDetailsView = {
-  isAwaitingNewDetails: boolean;
-  hasActiveLink: boolean;
-  activeLinkExpiresAt: string | null;
-};
-
 export type AdminAccountClosureRequestView = AccountClosureRequestView & {
-  payoutDetails: AccountClosurePayoutDetailsView;
   reopenedAt: string | null;
   resolutionNote: string | null;
   resolvedByName: string | null;

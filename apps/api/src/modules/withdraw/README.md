@@ -171,8 +171,5 @@ NOTHING` never raises, so the losing side of a concurrent first-insert just fall
   irrelevant to whether withdrawals work.
 
 - **A withdraw request has a `source`.** `STANDARD` requests follow the policy. `ACCOUNT_CLOSURE`
-  requests are created by the closure payout job (`account-privacy`) for the whole payable
-  balance of a closed account and skip the minimum, window, attempts and cooldown. Both go through
-  the same review, cross-check and payment steps. Rejecting a closure payout blocks further closure
-  payouts for that account. Creating, paying and rejecting one also emails the holder (and a
-  rejection issues the bank details link); see the `account-privacy` README.
+  is reserved for a final payout created by staff for a closed account; nothing creates one yet.
+  The source is shown in the admin withdraw list.

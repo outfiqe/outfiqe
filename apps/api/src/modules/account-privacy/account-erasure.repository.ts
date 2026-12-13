@@ -97,7 +97,7 @@ export const accountErasureRepository = {
       },
       orderBy: { id: "asc" },
       take,
-      select: { id: true, userId: true, payoutBankAccountId: true, payoutSettledAt: true },
+      select: { id: true, userId: true },
     });
   },
 

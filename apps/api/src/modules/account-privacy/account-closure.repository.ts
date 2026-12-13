@@ -6,11 +6,6 @@ import type { Prisma } from "#generated/prisma/client.js";
 import { AccountClosureStatus, AccountStatus } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
-import { PAYOUT_ELIGIBLE_ACCOUNT_STATUSES } from "./account-privacy.constants.js";
-
-const SINGLE_CLOSURE = 1;
-const LATEST_LINK_ONLY = 1;
-
 const adminSelect = {
   id: true,
   status: true,
@@ -21,25 +16,11 @@ const adminSelect = {
   resolvedAt: true,
   reopenedAt: true,
   resolutionNote: true,
-  payoutBlockedAt: true,
-  payoutSettledAt: true,
-  payoutDetailLinks: {
-    where: { usedAt: null, revokedAt: null },
-    orderBy: { createdAt: "desc" },
-    take: LATEST_LINK_ONLY,
-    select: { expiresAt: true, failedAttempts: true },
-  },
   resolvedBy: { select: { name: true } },
   user: { select: { id: true, name: true, email: true, role: true, accountStatus: true } },
 } satisfies Prisma.AccountClosureRequestSelect;
 
 const NO_ROWS = 0;
-
-export const awaitingNewPayoutDetailsWhere = {
-  status: AccountClosureStatus.COMPLETED,
-  payoutBlockedAt: { not: null },
-  payoutSettledAt: null,
-} satisfies Prisma.AccountClosureRequestWhereInput;
 
 export type AdminClosureRow = Prisma.AccountClosureRequestGetPayload<{
   select: typeof adminSelect;
@@ -121,7 +102,6 @@ export const accountClosureRepository = {
       resolutionNote: string | null;
       resolvedAt?: Date;
       reopenableUntil?: Date | null;
-      payoutBankAccountId?: string | null;
     },
     client: DbClient = prisma,
   ): Promise<boolean> {
@@ -148,77 +128,6 @@ export const accountClosureRepository = {
       select: { userId: true },
     });
     return reopened?.userId ?? null;
-  },
-
-  listDueForPayout(
-    { now, cursor, take }: { now: Date; cursor?: string; take: number },
-    client: DbClient = prisma,
-  ) {
-    return client.accountClosureRequest.findMany({
-      where: {
-        status: AccountClosureStatus.COMPLETED,
-        payoutBankAccountId: { not: null },
-        payoutBlockedAt: null,
-        payoutSettledAt: null,
-        OR: [{ reopenableUntil: null }, { reopenableUntil: { lte: now } }],
-        user: { accountStatus: { in: PAYOUT_ELIGIBLE_ACCOUNT_STATUSES } },
-      },
-      orderBy: { id: "asc" },
-      take,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      select: { id: true, userId: true, payoutBankAccountId: true },
-    });
-  },
-
-  async markPayoutBlocked(userId: string, client: DbClient = prisma): Promise<void> {
-    await client.accountClosureRequest.updateMany({
-      where: {
-        userId,
-        status: AccountClosureStatus.COMPLETED,
-        payoutBankAccountId: { not: null },
-        payoutBlockedAt: null,
-      },
-      data: { payoutBlockedAt: new Date() },
-    });
-  },
-
-  async findAwaitingNewPayoutDetails(
-    where: { id: string } | { userId: string },
-    client: DbClient = prisma,
-  ): Promise<{ id: string; userId: string } | null> {
-    const [closure] = await client.accountClosureRequest.findMany({
-      where: { ...where, ...awaitingNewPayoutDetailsWhere },
-      orderBy: [{ requestedAt: "desc" }, { id: "desc" }],
-      take: SINGLE_CLOSURE,
-      select: { id: true, userId: true },
-    });
-    return closure ?? null;
-  },
-
-  async replacePayoutAccountWhileBlocked(
-    requestId: string,
-    bankAccountId: string,
-    client: DbClient,
-  ): Promise<boolean> {
-    const { count } = await client.accountClosureRequest.updateMany({
-      where: { id: requestId, ...awaitingNewPayoutDetailsWhere },
-      data: { payoutBankAccountId: bankAccountId },
-    });
-    return count > NO_ROWS;
-  },
-
-  async clearPayoutBlockForVerifiedAccount(bankAccountId: string, client: DbClient): Promise<void> {
-    await client.accountClosureRequest.updateMany({
-      where: { payoutBankAccountId: bankAccountId, ...awaitingNewPayoutDetailsWhere },
-      data: { payoutBlockedAt: null },
-    });
-  },
-
-  async markPayoutSettled(requestId: string, client: DbClient = prisma): Promise<void> {
-    await client.accountClosureRequest.update({
-      where: { id: requestId },
-      data: { payoutSettledAt: new Date() },
-    });
   },
 
   listForAdmin({

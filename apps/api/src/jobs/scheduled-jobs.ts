@@ -4,11 +4,9 @@ import {
   runIdempotencyKeyRetentionSweep,
 } from "#lib/idempotency.utils.js";
 import { nextIsoWeekStart } from "#lib/iso-week.utils.js";
-import { accountClosurePayoutService } from "#modules/account-privacy/account-closure.payout.js";
 import { accountClosureReminderService } from "#modules/account-privacy/account-closure.reminder.js";
 import { accountErasureWorker } from "#modules/account-privacy/account-erasure.worker.js";
 import {
-  CLOSURE_PAYOUT_SWEEP_INTERVAL_MS,
   ERASURE_SWEEP_INTERVAL_MS,
   REOPEN_REMINDER_SWEEP_INTERVAL_MS,
 } from "#modules/account-privacy/account-privacy.constants.js";
@@ -148,11 +146,6 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "payment-reconciliation",
     run: runPaymentReconciliationSweep,
     intervalMs: RECONCILE_CHECK_INTERVAL_MS,
-  },
-  {
-    name: "closure-payouts",
-    run: () => accountClosurePayoutService.createDuePayouts(),
-    intervalMs: CLOSURE_PAYOUT_SWEEP_INTERVAL_MS,
   },
   {
     name: "closure-reopen-reminder",
