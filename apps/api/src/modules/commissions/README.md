@@ -90,8 +90,8 @@ from `PENDING` to `AVAILABLE` once the return window clears, stamping `approvedA
 ## Holding a commission
 
 `heldAt` and `heldReason` mark an unpaid commission (pending, approved or available) as disputed.
-A held commission is not counted in the available balance, is not picked for a withdrawal and
-cannot be marked paid. It can still be voided. Staff hold and release it with
+A held commission, whether it is owed to a creator or to a brand for an outfit build, is not
+counted in the available balance, is not picked for a withdrawal and cannot be marked paid. It can still be voided. Staff hold and release it with
 `POST /:id/hold` and `POST /:id/release`. The earnings dashboards still show the commission under
 its normal status.
 

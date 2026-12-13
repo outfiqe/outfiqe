@@ -228,6 +228,14 @@ export const commissionRepository = {
     return sumAmountsByStatus(grouped);
   },
 
+  async sumAvailableForBrand(recipientBrandId: string, client: DbClient = prisma): Promise<number> {
+    const { _sum } = await client.creatorCommission.aggregate({
+      where: { recipientBrandId, status: CommissionStatus.AVAILABLE, heldAt: null },
+      _sum: { amount: true },
+    });
+    return _sum.amount ?? NO_ROWS;
+  },
+
   async hasAnyForPerson(creatorId: string): Promise<boolean> {
     const commission = await prisma.creatorCommission.findFirst({
       where: { creatorId },
@@ -241,7 +249,7 @@ export const commissionRepository = {
     recipientBrandId: string,
   ): Promise<AvailableLedgerRow[]> {
     return client.creatorCommission.findMany({
-      where: { recipientBrandId, status: CommissionStatus.AVAILABLE },
+      where: { recipientBrandId, status: CommissionStatus.AVAILABLE, heldAt: null },
       orderBy: { createdAt: "asc" },
       select: { id: true, amount: true, createdAt: true },
     });
@@ -250,7 +258,7 @@ export const commissionRepository = {
   async markAvailableAsPaid(client: DbClient, ids: string[]): Promise<number> {
     if (ids.length === NO_ROWS) return NO_ROWS;
     const result = await client.creatorCommission.updateMany({
-      where: { id: { in: ids }, status: CommissionStatus.AVAILABLE },
+      where: { id: { in: ids }, status: CommissionStatus.AVAILABLE, heldAt: null },
       data: { status: CommissionStatus.PAID, paidAt: new Date() },
     });
     return result.count;

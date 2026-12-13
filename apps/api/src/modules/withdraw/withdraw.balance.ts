@@ -1,9 +1,5 @@
 import { prisma } from "#db/prisma.js";
-import {
-  BrandPayoutStatus,
-  CommissionStatus,
-  OutfitOfferPayoutStatus,
-} from "#generated/prisma/enums.js";
+import { BrandPayoutStatus, OutfitOfferPayoutStatus } from "#generated/prisma/enums.js";
 import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
 import { logisticsRiderPayRepository } from "#modules/logistics/rider-pay/rider-pay.repository.js";
@@ -28,14 +24,11 @@ const sumAvailableLedgerRows = async (owner: OwnerContext, client: DbClient): Pr
       availableRiderEarnings
     );
   }
-  const [payoutSums, buildCommissionSums] = await Promise.all([
+  const [payoutSums, availableBuildCommissionAmount] = await Promise.all([
     brandPayoutRepository.sumByStatusForBrand(owner.brandId, client),
-    commissionRepository.sumByStatusForBrand(owner.brandId, client),
+    commissionRepository.sumAvailableForBrand(owner.brandId, client),
   ]);
-  return (
-    (payoutSums[BrandPayoutStatus.AVAILABLE] ?? 0) +
-    (buildCommissionSums[CommissionStatus.AVAILABLE] ?? 0)
-  );
+  return (payoutSums[BrandPayoutStatus.AVAILABLE] ?? 0) + availableBuildCommissionAmount;
 };
 
 export const getAvailableLedgerBalance = async (
