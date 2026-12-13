@@ -21,11 +21,9 @@ import { useClosureRequest } from "../hooks/useClosureRequest";
 import { CLOSURE_BLOCKED_CODE, readClosureBlockerMessages } from "../utils/closureBlockers";
 import { ClosureBlockedNotice } from "./ClosureBlockedNotice";
 import { ClosureExplanation } from "./ClosureExplanation";
-import { ClosurePayoutChoice } from "./ClosurePayoutChoice";
 import { PrivacySection } from "./PrivacySection";
 
 const REASON_MAX_LENGTH = 1_000;
-const FIRST_ACCOUNT_INDEX = 0;
 const ACCOUNT_CLOSED_PATH = "/account-closed";
 
 const IMMEDIATE_CLOSURE_COPY = {
@@ -58,7 +56,6 @@ export const AccountClosureSection = () => {
   const [reason, setReason] = useState("");
   const [password, setPassword] = useState("");
   const [isConfirming, setIsConfirming] = useState(false);
-  const [chosenPayoutAccountId, setChosenPayoutAccountId] = useState<string | null>(null);
   const { data: latestRequest } = closureRequest;
   const pendingRequest = latestRequest?.status === "PENDING" ? latestRequest : null;
   const isPending = closureRequest.isPending || closureOptions.isPending;
@@ -68,11 +65,6 @@ export const AccountClosureSection = () => {
   const isReady = !isPending && !isError;
   const requiresPassword = closureOptions.data?.requiresPassword === true;
   const isMissingPassword = requiresPassword && !password;
-  const isMoneyOwed = closureOptions.data?.isMoneyOwed === true;
-  const payoutAccounts = closureOptions.data?.payoutAccounts ?? [];
-  const selectedPayoutAccountId =
-    chosenPayoutAccountId ?? payoutAccounts[FIRST_ACCOUNT_INDEX]?.id ?? null;
-  const isMissingPayoutAccount = isMoneyOwed && !selectedPayoutAccountId;
   const canStartClosure = isReady && (isImmediate || !pendingRequest);
 
   const { error: closureError } = requestClosure;
@@ -96,7 +88,6 @@ export const AccountClosureSection = () => {
       {
         reason: reason.trim() || undefined,
         password: password || undefined,
-        payoutBankAccountId: (isMoneyOwed && selectedPayoutAccountId) || undefined,
       },
       {
         onSuccess: ({ status }) => {
@@ -144,7 +135,7 @@ export const AccountClosureSection = () => {
 
       {canStartClosure && (
         <>
-          <ClosureExplanation isMoneyOwed={isMoneyOwed} />
+          <ClosureExplanation />
           <Label htmlFor={reasonId}>Reason (optional)</Label>
           <Textarea
             id={reasonId}
@@ -152,13 +143,6 @@ export const AccountClosureSection = () => {
             maxLength={REASON_MAX_LENGTH}
             onChange={(event) => setReason(event.target.value)}
           />
-          {isMoneyOwed && (
-            <ClosurePayoutChoice
-              accounts={payoutAccounts}
-              selectedAccountId={selectedPayoutAccountId}
-              onSelect={setChosenPayoutAccountId}
-            />
-          )}
           {requiresPassword && (
             <div className="mt-3">
               <Label htmlFor={passwordId}>Current password</Label>
@@ -175,7 +159,7 @@ export const AccountClosureSection = () => {
             variant="outline"
             size="sm"
             className="mt-3"
-            disabled={isMissingPassword || isMissingPayoutAccount}
+            disabled={isMissingPassword}
             onClick={() => setIsConfirming(true)}
           >
             {copy.openButton}

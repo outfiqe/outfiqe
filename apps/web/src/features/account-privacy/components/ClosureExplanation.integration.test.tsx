@@ -13,16 +13,14 @@ const { downloadJsonFileMock } = vi.hoisted(() => ({ downloadJsonFileMock: vi.fn
 
 vi.mock("../utils/downloadJsonFile", () => ({ downloadJsonFile: downloadJsonFileMock }));
 
-const renderExplanation = (isMoneyOwed: boolean) =>
-  render(<ClosureExplanation isMoneyOwed={isMoneyOwed} />, {
-    wrapper: createQueryClientWrapper(),
-  });
+const renderExplanation = () =>
+  render(<ClosureExplanation />, { wrapper: createQueryClientWrapper() });
 
 beforeEach(() => downloadJsonFileMock.mockReset());
 
 describe("ClosureExplanation", () => {
   it("explains what is hidden, deleted and kept under a logical heading hierarchy", () => {
-    renderExplanation(false);
+    renderExplanation();
 
     expect(
       screen.getByRole("heading", { level: 3, name: /before you close/i }),
@@ -40,21 +38,12 @@ describe("ClosureExplanation", () => {
   });
 
   it("states the reopen window from the shared constant", () => {
-    renderExplanation(false);
+    renderExplanation();
 
     expect(
       screen.getByText(new RegExp(`within ${ACCOUNT_REOPEN_WINDOW_DAYS} days`)),
     ).toBeInTheDocument();
     expect(screen.getByText(/reminder/)).toBeInTheDocument();
-  });
-
-  it("explains the payout only when money is owed", () => {
-    const { unmount } = renderExplanation(false);
-    expect(screen.queryByText(CLOSURE_EXPLANATION_COPY.moneyOwedText)).not.toBeInTheDocument();
-    unmount();
-
-    renderExplanation(true);
-    expect(screen.getByText(CLOSURE_EXPLANATION_COPY.moneyOwedText)).toBeInTheDocument();
   });
 
   it("downloads the person's data through the existing export", async () => {
@@ -64,7 +53,7 @@ describe("ClosureExplanation", () => {
         HttpResponse.json({ success: true, message: "Done.", data: exportedData }),
       ),
     );
-    renderExplanation(false);
+    renderExplanation();
 
     await userEvent.click(
       within(
@@ -82,7 +71,7 @@ describe("ClosureExplanation", () => {
     mswServer.use(
       http.get("/api/account/data-export", () => new HttpResponse(null, { status: 500 })),
     );
-    renderExplanation(false);
+    renderExplanation();
 
     await userEvent.click(screen.getByRole("button", { name: "Download my data" }));
 

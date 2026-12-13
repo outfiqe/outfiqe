@@ -29,30 +29,10 @@ const pendingRequest = {
 
 const envelope = (data: unknown) => HttpResponse.json({ success: true, message: "Done.", data });
 
-const SAVINGS_ACCOUNT = {
-  id: "account-1",
-  bankName: "Nabil Bank",
-  accountNumberLast4: "4321",
-  isDefault: true,
-};
-const SECOND_ACCOUNT = {
-  id: "account-2",
-  bankName: "Global IME Bank",
-  accountNumberLast4: "8765",
-  isDefault: false,
-};
-
-const useClosureOptions = (
-  isImmediate: boolean,
-  requiresPassword = false,
-  {
-    isMoneyOwed = false,
-    payoutAccounts = [],
-  }: { isMoneyOwed?: boolean; payoutAccounts?: unknown[] } = {},
-) =>
+const useClosureOptions = (isImmediate: boolean, requiresPassword = false) =>
   mswServer.use(
     http.get("/api/account/closure-options", () =>
-      envelope({ isImmediate, requiresPassword, isMoneyOwed, payoutAccounts }),
+      envelope({ isImmediate, requiresPassword, isMoneyOwed: false }),
     ),
   );
 
@@ -89,7 +69,7 @@ describe("AccountClosureSection", () => {
     expect(logoutMock).toHaveBeenCalled();
   });
 
-  it("shows the explanation before the close button, with the payout note only when owed", async () => {
+  it("shows the explanation before the close button", async () => {
     useClosureOptions(true);
     mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
     renderSection();
@@ -101,15 +81,6 @@ describe("AccountClosureSection", () => {
     expect(
       explanationHeading.compareDocumentPosition(openButton) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.queryByText(/We will email you about the payout/)).not.toBeInTheDocument();
-  });
-
-  it("includes the payout note in the explanation when money is owed", async () => {
-    useClosureOptions(true, false, { isMoneyOwed: true, payoutAccounts: [SAVINGS_ACCOUNT] });
-    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
-    renderSection();
-
-    expect(await screen.findByText(/We will email you about the payout/)).toBeInTheDocument();
   });
 
   it("asks for the current password and sends it with the request", async () => {
@@ -142,7 +113,7 @@ describe("AccountClosureSection", () => {
             success: false,
             code: "CLOSURE_BLOCKED",
             message: "Your account can't be closed yet.",
-            details: { reasons: ["OPEN_ORDERS", "PAYOUT_ACCOUNT_NEEDED"] },
+            details: { reasons: ["OPEN_ORDERS", "RECENT_DELIVERIES"] },
           },
           { status: 409 },
         ),
@@ -155,56 +126,8 @@ describe("AccountClosureSection", () => {
     expect(
       await screen.findByText("You have orders that haven't been delivered or cancelled yet."),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Add a verified bank account in your wallet/)).toBeInTheDocument();
+    expect(screen.getByText(/An order reached you in the last/)).toBeInTheDocument();
     expect(logoutMock).not.toHaveBeenCalled();
-  });
-
-  it("asks which bank account to pay when earnings are owed and sends the choice", async () => {
-    useClosureOptions(true, false, {
-      isMoneyOwed: true,
-      payoutAccounts: [SAVINGS_ACCOUNT, SECOND_ACCOUNT],
-    });
-    let submittedBody: unknown = null;
-    mswServer.use(
-      http.get("/api/account/closure-request", () => envelope(null)),
-      http.post("/api/account/closure-request", async ({ request }) => {
-        submittedBody = await request.json();
-        return envelope({ ...pendingRequest, status: "COMPLETED" });
-      }),
-    );
-    renderSection();
-
-    expect(await screen.findByText("Account ending 4321")).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText(/Global IME Bank/));
-    await confirmImmediateClosure();
-
-    await waitFor(() => expect(submittedBody).toEqual({ payoutBankAccountId: "account-2" }));
-  });
-
-  it("pays the first account by default", async () => {
-    useClosureOptions(true, false, { isMoneyOwed: true, payoutAccounts: [SAVINGS_ACCOUNT] });
-    let submittedBody: unknown = null;
-    mswServer.use(
-      http.get("/api/account/closure-request", () => envelope(null)),
-      http.post("/api/account/closure-request", async ({ request }) => {
-        submittedBody = await request.json();
-        return envelope({ ...pendingRequest, status: "COMPLETED" });
-      }),
-    );
-    renderSection();
-
-    await confirmImmediateClosure();
-
-    await waitFor(() => expect(submittedBody).toEqual({ payoutBankAccountId: "account-1" }));
-  });
-
-  it("will not start closing while earnings are owed and no bank account is verified", async () => {
-    useClosureOptions(true, false, { isMoneyOwed: true, payoutAccounts: [] });
-    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
-    renderSection();
-
-    expect(await screen.findByRole("link", { name: "wallet" })).toHaveAttribute("href", "/wallet");
-    expect(screen.getByRole("button", { name: "Close my account" })).toBeDisabled();
   });
 
   it("sends a closure request after confirmation and shows its code", async () => {

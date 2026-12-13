@@ -11,9 +11,6 @@ export const CLOSURE_EXPLANATION_COPY = {
     "Orders, payments and other financial records that the law requires us to keep.",
     "Anything under an open report or a legal hold, until that is resolved.",
   ],
-  moneyOwedHeading: "Money you are owed",
-  moneyOwedText:
-    "After the reopen window we pay what you are owed to the verified bank account you choose below. We will email you about the payout.",
   reopenHeading: "Changing your mind",
   reopenText: `You can reopen your account within ${ACCOUNT_REOPEN_WINDOW_DAYS} days. We email you a reminder before that time ends.`,
   downloadHeading: "Your data",

@@ -6,7 +6,6 @@ export const PRIVATE_PATH_PREFIXES = [
   "/reset-password",
   "/verify-email",
   "/reopen-account",
-  "/closure-payout-details",
   "/account-closed",
   "/dashboard",
   "/overview",
