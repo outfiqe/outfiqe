@@ -5,22 +5,34 @@ import type {
   PublicPolicyVersion,
   PublicPolicyVersionSummary,
 } from "@outfiqe/types";
+import * as Sentry from "@sentry/nextjs";
 
-import { serverApiRequest } from "@/shared/lib/serverApiClient";
+import { ServerApiError, serverApiRequest } from "@/shared/lib/serverApiClient";
 import { SHARED_CONTENT_REVALIDATE_SECONDS } from "@/shared/lib/serverCacheTags";
 
 const VERSION_HISTORY_PAGE_SIZE = 100;
+const POLICY_NOT_FOUND_ERROR_CODE = "POLICY_VERSION_NOT_FOUND";
+
+export type CurrentPolicyResult =
+  | { status: "current"; policy: PublicPolicyVersion }
+  | { status: "none" }
+  | { status: "unavailable" };
 
 const cachedRequest = <Result>(path: string): Promise<Result> =>
   serverApiRequest<Result>(path, { revalidateSeconds: SHARED_CONTENT_REVALIDATE_SECONDS });
 
 export const getCurrentPolicyServer = async (
   documentType: PolicyDocumentType,
-): Promise<PublicPolicyVersion | null> => {
+): Promise<CurrentPolicyResult> => {
   try {
-    return await cachedRequest<PublicPolicyVersion>(`/policies/${documentType}`);
-  } catch {
-    return null;
+    const policy = await cachedRequest<PublicPolicyVersion>(`/policies/${documentType}`);
+    return { status: "current", policy };
+  } catch (error) {
+    if (error instanceof ServerApiError && error.code === POLICY_NOT_FOUND_ERROR_CODE) {
+      return { status: "none" };
+    }
+    Sentry.captureException(error, { tags: { feature: "policies", documentType } });
+    return { status: "unavailable" };
   }
 };
 

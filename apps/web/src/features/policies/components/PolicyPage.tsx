@@ -1,10 +1,13 @@
 import type { PolicyDocumentType } from "@outfiqe/types";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { MarketingShell } from "@/features/marketing";
 import type { Breadcrumb } from "@/shared/seo";
 
 import { getCurrentPolicyServer, getPolicyHistoryServer } from "../api/policiesServer";
+import { buildPolicyPath } from "../constants/policyDocuments";
+import { PolicyUnavailableNotice } from "./PolicyUnavailableNotice";
 import { PolicyVersionHistory } from "./PolicyVersionHistory";
 import { PublishedPolicyDocument } from "./PublishedPolicyDocument";
 
@@ -15,18 +18,25 @@ type PolicyPageProps = {
 };
 
 export const PolicyPage = async ({ documentType, breadcrumbs, children }: PolicyPageProps) => {
-  const publishedVersion = await getCurrentPolicyServer(documentType);
-  const history = publishedVersion ? await getPolicyHistoryServer(documentType) : null;
+  const currentPolicy = await getCurrentPolicyServer(documentType);
+  if (currentPolicy.status === "unavailable") await connection();
+  const history =
+    currentPolicy.status === "current" ? await getPolicyHistoryServer(documentType) : null;
 
   return (
     <MarketingShell width="prose" breadcrumbs={breadcrumbs}>
-      {publishedVersion ? (
+      {currentPolicy.status === "current" ? (
         <>
-          <PublishedPolicyDocument version={publishedVersion} />
+          <PublishedPolicyDocument version={currentPolicy.policy} />
           <PolicyVersionHistory documentType={documentType} versions={history} />
         </>
       ) : (
-        children
+        <>
+          {currentPolicy.status === "unavailable" && (
+            <PolicyUnavailableNotice retryPath={buildPolicyPath(documentType)} />
+          )}
+          {children}
+        </>
       )}
     </MarketingShell>
   );
