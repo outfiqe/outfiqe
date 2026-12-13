@@ -2,7 +2,9 @@ import { PUBLIC_BUILD_SORT, type PublicBuildSort } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import { OutfitPhotoKind, OutfitStatus, OutfitVisibility } from "#generated/prisma/enums.js";
+import { type AfterCommitEffect, NO_AFTER_COMMIT_EFFECT } from "#lib/after-commit.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { assertCanEngage } from "#lib/engagement-guard.utils.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
@@ -387,6 +389,44 @@ export const outfitSocialService = {
         metadata: { outfitId },
       });
     }
+  },
+
+  async removeReportedComment(
+    moderatorId: string,
+    commentId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<AfterCommitEffect> {
+    const comment = await outfitSocialRepository.findComment(commentId, tx);
+    if (!comment) return NO_AFTER_COMMIT_EFFECT;
+
+    await outfitSocialRepository.softDeleteCommentInTransaction(tx, commentId, new Date());
+    return () =>
+      platformAudit.record({
+        actorUserId: moderatorId,
+        action: PLATFORM_AUDIT_ACTION.OUTFIT_BUILD_COMMENT_REMOVED_BY_ADMIN,
+        summary: `Removed a chime by ${comment.userId} on a build`,
+        onBehalfOfUserId: comment.userId,
+        targetType: OUTFIT_COMMENT_AUDIT_TARGET_TYPE,
+        targetId: commentId,
+        metadata: { outfitId: comment.outfitId },
+      });
+  },
+
+  async removeReportedBuild(
+    moderatorId: string,
+    outfitId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<AfterCommitEffect> {
+    const isRemoved = await outfitSocialRepository.markRemoved(outfitId, new Date(), tx);
+    if (!isRemoved) throw outfitErrors.notFound();
+    return () =>
+      platformAudit.record({
+        actorUserId: moderatorId,
+        action: PLATFORM_AUDIT_ACTION.OUTFIT_BUILD_REMOVED_BY_ADMIN,
+        summary: "Removed a build from public view",
+        targetType: OUTFIT_AUDIT_TARGET_TYPE,
+        targetId: outfitId,
+      });
   },
 
   async removeBuild(principal: ModerationPrincipal, outfitId: string): Promise<void> {

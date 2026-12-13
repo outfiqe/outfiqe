@@ -5,6 +5,7 @@ import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { OutfitMemberRole, OutfitStatus, OutfitVisibility } from "#generated/prisma/enums.js";
 import { visiblePersonSql } from "#lib/person-visibility.utils.js";
+import type { DbClient } from "#types/db.types.js";
 
 import { HIDDEN_OWNER_MEMBER_WHERE } from "../outfit.query-helpers.js";
 
@@ -341,8 +342,8 @@ export const outfitSocialRepository = {
     });
   },
 
-  async findComment(commentId: string) {
-    return prisma.outfitComment.findFirst({
+  async findComment(commentId: string, client: DbClient = prisma) {
+    return client.outfitComment.findFirst({
       where: { id: commentId, deletedAt: null },
       select: { id: true, outfitId: true, userId: true, parentCommentId: true },
     });
@@ -370,38 +371,50 @@ export const outfitSocialRepository = {
     });
   },
 
-  async softDeleteComment(commentId: string, deletedAt: Date): Promise<boolean> {
-    return prisma.$transaction(async (tx) => {
-      const { count: deletedCount } = await tx.outfitComment.updateMany({
-        where: { id: commentId, deletedAt: null },
-        data: { deletedAt },
-      });
-      if (deletedCount === NO_ROWS) return COMMENT_NOT_DELETED;
-
-      const comment = await tx.outfitComment.findUniqueOrThrow({
-        where: { id: commentId },
-        select: { outfitId: true, parentCommentId: true },
-      });
-      const { count: hiddenReplyCount } = await tx.outfitComment.updateMany({
-        where: { parentCommentId: commentId, deletedAt: null },
-        data: { deletedAt },
-      });
-      await tx.outfit.update({
-        where: { id: comment.outfitId },
-        data: { commentCount: { decrement: ONE + hiddenReplyCount } },
-      });
-      if (comment.parentCommentId) {
-        await tx.outfitComment.update({
-          where: { id: comment.parentCommentId },
-          data: { replyCount: { decrement: ONE } },
-        });
-      }
-      return COMMENT_DELETED;
+  async softDeleteCommentInTransaction(
+    tx: Prisma.TransactionClient,
+    commentId: string,
+    deletedAt: Date,
+  ): Promise<boolean> {
+    const { count: deletedCount } = await tx.outfitComment.updateMany({
+      where: { id: commentId, deletedAt: null },
+      data: { deletedAt },
     });
+    if (deletedCount === NO_ROWS) return COMMENT_NOT_DELETED;
+
+    const comment = await tx.outfitComment.findUniqueOrThrow({
+      where: { id: commentId },
+      select: { outfitId: true, parentCommentId: true },
+    });
+    const { count: hiddenReplyCount } = await tx.outfitComment.updateMany({
+      where: { parentCommentId: commentId, deletedAt: null },
+      data: { deletedAt },
+    });
+    await tx.outfit.update({
+      where: { id: comment.outfitId },
+      data: { commentCount: { decrement: ONE + hiddenReplyCount } },
+    });
+    if (comment.parentCommentId) {
+      await tx.outfitComment.update({
+        where: { id: comment.parentCommentId },
+        data: { replyCount: { decrement: ONE } },
+      });
+    }
+    return COMMENT_DELETED;
   },
 
-  async markRemoved(outfitId: string, removedAt: Date): Promise<boolean> {
-    const { count: removedCount } = await prisma.outfit.updateMany({
+  async softDeleteComment(commentId: string, deletedAt: Date): Promise<boolean> {
+    return prisma.$transaction((tx) =>
+      outfitSocialRepository.softDeleteCommentInTransaction(tx, commentId, deletedAt),
+    );
+  },
+
+  async markRemoved(
+    outfitId: string,
+    removedAt: Date,
+    client: DbClient = prisma,
+  ): Promise<boolean> {
+    const { count: removedCount } = await client.outfit.updateMany({
       where: { id: outfitId, removedAt: null },
       data: { removedAt },
     });

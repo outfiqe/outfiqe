@@ -19,6 +19,7 @@ import {
 } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { moderationRecordRepository } from "#modules/moderation-records/moderation-record.repository.js";
+import type { DbClient } from "#types/db.types.js";
 
 import type {
   ContentReportListItem,
@@ -403,8 +404,8 @@ export const contentReportRepository = {
     return prisma.contentReport.create({ data, select: { id: true } });
   },
 
-  incrementUserFlagCount(userId: string): Promise<unknown> {
-    return prisma.user.update({
+  incrementUserFlagCount(userId: string, client: DbClient = prisma): Promise<unknown> {
+    return client.user.update({
       where: { id: userId },
       data: { contentFlagCount: { increment: 1 } },
     });
@@ -457,14 +458,17 @@ export const contentReportRepository = {
     });
   },
 
-  resolveWithModerationRecord({
-    reportId,
-    status,
-    resolutionNote,
-    resolvedById,
-    resolvedAt,
-    moderationRecord,
-  }: ResolveReportInput): Promise<void> {
+  resolveWithModerationRecord<Outcome>(
+    {
+      reportId,
+      status,
+      resolutionNote,
+      resolvedById,
+      resolvedAt,
+      moderationRecord,
+    }: ResolveReportInput,
+    applyDecision: (tx: Prisma.TransactionClient) => Promise<Outcome>,
+  ): Promise<Outcome> {
     return prisma.$transaction(async (tx) => {
       const { count: resolvedCount } = await tx.contentReport.updateMany({
         where: { id: reportId, status: ContentReportStatus.OPEN },
@@ -485,6 +489,8 @@ export const contentReportRepository = {
         decidedBy: ModerationDecidedBy.MODERATOR,
         decidedById: resolvedById,
       });
+
+      return applyDecision(tx);
     });
   },
 };

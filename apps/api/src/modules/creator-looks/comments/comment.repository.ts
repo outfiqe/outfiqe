@@ -6,6 +6,7 @@ import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
 import { isPubliclyVisiblePerson, visiblePersonSql } from "#lib/person-visibility.utils.js";
+import type { DbClient } from "#types/db.types.js";
 
 import {
   COMMENT_REPLY_PREVIEW_COUNT,
@@ -19,6 +20,12 @@ import type {
   CommentReplyRecord,
 } from "../creator-look.types.js";
 import type { SimpleCursor } from "../creator-look.utils.js";
+
+type SoftDeleteCommentParams = {
+  commentId: string;
+  lookId: string;
+  parentCommentId: string | null;
+};
 
 type CommentUserRow = {
   id: string;
@@ -207,55 +214,61 @@ export const creatorLookCommentRepository = {
     });
   },
 
-  async findCommentById(commentId: string): Promise<{
+  async findCommentById(
+    commentId: string,
+    client: DbClient = prisma,
+  ): Promise<{
     id: string;
     creatorLookId: string;
     userId: string;
     parentCommentId: string | null;
   } | null> {
-    return prisma.creatorLookComment.findFirst({
+    return client.creatorLookComment.findFirst({
       where: { id: commentId, deletedAt: null },
       select: { id: true, creatorLookId: true, userId: true, parentCommentId: true },
     });
   },
 
-  async softDeleteComment(params: {
-    commentId: string;
-    lookId: string;
-    parentCommentId: string | null;
-  }): Promise<void> {
+  async softDeleteCommentInTransaction(
+    tx: Prisma.TransactionClient,
+    params: SoftDeleteCommentParams,
+  ): Promise<void> {
     const { commentId, lookId, parentCommentId } = params;
     const now = new Date();
 
-    await prisma.$transaction(async (tx) => {
-      if (parentCommentId) {
-        await tx.creatorLookComment.update({
-          where: { id: commentId },
-          data: { deletedAt: now },
-        });
-        await tx.creatorLookComment.update({
-          where: { id: parentCommentId },
-          data: { replyCount: { decrement: 1 } },
-        });
-        await tx.creatorLook.update({
-          where: { id: lookId },
-          data: { commentCount: { decrement: 1 } },
-        });
-        return;
-      }
-
-      const { count: removedCount } = await tx.creatorLookComment.updateMany({
-        where: {
-          deletedAt: null,
-          OR: [{ id: commentId }, { parentCommentId: commentId }],
-        },
+    if (parentCommentId) {
+      await tx.creatorLookComment.update({
+        where: { id: commentId },
         data: { deletedAt: now },
+      });
+      await tx.creatorLookComment.update({
+        where: { id: parentCommentId },
+        data: { replyCount: { decrement: 1 } },
       });
       await tx.creatorLook.update({
         where: { id: lookId },
-        data: { commentCount: { decrement: removedCount } },
+        data: { commentCount: { decrement: 1 } },
       });
+      return;
+    }
+
+    const { count: removedCount } = await tx.creatorLookComment.updateMany({
+      where: {
+        deletedAt: null,
+        OR: [{ id: commentId }, { parentCommentId: commentId }],
+      },
+      data: { deletedAt: now },
     });
+    await tx.creatorLook.update({
+      where: { id: lookId },
+      data: { commentCount: { decrement: removedCount } },
+    });
+  },
+
+  async softDeleteComment(params: SoftDeleteCommentParams): Promise<void> {
+    await prisma.$transaction((tx) =>
+      creatorLookCommentRepository.softDeleteCommentInTransaction(tx, params),
+    );
   },
 
   async listReplies(

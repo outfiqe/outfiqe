@@ -115,8 +115,12 @@ export const productRepository = {
     });
   },
 
-  async reject(id: string, reviewedById: string): Promise<ProductRecord> {
-    return prisma.product.update({
+  async reject(
+    id: string,
+    reviewedById: string,
+    client: DbClient = prisma,
+  ): Promise<ProductRecord> {
+    return client.product.update({
       where: { id },
       data: { status: ProductStatus.REJECTED, reviewedAt: new Date(), reviewedById },
     });

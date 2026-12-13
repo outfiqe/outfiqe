@@ -5,9 +5,11 @@
 Trust & safety on the `/explore` feed: a public "report this" path for a viewer who spots spam,
 harassment, or worse on a creator's look, an outfit build, or a comment on either, landing in one
 platform-staff review queue. Also the intake for the moderator-initiated takedowns built into
-`../creator-looks` (`creatorLookService.remove`/`removeComment`) and `../outfits`
-(`outfitSocialService.removeBuild`/`removeComment`) — resolving a report with `REMOVE_CONTENT`
-calls those same code paths rather than re-implementing the takedown here.
+`../creator-looks` (`creatorLookService.removeReportedLook`/`removeReportedComment`), `../outfits`
+(`outfitSocialService.removeReportedBuild`/`removeReportedComment`,
+`outfitPhotoService.removeReportedPhoto`) and `../products` (`productRepository.reject`) — resolving
+a report with `REMOVE_CONTENT` runs those owning-module removals inside the resolution transaction
+rather than re-implementing the takedown here.
 
 This README also documents the shared automatic content check
 (`src/shared/utils/content-check.utils.ts`, word lists in
@@ -27,10 +29,10 @@ See "Automatic content check" below.
   already been removed), `listReports` / `countOpen`, and `resolveReport` — on `REMOVE_CONTENT` it
   first explicitly checks
   `platformAccessService.principalHasPermission(principal, CONTENT_MODERATE_PERMISSION_KEY)` itself
-  (a clear 403 if missing); it then resolves the report and writes its moderation record in one
-  transaction, records a `content-report.resolved` platform audit entry, and only afterwards
-  delegates the actual takedown to `creatorLookService.remove`/`removeComment` and bumps the target
-  author's `contentFlagCount`.
+  (a clear 403 if missing); it then resolves the report, writes its moderation record, removes the
+  content and bumps the target author's `contentFlagCount` in one transaction, and only after the
+  commit records the `content-report.resolved` platform audit entry and runs the removal's
+  after-commit effect (its audit entry, and for a drop the worn-by recount).
 - `content-report.repository.ts` — Prisma queries: `findReportableTarget` (branches on
   `ContentReportTarget` since a look and a comment live in different tables — there's no single
   polymorphic relation Prisma can join), `create`, `countOpen`, the keyset-paginated `listForAdmin`
@@ -54,10 +56,9 @@ direct admin takedown works.
 `platformAccessService.principalHasPermission` (explicit 403 if it fails) →
 `contentReport.repository.resolveWithModerationRecord` (one transaction: guarded
 `updateMany ... WHERE status = OPEN`, a 409 when it matches nothing, then the
-`moderationRecord` insert) → `platformAudit.record` → (`REMOVE_CONTENT` only)
-`creatorLookService.remove` / `.removeComment` (the same function a direct
-`DELETE /api/creator-looks/:lookId[/comments/:commentId]` call uses, principal-checked and
-audit-logged there) → `contentReport.repository.incrementUserFlagCount`.
+`moderationRecord` insert, then for `REMOVE_CONTENT` the owning module's `removeReported*` with the
+transaction client, then `contentReport.repository.incrementUserFlagCount` when the target has an
+author) → `platformAudit.record` → the removal's after-commit effect.
 
 ## Non-obvious rationale
 
@@ -100,12 +101,14 @@ different moderator deleted it directly moments earlier), it marks the report `A
 `creatorLookService` would otherwise raise. The moderation record notes this as
 `targetExisted: false`.
 
-**The decision is committed before the takedown runs.** The report update and its immutable
-moderation record share one transaction, guarded by `status = OPEN`, so two moderators resolving at
-once get one success and one 409, and a failed record insert leaves the report open. The takedown
-runs after the commit: if it fails, the error still reaches the client but the decision stands and
-is on record (the audit entry is written right after the commit, because `platformAudit.record`
-does not take a transaction client). See `../moderation-records`.
+**The decision and the takedown commit together.** The report update, its immutable moderation
+record, the content removal and the author's flag count share one transaction, guarded by
+`status = OPEN`, so two moderators resolving at once get one success and one 409, and a failed
+record insert or a failed removal leaves the report open and retryable. Work that must not run
+inside a transaction (platform audit entries, worn-by recounts) is returned by each removal as an
+`AfterCommitEffect` and runs once the transaction has committed; `platformAudit.record` does not
+take a transaction client and never throws. The permission check for removal happens once in
+`resolveReport`, so the `removeReported*` methods do not repeat it. See `../moderation-records`.
 
 **Five target types, one queue.** `ContentReportTarget` covers `CREATOR_LOOK`,
 `CREATOR_LOOK_COMMENT`, `OUTFIT_BUILD`, `OUTFIT_BUILD_COMMENT` and `OUTFIT_PHOTO`.
