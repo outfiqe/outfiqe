@@ -114,7 +114,7 @@
     },
     {
       "name": "Content reports",
-      "description": "Trust & safety on the `/explore` feed: a public \"report this\" path for a viewer who spots spam, harassment, or worse on a creator's look, an outfit build, or a comment on either, landing in one platform-staff review queue. Also the intake for the moderator-initiated takedowns built into `../creator-looks` (`creatorLookService.remove`/`removeComment`) and `../outfits` (`outfitSocialService.removeBuild`/`removeComment`) — resolving a report with `REMOVE_CONTENT` calls those same code paths rather than re-implementing the takedown here."
+      "description": "Trust & safety on the `/explore` feed: a public \"report this\" path for a viewer who spots spam, harassment, or worse on a creator's look, an outfit build, or a comment on either, landing in one platform-staff review queue. Also the intake for the moderator-initiated takedowns built into `../creator-looks` (`creatorLookService.removeReportedLook`/`removeReportedComment`), `../outfits` (`outfitSocialService.removeReportedBuild`/`removeReportedComment`, `outfitPhotoService.removeReportedPhoto`) and `../products` (`productRepository.reject`) — resolving a report with `REMOVE_CONTENT` runs those owning-module removals inside the resolution transaction rather than re-implementing the takedown here."
     },
     {
       "name": "Coupons",
