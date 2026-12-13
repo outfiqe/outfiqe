@@ -65,6 +65,10 @@ export const accountClosuresApi = {
     await apiClient.post(`${BASE_PATH}/${requestId}/complete`, { note });
   },
 
+  async createFinalPayout(requestId: string): Promise<void> {
+    await apiClient.post(`${BASE_PATH}/${requestId}/final-payout`, {});
+  },
+
   async cancel(requestId: string, note?: string): Promise<void> {
     await apiClient.post(`${BASE_PATH}/${requestId}/cancel`, note ? { note } : {});
   },

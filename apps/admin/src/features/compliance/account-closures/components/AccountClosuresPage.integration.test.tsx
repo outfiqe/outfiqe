@@ -130,4 +130,90 @@ describe("AccountClosuresPage", () => {
       screen.queryByRole("button", { name: "Complete closure for Camila" }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows the balance owed and sends it to the finance queue after confirmation", async () => {
+    let payouts = 0;
+    useListHandler([{ ...closureRequest, balanceOwed: 250 }]);
+    mswServer.use(
+      http.post(`${LIST_URL}/request-1/final-payout`, () => {
+        payouts += 1;
+        return HttpResponse.json({ success: true, data: null });
+      }),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Balance owed: Rs. 250")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pay out balance for Camila" }));
+    expect(screen.getByText(/Rs\. 250 goes to the finance queue/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pay out balance" }));
+
+    await waitFor(() => expect(payouts).toBe(1));
+  });
+
+  it("shows the final payout status instead of the button once one is open", async () => {
+    useListHandler([{ ...closureRequest, balanceOwed: 250, hasOpenFinalPayout: true }]);
+    renderPage();
+
+    expect(await screen.findByText("Final payout in the finance queue")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Pay out balance for Camila" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no payout when nothing is owed", async () => {
+    useListHandler([closureRequest]);
+    renderPage();
+
+    expect(await screen.findByText("Balance owed: Rs. 0")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Pay out balance for Camila" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains a failed payout in plain words", async () => {
+    useListHandler([{ ...closureRequest, balanceOwed: 250 }]);
+    mswServer.use(
+      http.post(`${LIST_URL}/request-1/final-payout`, () =>
+        HttpResponse.json(
+          { success: false, code: "FINAL_PAYOUT_NO_BANK_ACCOUNT", message: "Raw server text." },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pay out balance for Camila" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Pay out balance" }));
+
+    expect(await screen.findByText(/no verified bank account yet/)).toBeInTheDocument();
+  });
+
+  it("lists what is still unsettled when completing is blocked", async () => {
+    useListHandler([closureRequest]);
+    mswServer.use(
+      http.post(`${LIST_URL}/request-1/complete`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            code: "CLOSURE_BLOCKED",
+            message: "This account can't be closed yet.",
+            details: { reasons: ["BALANCE_TO_WITHDRAW", "BANK_ACCOUNT_NEEDED"] },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Complete closure for Camila" }),
+    );
+    await userEvent.type(screen.getByLabelText("Note"), "Checked.");
+    await userEvent.click(screen.getByRole("button", { name: "Close account" }));
+
+    expect(await screen.findByText(/still owed a balance/)).toBeInTheDocument();
+    expect(screen.getByText(/no verified bank account/)).toBeInTheDocument();
+  });
 });

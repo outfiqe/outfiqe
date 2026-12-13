@@ -9,6 +9,7 @@ import { formatDateTime, toTitleCase } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
+import { formatRupees } from "@/features/crm/utils/format.utils";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
@@ -17,8 +18,10 @@ import { LoadError } from "../../components/LoadError";
 import { LoadMoreButton } from "../../components/LoadMoreButton";
 import { COMPLIANCE_QUERY_ROOT, LOADING_ROW_COUNT } from "../../constants/compliance.constants";
 import { accountClosuresApi, CLOSURE_STATUS_VALUES } from "../api/accountClosuresApi";
+import { getFinalPayoutErrorMessage } from "../utils/finalPayoutError.utils";
 import type { Resolution } from "./closureResolution.types";
 import { ClosureResolutionModal } from "./ClosureResolutionModal";
+import { FinalPayoutModal } from "./FinalPayoutModal";
 
 const CLOSURES_KEY = [COMPLIANCE_QUERY_ROOT, "account-closures"] as const;
 const STATUS_FILTER = oneOfFilter<AccountClosureStatus>(CLOSURE_STATUS_VALUES, "PENDING");
@@ -39,11 +42,13 @@ type ClosureRowProps = {
   request: AdminAccountClosureRequestView;
   canManage: boolean;
   onResolve: (resolution: Resolution) => void;
+  onPayOutBalance: (request: AdminAccountClosureRequestView) => void;
 };
 
-const ClosureRow = ({ request, canManage, onResolve }: ClosureRowProps) => {
+const ClosureRow = ({ request, canManage, onResolve, onPayOutBalance }: ClosureRowProps) => {
   const { user, status, source, reason, confirmationCode, requestedAt } = request;
   const { resolvedAt, resolvedByName, resolutionNote, reopenedAt } = request;
+  const { balanceOwed, hasOpenFinalPayout } = request;
   const resolutionLabel = status === "REOPENED" ? STATUS_LABELS.COMPLETED : STATUS_LABELS[status];
 
   return (
@@ -74,8 +79,24 @@ const ClosureRow = ({ request, canManage, onResolve }: ClosureRowProps) => {
           Reopened by the account holder {formatDateTime(reopenedAt)}
         </p>
       )}
+      {status === "PENDING" && (
+        <p className="text-foreground">Balance owed: {formatRupees(balanceOwed)}</p>
+      )}
+      {status === "PENDING" && hasOpenFinalPayout && (
+        <p className="text-muted-foreground">Final payout in the finance queue</p>
+      )}
       {status === "PENDING" && canManage && (
         <div className="flex flex-wrap gap-2 pt-1">
+          {balanceOwed > 0 && !hasOpenFinalPayout && (
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={`Pay out balance for ${user.name}`}
+              onClick={() => onPayOutBalance(request)}
+            >
+              Pay out balance
+            </Button>
+          )}
           <Button
             size="sm"
             aria-label={`Complete closure for ${user.name}`}
@@ -102,6 +123,7 @@ export const AccountClosuresPage = () => {
   const canManage = canUse(PLATFORM_MANAGE_PERMISSION.COMPLIANCE);
   const [status, setStatus] = useSearchFilter("status", STATUS_FILTER);
   const [resolution, setResolution] = useState<Resolution | null>(null);
+  const [payoutRequest, setPayoutRequest] = useState<AdminAccountClosureRequestView | null>(null);
 
   const { data, isLoading, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteCursorPage([...CLOSURES_KEY, status], (cursor) =>
@@ -123,12 +145,24 @@ export const AccountClosuresPage = () => {
       accountClosuresApi.cancel(requestId, note || undefined),
     onSuccess: () => setResolution(null),
   });
+  const finalPayout = useApiMutation({
+    successMessage: "Final payout sent to the finance queue.",
+    errorMessage: getFinalPayoutErrorMessage,
+    invalidateKeys: [[...CLOSURES_KEY]],
+    mutationFn: (requestId: string) => accountClosuresApi.createFinalPayout(requestId),
+    onSettled: () => setPayoutRequest(null),
+  });
   const mutationByAction = { complete, cancel };
 
   const switchResolution = (nextResolution: Resolution | null) => {
     complete.reset();
     cancel.reset();
     setResolution(nextResolution);
+  };
+
+  const switchPayoutRequest = (nextRequest: AdminAccountClosureRequestView | null) => {
+    finalPayout.reset();
+    setPayoutRequest(nextRequest);
   };
 
   const confirmResolution = ({ kind, request }: Resolution, note: string) => {
@@ -185,6 +219,7 @@ export const AccountClosuresPage = () => {
             request={request}
             canManage={canManage}
             onResolve={switchResolution}
+            onPayOutBalance={switchPayoutRequest}
           />
         ))}
       </ul>
@@ -194,6 +229,15 @@ export const AccountClosuresPage = () => {
         isFetchingNextPage={isFetchingNextPage}
         onLoadMore={() => void fetchNextPage()}
       />
+
+      {payoutRequest && (
+        <FinalPayoutModal
+          request={payoutRequest}
+          isPending={finalPayout.isPending}
+          onConfirm={() => finalPayout.mutate(payoutRequest.id)}
+          onCancel={() => switchPayoutRequest(null)}
+        />
+      )}
 
       {resolution && (
         <ClosureResolutionModal
