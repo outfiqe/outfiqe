@@ -171,5 +171,9 @@ NOTHING` never raises, so the losing side of a concurrent first-insert just fall
   irrelevant to whether withdrawals work.
 
 - **A withdraw request has a `source`.** `STANDARD` requests follow the policy. `ACCOUNT_CLOSURE`
-  is reserved for a final payout created by staff for a closed account; nothing creates one yet.
-  The source is shown in the admin withdraw list.
+  is the final payout staff create for a pending account closure
+  (`POST /api/platform/account-closure-requests/:requestId/final-payout`, see `account-privacy`).
+  It covers the whole payable balance, skips the minimum, window, attempt limit and cooldown, and
+  then follows the normal approval and mark-paid steps. The source is shown in the admin withdraw
+  list. `getPayableBalance` and `getPayableCreatorBalances` (`withdraw.balance.ts`) are the single
+  definition of what a person can still withdraw; account closure reuses them.

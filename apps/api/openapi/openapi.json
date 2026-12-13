@@ -117704,6 +117704,132 @@
         }
       }
     },
+    "/api/platform/account-closure-requests/{requestId}/final-payout": {
+      "post": {
+        "operationId": "post-api-platform-account-closure-requests-requestId-final-payout",
+        "summary": "Create final payout",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:compliance:manage`.\n\nDefined in `apps/api/src/modules/account-privacy/account-closure.admin.routes.ts`.",
+        "tags": [
+          "Account privacy"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/analytics/acquisition": {
       "get": {
         "operationId": "get-api-platform-analytics-acquisition",

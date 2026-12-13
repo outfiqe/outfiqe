@@ -30,12 +30,19 @@ export type AccountClosureBlocker =
   | "RECENT_DELIVERIES"
   | "UNSETTLED_REFUNDS"
   | "OPEN_DELIVERY_DISPUTES"
-  | "OPEN_OUTFIT_OFFERS";
+  | "OPEN_OUTFIT_OFFERS"
+  | "EARNINGS_PENDING"
+  | "WITHDRAWAL_IN_PROGRESS"
+  | "BALANCE_TO_WITHDRAW"
+  | "ACTIVE_DELIVERY_TASKS"
+  | "BANK_ACCOUNT_NEEDED";
+
+export type AccountClosureRoute = "IMMEDIATE" | "STAFF_REVIEW";
 
 export type AccountClosureOptionsView = {
-  isImmediate: boolean;
+  closureRoute: AccountClosureRoute;
   requiresPassword: boolean;
-  isMoneyOwed: boolean;
+  smallBalance: { amount: number } | null;
 };
 
 export type AccountClosureSource = "SELF_SERVICE" | "FACEBOOK_DATA_DELETION";
@@ -54,6 +61,8 @@ export type AdminAccountClosureRequestView = AccountClosureRequestView & {
   reopenedAt: string | null;
   resolutionNote: string | null;
   resolvedByName: string | null;
+  balanceOwed: number;
+  hasOpenFinalPayout: boolean;
   user: {
     id: string;
     name: string;

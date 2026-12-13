@@ -188,6 +188,34 @@ export const commissionRepository = {
     return _sum.amount ?? NO_ROWS;
   },
 
+  async sumAvailableForCreators(
+    creatorIds: string[],
+    client: DbClient = prisma,
+  ): Promise<Map<string, number>> {
+    const grouped = await client.creatorCommission.groupBy({
+      by: ["creatorId"],
+      where: { creatorId: { in: creatorIds }, status: CommissionStatus.AVAILABLE, heldAt: null },
+      _sum: { amount: true },
+    });
+    return new Map(
+      grouped.flatMap(({ creatorId, _sum }) =>
+        creatorId ? [[creatorId, _sum.amount ?? NO_ROWS] as const] : [],
+      ),
+    );
+  },
+
+  countUnavailableForCreator(creatorId: string, client: DbClient = prisma): Promise<number> {
+    return client.creatorCommission.count({
+      where: {
+        creatorId,
+        OR: [
+          { status: { in: [CommissionStatus.PENDING, CommissionStatus.APPROVED] } },
+          { status: CommissionStatus.AVAILABLE, heldAt: { not: null } },
+        ],
+      },
+    });
+  },
+
   async sumByStatusForBrand(
     recipientBrandId: string,
     client: DbClient = prisma,

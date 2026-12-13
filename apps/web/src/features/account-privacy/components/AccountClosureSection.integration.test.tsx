@@ -32,7 +32,11 @@ const envelope = (data: unknown) => HttpResponse.json({ success: true, message: 
 const useClosureOptions = (isImmediate: boolean, requiresPassword = false) =>
   mswServer.use(
     http.get("/api/account/closure-options", () =>
-      envelope({ isImmediate, requiresPassword, isMoneyOwed: false }),
+      envelope({
+        closureRoute: isImmediate ? "IMMEDIATE" : "STAFF_REVIEW",
+        requiresPassword,
+        smallBalance: null,
+      }),
     ),
   );
 

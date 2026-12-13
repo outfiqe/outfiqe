@@ -73,6 +73,18 @@ export const bankAccountRepository = {
     }));
   },
 
+  findPayoutAccountForUser(userId: string, client: DbClient = prisma) {
+    return client.bankAccount.findFirst({
+      where: { userId, isVerified: true },
+      orderBy: [
+        { isDefault: "desc" },
+        { verifiedAt: { sort: "desc", nulls: "last" } },
+        { createdAt: "desc" },
+      ],
+      select: { id: true },
+    });
+  },
+
   async findById(id: string): Promise<BankAccountRecord | null> {
     return prisma.bankAccount.findUnique({ where: { id } });
   },

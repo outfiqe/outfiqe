@@ -364,6 +364,20 @@ export const outfitOfferRepository = {
     return _sum.amount ?? NOTHING;
   },
 
+  async sumAvailablePayoutsForCreators(
+    creatorIds: string[],
+    client: DbClient = prisma,
+  ): Promise<Map<string, number>> {
+    const grouped = await client.outfitOffer.groupBy({
+      by: ["creatorId"],
+      where: { creatorId: { in: creatorIds }, payoutStatus: OutfitOfferPayoutStatus.AVAILABLE },
+      _sum: { amount: true },
+    });
+    return new Map(
+      grouped.map(({ creatorId, _sum }) => [creatorId, _sum.amount ?? NOTHING] as const),
+    );
+  },
+
   async hasPayoutForCreator(creatorId: string): Promise<boolean> {
     const offer = await prisma.outfitOffer.findFirst({
       where: { creatorId, payoutStatus: { not: OutfitOfferPayoutStatus.NONE } },

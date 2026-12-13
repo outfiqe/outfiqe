@@ -77,6 +77,7 @@ export const PLATFORM_AUDIT_ACTION = {
   BUSINESS_DETAILS_UPDATED: "platform-business-details.updated",
   ACCOUNT_CLOSURE_COMPLETED: "account-closure.completed",
   ACCOUNT_CLOSURE_CANCELLED: "account-closure.cancelled",
+  ACCOUNT_CLOSURE_FINAL_PAYOUT_CREATED: "account-closure.final-payout-created",
   LEGAL_HOLD_OPENED: "legal-hold.opened",
   LEGAL_HOLD_VIEWED: "legal-hold.viewed",
   LEGAL_HOLD_REVIEW_DATE_CHANGED: "legal-hold.review-date-changed",

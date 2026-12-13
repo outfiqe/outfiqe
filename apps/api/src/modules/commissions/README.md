@@ -101,3 +101,8 @@ The sweep voids `PENDING` rows on cancelled orders and failed payments. An admin
 admin "Returned / returned to origin" (`orders`) void every row that is not yet paid
 (`voidForOrder`). Rows already `PAID` are left as they are and counted, so the return can flag a
 manual clawback.
+
+Checkout also records a commission as `VOIDED` from the start, with
+`CREATOR_ACCOUNT_CLOSED_VOID_REASON`, when its creator's account has closed between attribution
+and settlement. Creators of an order are looked up in one query, and no earning notification is
+sent for a voided row.

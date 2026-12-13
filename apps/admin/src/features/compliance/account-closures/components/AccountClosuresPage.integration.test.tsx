@@ -21,6 +21,8 @@ const closureRequest = {
   reopenedAt: null,
   resolutionNote: null,
   resolvedByName: null,
+  balanceOwed: 0,
+  hasOpenFinalPayout: false,
   user: {
     id: "user-1",
     name: "Camila",

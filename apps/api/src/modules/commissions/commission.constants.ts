@@ -6,4 +6,6 @@ export const COMMISSION_RECIPIENT_KIND = {
   BRAND: "BRAND",
 } as const;
 
+export const CREATOR_ACCOUNT_CLOSED_VOID_REASON = "Creator account was closed before the order.";
+
 export const COMMISSION_TIER_AUDIT_TARGET_TYPE = "CommissionTier";

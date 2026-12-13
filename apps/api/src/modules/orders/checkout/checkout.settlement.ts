@@ -1,13 +1,16 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { PaymentMethod } from "#generated/prisma/enums.js";
+import { CommissionStatus, PaymentMethod } from "#generated/prisma/enums.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
 import {
   computeGatewayFee,
   computePlatformFeeForLine,
 } from "#modules/brand-payouts/brand-payout.utils.js";
+import { CREATOR_ACCOUNT_CLOSED_VOID_REASON } from "#modules/commissions/commission.constants.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
+import type { CommissionShare } from "#modules/commissions/commission.types.js";
+import { userRepository } from "#modules/users/user.repository.js";
 
 import { toCommissionClickReference } from "../order.attribution.utils.js";
 import type {
@@ -44,6 +47,14 @@ export const loadCheckoutSettlementTerms = async (
   return { commissionRule, gatewayFeeRate, exemptBrandIds };
 };
 
+const listCommissionCreatorIds = (commissionSharesByLine: CommissionShare[][]): string[] => [
+  ...new Set(
+    commissionSharesByLine
+      .flat()
+      .flatMap((share) => ("creatorId" in share ? [share.creatorId] : [])),
+  ),
+];
+
 type RecordItemSettlementsInput = {
   orderItems: { id: string }[];
   pricedLines: PricedCheckoutLine[];
@@ -63,6 +74,10 @@ export const recordItemPayoutsAndCommissions = async (
   }: RecordItemSettlementsInput,
 ): Promise<CreatedCreatorCommission[]> => {
   const createdCommissions: CreatedCreatorCommission[] = [];
+  const closedCreatorIds = await userRepository.findClosedAccountIds(
+    listCommissionCreatorIds(commissionSharesByLine),
+    tx,
+  );
 
   for (const [index, orderItem] of orderItems.entries()) {
     const line = pricedLines[index];
@@ -92,14 +107,21 @@ export const recordItemPayoutsAndCommissions = async (
 
     const clickReference = toCommissionClickReference(attribution);
     for (const share of commissionSharesByLine[index] ?? []) {
+      const isCreatorClosed = "creatorId" in share && closedCreatorIds.has(share.creatorId);
       await commissionRepository.createPending(tx, {
         ...share,
         ...clickReference,
         orderItemId: orderItem.id,
         source: attribution.source,
         tierId: tier.id,
+        ...(isCreatorClosed
+          ? {
+              status: CommissionStatus.VOIDED,
+              voidedReason: CREATOR_ACCOUNT_CLOSED_VOID_REASON,
+            }
+          : {}),
       });
-      if ("creatorId" in share) {
+      if ("creatorId" in share && !isCreatorClosed) {
         createdCommissions.push({
           creatorId: share.creatorId,
           orderItemId: orderItem.id,

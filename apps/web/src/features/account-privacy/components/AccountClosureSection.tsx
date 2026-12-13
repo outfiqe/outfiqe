@@ -60,7 +60,7 @@ export const AccountClosureSection = () => {
   const pendingRequest = latestRequest?.status === "PENDING" ? latestRequest : null;
   const isPending = closureRequest.isPending || closureOptions.isPending;
   const isError = closureRequest.isError || closureOptions.isError;
-  const isImmediate = closureOptions.data?.isImmediate === true;
+  const isImmediate = closureOptions.data?.closureRoute === "IMMEDIATE";
   const copy = isImmediate ? IMMEDIATE_CLOSURE_COPY : REQUESTED_CLOSURE_COPY;
   const isReady = !isPending && !isError;
   const requiresPassword = closureOptions.data?.requiresPassword === true;

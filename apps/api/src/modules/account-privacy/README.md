@@ -29,7 +29,9 @@ act on closure requests.
   verify everything and mark the account `ERASED`.
 - `account-erasure.admin.service.ts`: progress, retry and the audited identity record read behind
   the compliance endpoints.
-- `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it.
+- `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it, and which route a self-service request takes.
+- `account-closure.money.ts`: the money part of those checks: earnings not yet available, open withdrawals, the payable balance and whether it counts as a small balance.
+- `account-closure.final-payout.ts`: staff create the last payout for a pending request.
 - `account-reopen.service.ts`: reopening from the emailed link.
 - `account-closure.reminder.ts`: the one reminder sent 2 days before the reopen window ends.
 - `account-erasure.notice.ts`: the erasure confirmation email, sent by the erasure sweep.
@@ -43,8 +45,10 @@ act on closure requests.
 
 - A person downloads their data: `GET /api/account/data-export` reads each collection with the
   caller's id in the query and returns JSON.
-- `GET /api/account/closure-options` says whether the caller's account closes at once, and whether
-  closing it asks for the password.
+- `GET /api/account/closure-options` answers `closureRoute` (`IMMEDIATE` or `STAFF_REVIEW`),
+  whether closing asks for the password, and `smallBalance` (`{ amount }`, or null). `smallBalance`
+  is set only when a holder who would normally close at once is sent to staff review because of a
+  balance below the withdrawal minimum.
 - A shopper or muse with an active account and no shop membership sends
   `POST /api/account/closure-request`. The account closes at once, the response is `COMPLETED`, the
   session cookies are cleared and an email with a reopen button is sent. Anything unsettled answers
@@ -55,7 +59,10 @@ act on closure requests.
   returns the latest request and `DELETE` cancels the pending one.
 - The platform team lists requests, then completes one (a note is required) or cancels it.
 - Completion is refused with `CLOSURE_BLOCKED` while anything is unsettled, including an order that
-  is not yet delivered. The request stays pending until it can be completed.
+  is not yet delivered or any money in flight. The request stays pending until it can be completed.
+- When a pending request has a payable balance, compliance staff press final payout
+  (`POST /api/platform/account-closure-requests/:requestId/final-payout`). Finance approves and
+  marks it paid as for any withdrawal, and staff then complete the closure.
 - The email button opens the web reopen page, which sends `POST /api/account/reopen` with the token
   when the person presses its button. The request becomes `REOPENED` and the account `ACTIVE`.
 - A Facebook data deletion callback revokes the connected identity and opens a pending closure
@@ -127,12 +134,39 @@ act on closure requests.
   refunds not succeeded
   (including a paid order still marked for a manual refund with no refund record); an unresolved
   delivery dispute; outfit offers awaiting a response, accepted or posted.
-- A closed account receives no automatic payout, and money owed does not block closing yet. Balance
-  handling is covered by closure rules added later. `GET /account/closure-options` still reports
-  `isMoneyOwed` (`account-closure.money-owed.ts`): true when the holder has commissions pending,
-  approved or available, offer payouts available, withdraw requests open, or an available balance
-  above zero.
-- An unpaid outfit offer is not counted: the creator cannot see it and it expires by itself.
+- Money is settled before an account closes, because a closed account cannot sign in to withdraw,
+  and an unpaid balance would need a manual payout to a person the platform can no longer
+  authenticate. The same blockers apply to self-service closure and to staff completion, and both
+  re-check them inside the closing transaction:
+  - `EARNINGS_PENDING`: a commission still `PENDING` or `APPROVED`, an `AVAILABLE` commission on
+    hold, or a rider earning still `PENDING`. They must pass their return window first. An outfit
+    offer payout that is not yet available belongs to an offer that is accepted or posted, which
+    `OPEN_OUTFIT_OFFERS` already covers.
+  - `WITHDRAWAL_IN_PROGRESS`: a withdraw request that is `PENDING`, `UNDER_REVIEW` or `APPROVED`.
+  - `BALANCE_TO_WITHDRAW`: the payable balance is above zero. It is the withdraw module's own
+    figure (`getPayableBalance`): available commissions that are not held, available offer payouts
+    and available rider earnings, plus unspent claimed amounts, minus open requests.
+  - `ACTIVE_DELIVERY_TASKS`: a rider with a task still `ASSIGNED` or `IN_PROGRESS`.
+- Small balance: when the only money blocker is a payable balance below the active creator
+  withdrawal policy's `minAmount`, the holder cannot withdraw it, so an account that would close at
+  once is instead filed as a pending staff-reviewed request. Password confirmation still applies,
+  because the holder could otherwise have closed immediately. Filing needs a verified bank account
+  to pay into, otherwise `BANK_ACCOUNT_NEEDED` blocks it. Every non-money blocker still blocks. At or
+  above the minimum, `BALANCE_TO_WITHDRAW` blocks and the holder withdraws first. Accounts that
+  already go through staff review (shop members, riders) get no password prompt and no `smallBalance`.
+- Final payout creates one `WithdrawRequest` with source `ACCOUNT_CLOSURE` for the whole payable
+  balance. It skips the minimum, window, attempt limit and cooldown, and goes through the normal
+  finance queue. Riders use it too, because rider earnings are withdrawn through the same creator-side
+  request. It needs a pending closure request, no unavailable earnings, no open withdrawal, a balance
+  above zero, and a verified bank account (the default, otherwise the most recently verified). It
+  runs in one serializable transaction, so two presses create one request; the loser gets
+  `409 FINAL_PAYOUT_CONFLICT` or `FINAL_PAYOUT_WITHDRAWAL_OPEN`. The row also reports
+  `balanceOwed` and `hasOpenFinalPayout` for pending requests (zero and false for the rest).
+  Refusals: `FINAL_PAYOUT_EARNINGS_PENDING`, `FINAL_PAYOUT_WITHDRAWAL_OPEN`,
+  `FINAL_PAYOUT_NO_BALANCE`, `FINAL_PAYOUT_NO_BANK_ACCOUNT`, `CLOSURE_REQUEST_ALREADY_RESOLVED`.
+- Brand balances are not checked here: a shop owner's shop has to be suspended first.
+- A commission for an order placed after its creator closed is recorded as `VOIDED` at checkout
+  (see the commissions module), so a closed account never earns again.
 
 Held earnings (`CreatorCommission.heldAt`) are left out of the available balance and the payout, and
 cannot be marked paid, until released. Staff with `platform:commissions:manage` hold and release
@@ -141,8 +175,7 @@ from `POST /api/commissions/:id/hold` and `/release`. Offer payouts have no hold
 - Platform team accounts cannot be closed here; remove their team membership first.
 - Completion by the platform is refused for the owner of an active shop with `SHOP_STILL_OPEN`: the
   shop is suspended first, so closing a sign-in never leaves a shop selling with no one able to
-  manage it. It does not check open orders, balances or payouts; the person handling the request
-  does.
+  manage it. Money and orders are checked by the blockers above.
 - Selling and agreement gates do not apply to these endpoints.
 
 ## Erasing a closed account

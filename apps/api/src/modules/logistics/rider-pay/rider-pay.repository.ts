@@ -3,13 +3,15 @@ import type { Prisma } from "#generated/prisma/client.js";
 import {
   RiderEarningStatus,
   RiderEmploymentType,
-  type RiderTaskStatus,
+  RiderTaskStatus,
 } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 const PAGE_LOOKAHEAD = 1;
 const NO_EARNINGS = 0;
 const NO_AMOUNT = 0;
+
+const OPEN_RIDER_TASK_STATUSES = [RiderTaskStatus.ASSIGNED, RiderTaskStatus.IN_PROGRESS];
 
 const VOIDABLE_EARNING_STATUSES = [RiderEarningStatus.PENDING, RiderEarningStatus.AVAILABLE];
 
@@ -173,6 +175,43 @@ export const logisticsRiderPayRepository = {
       _sum: { amount: true },
     });
     return _sum.amount ?? NO_AMOUNT;
+  },
+
+  async sumAvailableForUsers(
+    userIds: string[],
+    client: DbClient = prisma,
+  ): Promise<Map<string, number>> {
+    const riders = await client.rider.findMany({
+      where: { userId: { in: userIds } },
+      select: { id: true, userId: true },
+    });
+    const grouped = await client.riderEarning.groupBy({
+      by: ["riderId"],
+      where: {
+        riderId: { in: riders.map(({ id }) => id) },
+        status: RiderEarningStatus.AVAILABLE,
+      },
+      _sum: { amount: true },
+    });
+    const userIdByRiderId = new Map(riders.map(({ id, userId }) => [id, userId] as const));
+    return new Map(
+      grouped.flatMap(({ riderId, _sum }) => {
+        const userId = userIdByRiderId.get(riderId);
+        return userId ? [[userId, _sum.amount ?? NO_AMOUNT] as const] : [];
+      }),
+    );
+  },
+
+  countPendingForUser(userId: string, client: DbClient = prisma): Promise<number> {
+    return client.riderEarning.count({
+      where: { status: RiderEarningStatus.PENDING, rider: { userId } },
+    });
+  },
+
+  countOpenTasksForUser(userId: string, client: DbClient = prisma): Promise<number> {
+    return client.riderTask.count({
+      where: { rider: { userId }, status: { in: OPEN_RIDER_TASK_STATUSES } },
+    });
   },
 
   async listAvailableForUser(

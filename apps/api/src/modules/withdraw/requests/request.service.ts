@@ -18,7 +18,7 @@ import { brandRepository } from "#modules/brands/brand.repository.js";
 import { logisticsRiderPayRepository } from "#modules/logistics/rider-pay/rider-pay.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
-import { getAvailableLedgerBalance } from "../withdraw.balance.js";
+import { getAvailableLedgerBalance, getPayableBalance } from "../withdraw.balance.js";
 import { withdrawRepository } from "../withdraw.repository.js";
 import type { CreateWithdrawRequestBody, ListWithdrawRequestsQuery } from "../withdraw.schemas.js";
 import type {
@@ -192,9 +192,7 @@ export const withdrawRequestService = {
     const attemptsUsed = await withdrawRepository.countRequestsSince(owner, window.windowStart);
     const attemptsRemaining = Math.max(0, policy.maxAttemptsPerWindow - attemptsUsed);
 
-    const reserved = await withdrawRepository.sumReservedAmount(owner);
-    const ledgerAvailable = await getAvailableLedgerBalance(owner);
-    const availableBalance = Math.max(0, ledgerAvailable - reserved);
+    const availableBalance = await getPayableBalance(owner);
 
     const mostRecentRejection = await withdrawRepository.findMostRecentRejection(owner);
     const cooldownEndsAt =

@@ -3,7 +3,6 @@ import { millisecondsInDay, millisecondsInHour, millisecondsInMinute } from "dat
 
 import {
   AccountStatus,
-  CommissionStatus,
   ConversationType,
   FulfilmentStatus,
   OutfitOfferStatus,
@@ -43,18 +42,17 @@ export const CLOSURE_BLOCKERS = [
   "UNSETTLED_REFUNDS",
   "OPEN_DELIVERY_DISPUTES",
   "OPEN_OUTFIT_OFFERS",
+  "EARNINGS_PENDING",
+  "WITHDRAWAL_IN_PROGRESS",
+  "BALANCE_TO_WITHDRAW",
+  "ACTIVE_DELIVERY_TASKS",
+  "BANK_ACCOUNT_NEEDED",
 ] as const satisfies readonly AccountClosureBlocker[];
 
 export const OPEN_ORDER_STATUSES: FulfilmentStatus[] = [
   FulfilmentStatus.PLACED,
   FulfilmentStatus.PACKED,
   FulfilmentStatus.SHIPPED,
-];
-
-export const UNPAID_COMMISSION_STATUSES: CommissionStatus[] = [
-  CommissionStatus.PENDING,
-  CommissionStatus.APPROVED,
-  CommissionStatus.AVAILABLE,
 ];
 
 export const OPEN_OUTFIT_OFFER_STATUSES: OutfitOfferStatus[] = [

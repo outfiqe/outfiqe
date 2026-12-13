@@ -1,11 +1,13 @@
 import type { Request, Response } from "express";
 
+import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { validated } from "#middlewares/validate.js";
 import { getPlatformPrincipal } from "#modules/platform-access/platform-access.middleware.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 
+import { createFinalPayout } from "./account-closure.final-payout.js";
 import { accountClosureService } from "./account-closure.service.js";
 import { accountErasureAdminService } from "./account-erasure.admin.service.js";
 import {
@@ -79,6 +81,22 @@ export const accountClosureAdminController = {
       metadata: { userId, note },
     });
     sendSuccess(res, null, "Account closed.");
+  },
+
+  async createFinalPayout(req: Request, res: Response) {
+    const { requestId } = validated.params<ClosureRequestIdParam>(res);
+    const { actorUserId } = getPlatformPrincipal(res);
+    const { userId, withdrawRequest } = await createFinalPayout(requestId);
+    await platformAudit.record({
+      actorUserId,
+      action: PLATFORM_AUDIT_ACTION.ACCOUNT_CLOSURE_FINAL_PAYOUT_CREATED,
+      summary: `Created the final payout of user ${userId}`,
+      targetType: CLOSURE_AUDIT_TARGET_TYPE,
+      targetId: requestId,
+      ipAddress: req.ip ?? null,
+      metadata: { userId, withdrawRequestId: withdrawRequest.id, amount: withdrawRequest.amount },
+    });
+    sendSuccess(res, withdrawRequest, "Final payout sent to finance.", HTTP_STATUS.CREATED);
   },
 
   async cancel(req: Request, res: Response) {

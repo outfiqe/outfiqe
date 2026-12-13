@@ -1,3 +1,4 @@
+import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
@@ -62,6 +63,14 @@ const createRetryingWhenOwningConnection = (
     : runWithHandleCollisionRetry(() => createWithClient(prisma));
 
 export const userRepository = {
+  async findClosedAccountIds(userIds: string[], client: DbClient = prisma): Promise<Set<string>> {
+    const closedUsers = await client.user.findMany({
+      where: { id: { in: userIds }, accountStatus: { in: CLOSED_ACCOUNT_STATUSES } },
+      select: { id: true },
+    });
+    return new Set(closedUsers.map(({ id }) => id));
+  },
+
   async closeActiveAccount(userId: string, client: DbClient = prisma): Promise<boolean> {
     const { count } = await client.user.updateMany({
       where: { id: userId, accountStatus: AccountStatus.ACTIVE },

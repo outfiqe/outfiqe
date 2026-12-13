@@ -35,6 +35,13 @@ accountClosureAdminRoutes.post(
   accountClosureAdminController.cancel,
 );
 
+accountClosureAdminRoutes.post(
+  "/account-closure-requests/:requestId/final-payout",
+  ...platformGuards.complianceManage,
+  validate({ params: closureRequestIdParamSchema }),
+  accountClosureAdminController.createFinalPayout,
+);
+
 accountClosureAdminRoutes.get(
   "/account-closure-requests/:requestId/erasure",
   ...platformGuards.complianceRead,

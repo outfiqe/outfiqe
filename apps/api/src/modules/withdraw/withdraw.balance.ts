@@ -13,6 +13,8 @@ import type { DbClient } from "#types/db.types.js";
 import { withdrawRepository } from "./withdraw.repository.js";
 import type { OwnerContext } from "./withdraw.types.js";
 
+const NO_BALANCE = 0;
+
 const sumAvailableLedgerRows = async (owner: OwnerContext, client: DbClient): Promise<number> => {
   if (owner.ownerType === "CREATOR") {
     const [availableCommissionAmount, offerPayoutSums, availableRiderEarnings] = await Promise.all([
@@ -45,4 +47,42 @@ export const getAvailableLedgerBalance = async (
     withdrawRepository.sumUnspentClaimedAmount(owner, client),
   ]);
   return availableRowTotal + unspentClaimedAmount;
+};
+
+export const getPayableBalance = async (
+  owner: OwnerContext,
+  client: DbClient = prisma,
+): Promise<number> => {
+  const [ledgerAvailable, reserved] = await Promise.all([
+    getAvailableLedgerBalance(owner, client),
+    withdrawRepository.sumReservedAmount(owner, client),
+  ]);
+  return Math.max(NO_BALANCE, ledgerAvailable - reserved);
+};
+
+export const getPayableCreatorBalances = async (
+  creatorIds: string[],
+  client: DbClient = prisma,
+): Promise<Map<string, number>> => {
+  if (creatorIds.length === NO_BALANCE) return new Map();
+  const [commissionSums, offerSums, riderSums, withdrawTotals] = await Promise.all([
+    commissionRepository.sumAvailableForCreators(creatorIds, client),
+    outfitOfferRepository.sumAvailablePayoutsForCreators(creatorIds, client),
+    logisticsRiderPayRepository.sumAvailableForUsers(creatorIds, client),
+    withdrawRepository.sumReservedAndUnspentClaimedForCreators(creatorIds, client),
+  ]);
+  return new Map(
+    creatorIds.map((creatorId) => {
+      const { reserved, unspentClaimed } = withdrawTotals.get(creatorId) ?? {
+        reserved: NO_BALANCE,
+        unspentClaimed: NO_BALANCE,
+      };
+      const ledgerAvailable =
+        (commissionSums.get(creatorId) ?? NO_BALANCE) +
+        (offerSums.get(creatorId) ?? NO_BALANCE) +
+        (riderSums.get(creatorId) ?? NO_BALANCE) +
+        unspentClaimed;
+      return [creatorId, Math.max(NO_BALANCE, ledgerAvailable - reserved)];
+    }),
+  );
 };

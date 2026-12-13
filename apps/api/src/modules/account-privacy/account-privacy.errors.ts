@@ -94,6 +94,41 @@ export const accountPrivacyErrors = {
       HTTP_STATUS.CONFLICT,
     ),
 
+  finalPayoutEarningsPending: () =>
+    new AppError(
+      "FINAL_PAYOUT_EARNINGS_PENDING",
+      "Some earnings are not available yet. Wait until they are, then try again.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  finalPayoutWithdrawalOpen: () =>
+    new AppError(
+      "FINAL_PAYOUT_WITHDRAWAL_OPEN",
+      "A withdrawal for this person is already open. Wait until it is paid or rejected.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  finalPayoutNoBalance: () =>
+    new AppError(
+      "FINAL_PAYOUT_NO_BALANCE",
+      "This person has no balance to pay out.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  finalPayoutNoBankAccount: () =>
+    new AppError(
+      "FINAL_PAYOUT_NO_BANK_ACCOUNT",
+      "This person has no verified bank account to pay into.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  finalPayoutConflict: () =>
+    new AppError(
+      "FINAL_PAYOUT_CONFLICT",
+      "Something changed on this account just now. Please try again.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   unavailableWhileImpersonating: () =>
     new AppError(
       "UNAVAILABLE_WHILE_IMPERSONATING",

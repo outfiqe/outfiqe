@@ -83,8 +83,8 @@ export const accountClosureRepository = {
     return client.accountClosureRequest.create({ data: request });
   },
 
-  findById(requestId: string) {
-    return prisma.accountClosureRequest.findUnique({
+  findById(requestId: string, client: DbClient = prisma) {
+    return client.accountClosureRequest.findUnique({
       where: { id: requestId },
       select: {
         id: true,

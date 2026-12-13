@@ -93,9 +93,9 @@ describe("self-service account closure", () => {
     const repeated = await requestClosure(holder.authHeader);
 
     expect(options.body.data).toEqual({
-      isImmediate: true,
+      closureRoute: "IMMEDIATE",
       requiresPassword: true,
-      isMoneyOwed: false,
+      smallBalance: null,
     });
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
     expect(closed.body.data).toMatchObject({ status: AccountClosureStatus.COMPLETED });
@@ -255,9 +255,9 @@ describe("self-service account closure", () => {
       .send({});
 
     expect(options.body.data).toEqual({
-      isImmediate: true,
+      closureRoute: "IMMEDIATE",
       requiresPassword: false,
-      isMoneyOwed: false,
+      smallBalance: null,
     });
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);

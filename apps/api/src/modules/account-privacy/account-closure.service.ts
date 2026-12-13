@@ -22,11 +22,12 @@ import { authErrors } from "#modules/auth/auth.errors.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
+import { getPayableCreatorBalances } from "#modules/withdraw/withdraw.balance.js";
+import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
-import { assertNothingOutstanding } from "./account-closure.blockers.js";
+import { assertNothingOutstanding, assessSelfServiceClosure } from "./account-closure.blockers.js";
 import { commitClosure, sendReopenEmail } from "./account-closure.commit.js";
 import { closeAccountImmediately } from "./account-closure.immediate.js";
-import { isMoneyOwed } from "./account-closure.money-owed.js";
 import { assertClosurePasswordConfirmed } from "./account-closure.password.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
@@ -37,6 +38,9 @@ type ClosureViewSource = Pick<
   AccountClosureRequest,
   "id" | "status" | "source" | "reason" | "confirmationCode" | "requestedAt" | "resolvedAt"
 >;
+
+const NO_BLOCKERS = 0;
+const NO_BALANCE = 0;
 
 const toClosureView = ({
   id,
@@ -56,13 +60,36 @@ const toClosureView = ({
   resolvedAt: resolvedAt?.toISOString() ?? null,
 });
 
-const toAdminClosureView = (row: AdminClosureRow): AdminAccountClosureRequestView => ({
+type ClosureMoneyByUserId = {
+  payableBalances: Map<string, number>;
+  userIdsWithOpenFinalPayout: Set<string>;
+};
+
+const toAdminClosureView = (
+  row: AdminClosureRow,
+  { payableBalances, userIdsWithOpenFinalPayout }: ClosureMoneyByUserId,
+): AdminAccountClosureRequestView => ({
   ...toClosureView(row),
   reopenedAt: row.reopenedAt?.toISOString() ?? null,
   resolutionNote: row.resolutionNote,
   resolvedByName: row.resolvedBy?.name ?? null,
+  balanceOwed: payableBalances.get(row.user.id) ?? NO_BALANCE,
+  hasOpenFinalPayout: userIdsWithOpenFinalPayout.has(row.user.id),
   user: row.user,
 });
+
+const loadClosureMoneyForPendingRows = async (
+  rows: AdminClosureRow[],
+): Promise<ClosureMoneyByUserId> => {
+  const pendingUserIds = rows
+    .filter(({ status }) => status === AccountClosureStatus.PENDING)
+    .map(({ user }) => user.id);
+  const [payableBalances, userIdsWithOpenFinalPayout] = await Promise.all([
+    getPayableCreatorBalances(pendingUserIds),
+    withdrawRepository.findCreatorsWithOpenFinalPayout(pendingUserIds),
+  ]);
+  return { payableBalances, userIdsWithOpenFinalPayout };
+};
 
 const findOrCreatePending = async (
   userId: string,
@@ -124,12 +151,14 @@ const requireUser = async (userId: string): Promise<UserRecord> => {
 export const accountClosureService = {
   async getOptions(userId: string): Promise<AccountClosureOptionsView> {
     const user = await requireUser(userId);
-    const isImmediate = await closesImmediately(user);
-    return {
-      isImmediate,
-      requiresPassword: isImmediate && Boolean(user.passwordHash),
-      isMoneyOwed: await isMoneyOwed(userId, prisma),
-    };
+    const isImmediateAccount = await closesImmediately(user);
+    const requiresPassword = isImmediateAccount && Boolean(user.passwordHash);
+    if (!isImmediateAccount) {
+      return { closureRoute: "STAFF_REVIEW", requiresPassword, smallBalance: null };
+    }
+
+    const { closureRoute, smallBalance } = await assessSelfServiceClosure(userId, prisma);
+    return { closureRoute, requiresPassword, smallBalance };
   },
 
   async request(
@@ -145,8 +174,12 @@ export const accountClosureService = {
 
     if (await closesImmediately(user)) {
       await assertClosurePasswordConfirmed(user, password, remoteIp);
-      const closed = await closeAccountImmediately(user, reason ?? null);
-      return { view: toClosureView(closed), isNew: true };
+      const { closureRoute, blockers } = await assessSelfServiceClosure(userId, prisma);
+      if (blockers.length > NO_BLOCKERS) throw accountPrivacyErrors.closureBlocked(blockers);
+      if (closureRoute === "IMMEDIATE") {
+        const closed = await closeAccountImmediately(user, reason ?? null);
+        return { view: toClosureView(closed), isNew: true };
+      }
     }
 
     const { request, isNew } = await findOrCreatePending(
@@ -195,7 +228,8 @@ export const accountClosureService = {
       take: limit + NEXT_PAGE_PROBE_ROWS,
     });
     const { items, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);
-    return { requests: items.map(toAdminClosureView), nextCursor };
+    const closureMoney = await loadClosureMoneyForPendingRows(items);
+    return { requests: items.map((row) => toAdminClosureView(row, closureMoney)), nextCursor };
   },
 
   async complete(requestId: string, reviewerUserId: string, note: string): Promise<string> {

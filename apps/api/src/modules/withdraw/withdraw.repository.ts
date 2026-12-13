@@ -1,6 +1,10 @@
 import { prisma } from "#db/prisma.js";
 import type { WithdrawOwnerType, WithdrawWindowType } from "#generated/prisma/enums.js";
-import { LedgerEntryKind, WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import {
+  LedgerEntryKind,
+  WithdrawRequestSource,
+  WithdrawRequestStatus,
+} from "#generated/prisma/enums.js";
 import logger from "#lib/winston.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -131,6 +135,57 @@ export const withdrawRepository = {
       _sum: { claimedAmount: true, amount: true },
     });
     return (_sum.claimedAmount ?? NO_AMOUNT) - (_sum.amount ?? NO_AMOUNT);
+  },
+
+  countOpenForCreator(creatorId: string, client: DbClient = prisma): Promise<number> {
+    return client.withdrawRequest.count({
+      where: { creatorId, status: { in: RESERVED_WITHDRAW_STATUSES } },
+    });
+  },
+
+  async sumReservedAndUnspentClaimedForCreators(
+    creatorIds: string[],
+    client: DbClient = prisma,
+  ): Promise<Map<string, { reserved: number; unspentClaimed: number }>> {
+    const grouped = await client.withdrawRequest.groupBy({
+      by: ["creatorId", "status"],
+      where: {
+        creatorId: { in: creatorIds },
+        OR: [
+          { status: { in: RESERVED_WITHDRAW_STATUSES } },
+          { status: WithdrawRequestStatus.PAID, claimedAmount: { not: null } },
+        ],
+      },
+      _sum: { amount: true, claimedAmount: true },
+    });
+    const totals = new Map<string, { reserved: number; unspentClaimed: number }>();
+    for (const { creatorId, status, _sum } of grouped) {
+      if (!creatorId) continue;
+      const current = totals.get(creatorId) ?? { reserved: NO_AMOUNT, unspentClaimed: NO_AMOUNT };
+      const amount = _sum.amount ?? NO_AMOUNT;
+      if (status === WithdrawRequestStatus.PAID) {
+        current.unspentClaimed += (_sum.claimedAmount ?? NO_AMOUNT) - amount;
+      } else {
+        current.reserved += amount;
+      }
+      totals.set(creatorId, current);
+    }
+    return totals;
+  },
+
+  async findCreatorsWithOpenFinalPayout(
+    creatorIds: string[],
+    client: DbClient = prisma,
+  ): Promise<Set<string>> {
+    const requests = await client.withdrawRequest.findMany({
+      where: {
+        creatorId: { in: creatorIds },
+        source: WithdrawRequestSource.ACCOUNT_CLOSURE,
+        status: { in: RESERVED_WITHDRAW_STATUSES },
+      },
+      select: { creatorId: true },
+    });
+    return new Set(requests.flatMap(({ creatorId }) => (creatorId ? [creatorId] : [])));
   },
 
   async create(

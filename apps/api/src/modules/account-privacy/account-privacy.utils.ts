@@ -34,6 +34,9 @@ export const isImmediateClosureAccount = ({
 
 const NOTHING_OUTSTANDING = 0;
 
+export const isSmallBalance = (payableBalance: number, minimumWithdrawal: number): boolean =>
+  payableBalance > NOTHING_OUTSTANDING && payableBalance < minimumWithdrawal;
+
 export const toClosureBlockers = (
   outstanding: Record<AccountClosureBlocker, number>,
 ): AccountClosureBlocker[] =>

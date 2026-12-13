@@ -1,19 +1,27 @@
-import type { AccountClosureBlocker } from "@outfiqe/types";
+import type { AccountClosureBlocker, AccountClosureRoute } from "@outfiqe/types";
 
 import { RETURN_WINDOW_MS } from "#constants/settlement.constants.js";
 import { LogisticsAlertType, OrderRefundStatus } from "#generated/prisma/enums.js";
+import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repository.js";
+import { logisticsRiderPayRepository } from "#modules/logistics/rider-pay/rider-pay.repository.js";
 import type { DbClient } from "#types/db.types.js";
 
+import {
+  type ClosureMoney,
+  findClosureMoney,
+  findSmallBalanceAmount,
+} from "./account-closure.money.js";
 import { OPEN_ORDER_STATUSES, OPEN_OUTFIT_OFFER_STATUSES } from "./account-privacy.constants.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import { toClosureBlockers } from "./account-privacy.utils.js";
 
 const NO_BLOCKERS = 0;
+const BANK_ACCOUNT_MISSING = 1;
 
-const findClosureBlockers = async (
+const countOutstanding = async (
   userId: string,
   client: DbClient,
-): Promise<AccountClosureBlocker[]> => {
+): Promise<{ outstanding: Record<AccountClosureBlocker, number>; money: ClosureMoney }> => {
   const openOrders = await client.order.count({
     where: { userId, fulfilmentStatus: { in: OPEN_ORDER_STATUSES } },
   });
@@ -44,16 +52,61 @@ const findClosureBlockers = async (
     where: { creatorId: userId, status: { in: OPEN_OUTFIT_OFFER_STATUSES } },
   });
 
-  return toClosureBlockers({
+  const activeDeliveryTasks = await logisticsRiderPayRepository.countOpenTasksForUser(
+    userId,
+    client,
+  );
+  const money = await findClosureMoney(userId, client);
+
+  const outstanding = {
     OPEN_ORDERS: openOrders,
     RECENT_DELIVERIES: recentDeliveries,
     UNSETTLED_REFUNDS: unsettledRefunds + ordersOwedARefund,
     OPEN_DELIVERY_DISPUTES: openDeliveryDisputes,
     OPEN_OUTFIT_OFFERS: openOutfitOffers,
-  });
+    EARNINGS_PENDING: money.unavailableEarningCount,
+    WITHDRAWAL_IN_PROGRESS: money.openWithdrawalCount,
+    BALANCE_TO_WITHDRAW: money.payableBalance,
+    ACTIVE_DELIVERY_TASKS: activeDeliveryTasks,
+    BANK_ACCOUNT_NEEDED: NO_BLOCKERS,
+  };
+  return { outstanding, money };
 };
 
 export const assertNothingOutstanding = async (userId: string, client: DbClient): Promise<void> => {
-  const blockers = await findClosureBlockers(userId, client);
+  const { outstanding } = await countOutstanding(userId, client);
+  const blockers = toClosureBlockers(outstanding);
   if (blockers.length > NO_BLOCKERS) throw accountPrivacyErrors.closureBlocked(blockers);
+};
+
+export type SelfServiceClosureAssessment = {
+  closureRoute: AccountClosureRoute;
+  smallBalance: { amount: number } | null;
+  blockers: AccountClosureBlocker[];
+};
+
+export const assessSelfServiceClosure = async (
+  userId: string,
+  client: DbClient,
+): Promise<SelfServiceClosureAssessment> => {
+  const { outstanding, money } = await countOutstanding(userId, client);
+  const smallBalanceAmount = await findSmallBalanceAmount(money, client);
+  if (smallBalanceAmount === null) {
+    return {
+      closureRoute: "IMMEDIATE",
+      smallBalance: null,
+      blockers: toClosureBlockers(outstanding),
+    };
+  }
+
+  const payoutAccount = await bankAccountRepository.findPayoutAccountForUser(userId, client);
+  return {
+    closureRoute: "STAFF_REVIEW",
+    smallBalance: { amount: smallBalanceAmount },
+    blockers: toClosureBlockers({
+      ...outstanding,
+      BALANCE_TO_WITHDRAW: NO_BLOCKERS,
+      BANK_ACCOUNT_NEEDED: payoutAccount ? NO_BLOCKERS : BANK_ACCOUNT_MISSING,
+    }),
+  };
 };

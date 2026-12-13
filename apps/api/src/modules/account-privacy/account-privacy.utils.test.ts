@@ -5,6 +5,7 @@ import { AccountStatus, MessageKind, UserRole } from "#generated/prisma/enums.js
 import {
   createCollectionCapper,
   isImmediateClosureAccount,
+  isSmallBalance,
   toBlockedSenderCutoffs,
   toClosureBlockers,
   toExportedChatMessage,
@@ -18,6 +19,11 @@ const nothingOutstanding = {
   UNSETTLED_REFUNDS: 0,
   OPEN_DELIVERY_DISPUTES: 0,
   OPEN_OUTFIT_OFFERS: 0,
+  EARNINGS_PENDING: 0,
+  WITHDRAWAL_IN_PROGRESS: 0,
+  BALANCE_TO_WITHDRAW: 0,
+  ACTIVE_DELIVERY_TASKS: 0,
+  BANK_ACCOUNT_NEEDED: 0,
 };
 
 describe("createCollectionCapper", () => {
@@ -157,5 +163,19 @@ describe("toClosureBlockers", () => {
     expect(
       toClosureBlockers({ ...nothingOutstanding, OPEN_ORDERS: 2, OPEN_OUTFIT_OFFERS: 1 }),
     ).toEqual(["OPEN_ORDERS", "OPEN_OUTFIT_OFFERS"]);
+  });
+});
+
+describe("isSmallBalance", () => {
+  const MINIMUM_WITHDRAWAL = 500;
+
+  it.each([
+    { balance: 1, expected: true },
+    { balance: 499, expected: true },
+    { balance: 500, expected: false },
+    { balance: 501, expected: false },
+    { balance: 0, expected: false },
+  ])("is $expected for a balance of $balance", ({ balance, expected }) => {
+    expect(isSmallBalance(balance, MINIMUM_WITHDRAWAL)).toBe(expected);
   });
 });
