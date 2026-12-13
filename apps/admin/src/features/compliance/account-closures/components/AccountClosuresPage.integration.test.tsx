@@ -1,3 +1,4 @@
+import { Toaster } from "@outfiqe/design-system";
 import { mswServer } from "@test/integration/msw/server";
 import { grantOnlyPlatformPermissions } from "@test/platformPermissionsMock";
 import { renderWithRouter } from "@test/renderWithRouter";
@@ -40,7 +41,13 @@ const useListHandler = (requests: object[]) =>
   );
 
 const renderPage = () =>
-  renderWithRouter(<AccountClosuresPage />, { path: "/compliance/account-closures" });
+  renderWithRouter(
+    <>
+      <AccountClosuresPage />
+      <Toaster />
+    </>,
+    { path: "/compliance/account-closures" },
+  );
 
 describe("AccountClosuresPage", () => {
   it("requires a note and explains why a shop owner's account can't be closed yet", async () => {
