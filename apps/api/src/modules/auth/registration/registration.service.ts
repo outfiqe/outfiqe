@@ -6,6 +6,7 @@ import { verifyEmailTemplate } from "#email-templates/account.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { PolicyAcceptanceSource } from "#generated/prisma/enums.js";
 import { sendEmail } from "#lib/email.utils.js";
+import { maskEmailAddress } from "#lib/email-mask.utils.js";
 import { runWithHandleCollisionRetry } from "#lib/handle.utils.js";
 import { hashPassword } from "#lib/password.utils.js";
 import { isPasswordBreached } from "#lib/password-breach.utils.js";
@@ -169,7 +170,7 @@ export const authRegistrationService = {
   async resendVerification(email: string): Promise<void> {
     const user = await userRepository.findByEmail(email);
     if (!user || user.emailVerified) {
-      logger.info(`Resend verification requested for ${email} (no-op)`);
+      logger.info(`Resend verification requested for ${maskEmailAddress(email)} (no-op)`);
       return;
     }
 

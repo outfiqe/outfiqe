@@ -5,6 +5,7 @@ import { passwordResetTemplate } from "#email-templates/account.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { isIrreversibleAccountStatus } from "#lib/account-status.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
+import { maskEmailAddress } from "#lib/email-mask.utils.js";
 import { hashToken } from "#lib/opaque-token.utils.js";
 import { hashPassword, verifyPassword } from "#lib/password.utils.js";
 import { isPasswordBreached } from "#lib/password-breach.utils.js";
@@ -76,7 +77,7 @@ export const authPasswordService = {
     const user = await userRepository.findByEmail(email);
 
     if (!user) {
-      logger.info(`Password reset requested for unregistered email (${email})`);
+      logger.info(`Password reset requested for unregistered email (${maskEmailAddress(email)})`);
       return;
     }
 

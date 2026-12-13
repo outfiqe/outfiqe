@@ -202,6 +202,7 @@ export default defineConfig({
         "src/modules/platform-roles/**/*.ts",
         "src/modules/admin-invites/**/*.ts",
         "src/shared/utils/email.utils.ts",
+        "src/shared/utils/email-mask.utils.ts",
         "src/shared/utils/after-commit.utils.ts",
         "src/shared/utils/verify-token.utils.ts",
         "src/shared/socket/socket.auth.ts",
