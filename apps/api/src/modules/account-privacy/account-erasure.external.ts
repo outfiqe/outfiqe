@@ -26,7 +26,7 @@ const deletePosthogPerson = async (userId: string): Promise<SettledDeletionStatu
         Authorization: `Bearer ${env.POSTHOG_PERSON_DELETE_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ distinct_ids: [userId], delete_events: true }),
+      body: JSON.stringify({ distinct_ids: [userId], delete_events: false }),
       signal: AbortSignal.timeout(POSTHOG_PERSON_DELETE_TIMEOUT_MS),
     },
   );

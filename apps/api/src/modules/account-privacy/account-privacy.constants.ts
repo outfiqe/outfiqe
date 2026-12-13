@@ -75,7 +75,7 @@ export const ERASED_POST_IMAGE_URL = "";
 export const ERASURE_STEP_RESULT = { DONE: "DONE", WAITING: "WAITING" } as const;
 export type ErasureStepResult = (typeof ERASURE_STEP_RESULT)[keyof typeof ERASURE_STEP_RESULT];
 
-export const DEFERRED_ERASURE_RECHECK_INTERVAL_MS = millisecondsInDay;
+export const ERASURE_PAUSE_RECHECK_INTERVAL_MS = millisecondsInDay;
 
 export const ERASABLE_ACCOUNT_STATUSES: AccountStatus[] = [AccountStatus.CLOSURE_REQUESTED];
 

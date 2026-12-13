@@ -5161,7 +5161,6 @@ model AccountClosureRequest {
   erasureSteps          AccountErasureStep[]
   queuedFiles           FileDeletionQueueEntry[]
   closedIdentity        ClosedAccountIdentity?
-  deferrals             ErasureDeferral[]
   externalDeletions     ExternalDeletionRequest[]
 
   @@index([userId, requestedAt])
@@ -5179,7 +5178,6 @@ enum AccountErasureStepName {
   CACHE_REFRESH
   IDENTITY_RECORD
   EXTERNAL_DELETION
-  REVISIT_DEFERRED
   FINALIZE
 }
 
@@ -5218,25 +5216,9 @@ model FileDeletionQueueEntry {
 
 enum AccountErasureStatus {
   IN_PROGRESS
-  PARTIALLY_COMPLETED
+  PAUSED
   COMPLETED
   FAILED
-}
-
-enum ErasureDeferralTarget {
-  CREATOR_LOOK
-  OUTFIT_BUILD
-  OUTFIT_PHOTO
-}
-
-enum ErasureDeferralReason {
-  OPEN_REPORT
-  LEGAL_HOLD
-}
-
-enum ErasureDeferralResolution {
-  ERASED
-  TARGET_ALREADY_REMOVED
 }
 
 enum ExternalDeletionService {
@@ -5253,6 +5235,7 @@ enum LegalHoldTarget {
   CREATOR_LOOK
   OUTFIT_BUILD
   OUTFIT_PHOTO
+  USER
 }
 
 enum LegalHoldReason {
@@ -5281,24 +5264,6 @@ model ClosedAccountIdentity {
 
   @@index([purgeAfter])
   @@map("closed_account_identities")
-}
-
-model ErasureDeferral {
-  id               String                     @id @default(uuid()) @db.Uuid
-  closureRequestId String                     @map("closure_request_id") @db.Uuid
-  closureRequest   AccountClosureRequest      @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
-  targetType       ErasureDeferralTarget      @map("target_type")
-  targetId         String                     @map("target_id") @db.Uuid
-  reason           ErasureDeferralReason
-  deferredAt       DateTime                   @default(now()) @map("deferred_at")
-  lastCheckedAt    DateTime                   @default(now()) @map("last_checked_at")
-  resolvedAt       DateTime?                  @map("resolved_at")
-  resolution       ErasureDeferralResolution?
-
-  @@unique([closureRequestId, targetType, targetId])
-  @@index([targetType, targetId])
-  @@index([closureRequestId, resolvedAt])
-  @@map("erasure_deferrals")
 }
 
 model ExternalDeletionRequest {

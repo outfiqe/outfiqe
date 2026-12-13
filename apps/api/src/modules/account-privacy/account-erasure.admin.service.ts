@@ -1,6 +1,7 @@
 import { prisma } from "#db/prisma.js";
 import { AccountErasureStatus } from "#generated/prisma/enums.js";
 
+import { findErasureHold } from "./account-erasure.holds.js";
 import { ERASURE_MAX_STEP_ATTEMPTS } from "./account-privacy.constants.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 
@@ -13,6 +14,7 @@ export const accountErasureAdminService = {
       select: {
         id: true,
         erasureStatus: true,
+        userId: true,
         erasureClaimedAt: true,
         erasureSteps: {
           orderBy: { createdAt: "asc" },
@@ -25,18 +27,6 @@ export const accountErasureAdminService = {
             alertedAt: true,
           },
         },
-        deferrals: {
-          orderBy: { deferredAt: "asc" },
-          select: {
-            targetType: true,
-            targetId: true,
-            reason: true,
-            deferredAt: true,
-            lastCheckedAt: true,
-            resolvedAt: true,
-            resolution: true,
-          },
-        },
         externalDeletions: {
           select: { service: true, status: true, attempts: true, lastError: true, doneAt: true },
         },
@@ -44,7 +34,8 @@ export const accountErasureAdminService = {
     });
     if (!request) throw accountPrivacyErrors.requestNotFound();
     if (!request.erasureClaimedAt) throw accountPrivacyErrors.erasureNotStarted();
-    return request;
+    const { userId, ...progress } = request;
+    return { ...progress, hold: await findErasureHold(userId, prisma) };
   },
 
   async retryStuckSteps(requestId: string): Promise<number> {

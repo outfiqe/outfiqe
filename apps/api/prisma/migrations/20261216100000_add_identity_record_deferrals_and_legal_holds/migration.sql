@@ -1,14 +1,5 @@
 -- CreateEnum
-CREATE TYPE "AccountErasureStatus" AS ENUM ('IN_PROGRESS', 'PARTIALLY_COMPLETED', 'COMPLETED', 'FAILED');
-
--- CreateEnum
-CREATE TYPE "ErasureDeferralTarget" AS ENUM ('CREATOR_LOOK', 'OUTFIT_BUILD', 'OUTFIT_PHOTO');
-
--- CreateEnum
-CREATE TYPE "ErasureDeferralReason" AS ENUM ('OPEN_REPORT', 'LEGAL_HOLD');
-
--- CreateEnum
-CREATE TYPE "ErasureDeferralResolution" AS ENUM ('ERASED', 'TARGET_ALREADY_REMOVED');
+CREATE TYPE "AccountErasureStatus" AS ENUM ('IN_PROGRESS', 'PAUSED', 'COMPLETED', 'FAILED');
 
 -- CreateEnum
 CREATE TYPE "ExternalDeletionService" AS ENUM ('POSTHOG');
@@ -17,7 +8,7 @@ CREATE TYPE "ExternalDeletionService" AS ENUM ('POSTHOG');
 CREATE TYPE "ExternalDeletionStatus" AS ENUM ('PENDING', 'DONE', 'NOT_APPLICABLE');
 
 -- CreateEnum
-CREATE TYPE "LegalHoldTarget" AS ENUM ('CREATOR_LOOK', 'OUTFIT_BUILD', 'OUTFIT_PHOTO');
+CREATE TYPE "LegalHoldTarget" AS ENUM ('CREATOR_LOOK', 'OUTFIT_BUILD', 'OUTFIT_PHOTO', 'USER');
 
 -- CreateEnum
 CREATE TYPE "LegalHoldReason" AS ENUM ('COPYRIGHT_COMPLAINT', 'FRAUD_INVESTIGATION', 'LEGAL_DEMAND', 'LIVE_DISPUTE');
@@ -40,21 +31,6 @@ CREATE TABLE "closed_account_identities" (
     "purge_after" TIMESTAMP(3),
 
     CONSTRAINT "closed_account_identities_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "erasure_deferrals" (
-    "id" UUID NOT NULL,
-    "closure_request_id" UUID NOT NULL,
-    "target_type" "ErasureDeferralTarget" NOT NULL,
-    "target_id" UUID NOT NULL,
-    "reason" "ErasureDeferralReason" NOT NULL,
-    "deferred_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "last_checked_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "resolved_at" TIMESTAMP(3),
-    "resolution" "ErasureDeferralResolution",
-
-    CONSTRAINT "erasure_deferrals_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -100,15 +76,6 @@ CREATE UNIQUE INDEX "closed_account_identities_closure_request_id_key" ON "close
 CREATE INDEX "closed_account_identities_purge_after_idx" ON "closed_account_identities"("purge_after");
 
 -- CreateIndex
-CREATE INDEX "erasure_deferrals_target_type_target_id_idx" ON "erasure_deferrals"("target_type", "target_id");
-
--- CreateIndex
-CREATE INDEX "erasure_deferrals_closure_request_id_resolved_at_idx" ON "erasure_deferrals"("closure_request_id", "resolved_at");
-
--- CreateIndex
-CREATE UNIQUE INDEX "erasure_deferrals_closure_request_id_target_type_target_id_key" ON "erasure_deferrals"("closure_request_id", "target_type", "target_id");
-
--- CreateIndex
 CREATE UNIQUE INDEX "external_deletion_requests_closure_request_id_service_key" ON "external_deletion_requests"("closure_request_id", "service");
 
 -- CreateIndex
@@ -122,9 +89,6 @@ ALTER TABLE "closed_account_identities" ADD CONSTRAINT "closed_account_identitie
 
 -- AddForeignKey
 ALTER TABLE "closed_account_identities" ADD CONSTRAINT "closed_account_identities_closure_request_id_fkey" FOREIGN KEY ("closure_request_id") REFERENCES "account_closure_requests"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "erasure_deferrals" ADD CONSTRAINT "erasure_deferrals_closure_request_id_fkey" FOREIGN KEY ("closure_request_id") REFERENCES "account_closure_requests"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "external_deletion_requests" ADD CONSTRAINT "external_deletion_requests_closure_request_id_fkey" FOREIGN KEY ("closure_request_id") REFERENCES "account_closure_requests"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

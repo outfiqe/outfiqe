@@ -1,18 +1,27 @@
 import { prisma } from "#db/prisma.js";
-import { ErasureDeferralTarget } from "#generated/prisma/enums.js";
+import { LegalHoldTarget } from "#generated/prisma/enums.js";
+import { lockHoldableRows } from "#modules/legal-holds/legal-holds.locks.js";
 
 import { retireImageAssets } from "./account-erasure.assets.js";
-import { findBlockedTargets, recordDeferrals } from "./account-erasure.deferrals.js";
-import { ERASED_POST_IMAGE_URL, ERASURE_CONTENT_BATCH_SIZE } from "./account-privacy.constants.js";
+import { lockAccountThenCheckHold } from "./account-erasure.holds.js";
+import {
+  ERASED_POST_IMAGE_URL,
+  ERASURE_CONTENT_BATCH_SIZE,
+  ERASURE_STEP_RESULT,
+  type ErasureStepResult,
+} from "./account-privacy.constants.js";
 
 const NOTHING = 0;
 
 type PostTarget = { userId: string; closureRequestId: string };
 
+type PostBatchOutcome =
+  { isHeld: true } | { isHeld: false; lastId: string | null; readCount: number };
+
 const erasePostBatch = (
   { userId, closureRequestId }: PostTarget,
   cursor: string | undefined,
-): Promise<{ lastId: string | null; readCount: number }> =>
+): Promise<PostBatchOutcome> =>
   prisma.$transaction(async (tx) => {
     const posts = await tx.creatorLook.findMany({
       where: { creatorId: userId, erasedAt: null },
@@ -21,62 +30,42 @@ const erasePostBatch = (
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       select: { id: true, imageUrl: true, images: { select: { url: true, imageAssetId: true } } },
     });
-    const blockedPosts = await findBlockedTargets(
-      tx,
-      ErasureDeferralTarget.CREATOR_LOOK,
-      posts.map(({ id }) => id),
-    );
-    await recordDeferrals(tx, {
-      closureRequestId,
-      targetType: ErasureDeferralTarget.CREATOR_LOOK,
-      blocked: blockedPosts,
-    });
-    const erasablePosts = posts.filter(({ id }) => !blockedPosts.has(id));
-    const erasablePostIds = erasablePosts.map(({ id }) => id);
+    const postIds = posts.map(({ id }) => id);
     const lastId = posts.at(-1)?.id ?? null;
-    if (erasablePostIds.length === NOTHING) return { lastId, readCount: posts.length };
 
-    const images = erasablePosts.flatMap((post) => post.images);
+    const isHeld = await lockAccountThenCheckHold(userId, tx);
+    if (isHeld) return { isHeld: true };
+    await lockHoldableRows(tx, LegalHoldTarget.CREATOR_LOOK, postIds);
+    if (postIds.length === NOTHING) return { isHeld: false, lastId, readCount: posts.length };
+
+    const images = posts.flatMap((post) => post.images);
     const now = new Date();
-    const ofErasedPosts = { creatorLookId: { in: erasablePostIds } };
+    const ofErasedPosts = { creatorLookId: { in: postIds } };
     await tx.creatorLookImage.deleteMany({ where: ofErasedPosts });
     await tx.creatorLookHashtag.deleteMany({ where: ofErasedPosts });
-    await tx.creatorLookLike.deleteMany({ where: ofErasedPosts });
-    await tx.creatorLookSave.deleteMany({ where: ofErasedPosts });
-    await tx.creatorLookComment.deleteMany({ where: ofErasedPosts });
-    await tx.creatorLookView.deleteMany({ where: ofErasedPosts });
     await retireImageAssets(tx, {
       closureRequestId,
       assetIds: images.flatMap(({ imageAssetId }) => (imageAssetId ? [imageAssetId] : [])),
-      publicUrls: [
-        ...images.map(({ url }) => url),
-        ...erasablePosts.map(({ imageUrl }) => imageUrl),
-      ],
+      publicUrls: [...images.map(({ url }) => url), ...posts.map(({ imageUrl }) => imageUrl)],
     });
     await tx.creatorLook.updateMany({
-      where: { id: { in: erasablePostIds }, deletedAt: null },
+      where: { id: { in: postIds }, deletedAt: null },
       data: { deletedAt: now },
     });
     await tx.creatorLook.updateMany({
-      where: { id: { in: erasablePostIds } },
-      data: {
-        imageUrl: ERASED_POST_IMAGE_URL,
-        caption: null,
-        likeCount: NOTHING,
-        commentCount: NOTHING,
-        saveCount: NOTHING,
-        viewCount: NOTHING,
-        erasedAt: now,
-      },
+      where: { id: { in: postIds } },
+      data: { imageUrl: ERASED_POST_IMAGE_URL, caption: null, erasedAt: now },
     });
-    return { lastId, readCount: posts.length };
+    return { isHeld: false, lastId, readCount: posts.length };
   });
 
-export const erasePosts = async (target: PostTarget): Promise<void> => {
+export const erasePosts = async (target: PostTarget): Promise<ErasureStepResult> => {
   let cursor: string | undefined;
   for (;;) {
-    const { lastId, readCount } = await erasePostBatch(target, cursor);
-    if (readCount < ERASURE_CONTENT_BATCH_SIZE || !lastId) return;
+    const outcome = await erasePostBatch(target, cursor);
+    if (outcome.isHeld) return ERASURE_STEP_RESULT.WAITING;
+    const { lastId, readCount } = outcome;
+    if (readCount < ERASURE_CONTENT_BATCH_SIZE || !lastId) return ERASURE_STEP_RESULT.DONE;
     cursor = lastId;
   }
 };

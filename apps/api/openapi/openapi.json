@@ -213,7 +213,7 @@
     },
     {
       "name": "Legal holds",
-      "description": "Lets authorised staff stop one specific post, outfit build or build photo from being erased when an account is erased, for example while a copyright complaint or a legal demand is open. A hold names the content, not the account: everything else of that account is still erased on the normal schedule."
+      "description": "Lets authorised staff stop an account from being erased while a copyright complaint or a legal demand is open. A hold names one post, outfit build, build photo, or a whole account (`USER`)."
     },
     {
       "name": "Locations",
@@ -125878,7 +125878,8 @@
                     "enum": [
                       "CREATOR_LOOK",
                       "OUTFIT_BUILD",
-                      "OUTFIT_PHOTO"
+                      "OUTFIT_PHOTO",
+                      "USER"
                     ]
                   },
                   "targetId": {

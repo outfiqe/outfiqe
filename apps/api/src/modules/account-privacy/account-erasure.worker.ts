@@ -7,19 +7,21 @@ import { sendEmail } from "#lib/email.utils.js";
 import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
 
+import { isErasureHeld } from "./account-erasure.holds.js";
 import { sendDueErasureNotices } from "./account-erasure.notice.js";
 import { accountErasureRepository, ERASURE_STEP_ORDER } from "./account-erasure.repository.js";
 import { ERASURE_STEP_RUNNERS } from "./account-erasure.steps.js";
 import {
-  DEFERRED_ERASURE_RECHECK_INTERVAL_MS,
   ERASURE_ERROR_MAX_LENGTH,
   ERASURE_MAX_STEP_ATTEMPTS,
+  ERASURE_PAUSE_RECHECK_INTERVAL_MS,
   ERASURE_RETRY_BASE_DELAY_MS,
   ERASURE_RETRY_MAX_DELAY_MS,
   ERASURE_STEP_RESULT,
   ERASURE_SWEEP_BATCH_SIZE,
 } from "./account-privacy.constants.js";
 
+const NOTHING = 0;
 const FIRST_ATTEMPT = 1;
 const BACKOFF_FACTOR = 2;
 
@@ -83,8 +85,9 @@ const runStepsInOrder = async (target: ErasureTarget, now: Date): Promise<void> 
       if (result === ERASURE_STEP_RESULT.WAITING) {
         await accountErasureRepository.deferStep(
           step.id,
-          addMilliseconds(new Date(), DEFERRED_ERASURE_RECHECK_INTERVAL_MS),
+          addMilliseconds(new Date(), ERASURE_PAUSE_RECHECK_INTERVAL_MS),
         );
+        await accountErasureRepository.setErasureStatus(target.id, AccountErasureStatus.PAUSED);
         return;
       }
       await accountErasureRepository.markStepDone(step.id, new Date());
@@ -96,19 +99,51 @@ const runStepsInOrder = async (target: ErasureTarget, now: Date): Promise<void> 
 };
 
 const claimDueAccounts = async (now: Date): Promise<void> => {
-  const claimable = await accountErasureRepository.listClaimable({
-    now,
-    take: ERASURE_SWEEP_BATCH_SIZE,
-  });
-  for (const { id, userId } of claimable) {
-    try {
-      const isClaimed = await prisma.$transaction((tx) =>
-        accountErasureRepository.claim({ requestId: id, userId, now }, tx),
-      );
-      if (isClaimed) logger.info(`Account ${userId} claimed for erasure (request ${id})`);
-    } catch (error) {
-      logger.error(`Could not claim account ${userId} for erasure: ${describeError(error)}`);
+  let claimedCount = NOTHING;
+  let cursor: string | undefined;
+  while (claimedCount < ERASURE_SWEEP_BATCH_SIZE) {
+    const claimable = await accountErasureRepository.listClaimable({
+      now,
+      take: ERASURE_SWEEP_BATCH_SIZE,
+      cursor,
+    });
+    for (const { id, userId } of claimable) {
+      try {
+        const isClaimed = await prisma.$transaction((tx) =>
+          accountErasureRepository.claim({ requestId: id, userId, now }, tx),
+        );
+        if (isClaimed) {
+          claimedCount += 1;
+          logger.info(`Account ${userId} claimed for erasure (request ${id})`);
+        }
+      } catch (error) {
+        logger.error(`Could not claim account ${userId} for erasure: ${describeError(error)}`);
+      }
     }
+    if (claimable.length < ERASURE_SWEEP_BATCH_SIZE) return;
+    cursor = claimable.at(-1)?.id;
+  }
+};
+
+const resumeClearedPauses = async (): Promise<void> => {
+  let cursor: string | undefined;
+  for (;;) {
+    const paused = await accountErasureRepository.listPaused({
+      take: ERASURE_SWEEP_BATCH_SIZE,
+      cursor,
+    });
+    for (const { id, userId } of paused) {
+      try {
+        if (!(await isErasureHeld(userId, prisma))) {
+          await accountErasureRepository.resumePausedErasure(id);
+          logger.info(`Erasure of account ${userId} resumed (request ${id})`);
+        }
+      } catch (error) {
+        logger.error(`Could not resume erasure of account ${userId}: ${describeError(error)}`);
+      }
+    }
+    if (paused.length < ERASURE_SWEEP_BATCH_SIZE) return;
+    cursor = paused.at(-1)?.id;
   }
 };
 
@@ -129,6 +164,7 @@ const runDueSteps = async (now: Date): Promise<void> => {
 export const accountErasureWorker = {
   async runSweep(now: Date = new Date()): Promise<void> {
     await claimDueAccounts(now);
+    await resumeClearedPauses();
     await runDueSteps(now);
     await sendDueErasureNotices(now);
   },

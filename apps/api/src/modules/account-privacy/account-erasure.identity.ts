@@ -1,10 +1,13 @@
 import { prisma } from "#db/prisma.js";
 
 import { retireImageAssets } from "./account-erasure.assets.js";
+import { lockAccountThenCheckHold } from "./account-erasure.holds.js";
 import {
   ERASED_ACCOUNT_NAME,
   ERASED_EMAIL_DOMAIN,
   ERASED_HANDLE_PREFIX,
+  ERASURE_STEP_RESULT,
+  type ErasureStepResult,
 } from "./account-privacy.constants.js";
 
 type IdentityTarget = { userId: string; closureRequestId: string };
@@ -20,8 +23,11 @@ export const buildErasedHandle = (userId: string): string =>
 export const anonymiseAccountIdentity = ({
   userId,
   closureRequestId,
-}: IdentityTarget): Promise<void> =>
+}: IdentityTarget): Promise<ErasureStepResult> =>
   prisma.$transaction(async (tx) => {
+    const isHeld = await lockAccountThenCheckHold(userId, tx);
+    if (isHeld) return ERASURE_STEP_RESULT.WAITING;
+
     const user = await tx.user.findUniqueOrThrow({
       where: { id: userId },
       select: { name: true, email: true, phone: true, avatarUrl: true, avatarImageAssetId: true },
@@ -67,4 +73,5 @@ export const anonymiseAccountIdentity = ({
       assetIds: user.avatarImageAssetId ? [user.avatarImageAssetId] : [],
       publicUrls: user.avatarUrl ? [user.avatarUrl] : [],
     });
+    return ERASURE_STEP_RESULT.DONE;
   });

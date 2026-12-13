@@ -71,7 +71,7 @@ export const legalHoldService = {
     { note }: ReleaseLegalHoldBody,
     actorUserId: string,
   ): Promise<LegalHold> {
-    const hold = await this.get(holdId);
+    await this.get(holdId);
     await prisma.$transaction(async (tx) => {
       const isReleased = await legalHoldRepository.release(
         holdId,
@@ -79,7 +79,6 @@ export const legalHoldService = {
         tx,
       );
       if (!isReleased) throw legalHoldErrors.alreadyReleased();
-      await legalHoldRepository.resumeDeferredErasures(tx, hold.targetType, hold.targetId);
     });
     return this.get(holdId);
   },

@@ -11,4 +11,5 @@ export const LEGAL_HOLD_TARGET_TABLES: Record<LegalHoldTarget, string> = {
   [LegalHoldTarget.CREATOR_LOOK]: "creator_looks",
   [LegalHoldTarget.OUTFIT_BUILD]: "outfits",
   [LegalHoldTarget.OUTFIT_PHOTO]: "outfit_photos",
+  [LegalHoldTarget.USER]: "users",
 };

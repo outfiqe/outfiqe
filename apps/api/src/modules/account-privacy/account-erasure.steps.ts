@@ -12,7 +12,6 @@ import { anonymiseAccountIdentity } from "./account-erasure.identity.js";
 import { erasePersonalExtras } from "./account-erasure.personal-extras.js";
 import { erasePosts } from "./account-erasure.posts.js";
 import { eraseReviewImages } from "./account-erasure.reviews.js";
-import { revisitDeferredContent } from "./account-erasure.revisit.js";
 import type { ErasureStepResult } from "./account-privacy.constants.js";
 
 type ErasureStepTarget = { userId: string; closureRequestId: string };
@@ -34,6 +33,5 @@ export const ERASURE_STEP_RUNNERS: Record<
   [AccountErasureStepName.CACHE_REFRESH]: async () => {
     await revalidateWebCache([WEB_REVALIDATE_TAGS.peopleContent]);
   },
-  [AccountErasureStepName.REVISIT_DEFERRED]: (target) => revisitDeferredContent(target),
   [AccountErasureStepName.FINALIZE]: (target) => finalizeErasure(target),
 };

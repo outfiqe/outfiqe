@@ -14,14 +14,8 @@ import {
   ContentReportReason,
   ContentReportStatus,
   ContentReportTarget,
-  ErasureDeferralReason,
-  ErasureDeferralResolution,
-  ErasureDeferralTarget,
   ExternalDeletionStatus,
   FulfilmentStatus,
-  OutfitMemberRole,
-  OutfitPhotoKind,
-  OutfitPhotoStatus,
 } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { storage } from "#storage/storage.js";
@@ -29,11 +23,7 @@ import {
   createAdminSessionWithPlatformPermissions,
   createRoleLimitedStaffSession,
 } from "#test/integration/auth-helpers.js";
-import {
-  createImageAsset,
-  createLook,
-  createPlainUser,
-} from "#test/integration/creator-look-fixtures.js";
+import { createImageAsset, createLook } from "#test/integration/creator-look-fixtures.js";
 import {
   closeAccountAndEndReopenWindow,
   createClosedAccountPastReopenWindow,
@@ -44,6 +34,7 @@ import { testApp } from "#test/integration/test-app.js";
 
 import { queueFilesForDeletion } from "./account-erasure.files.js";
 import { buildErasedEmail, buildErasedHandle } from "./account-erasure.identity.js";
+import { accountErasureRepository } from "./account-erasure.repository.js";
 import { accountErasureWorker } from "./account-erasure.worker.js";
 import { ERASED_ACCOUNT_NAME, ERASURE_MAX_STEP_ATTEMPTS } from "./account-privacy.constants.js";
 
@@ -275,7 +266,7 @@ describe("asking outside services to delete", () => {
     expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.ERASED);
   });
 
-  it("asks PostHog to delete the person and their events", async () => {
+  it("asks PostHog to delete the person profile but keeps their events", async () => {
     enablePosthog();
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: HTTP_STATUS.OK }));
     vi.stubGlobal("fetch", fetchMock);
@@ -286,7 +277,7 @@ describe("asking outside services to delete", () => {
     const [url, init] = fetchMock.mock.calls.at(0) ?? [];
     expect(String(url)).toContain(`/api/projects/${POSTHOG_PROJECT_ID}/persons/bulk_delete/`);
     expect(init.headers.Authorization).toBe(`Bearer ${POSTHOG_DELETE_KEY}`);
-    expect(JSON.parse(init.body)).toEqual({ distinct_ids: [closed.userId], delete_events: true });
+    expect(JSON.parse(init.body)).toEqual({ distinct_ids: [closed.userId], delete_events: false });
     expect((await findPosthogRequest(closed.userId)).status).toBe(ExternalDeletionStatus.DONE);
   });
 
@@ -329,127 +320,51 @@ describe("asking outside services to delete", () => {
   });
 });
 
-describe("posts and builds skipped earlier", () => {
-  it("revisits a post once its report is resolved", async () => {
+describe("the progress view while an erasure waits", () => {
+  it("shows the open reports and active holds that keep the erasure paused", async () => {
     const closed = await createClosedAccountPastReopenWindow();
     const look = await createLook(closed.userId, "Reported look");
-    await reportTarget(ContentReportTarget.CREATOR_LOOK, look.id);
-
-    await accountErasureWorker.runSweep();
-
     const closure = await findClosure(closed.userId);
-    expect(closure.erasureStatus).toBe(AccountErasureStatus.PARTIALLY_COMPLETED);
-    expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.ERASURE_PENDING);
-    expect(
-      (await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } })).erasedAt,
-    ).toBeNull();
-    const deferral = await prisma.erasureDeferral.findFirstOrThrow({
-      where: { closureRequestId: closure.id },
-    });
-    expect(deferral).toMatchObject({
-      targetType: ErasureDeferralTarget.CREATOR_LOOK,
-      targetId: look.id,
-      reason: ErasureDeferralReason.OPEN_REPORT,
-      resolvedAt: null,
-    });
-    expect((await findUser(closed.userId)).email).toBe(buildErasedEmail(closed.userId));
+    await prisma.$transaction((tx) =>
+      accountErasureRepository.claim(
+        { requestId: closure.id, userId: closed.userId, now: new Date() },
+        tx,
+      ),
+    );
+    await reportTarget(ContentReportTarget.CREATOR_LOOK, look.id);
+    await accountErasureWorker.runSweep();
+    const admin = await createAdminSessionWithPlatformPermissions("platform:compliance:read");
+
+    const progress = await request(testApp)
+      .get(`/api/platform/account-closure-requests/${closure.id}/erasure`)
+      .set("Authorization", admin.authHeader);
+
+    expect(progress.status).toBe(HTTP_STATUS.OK);
+    expect(progress.body.data.erasureStatus).toBe(AccountErasureStatus.PAUSED);
+    expect(progress.body.data.hold).toEqual({ openReportCount: 1, activeHoldCount: 0 });
 
     await resolveReports(look.id);
-    await accountErasureWorker.runSweep(addDays(new Date(), ONE_DAY));
+    await accountErasureWorker.runSweep();
 
-    expect(
-      (await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } })).erasedAt,
-    ).not.toBeNull();
-    expect(
-      await prisma.erasureDeferral.findUniqueOrThrow({ where: { id: deferral.id } }),
-    ).toMatchObject({ resolution: ErasureDeferralResolution.ERASED });
     expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.ERASED);
-    expect((await findClosure(closed.userId)).erasureStatus).toBe(AccountErasureStatus.COMPLETED);
   });
 
-  it("keeps the post and the erasure partial while the report stays open", async () => {
+  it("does not finish while a report that appeared after the claim is open", async () => {
     const closed = await createClosedAccountPastReopenWindow();
-    const look = await createLook(closed.userId, "Still reported");
+    const closure = await findClosure(closed.userId);
+    await prisma.$transaction((tx) =>
+      accountErasureRepository.claim(
+        { requestId: closure.id, userId: closed.userId, now: new Date() },
+        tx,
+      ),
+    );
+    const look = await createLook(closed.userId, "Late report");
     await reportTarget(ContentReportTarget.CREATOR_LOOK, look.id);
 
     await accountErasureWorker.runSweep();
-    await accountErasureWorker.runSweep(addDays(new Date(), ONE_DAY));
-    await accountErasureWorker.runSweep(addDays(new Date(), ONE_DAY * 2));
 
-    expect((await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } })).caption).toBe(
-      "Still reported",
-    );
-    expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.ERASURE_PENDING);
-    expect((await findStep(closed.userId, AccountErasureStepName.REVISIT_DEFERRED)).attempts).toBe(
-      0,
-    );
-    expect(await prisma.erasureDeferral.count({ where: { targetId: look.id } })).toBe(1);
-  });
-
-  it("revisits a build whose report was resolved", async () => {
-    const closed = await createClosedAccountPastReopenWindow();
-    const build = await prisma.outfit.create({
-      data: {
-        title: "Reported build",
-        members: { create: [{ userId: closed.userId, role: OutfitMemberRole.OWNER }] },
-      },
-    });
-    await reportTarget(ContentReportTarget.OUTFIT_BUILD, build.id);
-    await accountErasureWorker.runSweep();
-    expect(await prisma.outfitMember.count({ where: { outfitId: build.id } })).toBe(1);
-
-    await resolveReports(build.id);
-    await accountErasureWorker.runSweep(addDays(new Date(), ONE_DAY));
-
-    expect(await prisma.outfitMember.count({ where: { outfitId: build.id } })).toBe(0);
-    expect(
-      (await prisma.outfit.findUniqueOrThrow({ where: { id: build.id } })).erasedAt,
-    ).not.toBeNull();
-    expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.ERASED);
-  });
-
-  it("keeps a reported photo while removing the rest of a shared build's contribution", async () => {
-    const closed = await createClosedAccountPastReopenWindow();
-    const other = await createPlainUser("Other", `ot-${randomUUID().slice(0, 8)}`);
-    const build = await prisma.outfit.create({
-      data: {
-        title: "Shared",
-        members: {
-          create: [
-            { userId: other.id, role: OutfitMemberRole.OWNER },
-            { userId: closed.userId, role: OutfitMemberRole.EDITOR },
-          ],
-        },
-      },
-    });
-    const createPhoto = async () => {
-      const asset = await createImageAsset(closed.userId);
-      return prisma.outfitPhoto.create({
-        data: {
-          outfitId: build.id,
-          uploaderId: closed.userId,
-          kind: OutfitPhotoKind.TRY_ON,
-          status: OutfitPhotoStatus.READY,
-          imageAssetId: asset.id,
-          imageUrl: `https://cdn.outfiqe.test/${randomUUID()}.jpg`,
-        },
-      });
-    };
-    const reportedPhoto = await createPhoto();
-    const ordinaryPhoto = await createPhoto();
-    await reportTarget(ContentReportTarget.OUTFIT_PHOTO, reportedPhoto.id);
-
-    await accountErasureWorker.runSweep();
-
-    expect(await prisma.outfitPhoto.findUnique({ where: { id: reportedPhoto.id } })).not.toBeNull();
-    expect(await prisma.outfitPhoto.findUnique({ where: { id: ordinaryPhoto.id } })).toBeNull();
-    expect(await prisma.outfitMember.count({ where: { outfitId: build.id } })).toBe(1);
-
-    await resolveReports(reportedPhoto.id);
-    await accountErasureWorker.runSweep(addDays(new Date(), ONE_DAY));
-
-    expect(await prisma.outfitPhoto.findUnique({ where: { id: reportedPhoto.id } })).toBeNull();
-    expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.ERASED);
+    expect((await findStep(closed.userId, AccountErasureStepName.FINALIZE)).doneAt).toBeNull();
+    expect((await findClosure(closed.userId)).erasureStatus).toBe(AccountErasureStatus.PAUSED);
   });
 });
 

@@ -1,10 +1,15 @@
 import { prisma } from "#db/prisma.js";
-import { ErasureDeferralTarget, OutfitMemberRole } from "#generated/prisma/enums.js";
+import { LegalHoldTarget, OutfitMemberRole } from "#generated/prisma/enums.js";
+import { lockHoldableRows } from "#modules/legal-holds/legal-holds.locks.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { retireImageAssets } from "./account-erasure.assets.js";
-import { findBlockedTargets, recordDeferrals } from "./account-erasure.deferrals.js";
-import { ERASURE_CONTENT_BATCH_SIZE } from "./account-privacy.constants.js";
+import { lockAccountThenCheckHold } from "./account-erasure.holds.js";
+import {
+  ERASURE_CONTENT_BATCH_SIZE,
+  ERASURE_STEP_RESULT,
+  type ErasureStepResult,
+} from "./account-privacy.constants.js";
 
 const NOTHING = 0;
 
@@ -15,23 +20,12 @@ const erasePhotos = async (
   closureRequestId: string,
   photos: { id: string; imageAssetId: string; imageUrl: string }[],
 ): Promise<void> => {
-  const blockedPhotos = await findBlockedTargets(
-    tx,
-    ErasureDeferralTarget.OUTFIT_PHOTO,
-    photos.map(({ id }) => id),
-  );
-  await recordDeferrals(tx, {
-    closureRequestId,
-    targetType: ErasureDeferralTarget.OUTFIT_PHOTO,
-    blocked: blockedPhotos,
-  });
-  const erasablePhotos = photos.filter(({ id }) => !blockedPhotos.has(id));
-  if (erasablePhotos.length === NOTHING) return;
-  await tx.outfitPhoto.deleteMany({ where: { id: { in: erasablePhotos.map(({ id }) => id) } } });
+  if (photos.length === NOTHING) return;
+  await tx.outfitPhoto.deleteMany({ where: { id: { in: photos.map(({ id }) => id) } } });
   await retireImageAssets(tx, {
     closureRequestId,
-    assetIds: erasablePhotos.map(({ imageAssetId }) => imageAssetId),
-    publicUrls: erasablePhotos.map(({ imageUrl }) => imageUrl),
+    assetIds: photos.map(({ imageAssetId }) => imageAssetId),
+    publicUrls: photos.map(({ imageUrl }) => imageUrl),
   });
 };
 
@@ -39,19 +33,11 @@ const leaveBuild = (
   { userId, closureRequestId }: BuildTarget,
   outfitId: string,
   role: OutfitMemberRole,
-): Promise<void> =>
+): Promise<ErasureStepResult> =>
   prisma.$transaction(async (tx) => {
-    const blockedBuilds = await findBlockedTargets(tx, ErasureDeferralTarget.OUTFIT_BUILD, [
-      outfitId,
-    ]);
-    if (blockedBuilds.has(outfitId)) {
-      await recordDeferrals(tx, {
-        closureRequestId,
-        targetType: ErasureDeferralTarget.OUTFIT_BUILD,
-        blocked: blockedBuilds,
-      });
-      return;
-    }
+    const isHeld = await lockAccountThenCheckHold(userId, tx);
+    if (isHeld) return ERASURE_STEP_RESULT.WAITING;
+    await lockHoldableRows(tx, LegalHoldTarget.OUTFIT_BUILD, [outfitId]);
 
     const successor = await tx.outfitMember.findFirst({
       where: { outfitId, userId: { not: userId } },
@@ -68,14 +54,13 @@ const leaveBuild = (
 
     if (isSoloBuild) {
       const now = new Date();
-      await tx.outfitComment.deleteMany({ where: { outfitId } });
       await tx.outfit.updateMany({
         where: { id: outfitId, removedAt: null },
         data: { removedAt: now },
       });
       await tx.outfit.update({
         where: { id: outfitId },
-        data: { title: null, commentCount: NOTHING, erasedAt: now },
+        data: { title: null, erasedAt: now },
       });
     }
     await tx.outfitMember.delete({ where: { outfitId_userId: { outfitId, userId } } });
@@ -85,9 +70,13 @@ const leaveBuild = (
         data: { role: OutfitMemberRole.OWNER },
       });
     }
+    return ERASURE_STEP_RESULT.DONE;
   });
 
-const eraseRemainingPhotos = async ({ userId, closureRequestId }: BuildTarget): Promise<void> => {
+const eraseRemainingPhotos = async ({
+  userId,
+  closureRequestId,
+}: BuildTarget): Promise<ErasureStepResult> => {
   let lastPhotoId: string | undefined;
   for (;;) {
     const photoIds = await prisma.outfitPhoto.findMany({
@@ -100,20 +89,28 @@ const eraseRemainingPhotos = async ({ userId, closureRequestId }: BuildTarget): 
       take: ERASURE_CONTENT_BATCH_SIZE,
       select: { id: true },
     });
-    if (photoIds.length === NOTHING) return;
-    await prisma.$transaction(async (tx) => {
+    if (photoIds.length === NOTHING) return ERASURE_STEP_RESULT.DONE;
+    const isHeld = await prisma.$transaction(async (tx) => {
+      if (await lockAccountThenCheckHold(userId, tx)) return true;
+      await lockHoldableRows(
+        tx,
+        LegalHoldTarget.OUTFIT_PHOTO,
+        photoIds.map(({ id }) => id),
+      );
       const photos = await tx.outfitPhoto.findMany({
         where: { id: { in: photoIds.map(({ id }) => id) } },
         select: { id: true, imageAssetId: true, imageUrl: true },
       });
       await erasePhotos(tx, closureRequestId, photos);
+      return false;
     });
-    if (photoIds.length < ERASURE_CONTENT_BATCH_SIZE) return;
+    if (isHeld) return ERASURE_STEP_RESULT.WAITING;
+    if (photoIds.length < ERASURE_CONTENT_BATCH_SIZE) return ERASURE_STEP_RESULT.DONE;
     lastPhotoId = photoIds.at(-1)?.id;
   }
 };
 
-export const eraseBuildParticipation = async (target: BuildTarget): Promise<void> => {
+export const eraseBuildParticipation = async (target: BuildTarget): Promise<ErasureStepResult> => {
   let lastOutfitId: string | undefined;
   for (;;) {
     const memberships = await prisma.outfitMember.findMany({
@@ -125,9 +122,12 @@ export const eraseBuildParticipation = async (target: BuildTarget): Promise<void
       take: ERASURE_CONTENT_BATCH_SIZE,
       select: { outfitId: true, role: true },
     });
-    for (const { outfitId, role } of memberships) await leaveBuild(target, outfitId, role);
+    for (const { outfitId, role } of memberships) {
+      const result = await leaveBuild(target, outfitId, role);
+      if (result === ERASURE_STEP_RESULT.WAITING) return result;
+    }
     if (memberships.length < ERASURE_CONTENT_BATCH_SIZE) break;
     lastOutfitId = memberships.at(-1)?.outfitId;
   }
-  await eraseRemainingPhotos(target);
+  return eraseRemainingPhotos(target);
 };

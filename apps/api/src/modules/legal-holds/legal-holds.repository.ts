@@ -1,10 +1,6 @@
 import { prisma } from "#db/prisma.js";
 import type { LegalHoldReason } from "#generated/prisma/enums.js";
-import {
-  AccountErasureStepName,
-  LegalHoldStatus,
-  LegalHoldTarget,
-} from "#generated/prisma/enums.js";
+import { AccountStatus, LegalHoldStatus, LegalHoldTarget } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 const NOTHING = 0;
@@ -19,19 +15,6 @@ type NewLegalHold = {
 };
 
 export const legalHoldRepository = {
-  async findActiveHeldTargetIds(
-    client: DbClient,
-    targetType: LegalHoldTarget,
-    targetIds: string[],
-  ): Promise<Set<string>> {
-    if (targetIds.length === NOTHING) return new Set();
-    const holds = await client.legalHold.findMany({
-      where: { targetType, targetId: { in: targetIds }, status: LegalHoldStatus.ACTIVE },
-      select: { targetId: true },
-    });
-    return new Set(holds.map(({ targetId }) => targetId));
-  },
-
   async isTargetStillHoldable(
     client: DbClient,
     targetType: LegalHoldTarget,
@@ -58,6 +41,13 @@ export const legalHoldRepository = {
           select: { id: true },
         });
         return photo !== null;
+      }
+      case LegalHoldTarget.USER: {
+        const user = await client.user.findUnique({
+          where: { id: targetId },
+          select: { accountStatus: true },
+        });
+        return user !== null && user.accountStatus !== AccountStatus.ERASED;
       }
       default: {
         const unhandledTargetType: never = targetType;
@@ -104,25 +94,5 @@ export const legalHoldRepository = {
       data: { status: LegalHoldStatus.RELEASED, ...release },
     });
     return count > NOTHING;
-  },
-
-  async resumeDeferredErasures(
-    client: DbClient,
-    targetType: LegalHoldTarget,
-    targetId: string,
-  ): Promise<void> {
-    const deferrals = await client.erasureDeferral.findMany({
-      where: { targetType, targetId, resolvedAt: null },
-      select: { closureRequestId: true },
-    });
-    if (deferrals.length === NOTHING) return;
-    await client.accountErasureStep.updateMany({
-      where: {
-        closureRequestId: { in: deferrals.map(({ closureRequestId }) => closureRequestId) },
-        step: AccountErasureStepName.REVISIT_DEFERRED,
-        doneAt: null,
-      },
-      data: { nextAttemptAt: null },
-    });
   },
 };

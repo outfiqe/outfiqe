@@ -20,13 +20,12 @@ act on closure requests.
   erasure sweep, its claim and step records, and the list of steps it runs.
 - `account-erasure.personal-extras.ts` / `account-erasure.files.ts`: the first two steps: personal
   extras, and the queue of files to delete.
-- `account-erasure.deferrals.ts`: finds content that an open report or a legal hold keeps from being
-  erased, records why, and settles each record once it has been erased.
+- `account-erasure.holds.ts`: the hold query: counts the open content reports and active legal holds
+  that point at anything of an account, and locks the account row so a hold cannot slip in unseen.
 - `account-erasure.identity.ts`: stores the restricted identity record, replaces the account's
   name, email, handle and phone, and removes the profile photo.
 - `account-erasure.external.ts`: asks outside services to delete, one tracked request per service.
-- `account-erasure.revisit.ts` / `account-erasure.finalize.ts`: revisit deferred content, then
-  verify everything and mark the account `ERASED`.
+- `account-erasure.finalize.ts`: verifies everything and marks the account `ERASED`.
 - `account-erasure.admin.service.ts`: progress, retry and the audited identity record read behind
   the compliance endpoints.
 - `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it, and which route a self-service request takes.
@@ -186,8 +185,10 @@ from `POST /api/commissions/:id/hold` and `/release`. Offer payouts have no hold
 `CLOSURE_REQUESTED`, is claimed by one guarded update of the user row to `ERASURE_PENDING`. Reopening
 makes the same guarded update from the other side, so exactly one of them succeeds. Closures with no
 deadline are never claimed; only accounts closed by staff while suspended or banned, before closure
-was limited to `ACTIVE` accounts, have one. Claiming also stamps
-`erasureClaimedAt` and creates one `AccountErasureStep` row per step.
+was limited to `ACTIVE` accounts, have one. An account
+that has an open report or an active hold on anything of theirs is not claimed (see "Pausing for
+reports and holds"). Claiming also stamps `erasureClaimedAt` and creates one `AccountErasureStep` row
+per step.
 
 **Steps.** Each runs in order and is recorded when done, so a restart or a second run skips finished
 work. A failing step stores its error, waits with doubling delays and stops at five attempts, when
@@ -197,17 +198,17 @@ step through the retry endpoint below; there is no admin screen for it yet.
 - `PERSONAL_EXTRAS`: saved addresses, measurements, taste picks, saved items, cart, push
   subscriptions, notifications and their settings, connected sign-in providers, sessions,
   chat settings and saved request replies. Height is cleared on the user row.
-- `CONTENT_POSTS`: in batches, deletes a post's pictures, hashtags, likes, saves, comments and
-  views, blanks its caption and picture address, hides it and stamps `erasedAt`. The row stays, with
-  its author, dates, product tags, tag clicks and order attribution, so commission records still
-  add up. A post with an open content report or a legal hold is deferred.
+- `CONTENT_POSTS`: in batches, deletes a post's pictures and hashtags, blanks its caption and
+  picture address, hides it and stamps `erasedAt`. The row stays, with its author, dates, product
+  tags, tag clicks and order attribution, so commission records still add up. Other people's likes,
+  saves, comments and views of the post stay too, with the post's counters, because they belong to
+  those people and feed analytics.
 - `CONTENT_COMMENTS`: the person's comments on posts and builds keep their place, so replies still
   make sense, but their text becomes "Comment removed".
 - `CONTENT_REVIEWS`: review pictures are removed. The written review and rating stay.
 - `CONTENT_BUILDS`: the person leaves every outfit build. If they owned a shared build, the member
   who has been in it longest becomes owner (after the leaver is removed, because a build can have only one owner), and only the leaver's photos go. A solo build loses its
-  title, photos and comments and stays as an empty, hidden tombstone. A build or photo with an open
-  content report or a legal hold is deferred.
+  title and photos and stays as an empty, hidden tombstone; other people's comments on it stay.
 - `FILE_DELETION`: deletes every path in `file_deletion_queue` for the request. A file that is
   already gone counts as deleted. Steps that remove content call `queueFilesForDeletion` first, so the
   path survives the row.
@@ -216,30 +217,45 @@ step through the retry endpoint below; there is no admin screen for it yet.
   with "Deleted account", `erased-<id>@erased.invalid` and `erased-<id>`, clears the phone, password
   and profile photo, and queues the photo's files. Everything happens in one transaction.
 - `EXTERNAL_DELETION`: one `external_deletion_requests` row per outside service. Today that is
-  PostHog: when `POSTHOG_PROJECT_TOKEN` is set the person and their events are deleted through its API
-  and need `POSTHOG_PROJECT_ID` and `POSTHOG_PERSON_DELETE_API_KEY`. With the token set but no key,
+  PostHog: when `POSTHOG_PROJECT_TOKEN` is set the person profile is deleted through its API (`delete_events: false`, so the events stay
+  under the pseudonymous user id; the web app only sends the user id and role flags, never a name or
+  email) and need `POSTHOG_PROJECT_ID` and `POSTHOG_PERSON_DELETE_API_KEY`. With the token set but no key,
   the step fails and retries instead of silently skipping. With no token the row is
   `NOT_APPLICABLE`. Error text holds only the status code, never a person's details.
 - `CACHE_REFRESH`: tells the web app to refresh pages that showed the person.
-- `REVISIT_DEFERRED`: runs the post and build steps again. Content blocked by an open report or an
-  active legal hold is recorded in `erasure_deferrals` (reason `OPEN_REPORT` or `LEGAL_HOLD`) and
-  kept whole. Each pass erases whatever is no longer blocked and settles its record (`ERASED` or
-  `TARGET_ALREADY_REMOVED`). While anything is still blocked the step is not done and does not
-  count a failure: it waits one day, or until a hold is released, and the request is
-  `PARTIALLY_COMPLETED`.
 - `FINALIZE`: checks that the email and phone are replaced, the photo is gone, the identity record
-  exists, no deferred content or queued file is left and every outside service is settled. Only then
+  exists, no queued file is left and every outside service is settled. Only then
   does the account become `ERASED` and the request `COMPLETED`. A failed check fails the step.
 
-Erasure status on the closure request: `IN_PROGRESS`, `PARTIALLY_COMPLETED` (everything done except
-deferred content), `COMPLETED`, `FAILED` (a step ran out of attempts). Compliance staff see the
-steps, deferred records and outside-service requests at
-`GET /api/platform/account-closure-requests/:id/erasure` and reset stuck steps with
+Erasure status on the closure request: `IN_PROGRESS`, `PAUSED` (waiting for an open report or an
+active hold to clear), `COMPLETED`, `FAILED` (a step ran out of attempts). Compliance staff see the
+steps, the live hold summary (open report count and active hold count) and outside-service requests
+at `GET /api/platform/account-closure-requests/:id/erasure` and reset stuck steps with
 `POST .../erasure/retry` (audited).
 
-Content is blocked from erasure by an open report or by an active legal hold (see the legal-holds
-module). Holds are checked inside the same transaction that erases, after locking the rows, so a hold
-opened at the same moment cannot be missed.
+### Pausing for reports and holds
+
+An account's erasure does not proceed while anything of theirs has an open content report or an
+active legal hold: posts they authored, comments they wrote, outfit builds they are a member of,
+photos they uploaded, and an account-level hold. Products are brand-owned and never count. Closing is
+not affected; only erasure waits, so the evidence stays whole.
+
+- `findErasureHold` runs one SQL query that matches reports and holds against those owners and
+  returns both counts.
+- The claim re-runs it under a lock on the user row and skips a held account; it is picked up again on
+  a later sweep.
+- A report or hold can appear after the claim. `CONTENT_POSTS`, `CONTENT_COMMENTS`,
+  `CONTENT_BUILDS` and `IDENTITY_RECORD` each check inside their own transaction, after locking the
+  user row (and the post, build or photo rows being changed, which is what opening a hold locks too).
+  If held they change nothing, return `WAITING`, no failure is counted, the step waits
+  `ERASURE_PAUSE_RECHECK_INTERVAL_MS` and the request becomes `PAUSED`.
+- Every sweep walks the `PAUSED` requests oldest first in bounded pages; one whose hold has cleared
+  has its waiting steps released and goes back to `IN_PROGRESS`, so it continues in the same sweep.
+  The one-day wait is only a fallback.
+
+Opening a report does not lock anything, so a report committed in the instant between a step's check
+and its commit is not seen; the step has by then only removed what that account already owned, and
+the report stays open for moderators.
 
 Orders, payments, refunds, commissions, withdrawals, bank accounts, agreements and support tickets
 are not touched: they keep their own retention. Their personal fields (an order's delivery name and
@@ -263,17 +279,15 @@ Stages 4 and 5 still ship together.
 closure rules above). Accounts closed this way before the fix stay in `CLOSURE_REQUESTED` with no
 `reopenableUntil`; they are listed for individual review and are not repaired automatically.
 
-**Issue B: reported comments are not preserved.** Open reports and holds defer posts, builds and
-photos only. Reports on `CREATOR_LOOK_COMMENT` and `OUTFIT_BUILD_COMMENT` do not defer anything,
-holds cannot target comments, and deleting a parent post removes comments reported by others.
-Proposed fix: let deferrals and holds target comments, and defer a parent post while any of its
-comments is reported or held. Not implemented.
+**Issue B: reported comments are not preserved.** Resolved by the account-level pause: a report on
+a comment keeps the whole account's data until it is resolved, and a parent post no longer deletes
+other people's comments.
 
 **D14: should permanently banned accounts ever be erased?** A product and legal decision, pending.
 Direction under review: a separate, staff-started, separately approved ban-erasure path that keeps
-suspensions and bans distinguishable, reuses the same blockers and deferrals, and is audited.
+suspensions and bans distinguishable, reuses the same blockers and the same pause, and is audited.
 Unresolved: waiting period after a ban, appeal window, fraud and legal-investigation exceptions,
-what the restricted record keeps, and whether an account-level hold is needed. Nothing here changes
+and what the restricted record keeps. Nothing here changes
 who can be erased until these are approved, and Issue A should be settled first.
 
 **D13: how long is the restricted identity record kept?** No period is set, and nothing deletes it.
@@ -334,9 +348,6 @@ Pictures are removed in two stages. A step first queues every storage path of an
 thumbnail, each resized and encoded version) in the same transaction that deletes its rows, so the
 paths cannot be lost. An image still used elsewhere (a product, banner, avatar or collection) is
 left alone. `FILE_DELETION` then removes the queued files.
-
-Content that an open report or a hold points at is deferred and recorded, and `REVISIT_DEFERRED`
-comes back to it.
 
 ## Cached web pages
 

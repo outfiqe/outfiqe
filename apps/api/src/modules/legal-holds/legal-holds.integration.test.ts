@@ -8,14 +8,13 @@ import { describe, expect, it, vi } from "vitest";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
-  AccountErasureStepName,
+  AccountErasureStatus,
   AccountStatus,
-  ErasureDeferralReason,
-  ErasureDeferralTarget,
   LegalHoldReason,
   LegalHoldStatus,
   LegalHoldTarget,
 } from "#generated/prisma/enums.js";
+import { accountErasureRepository } from "#modules/account-privacy/account-erasure.repository.js";
 import { accountErasureWorker } from "#modules/account-privacy/account-erasure.worker.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import {
@@ -36,9 +35,10 @@ const openHold = (
   authHeader: string,
   targetId: string,
   reviewDueAt = addDays(new Date(), REVIEW_IN_DAYS),
+  targetType: LegalHoldTarget = LegalHoldTarget.CREATOR_LOOK,
 ) =>
   request(testApp).post("/api/platform/legal-holds").set("Authorization", authHeader).send({
-    targetType: LegalHoldTarget.CREATOR_LOOK,
+    targetType,
     targetId,
     reason: LegalHoldReason.COPYRIGHT_COMPLAINT,
     note: HOLD_NOTE,
@@ -196,51 +196,97 @@ describe("viewing and changing a legal hold", () => {
   });
 });
 
-describe("erasing content under a legal hold", () => {
-  it("keeps the held post, erases the rest and records why", async () => {
+const findClosure = (userId: string) =>
+  prisma.accountClosureRequest.findFirstOrThrow({ where: { userId } });
+
+const findAccountStatus = async (userId: string) =>
+  (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).accountStatus;
+
+describe("holding a whole account", () => {
+  it("opens and releases a hold on an account", async () => {
+    const { closed } = await createHoldablePost();
+    const manager = await createHoldManager();
+
+    const opened = await openHold(
+      manager.authHeader,
+      closed.userId,
+      undefined,
+      LegalHoldTarget.USER,
+    );
+    const holdId = opened.body.data.id;
+    const released = await request(testApp)
+      .post(`/api/platform/legal-holds/${holdId}/release`)
+      .set("Authorization", manager.authHeader)
+      .send({ note: "Matter closed" });
+
+    expect(opened.status).toBe(HTTP_STATUS.CREATED);
+    expect(opened.body.data).toMatchObject({
+      targetType: LegalHoldTarget.USER,
+      targetId: closed.userId,
+    });
+    expect(released.body.data.status).toBe(LegalHoldStatus.RELEASED);
+  });
+
+  it("refuses a hold on an account that does not exist and on a second active hold", async () => {
+    const { closed } = await createHoldablePost();
+    const manager = await createHoldManager();
+
+    const missing = await openHold(
+      manager.authHeader,
+      randomUUID(),
+      undefined,
+      LegalHoldTarget.USER,
+    );
+    await openHold(manager.authHeader, closed.userId, undefined, LegalHoldTarget.USER);
+    const duplicate = await openHold(
+      manager.authHeader,
+      closed.userId,
+      undefined,
+      LegalHoldTarget.USER,
+    );
+
+    expect(missing.status).toBe(HTTP_STATUS.NOT_FOUND);
+    expect(duplicate.status).toBe(HTTP_STATUS.CONFLICT);
+  });
+
+  it("keeps the account's erasure from starting until the hold is released", async () => {
+    const { closed, look } = await createHoldablePost();
+    const manager = await createHoldManager();
+    const holdId = (
+      await openHold(manager.authHeader, closed.userId, undefined, LegalHoldTarget.USER)
+    ).body.data.id;
+
+    await accountErasureWorker.runSweep();
+
+    expect((await findClosure(closed.userId)).erasureClaimedAt).toBeNull();
+    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
+
+    await request(testApp)
+      .post(`/api/platform/legal-holds/${holdId}/release`)
+      .set("Authorization", manager.authHeader)
+      .send({ note: "Matter closed" });
+    await accountErasureWorker.runSweep();
+
+    expect(
+      (await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } })).erasedAt,
+    ).not.toBeNull();
+    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.ERASED);
+  });
+});
+
+describe("erasing an account that has a legal hold on its content", () => {
+  it("does not claim the account while a post is held, and erases everything once it is released", async () => {
     const { closed, look } = await createHoldablePost();
     const otherLook = await createLook(closed.userId, "Ordinary look");
     const manager = await createHoldManager();
-    await openHold(manager.authHeader, look.id);
-
-    await accountErasureWorker.runSweep();
-
-    expect((await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } })).caption).toBe(
-      "Held look",
-    );
-    expect(
-      (await prisma.creatorLook.findUniqueOrThrow({ where: { id: otherLook.id } })).erasedAt,
-    ).not.toBeNull();
-    const deferral = await prisma.erasureDeferral.findFirstOrThrow({
-      where: { targetId: look.id },
-    });
-    expect(deferral).toMatchObject({
-      targetType: ErasureDeferralTarget.CREATOR_LOOK,
-      reason: ErasureDeferralReason.LEGAL_HOLD,
-    });
-    expect(
-      (await prisma.user.findUniqueOrThrow({ where: { id: closed.userId } })).accountStatus,
-    ).toBe(AccountStatus.ERASURE_PENDING);
-    expect(await prisma.closedAccountIdentity.count({ where: { userId: closed.userId } })).toBe(1);
-  });
-
-  it("resumes the erasure as soon as the hold is released", async () => {
-    const { closed, look } = await createHoldablePost();
-    const manager = await createHoldManager();
     const holdId = (await openHold(manager.authHeader, look.id)).body.data.id;
+
     await accountErasureWorker.runSweep();
-    const closure = await prisma.accountClosureRequest.findFirstOrThrow({
-      where: { userId: closed.userId },
-    });
-    const waitingStep = await prisma.accountErasureStep.findUniqueOrThrow({
-      where: {
-        closureRequestId_step: {
-          closureRequestId: closure.id,
-          step: AccountErasureStepName.REVISIT_DEFERRED,
-        },
-      },
-    });
-    expect(waitingStep.nextAttemptAt).not.toBeNull();
+
+    expect(
+      (await prisma.creatorLook.findUniqueOrThrow({ where: { id: otherLook.id } })).caption,
+    ).toBe("Ordinary look");
+    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
 
     await request(testApp)
       .post(`/api/platform/legal-holds/${holdId}/release`)
@@ -251,8 +297,36 @@ describe("erasing content under a legal hold", () => {
     expect(
       (await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } })).erasedAt,
     ).not.toBeNull();
+    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.ERASED);
+  });
+
+  it("pauses a claimed account when a hold appears, then resumes after the release", async () => {
+    const { closed, look } = await createHoldablePost();
+    const closure = await findClosure(closed.userId);
+    await prisma.$transaction((tx) =>
+      accountErasureRepository.claim(
+        { requestId: closure.id, userId: closed.userId, now: new Date() },
+        tx,
+      ),
+    );
+    const manager = await createHoldManager();
+    const holdId = (await openHold(manager.authHeader, look.id)).body.data.id;
+
+    await accountErasureWorker.runSweep();
+
+    expect((await findClosure(closed.userId)).erasureStatus).toBe(AccountErasureStatus.PAUSED);
     expect(
-      (await prisma.user.findUniqueOrThrow({ where: { id: closed.userId } })).accountStatus,
-    ).toBe(AccountStatus.ERASED);
+      (await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } })).erasedAt,
+    ).toBeNull();
+    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.ERASURE_PENDING);
+
+    await request(testApp)
+      .post(`/api/platform/legal-holds/${holdId}/release`)
+      .set("Authorization", manager.authHeader)
+      .send({ note: "Complaint withdrawn" });
+    await accountErasureWorker.runSweep();
+
+    expect((await findClosure(closed.userId)).erasureStatus).toBe(AccountErasureStatus.COMPLETED);
+    expect(await findAccountStatus(closed.userId)).toBe(AccountStatus.ERASED);
   });
 });
