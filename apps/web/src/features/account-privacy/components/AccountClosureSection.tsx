@@ -15,10 +15,11 @@ import { useId, useState } from "react";
 import { PasswordInput } from "@/components/PasswordInput";
 import { useAuth } from "@/features/auth";
 import { LoadErrorNotice } from "@/shared/components/LoadErrorNotice";
+import { formatRupees } from "@/shared/lib/formatRupees";
 import { formatNepalDate } from "@/shared/lib/nepalFormatting";
 
 import { useClosureRequest } from "../hooks/useClosureRequest";
-import { CLOSURE_BLOCKED_CODE, readClosureBlockerMessages } from "../utils/closureBlockers";
+import { CLOSURE_BLOCKED_CODE, readClosureBlockers } from "../utils/closureBlockers";
 import { ClosureBlockedNotice } from "./ClosureBlockedNotice";
 import { ClosureExplanation } from "./ClosureExplanation";
 import { PrivacySection } from "./PrivacySection";
@@ -39,6 +40,9 @@ const REQUESTED_CLOSURE_COPY = {
   confirmTitle: "Request account closure?",
   confirmLabel: "Send request",
 };
+
+const smallBalancePayoutSentence = (amount: number) =>
+  `You have ${formatRupees(amount)} left, which is below the minimum withdrawal. We'll review your request, pay it to your verified bank account and then close your account.`;
 
 const IMMEDIATE_CLOSURE_CONSEQUENCES = [
   `You can reopen within ${ACCOUNT_REOPEN_WINDOW_DAYS} days from the button in the email we send you.`,
@@ -68,10 +72,9 @@ export const AccountClosureSection = () => {
   const canStartClosure = isReady && (isImmediate || !pendingRequest);
 
   const { error: closureError } = requestClosure;
-  const blockerMessages =
-    closureError?.code === CLOSURE_BLOCKED_CODE
-      ? readClosureBlockerMessages(closureError.details)
-      : [];
+  const blockers =
+    closureError?.code === CLOSURE_BLOCKED_CODE ? readClosureBlockers(closureError.details) : [];
+  const smallBalanceAmount = closureOptions.data?.smallBalance?.amount;
 
   const retryLoading = () => {
     void closureRequest.refetch();
@@ -104,10 +107,8 @@ export const AccountClosureSection = () => {
       {isError && (
         <LoadErrorNotice message="We couldn't load your closure request." onRetry={retryLoading} />
       )}
-      {blockerMessages.length > 0 && <ClosureBlockedNotice reasonMessages={blockerMessages} />}
-      {closureError && blockerMessages.length === 0 && (
-        <FormBanner>{closureError.message}</FormBanner>
-      )}
+      {blockers.length > 0 && <ClosureBlockedNotice blockers={blockers} />}
+      {closureError && blockers.length === 0 && <FormBanner>{closureError.message}</FormBanner>}
       {cancelClosure.isError && <FormBanner>{cancelClosure.error.message}</FormBanner>}
 
       {isReady && pendingRequest && (
@@ -119,6 +120,11 @@ export const AccountClosureSection = () => {
               {pendingRequest.confirmationCode}
             </span>
           </p>
+          {smallBalanceAmount !== undefined && (
+            <p className="mt-2 text-muted-foreground">
+              {`We'll pay the ${formatRupees(smallBalanceAmount)} you have left to your verified bank account, then close your account.`}
+            </p>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -136,6 +142,11 @@ export const AccountClosureSection = () => {
       {canStartClosure && (
         <>
           <ClosureExplanation />
+          {smallBalanceAmount !== undefined && (
+            <p className="mb-4 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+              {smallBalancePayoutSentence(smallBalanceAmount)}
+            </p>
+          )}
           <Label htmlFor={reasonId}>Reason (optional)</Label>
           <Textarea
             id={reasonId}

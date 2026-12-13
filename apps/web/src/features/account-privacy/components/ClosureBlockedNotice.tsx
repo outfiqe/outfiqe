@@ -1,12 +1,25 @@
 import { FormBanner } from "@outfiqe/design-system";
 import Link from "next/link";
 
-export const ClosureBlockedNotice = ({ reasonMessages }: { reasonMessages: string[] }) => (
+import type { ClosureBlocker } from "../utils/closureBlockers";
+
+export const ClosureBlockedNotice = ({ blockers }: { blockers: ClosureBlocker[] }) => (
   <FormBanner>
     <p className="font-medium">Your account can&apos;t be closed yet.</p>
-    <ul className="mt-1 list-disc pl-5">
-      {reasonMessages.map((reasonMessage) => (
-        <li key={reasonMessage}>{reasonMessage}</li>
+    <ul className="mt-1 list-disc space-y-1 pl-5">
+      {blockers.map(({ reason, message, link }) => (
+        <li key={reason}>
+          {message}
+          {link && (
+            <>
+              {" "}
+              <Link href={link.href} className="underline">
+                {link.label}
+              </Link>
+              .
+            </>
+          )}
+        </li>
       ))}
     </ul>
     <p className="mt-2">

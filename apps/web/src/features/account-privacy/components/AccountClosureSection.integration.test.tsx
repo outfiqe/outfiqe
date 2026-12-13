@@ -29,13 +29,17 @@ const pendingRequest = {
 
 const envelope = (data: unknown) => HttpResponse.json({ success: true, message: "Done.", data });
 
-const useClosureOptions = (isImmediate: boolean, requiresPassword = false) =>
+const useClosureOptions = (
+  isImmediate: boolean,
+  requiresPassword = false,
+  smallBalance: { amount: number } | null = null,
+) =>
   mswServer.use(
     http.get("/api/account/closure-options", () =>
       envelope({
         closureRoute: isImmediate ? "IMMEDIATE" : "STAFF_REVIEW",
         requiresPassword,
-        smallBalance: null,
+        smallBalance,
       }),
     ),
   );
@@ -152,6 +156,80 @@ describe("AccountClosureSection", () => {
     expect(await screen.findByText("code-123")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel my request" })).toBeInTheDocument();
     expect(logoutMock).not.toHaveBeenCalled();
+  });
+
+  it("explains the small-balance payout and sends the password with the request", async () => {
+    useClosureOptions(false, true, { amount: 250 });
+    let submittedBody: unknown = null;
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-request", async ({ request }) => {
+        submittedBody = await request.json();
+        return envelope(pendingRequest);
+      }),
+    );
+    renderSection();
+
+    expect(await screen.findByText(/You have Rs\. 250 left/)).toBeInTheDocument();
+    expect(screen.getByText(/below the minimum withdrawal/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Current password"), "my-passphrase");
+    await userEvent.click(screen.getByRole("button", { name: "Request account closure" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    await waitFor(() => expect(submittedBody).toEqual({ password: "my-passphrase" }));
+  });
+
+  it("mentions the payout on the pending request of a small balance", async () => {
+    useClosureOptions(false, false, { amount: 250 });
+    mswServer.use(http.get("/api/account/closure-request", () => envelope(pendingRequest)));
+    renderSection();
+
+    expect(await screen.findByText(/We'll pay the Rs\. 250 you have left/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel my request" })).toBeInTheDocument();
+  });
+
+  it("links each money blocker to the page where it is settled", async () => {
+    useClosureOptions(true);
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-request", () =>
+        HttpResponse.json(
+          {
+            success: false,
+            code: "CLOSURE_BLOCKED",
+            message: "Your account can't be closed yet.",
+            details: {
+              reasons: [
+                "EARNINGS_PENDING",
+                "WITHDRAWAL_IN_PROGRESS",
+                "BALANCE_TO_WITHDRAW",
+                "ACTIVE_DELIVERY_TASKS",
+                "BANK_ACCOUNT_NEEDED",
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderSection();
+
+    await confirmImmediateClosure();
+
+    expect(await screen.findByRole("link", { name: "See your earnings" })).toHaveAttribute(
+      "href",
+      "/earnings",
+    );
+    expect(screen.getAllByRole("link", { name: "Go to withdrawals" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "See your deliveries" })).toHaveAttribute(
+      "href",
+      "/rider",
+    );
+    expect(screen.getByRole("link", { name: "Add a bank account" })).toHaveAttribute(
+      "href",
+      "/withdraw",
+    );
+    expect(screen.getByText(/Add and verify a bank account/)).toBeInTheDocument();
   });
 
   it("offers a retry when the request cannot be loaded", async () => {
