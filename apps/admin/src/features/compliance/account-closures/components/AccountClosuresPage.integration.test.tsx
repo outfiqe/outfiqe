@@ -2,7 +2,7 @@ import { Toaster } from "@outfiqe/design-system";
 import { mswServer } from "@test/integration/msw/server";
 import { grantOnlyPlatformPermissions } from "@test/platformPermissionsMock";
 import { renderWithRouter } from "@test/renderWithRouter";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -220,7 +220,8 @@ describe("AccountClosuresPage", () => {
     await userEvent.type(screen.getByLabelText("Note"), "Checked.");
     await userEvent.click(screen.getByRole("button", { name: "Close account" }));
 
-    expect(await screen.findByText(/still owed a balance/)).toBeInTheDocument();
-    expect(screen.getByText(/no verified bank account/)).toBeInTheDocument();
+    const completeDialog = await screen.findByRole("dialog");
+    expect(await within(completeDialog).findByText(/still owed a balance/)).toBeInTheDocument();
+    expect(within(completeDialog).getByText(/no verified bank account/)).toBeInTheDocument();
   });
 });
