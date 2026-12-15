@@ -73,23 +73,25 @@ describe("creator link attribution through a client-supplied session id", () => 
     expect(await countCommissionsFor(creator.id)).toBe(1);
   });
 
-  it.each([AccountStatus.CLOSURE_REQUESTED, AccountStatus.ERASURE_PENDING, AccountStatus.ERASED])(
-    "does not pay a creator whose account is %s",
-    async (accountStatus) => {
-      const { creator, link, ...purchasable } = await prepare();
-      const sessionId = randomUUID();
-      await recordAnonymousClick(link.token, sessionId);
-      await prisma.user.update({ where: { id: creator.id }, data: { accountStatus } });
-      const buyer = await createBuyer();
+  it.each([
+    AccountStatus.CLOSURE_REQUESTED,
+    AccountStatus.ERASURE_PENDING,
+    AccountStatus.ERASED,
+    AccountStatus.BANNED,
+  ])("does not pay a creator whose account is %s", async (accountStatus) => {
+    const { creator, link, ...purchasable } = await prepare();
+    const sessionId = randomUUID();
+    await recordAnonymousClick(link.token, sessionId);
+    await prisma.user.update({ where: { id: creator.id }, data: { accountStatus } });
+    const buyer = await createBuyer();
 
-      const checkout = await buyWithSession(buyer, purchasable, sessionId);
+    const checkout = await buyWithSession(buyer, purchasable, sessionId);
 
-      expect(checkout.status).toBe(201);
-      expect(await countCommissionsFor(creator.id)).toBe(0);
-    },
-  );
+    expect(checkout.status).toBe(201);
+    expect(await countCommissionsFor(creator.id)).toBe(0);
+  });
 
-  it.each([AccountStatus.SUSPENDED, AccountStatus.BANNED])(
+  it.each([AccountStatus.SUSPENDED])(
     "still pays a creator whose account is %s",
     async (accountStatus) => {
       const { creator, link, ...purchasable } = await prepare();

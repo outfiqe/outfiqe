@@ -18,9 +18,14 @@ import type {
 } from "#modules/commissions/commission.types.js";
 import { splitBuildCommission } from "#modules/commissions/commission.utils.js";
 
+const NON_EARNING_ACCOUNT_STATUSES: AccountStatus[] = [
+  ...CLOSED_ACCOUNT_STATUSES,
+  AccountStatus.BANNED,
+];
+
 const EARNING_CREATOR_WHERE = {
   creatorStatus: CreatorStatus.APPROVED,
-  accountStatus: { notIn: CLOSED_ACCOUNT_STATUSES },
+  accountStatus: { notIn: NON_EARNING_ACCOUNT_STATUSES },
 };
 
 type CreatorClickSource =
