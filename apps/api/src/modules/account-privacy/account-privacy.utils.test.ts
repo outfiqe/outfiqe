@@ -24,6 +24,10 @@ const nothingOutstanding = {
   BALANCE_TO_WITHDRAW: 0,
   ACTIVE_DELIVERY_TASKS: 0,
   BANK_ACCOUNT_NEEDED: 0,
+  BRAND_ORDERS_OPEN: 0,
+  BRAND_EARNINGS_PENDING: 0,
+  BRAND_BALANCE_TO_WITHDRAW: 0,
+  BRAND_WITHDRAWAL_IN_PROGRESS: 0,
 };
 
 describe("createCollectionCapper", () => {
@@ -163,6 +167,17 @@ describe("toClosureBlockers", () => {
     expect(
       toClosureBlockers({ ...nothingOutstanding, OPEN_ORDERS: 2, OPEN_OUTFIT_OFFERS: 1 }),
     ).toEqual(["OPEN_ORDERS", "OPEN_OUTFIT_OFFERS"]);
+  });
+
+  it("names the brand blockers after the personal ones", () => {
+    expect(
+      toClosureBlockers({
+        ...nothingOutstanding,
+        BRAND_WITHDRAWAL_IN_PROGRESS: 1,
+        BRAND_ORDERS_OPEN: 3,
+        BALANCE_TO_WITHDRAW: 1,
+      }),
+    ).toEqual(["BALANCE_TO_WITHDRAW", "BRAND_ORDERS_OPEN", "BRAND_WITHDRAWAL_IN_PROGRESS"]);
   });
 });
 

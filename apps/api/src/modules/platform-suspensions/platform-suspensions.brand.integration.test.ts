@@ -169,6 +169,29 @@ describe("platform suspensions — brands", () => {
     expect(second.body.code).toBe("ALREADY_SUSPENDED");
   });
 
+  it("refuses to unsuspend a brand whose owner account is closed", async () => {
+    const brand = await createBrand();
+    const owner = await createBrandOwner(brand.id);
+    await request(testApp)
+      .post(`/api/platform/brands/${brand.id}/suspend`)
+      .set("Authorization", adminAuth)
+      .send({ reason: "Owner is closing" });
+    await prisma.user.update({
+      where: { id: owner.id },
+      data: { accountStatus: "CLOSURE_REQUESTED" },
+    });
+
+    const res = await request(testApp)
+      .post(`/api/platform/brands/${brand.id}/unsuspend`)
+      .set("Authorization", adminAuth)
+      .send();
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("BRAND_OWNER_ACCOUNT_CLOSED");
+    const refreshed = await prisma.brand.findUniqueOrThrow({ where: { id: brand.id } });
+    expect(refreshed.accountStatus).toBe("SUSPENDED");
+  });
+
   it("rejects unsuspending a brand that isn't suspended", async () => {
     const brand = await createBrand();
 

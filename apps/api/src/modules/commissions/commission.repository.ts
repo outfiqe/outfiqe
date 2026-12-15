@@ -216,6 +216,18 @@ export const commissionRepository = {
     });
   },
 
+  countUnavailableForBrand(recipientBrandId: string, client: DbClient = prisma): Promise<number> {
+    return client.creatorCommission.count({
+      where: {
+        recipientBrandId,
+        OR: [
+          { status: { in: [CommissionStatus.PENDING, CommissionStatus.APPROVED] } },
+          { status: CommissionStatus.AVAILABLE, heldAt: { not: null } },
+        ],
+      },
+    });
+  },
+
   async sumByStatusForBrand(
     recipientBrandId: string,
     client: DbClient = prisma,

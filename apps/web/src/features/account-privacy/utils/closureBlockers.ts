@@ -60,6 +60,22 @@ const CLOSURE_BLOCKERS: Record<
     message: "Add and verify a bank account so we can pay out what you are owed.",
     link: ADD_BANK_ACCOUNT_LINK,
   },
+  BRAND_ORDERS_OPEN: {
+    message: "Your brand still has orders that aren't finished, returned or refunded yet.",
+    link: null,
+  },
+  BRAND_EARNINGS_PENDING: {
+    message: "Some of your brand's earnings aren't available yet.",
+    link: null,
+  },
+  BRAND_BALANCE_TO_WITHDRAW: {
+    message: "Your brand still has a balance to withdraw.",
+    link: null,
+  },
+  BRAND_WITHDRAWAL_IN_PROGRESS: {
+    message: "A withdrawal for your brand is still being processed.",
+    link: null,
+  },
 };
 
 const isClosureBlocker = (reason: unknown): reason is AccountClosureBlocker =>

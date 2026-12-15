@@ -6,6 +6,7 @@ import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repos
 import { logisticsRiderPayRepository } from "#modules/logistics/rider-pay/rider-pay.repository.js";
 import type { DbClient } from "#types/db.types.js";
 
+import { findBrandClosureOutstanding } from "./account-closure.brand.js";
 import {
   type ClosureMoney,
   findClosureMoney,
@@ -57,6 +58,7 @@ const countOutstanding = async (
     client,
   );
   const money = await findClosureMoney(userId, client);
+  const brandOutstanding = await findBrandClosureOutstanding(userId, client);
 
   const outstanding = {
     OPEN_ORDERS: openOrders,
@@ -69,6 +71,7 @@ const countOutstanding = async (
     BALANCE_TO_WITHDRAW: money.payableBalance,
     ACTIVE_DELIVERY_TASKS: activeDeliveryTasks,
     BANK_ACCOUNT_NEEDED: NO_BLOCKERS,
+    ...brandOutstanding,
   };
   return { outstanding, money };
 };

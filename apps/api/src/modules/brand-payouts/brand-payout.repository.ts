@@ -253,6 +253,10 @@ export const brandPayoutRepository = {
     });
   },
 
+  countPendingForBrand(brandId: string, client: DbClient = prisma): Promise<number> {
+    return client.brandPayout.count({ where: { brandId, status: BrandPayoutStatus.PENDING } });
+  },
+
   async sumByStatusForBrand(
     brandId: string,
     client: DbClient = prisma,

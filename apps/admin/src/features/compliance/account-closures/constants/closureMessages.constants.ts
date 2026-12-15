@@ -13,6 +13,13 @@ export const CLOSURE_BLOCKER_LABELS: Record<AccountClosureBlocker, string> = {
   BALANCE_TO_WITHDRAW: "They are still owed a balance. Use Pay out balance first.",
   ACTIVE_DELIVERY_TASKS: "They still have deliveries to finish.",
   BANK_ACCOUNT_NEEDED: "They have no verified bank account to pay their balance into.",
+  BRAND_ORDERS_OPEN:
+    "Their brand has orders that aren't delivered yet, are still inside the return window, or have an open refund or delivery report.",
+  BRAND_EARNINGS_PENDING: "Some of their brand's earnings aren't available yet.",
+  BRAND_BALANCE_TO_WITHDRAW:
+    "Their brand still has a balance to withdraw. It has to be withdrawn before closing.",
+  BRAND_WITHDRAWAL_IN_PROGRESS:
+    "A withdrawal for their brand is still being processed in the finance queue.",
 };
 
 export const FINAL_PAYOUT_ERROR_MESSAGES: Record<string, string> = {

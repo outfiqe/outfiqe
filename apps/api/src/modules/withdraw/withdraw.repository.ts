@@ -143,6 +143,12 @@ export const withdrawRepository = {
     });
   },
 
+  countOpenForBrand(brandId: string, client: DbClient = prisma): Promise<number> {
+    return client.withdrawRequest.count({
+      where: { brandId, status: { in: RESERVED_WITHDRAW_STATUSES } },
+    });
+  },
+
   async sumReservedAndUnspentClaimedForCreators(
     creatorIds: string[],
     client: DbClient = prisma,

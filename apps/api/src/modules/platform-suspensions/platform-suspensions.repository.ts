@@ -1,6 +1,6 @@
 import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { prisma } from "#db/prisma.js";
-import { AccountStatus } from "#generated/prisma/enums.js";
+import { AccountStatus, BrandRole } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -12,6 +12,12 @@ const suspensionStateSelect = {
   suspendedBy: true,
   suspensionReason: true,
   suspensionExpiresAt: true,
+} as const;
+
+const brandOwnerAccountClosed = {
+  memberships: {
+    some: { role: BrandRole.OWNER, user: { accountStatus: { in: CLOSED_ACCOUNT_STATUSES } } },
+  },
 } as const;
 
 export const platformSuspensionsRepository = {
@@ -129,9 +135,16 @@ export const platformSuspensionsRepository = {
     return count > 0;
   },
 
+  async isBrandOwnerAccountClosed(brandId: string, client: DbClient = prisma): Promise<boolean> {
+    const closedOwnerBrandCount = await client.brand.count({
+      where: { id: brandId, ...brandOwnerAccountClosed },
+    });
+    return closedOwnerBrandCount > 0;
+  },
+
   async unsuspendBrand(brandId: string, client: DbClient = prisma): Promise<boolean> {
     const { count } = await client.brand.updateMany({
-      where: { id: brandId, accountStatus: AccountStatus.SUSPENDED },
+      where: { id: brandId, accountStatus: AccountStatus.SUSPENDED, NOT: brandOwnerAccountClosed },
       data: {
         accountStatus: AccountStatus.ACTIVE,
         suspendedAt: null,
@@ -145,7 +158,11 @@ export const platformSuspensionsRepository = {
 
   async findExpiredSuspendedBrandIds(now: Date, client: DbClient = prisma): Promise<string[]> {
     const rows = await client.brand.findMany({
-      where: { accountStatus: AccountStatus.SUSPENDED, suspensionExpiresAt: { lte: now } },
+      where: {
+        accountStatus: AccountStatus.SUSPENDED,
+        suspensionExpiresAt: { lte: now },
+        NOT: brandOwnerAccountClosed,
+      },
       select: { id: true },
     });
     return rows.map((row) => row.id);

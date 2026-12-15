@@ -47,6 +47,10 @@ export const CLOSURE_BLOCKERS = [
   "BALANCE_TO_WITHDRAW",
   "ACTIVE_DELIVERY_TASKS",
   "BANK_ACCOUNT_NEEDED",
+  "BRAND_ORDERS_OPEN",
+  "BRAND_EARNINGS_PENDING",
+  "BRAND_BALANCE_TO_WITHDRAW",
+  "BRAND_WITHDRAWAL_IN_PROGRESS",
 ] as const satisfies readonly AccountClosureBlocker[];
 
 export const OPEN_ORDER_STATUSES: FulfilmentStatus[] = [
