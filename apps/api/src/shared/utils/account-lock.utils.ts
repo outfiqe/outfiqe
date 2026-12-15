@@ -1,17 +1,19 @@
+import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { Prisma } from "#generated/prisma/client.js";
-import type { AccountStatus } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
-import { isClosedAccountStatus } from "./account-status.utils.js";
-
-type AccountStatusRow = { account_status: AccountStatus };
+type LockedAccountRow = { id: string };
 
 export const lockAccountAndCheckOpen = async (
   userId: string,
   client: DbClient,
 ): Promise<boolean> => {
-  const [row] = await client.$queryRaw<AccountStatusRow[]>(
-    Prisma.sql`SELECT account_status FROM users WHERE id = ${userId}::uuid FOR SHARE`,
-  );
-  return row !== undefined && !isClosedAccountStatus(row.account_status);
+  // A no-op write, not FOR SHARE: only a real row update makes a concurrent serializable closure fail.
+  const lockedAccounts = await client.$queryRaw<LockedAccountRow[]>(Prisma.sql`
+    UPDATE users SET account_status = account_status
+    WHERE id = ${userId}::uuid
+      AND account_status::text NOT IN (${Prisma.join(CLOSED_ACCOUNT_STATUSES)})
+    RETURNING id
+  `);
+  return lockedAccounts.length > 0;
 };

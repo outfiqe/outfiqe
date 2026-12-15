@@ -73,7 +73,7 @@ UNDER_REVIEW, APPROVED))`. A `PAID` request doesn't need subtracting separately 
   ledger rows are no longer `AVAILABLE` by the time it's `PAID` (see the admin-review chunk), so
   they fall out of the `AVAILABLE` sum on their own. This is a **hard rule**, not a policy knob:
   balance is only ever what's `AVAILABLE`, regardless of what a policy's min/max says.
-- The request transaction first locks the requester's user row `FOR SHARE` and refuses a closed
+- The request transaction first makes a no-op write to the requester's user row and refuses a closed
   account with `ACCOUNT_CLOSED`, so a withdrawal cannot be filed while the account closes.
 - **The ledger-balance read and the withdraw-request-creation transaction are deliberately split.**
   `getAvailableLedgerBalance` (reading `CreatorCommission`/`BrandPayout`) runs _outside_ the

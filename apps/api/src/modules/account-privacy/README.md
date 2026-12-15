@@ -142,9 +142,10 @@ act on closure requests.
 - The closure email's reopen token lasts until `reopenableUntil`, the same as the reminder's, so the
   date in the email is the date the link stops working.
 - The status change and the settled-state check share one serializable transaction. Checkout and
-  withdrawal requests take a `FOR SHARE` lock on the user row (`lockAccountAndCheckOpen`) and refuse
-  with `ACCOUNT_CLOSED` once the account is closed, so the closure's update of that row and an
-  order or withdrawal request in the same instant run one after the other.
+  withdrawal requests first make a no-op write to the user row (`lockAccountAndCheckOpen`) and refuse
+  with `ACCOUNT_CLOSED` once the account is closed. A lock alone is not enough: a serializable closure
+  whose snapshot predates the order would still commit, but a real row update makes it fail with
+  `CLOSURE_CONFLICT`, and a retry then sees the order as a blocker.
 - Self-service closure is blocked by: orders placed, packed or shipped; an own order, or one of its
   parcels, delivered within the last `RETURN_WINDOW_DAYS` days, so a return can still be made;
   refunds not succeeded
