@@ -52,6 +52,8 @@ export const PLATFORM_AUDIT_ACTION = {
   COMMISSION_TIER_CREATED: "commission-tier.created",
   COMMISSION_TIER_UPDATED: "commission-tier.updated",
   COMMISSION_TIER_DELETED: "commission-tier.deleted",
+  COMMISSION_HELD: "commission.held",
+  COMMISSION_RELEASED: "commission.released",
   ORDER_RETURNED_TO_ORIGIN: "order.returned-to-origin",
   ORDER_ITEMS_REFUNDED: "order.items-refunded",
   BRAND_CANCELLATION_APPROVED: "order.brand-cancellation-approved",

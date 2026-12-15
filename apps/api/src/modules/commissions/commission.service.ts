@@ -15,7 +15,10 @@ import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.co
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
-import { COMMISSION_TIER_AUDIT_TARGET_TYPE } from "./commission.constants.js";
+import {
+  COMMISSION_AUDIT_TARGET_TYPE,
+  COMMISSION_TIER_AUDIT_TARGET_TYPE,
+} from "./commission.constants.js";
 import { commissionRepository } from "./commission.repository.js";
 import type {
   CreateCommissionTierBody,
@@ -293,6 +296,14 @@ export const commissionService = {
         HTTP_STATUS.CONFLICT,
       );
     }
+    await platformAudit.record({
+      actorUserId: adminUserId,
+      action: PLATFORM_AUDIT_ACTION.COMMISSION_HELD,
+      summary: `Held commission ${id}: ${reason}`,
+      targetType: COMMISSION_AUDIT_TARGET_TYPE,
+      targetId: id,
+      metadata: { reason },
+    });
     logger.info(`Commission ${id} held by admin ${adminUserId}: ${reason}`);
   },
 
@@ -305,6 +316,13 @@ export const commissionService = {
         HTTP_STATUS.CONFLICT,
       );
     }
+    await platformAudit.record({
+      actorUserId: adminUserId,
+      action: PLATFORM_AUDIT_ACTION.COMMISSION_RELEASED,
+      summary: `Released commission ${id}`,
+      targetType: COMMISSION_AUDIT_TARGET_TYPE,
+      targetId: id,
+    });
     logger.info(`Commission ${id} released by admin ${adminUserId}`);
   },
 

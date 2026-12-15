@@ -12,3 +12,5 @@ export const CREATOR_ACCOUNT_CLOSED_LATE_VOID_REASON =
   "Creator account was closed before this commission settled.";
 
 export const COMMISSION_TIER_AUDIT_TARGET_TYPE = "CommissionTier";
+
+export const COMMISSION_AUDIT_TARGET_TYPE = "CreatorCommission";

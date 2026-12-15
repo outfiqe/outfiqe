@@ -10,6 +10,7 @@ import { createRoleLimitedStaffSession } from "#test/integration/auth-helpers.js
 import { createAdminSession, grantPlatformPermissions } from "#test/integration/auth-helpers.js";
 import { UNRELATED_PLATFORM_PERMISSION_KEY } from "#test/integration/crm-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
+import { createUser, grantAvailableCommission } from "#test/integration/withdraw-fixtures.js";
 
 import { commissionRepository } from "./commission.repository.js";
 
@@ -250,5 +251,48 @@ describe("commission review mutations", () => {
       .set("Authorization", authHeader);
     expect(approve.status).toBe(409);
     expect(approve.body.code).toBe("INVALID_TRANSITION");
+  });
+});
+
+describe("holding and releasing a commission", () => {
+  it("writes each hold and release to the platform audit log with the reason", async () => {
+    const { authHeader, userId: adminId } = await createCommissionsAdmin();
+    const creator = await createUser();
+    const commission = await grantAvailableCommission(creator.id, 500);
+
+    const hold = await request(testApp)
+      .post(`/api/commissions/${commission.id}/hold`)
+      .set("Authorization", authHeader)
+      .send({ reason: "Suspected self-purchase" });
+    expect(hold.status).toBe(200);
+
+    const heldEntry = await prisma.platformAuditLog.findFirstOrThrow({
+      where: { action: PLATFORM_AUDIT_ACTION.COMMISSION_HELD, targetId: commission.id },
+    });
+    expect(heldEntry.actorUserId).toBe(adminId);
+    expect(heldEntry.metadata).toMatchObject({ reason: "Suspected self-purchase" });
+
+    const release = await request(testApp)
+      .post(`/api/commissions/${commission.id}/release`)
+      .set("Authorization", authHeader);
+    expect(release.status).toBe(200);
+
+    const releasedEntry = await prisma.platformAuditLog.findFirstOrThrow({
+      where: { action: PLATFORM_AUDIT_ACTION.COMMISSION_RELEASED, targetId: commission.id },
+    });
+    expect(releasedEntry.actorUserId).toBe(adminId);
+  });
+
+  it("writes no audit entry when the hold is refused", async () => {
+    const { authHeader } = await createCommissionsAdmin();
+    const commissionId = randomUUID();
+
+    const hold = await request(testApp)
+      .post(`/api/commissions/${commissionId}/hold`)
+      .set("Authorization", authHeader)
+      .send({ reason: "Nothing to hold" });
+
+    expect(hold.status).toBe(409);
+    expect(await prisma.platformAuditLog.count({ where: { targetId: commissionId } })).toBe(0);
   });
 });
