@@ -1,11 +1,6 @@
 import type { AccountClosureBlocker } from "@outfiqe/types";
 
-import {
-  AccountClosureStatus,
-  AccountStatus,
-  MessageKind,
-  UserRole,
-} from "#generated/prisma/enums.js";
+import { AccountStatus, MessageKind, UserRole } from "#generated/prisma/enums.js";
 import { describeSystemEvent, parseSystemEvent } from "#modules/chat/messages/message.utils.js";
 
 import {
@@ -13,7 +8,6 @@ import {
   DATA_EXPORT_COLLECTION_LIMIT,
   DATA_EXPORT_OUTFIT_CARD_DESCRIPTION,
   DATA_EXPORT_UNKNOWN_EVENT_DESCRIPTION,
-  LEFTOVER_PAYOUT_ACCOUNT_STATUSES,
   RESTRICTED_ACCOUNT_STATUSES,
 } from "./account-privacy.constants.js";
 
@@ -46,17 +40,6 @@ export const isSmallBalance = (payableBalance: number, minimumWithdrawal: number
 
 export const isRestrictedAccountStatus = (accountStatus: AccountStatus): boolean =>
   RESTRICTED_ACCOUNT_STATUSES.includes(accountStatus);
-
-export const isOpenForFinalPayout = ({
-  status,
-  accountStatus,
-}: {
-  status: AccountClosureStatus;
-  accountStatus: AccountStatus;
-}): boolean =>
-  status === AccountClosureStatus.PENDING ||
-  (status === AccountClosureStatus.COMPLETED &&
-    LEFTOVER_PAYOUT_ACCOUNT_STATUSES.includes(accountStatus));
 
 export const toClosureBlockers = (
   outstanding: Record<AccountClosureBlocker, number>,

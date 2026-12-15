@@ -8,4 +8,7 @@ export const COMMISSION_RECIPIENT_KIND = {
 
 export const CREATOR_ACCOUNT_CLOSED_VOID_REASON = "Creator account was closed before the order.";
 
+export const CREATOR_ACCOUNT_CLOSED_LATE_VOID_REASON =
+  "Creator account was closed before this commission settled.";
+
 export const COMMISSION_TIER_AUDIT_TARGET_TYPE = "CommissionTier";

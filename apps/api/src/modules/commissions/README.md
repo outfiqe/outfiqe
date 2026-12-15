@@ -17,7 +17,7 @@ views for people and brands.
   check, overlap list, price test) and writing every tier change to the platform audit log.
 - `commission.repository.ts` — all Prisma access: tiers, commission rows, sums by status for a
   person or a brand, and the claim helpers `withdraw` uses.
-- `commission.lifecycle.ts` — the hourly sweep that approves and voids pending rows.
+- `commission.lifecycle.ts` — the hourly sweep that voids late commissions on closed accounts, approves pending rows and voids cancelled ones.
 - `commission.utils.ts` — mappers, `splitBuildCommission`, `findOverlappingTierIds`,
   `parseCommissionTierRow`.
 - `commission.constants.ts`, `commission.types.ts`, `commission.schemas.ts`.
@@ -97,7 +97,12 @@ its normal status.
 
 ## What voids a commission
 
-The sweep voids `PENDING` rows on cancelled orders and failed payments. An admin cancel and an
+The sweep first voids every `PENDING`, `APPROVED` or `AVAILABLE` person commission whose creator's
+account is closed (`CLOSURE_REQUESTED`, `ERASURE_PENDING`, `ERASED`) with
+`CREATOR_ACCOUNT_CLOSED_LATE_VOID_REASON`, so Outfiqe keeps a commission that settles after a
+closure. Brand rows and creators with an open withdrawal request are skipped, because an open
+request reserves its amount against the available balance. It then voids `PENDING` rows on
+cancelled orders and failed payments. An admin cancel and an
 admin "Returned / returned to origin" (`orders`) void every row that is not yet paid
 (`voidForOrder`). Rows already `PAID` are left as they are and counted, so the return can flag a
 manual clawback.

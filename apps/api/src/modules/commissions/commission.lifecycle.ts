@@ -1,6 +1,7 @@
 import { RETURN_WINDOW_MS } from "#constants/settlement.constants.js";
 import { settleIds } from "#lib/lifecycle-sweep.utils.js";
 
+import { CREATOR_ACCOUNT_CLOSED_LATE_VOID_REASON } from "./commission.constants.js";
 import { commissionRepository } from "./commission.repository.js";
 
 const VOID_REASON_CANCELLED = "order cancelled";
@@ -14,6 +15,10 @@ export const runCommissionLifecycleSweep = async (): Promise<{
   voided: number;
 }> => {
   const deliveredBefore = new Date(Date.now() - RETURN_WINDOW_MS);
+
+  const voidedForClosedCreators = await commissionRepository.voidUnpaidForClosedCreators(
+    CREATOR_ACCOUNT_CLOSED_LATE_VOID_REASON,
+  );
 
   const approvableIds = await commissionRepository.findApprovableIds(deliveredBefore);
   const approved = await settleIds(approvableIds, commissionRepository.approve, onSettleError);
@@ -32,5 +37,5 @@ export const runCommissionLifecycleSweep = async (): Promise<{
     onSettleError,
   );
 
-  return { approved, voided: voidedCancelled + voidedFailed };
+  return { approved, voided: voidedForClosedCreators + voidedCancelled + voidedFailed };
 };

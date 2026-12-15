@@ -1,3 +1,4 @@
+import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
   type CommissionScope,
@@ -5,6 +6,7 @@ import {
   FulfilmentStatus,
   PaymentStatus,
 } from "#generated/prisma/enums.js";
+import { RESERVED_WITHDRAW_STATUSES } from "#modules/withdraw/withdraw.constants.js";
 import type { DbClient } from "#types/db.types.js";
 
 import type {
@@ -127,6 +129,24 @@ export const commissionRepository = {
       data: { status: CommissionStatus.VOIDED, voidedReason },
     });
     return result.count > 0;
+  },
+
+  async voidUnpaidForClosedCreators(voidedReason: string): Promise<number> {
+    const result = await prisma.creatorCommission.updateMany({
+      where: {
+        creatorId: { not: null },
+        recipientBrandId: null,
+        status: {
+          in: [CommissionStatus.PENDING, CommissionStatus.APPROVED, CommissionStatus.AVAILABLE],
+        },
+        creator: {
+          accountStatus: { in: CLOSED_ACCOUNT_STATUSES },
+          creatorWithdrawRequests: { none: { status: { in: RESERVED_WITHDRAW_STATUSES } } },
+        },
+      },
+      data: { status: CommissionStatus.VOIDED, voidedReason },
+    });
+    return result.count;
   },
 
   async voidForOrder(client: DbClient, orderId: string, voidedReason: string): Promise<number> {

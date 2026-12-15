@@ -1,14 +1,9 @@
 import { Prisma } from "#generated/prisma/client.js";
 import { LegalHoldTarget } from "#generated/prisma/enums.js";
-import logger from "#lib/winston.utils.js";
 import { lockHoldableRows } from "#modules/legal-holds/legal-holds.locks.js";
 import type { DbClient } from "#types/db.types.js";
 
-import { findClosureMoney } from "./account-closure.money.js";
-
 const NOTHING = 0;
-
-const userIdsWarnedAboutMoney = new Set<string>();
 
 export type ErasureHold = { openReportCount: number; activeHoldCount: number };
 
@@ -59,29 +54,9 @@ export const findErasureHold = async (userId: string, client: DbClient): Promise
   };
 };
 
-const hasOutstandingMoney = async (userId: string, client: DbClient): Promise<boolean> => {
-  const { unavailableEarningCount, openWithdrawalCount, payableBalance } = await findClosureMoney(
-    userId,
-    client,
-  );
-  const hasMoney = unavailableEarningCount + openWithdrawalCount + payableBalance > NOTHING;
-  if (!hasMoney) {
-    userIdsWarnedAboutMoney.delete(userId);
-    return false;
-  }
-  if (!userIdsWarnedAboutMoney.has(userId)) {
-    userIdsWarnedAboutMoney.add(userId);
-    logger.warn(
-      `Erasure of account ${userId} is waiting: earnings, a balance or a withdrawal are still outstanding`,
-    );
-  }
-  return true;
-};
-
 export const isErasureHeld = async (userId: string, client: DbClient): Promise<boolean> => {
   const { openReportCount, activeHoldCount } = await findErasureHold(userId, client);
-  if (openReportCount + activeHoldCount > NOTHING) return true;
-  return hasOutstandingMoney(userId, client);
+  return openReportCount + activeHoldCount > NOTHING;
 };
 
 export const lockAccountThenCheckHold = async (

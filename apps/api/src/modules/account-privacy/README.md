@@ -170,16 +170,13 @@ act on closure requests.
   the person withdraws themselves. It
   runs in one serializable transaction, so two presses create one request; the loser gets
   `409 FINAL_PAYOUT_CONFLICT` or `FINAL_PAYOUT_WITHDRAWAL_OPEN`. The row also reports
-  `balanceOwed` and `hasOpenFinalPayout` for pending requests and for completed ones whose account
-  is still `CLOSURE_REQUESTED` or `ERASURE_PENDING` (zero and false for the rest).
+  `balanceOwed` and `hasOpenFinalPayout` for pending requests (zero and false for the rest).
   Refusals: `FINAL_PAYOUT_EARNINGS_PENDING`, `FINAL_PAYOUT_WITHDRAWAL_OPEN`,
   `FINAL_PAYOUT_NO_BALANCE`, `FINAL_PAYOUT_NO_BANK_ACCOUNT`, `FINAL_PAYOUT_ACCOUNT_RESTRICTED`,
   `FINAL_PAYOUT_BALANCE_WITHDRAWABLE`, `CLOSURE_REQUEST_ALREADY_RESOLVED`.
-- Money can still arrive after a closure completes (a commission that raced it). While the account
-  is `CLOSURE_REQUESTED` or `ERASURE_PENDING`, staff can create a final payout for a completed
-  request too, at any amount, because the person can no longer sign in to withdraw. Erasure treats
-  outstanding money like a hold: it is not claimed, and a claimed erasure pauses, until earnings,
-  balance and withdrawals are all settled. A warning is logged once per process when this happens.
+- A commission that settles after a closure (it raced the closure) is voided by the commission
+  sweep, so Outfiqe keeps that share and the closed creator is never paid it. Erasure does not wait
+  on money. The final payout exists only for a pending, staff-reviewed request with a small balance.
 - A shop owner's shop has to be suspended first, and the brand's own money and orders must be
   settled (the `BRAND_*` blockers). A brand whose owner account is closed cannot be unsuspended,
   neither by staff nor by the suspension expiry sweep (see `../platform-suspensions`).
@@ -271,7 +268,6 @@ not affected; only erasure waits, so the evidence stays whole.
   `ERASURE_PAUSE_RECHECK_INTERVAL_MS` and the request becomes `PAUSED`.
 - `FILE_DELETION` and `EXTERNAL_DELETION` check before deleting files or calling PostHog, since
   neither can be undone inside a transaction.
-- Outstanding money counts as a hold (`findClosureMoney`): see the closure section above.
 - Every sweep walks the `PAUSED` requests oldest first in bounded pages; one whose hold has cleared
   has its waiting steps released and goes back to `IN_PROGRESS`, so it continues in the same sweep.
   The one-day wait is only a fallback.

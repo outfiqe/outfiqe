@@ -15,11 +15,7 @@ import { toWithdrawRequestView } from "#modules/withdraw/withdraw.utils.js";
 import { findClosureMoney } from "./account-closure.money.js";
 import { accountClosureRepository } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
-import {
-  isOpenForFinalPayout,
-  isRestrictedAccountStatus,
-  isSmallBalance,
-} from "./account-privacy.utils.js";
+import { isRestrictedAccountStatus, isSmallBalance } from "./account-privacy.utils.js";
 
 const NOTHING_OUTSTANDING = 0;
 
@@ -35,7 +31,7 @@ export const createFinalPayout = async (
         const closureRequest = await accountClosureRepository.findById(requestId, tx);
         if (!closureRequest) throw accountPrivacyErrors.requestNotFound();
         const { status, user } = closureRequest;
-        if (!isOpenForFinalPayout({ status, accountStatus: user.accountStatus })) {
+        if (status !== AccountClosureStatus.PENDING) {
           throw accountPrivacyErrors.requestAlreadyResolved();
         }
         if (isRestrictedAccountStatus(user.accountStatus)) {
@@ -58,8 +54,7 @@ export const createFinalPayout = async (
           WithdrawOwnerType.CREATOR,
           tx,
         );
-        const canWithdrawThemselves = status === AccountClosureStatus.PENDING;
-        if (canWithdrawThemselves && !isSmallBalance(payableBalance, policy.minAmount)) {
+        if (!isSmallBalance(payableBalance, policy.minAmount)) {
           throw accountPrivacyErrors.finalPayoutBalanceWithdrawable();
         }
 

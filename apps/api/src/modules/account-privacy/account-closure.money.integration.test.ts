@@ -524,82 +524,24 @@ describe("POST /api/platform/account-closure-requests/:requestId/final-payout", 
   });
 });
 
-describe("money left after a closure was completed", () => {
-  const LEFTOVER_COMMISSION = 300;
+describe("money that arrives after a closure was completed", () => {
+  const LATE_COMMISSION = 300;
 
-  const setUpClosedAccountWithLeftoverCommission = async () => {
+  it("does not hold the erasure and refuses a payout for the completed request", async () => {
+    const staff = await createStaffSession();
     await createOpenPolicy(WithdrawOwnerType.CREATOR, { minAmount: MINIMUM_WITHDRAWAL });
     const holder = await createSignedInUser();
     await createVerifiedBankAccount(holder.userId);
     await closeAccountAndEndReopenWindow(holder.userId, holder.authHeader);
-    await grantAvailableCommission(holder.userId, LEFTOVER_COMMISSION);
-    return holder;
-  };
-
-  const findCompletedRequestForList = async (authHeader: string, userId: string) => {
-    const response = await request(testApp)
-      .get("/api/platform/account-closure-requests?status=COMPLETED")
-      .set("Authorization", authHeader);
-    return response.body.data.requests.find(
-      ({ user }: { user: { id: string } }) => user.id === userId,
-    );
-  };
-
-  it("shows the leftover in the admin list, lets staff pay it out, and holds erasure until it is paid", async () => {
-    const staff = await createStaffSession();
-    const holder = await setUpClosedAccountWithLeftoverCommission();
+    await grantAvailableCommission(holder.userId, LATE_COMMISSION);
     const { id: requestId } = await prisma.accountClosureRequest.findFirstOrThrow({
       where: { userId: holder.userId },
     });
-
-    const listedBefore = await findCompletedRequestForList(staff.authHeader, holder.userId);
-    await accountErasureWorker.runSweep();
-    const statusWhileOwed = await findAccountStatus(holder.userId);
 
     const payout = await createFinalPayout(requestId, staff.authHeader);
-    const listedAfter = await findCompletedRequestForList(staff.authHeader, holder.userId);
-    await accountErasureWorker.runSweep();
-    const statusWhileOpen = await findAccountStatus(holder.userId);
-
-    const payoutPath = `/api/withdraw/admin/requests/${payout.body.data.id}`;
-    await request(testApp)
-      .patch(`${payoutPath}/approve`)
-      .set("Authorization", staff.authHeader)
-      .send({ identityCrossCheckConfirmed: true });
-    await request(testApp)
-      .patch(`${payoutPath}/mark-paid`)
-      .set("Authorization", staff.authHeader)
-      .send({ referenceNote: "TXN-LEFTOVER" });
     await accountErasureWorker.runSweep();
 
-    expect(listedBefore).toMatchObject({
-      balanceOwed: LEFTOVER_COMMISSION,
-      hasOpenFinalPayout: false,
-    });
-    expect(statusWhileOwed).toBe(AccountStatus.CLOSURE_REQUESTED);
-    expect(payout.status).toBe(HTTP_STATUS.CREATED);
-    expect(payout.body.data).toMatchObject({
-      amount: LEFTOVER_COMMISSION,
-      source: WithdrawRequestSource.ACCOUNT_CLOSURE,
-    });
-    expect(listedAfter).toMatchObject({ balanceOwed: 0, hasOpenFinalPayout: true });
-    expect(statusWhileOpen).toBe(AccountStatus.CLOSURE_REQUESTED);
+    expect(payout.body.code).toBe("CLOSURE_REQUEST_ALREADY_RESOLVED");
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ERASED);
-  });
-
-  it("refuses a payout once the account is erased", async () => {
-    const staff = await createStaffSession();
-    const holder = await setUpClosedAccountWithLeftoverCommission();
-    const { id: requestId } = await prisma.accountClosureRequest.findFirstOrThrow({
-      where: { userId: holder.userId },
-    });
-    await prisma.user.update({
-      where: { id: holder.userId },
-      data: { accountStatus: AccountStatus.ERASED },
-    });
-
-    const response = await createFinalPayout(requestId, staff.authHeader);
-
-    expect(response.body.code).toBe("CLOSURE_REQUEST_ALREADY_RESOLVED");
   });
 });

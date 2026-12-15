@@ -1,16 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  AccountClosureStatus,
-  AccountStatus,
-  MessageKind,
-  UserRole,
-} from "#generated/prisma/enums.js";
+import { AccountStatus, MessageKind, UserRole } from "#generated/prisma/enums.js";
 
 import {
   createCollectionCapper,
   isImmediateClosureAccount,
-  isOpenForFinalPayout,
   isRestrictedAccountStatus,
   isSmallBalance,
   toBlockedSenderCutoffs,
@@ -210,43 +204,5 @@ describe("isRestrictedAccountStatus", () => {
     { accountStatus: AccountStatus.CLOSURE_REQUESTED, expected: false },
   ])("is $expected for $accountStatus", ({ accountStatus, expected }) => {
     expect(isRestrictedAccountStatus(accountStatus)).toBe(expected);
-  });
-});
-
-describe("isOpenForFinalPayout", () => {
-  it.each([
-    { status: AccountClosureStatus.PENDING, accountStatus: AccountStatus.ACTIVE, expected: true },
-    {
-      status: AccountClosureStatus.COMPLETED,
-      accountStatus: AccountStatus.CLOSURE_REQUESTED,
-      expected: true,
-    },
-    {
-      status: AccountClosureStatus.COMPLETED,
-      accountStatus: AccountStatus.ERASURE_PENDING,
-      expected: true,
-    },
-    {
-      status: AccountClosureStatus.COMPLETED,
-      accountStatus: AccountStatus.ERASED,
-      expected: false,
-    },
-    {
-      status: AccountClosureStatus.COMPLETED,
-      accountStatus: AccountStatus.ACTIVE,
-      expected: false,
-    },
-    {
-      status: AccountClosureStatus.CANCELLED,
-      accountStatus: AccountStatus.CLOSURE_REQUESTED,
-      expected: false,
-    },
-    {
-      status: AccountClosureStatus.REOPENED,
-      accountStatus: AccountStatus.ACTIVE,
-      expected: false,
-    },
-  ])("is $expected for a $status request on a $accountStatus account", (scenario) => {
-    expect(isOpenForFinalPayout(scenario)).toBe(scenario.expected);
   });
 });
