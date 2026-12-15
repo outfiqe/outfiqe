@@ -6,7 +6,9 @@ import {
   ExternalDeletionStatus,
 } from "#generated/prisma/enums.js";
 
+import { lockAccountThenCheckHold } from "./account-erasure.holds.js";
 import { buildErasedEmail } from "./account-erasure.identity.js";
+import { ERASURE_STEP_RESULT, type ErasureStepResult } from "./account-privacy.constants.js";
 
 const NOTHING = 0;
 const SETTLED_EXTERNAL_STATUSES: ExternalDeletionStatus[] = [
@@ -45,12 +47,15 @@ export const finalizeErasure = async ({
 }: {
   userId: string;
   closureRequestId: string;
-}): Promise<void> => {
+}): Promise<ErasureStepResult> => {
   const unmetChecks = await findUnmetChecks(userId, closureRequestId);
   if (unmetChecks.length > NOTHING) {
     throw new Error(`Erasure cannot be finalized: ${unmetChecks.join("; ")}`);
   }
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
+    const isHeld = await lockAccountThenCheckHold(userId, tx);
+    if (isHeld) return ERASURE_STEP_RESULT.WAITING;
+
     await tx.user.updateMany({
       where: { id: userId, accountStatus: AccountStatus.ERASURE_PENDING },
       data: { accountStatus: AccountStatus.ERASED },
@@ -59,5 +64,6 @@ export const finalizeErasure = async ({
       where: { id: closureRequestId },
       data: { erasureStatus: AccountErasureStatus.COMPLETED },
     });
+    return ERASURE_STEP_RESULT.DONE;
   });
 };

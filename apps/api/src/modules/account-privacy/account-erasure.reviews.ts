@@ -1,10 +1,23 @@
 import { prisma } from "#db/prisma.js";
 
 import { retireImageAssets } from "./account-erasure.assets.js";
-import { ERASURE_CONTENT_BATCH_SIZE } from "./account-privacy.constants.js";
+import { lockAccountThenCheckHold } from "./account-erasure.holds.js";
+import {
+  ERASURE_CONTENT_BATCH_SIZE,
+  ERASURE_STEP_RESULT,
+  type ErasureStepResult,
+} from "./account-privacy.constants.js";
 
-const eraseReviewImageBatch = (userId: string, closureRequestId: string): Promise<number> =>
+type ReviewImageBatchOutcome = { isHeld: true } | { isHeld: false; erasedCount: number };
+
+const eraseReviewImageBatch = (
+  userId: string,
+  closureRequestId: string,
+): Promise<ReviewImageBatchOutcome> =>
   prisma.$transaction(async (tx) => {
+    const isHeld = await lockAccountThenCheckHold(userId, tx);
+    if (isHeld) return { isHeld: true };
+
     const images = await tx.productReviewImage.findMany({
       where: { review: { userId } },
       orderBy: { id: "asc" },
@@ -17,15 +30,16 @@ const eraseReviewImageBatch = (userId: string, closureRequestId: string): Promis
       assetIds: images.flatMap(({ imageAssetId }) => (imageAssetId ? [imageAssetId] : [])),
       publicUrls: images.map(({ url }) => url),
     });
-    return images.length;
+    return { isHeld: false, erasedCount: images.length };
   });
 
 export const eraseReviewImages = async (
   userId: string,
   closureRequestId: string,
-): Promise<void> => {
+): Promise<ErasureStepResult> => {
   for (;;) {
-    const erasedCount = await eraseReviewImageBatch(userId, closureRequestId);
-    if (erasedCount < ERASURE_CONTENT_BATCH_SIZE) return;
+    const outcome = await eraseReviewImageBatch(userId, closureRequestId);
+    if (outcome.isHeld) return ERASURE_STEP_RESULT.WAITING;
+    if (outcome.erasedCount < ERASURE_CONTENT_BATCH_SIZE) return ERASURE_STEP_RESULT.DONE;
   }
 };

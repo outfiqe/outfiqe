@@ -34,7 +34,7 @@ import { testApp } from "#test/integration/test-app.js";
 
 import { queueFilesForDeletion } from "./account-erasure.files.js";
 import { buildErasedEmail, buildErasedHandle } from "./account-erasure.identity.js";
-import { accountErasureRepository } from "./account-erasure.repository.js";
+import { accountErasureRepository, ERASURE_STEP_ORDER } from "./account-erasure.repository.js";
 import { accountErasureWorker } from "./account-erasure.worker.js";
 import { ERASED_ACCOUNT_NAME, ERASURE_MAX_STEP_ATTEMPTS } from "./account-privacy.constants.js";
 
@@ -365,6 +365,59 @@ describe("the progress view while an erasure waits", () => {
 
     expect((await findStep(closed.userId, AccountErasureStepName.FINALIZE)).doneAt).toBeNull();
     expect((await findClosure(closed.userId)).erasureStatus).toBe(AccountErasureStatus.PAUSED);
+  });
+});
+
+describe("every erasure step waits while the account is held", () => {
+  const HELD_STEPS = [
+    AccountErasureStepName.PERSONAL_EXTRAS,
+    AccountErasureStepName.CONTENT_REVIEWS,
+    AccountErasureStepName.FILE_DELETION,
+    AccountErasureStepName.EXTERNAL_DELETION,
+    AccountErasureStepName.FINALIZE,
+  ];
+
+  it.each(HELD_STEPS)("holds %s when a report is open", async (heldStep) => {
+    env.POSTHOG_PROJECT_TOKEN = POSTHOG_TOKEN;
+    env.POSTHOG_PROJECT_ID = POSTHOG_PROJECT_ID;
+    env.POSTHOG_PERSON_DELETE_API_KEY = POSTHOG_DELETE_KEY;
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: HTTP_STATUS.OK }));
+    vi.stubGlobal("fetch", fetchMock);
+    const closed = await createClosedAccountPastReopenWindow();
+    const closure = await findClosure(closed.userId);
+    await prisma.$transaction((tx) =>
+      accountErasureRepository.claim(
+        { requestId: closure.id, userId: closed.userId, now: new Date() },
+        tx,
+      ),
+    );
+    await prisma.savedAddress.create({
+      data: {
+        userId: closed.userId,
+        fullName: "Sita Rai",
+        phone: PERSON_PHONE,
+        address: "Ward 4",
+        city: "Pokhara",
+      },
+    });
+    await queueFilesForDeletion(closure.id, ["posts/held.webp"]);
+    await prisma.accountErasureStep.updateMany({
+      where: {
+        closureRequestId: closure.id,
+        step: { in: ERASURE_STEP_ORDER.slice(0, ERASURE_STEP_ORDER.indexOf(heldStep)) },
+      },
+      data: { doneAt: new Date() },
+    });
+    const look = await createLook(closed.userId, "Reported look");
+    await reportTarget(ContentReportTarget.CREATOR_LOOK, look.id);
+
+    await accountErasureWorker.runSweep();
+
+    expect((await findStep(closed.userId, heldStep)).doneAt).toBeNull();
+    expect((await findClosure(closed.userId)).erasureStatus).toBe(AccountErasureStatus.PAUSED);
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await prisma.savedAddress.count({ where: { userId: closed.userId } })).toBe(1);
   });
 });
 

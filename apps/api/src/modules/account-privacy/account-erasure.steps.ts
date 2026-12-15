@@ -27,8 +27,7 @@ export const ERASURE_STEP_RUNNERS: Record<
     eraseReviewImages(userId, closureRequestId),
   [AccountErasureStepName.CONTENT_BUILDS]: (target) => eraseBuildParticipation(target),
   [AccountErasureStepName.IDENTITY_RECORD]: (target) => anonymiseAccountIdentity(target),
-  [AccountErasureStepName.FILE_DELETION]: ({ closureRequestId }) =>
-    deleteQueuedFiles(closureRequestId),
+  [AccountErasureStepName.FILE_DELETION]: (target) => deleteQueuedFiles(target),
   [AccountErasureStepName.EXTERNAL_DELETION]: (target) => requestExternalDeletions(target),
   [AccountErasureStepName.CACHE_REFRESH]: async () => {
     await revalidateWebCache([WEB_REVALIDATE_TAGS.peopleContent]);

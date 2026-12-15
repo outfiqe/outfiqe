@@ -3,8 +3,11 @@ import { prisma } from "#db/prisma.js";
 import { ExternalDeletionService, ExternalDeletionStatus } from "#generated/prisma/enums.js";
 import logger from "#lib/winston.utils.js";
 
+import { isErasureHeld } from "./account-erasure.holds.js";
 import {
   ERASURE_ERROR_MAX_LENGTH,
+  ERASURE_STEP_RESULT,
+  type ErasureStepResult,
   POSTHOG_PERSON_DELETE_TIMEOUT_MS,
 } from "./account-privacy.constants.js";
 
@@ -54,7 +57,9 @@ export const requestExternalDeletions = async ({
 }: {
   userId: string;
   closureRequestId: string;
-}): Promise<void> => {
+}): Promise<ErasureStepResult> => {
+  if (await isErasureHeld(userId, prisma)) return ERASURE_STEP_RESULT.WAITING;
+
   await prisma.externalDeletionRequest.createMany({
     data: EXTERNAL_SERVICES.map((service) => ({ closureRequestId, service })),
     skipDuplicates: true,
@@ -84,4 +89,5 @@ export const requestExternalDeletions = async ({
   if (failedCount > NO_FAILURES) {
     throw new Error(`${failedCount} outside services could not be asked to delete`);
   }
+  return ERASURE_STEP_RESULT.DONE;
 };
