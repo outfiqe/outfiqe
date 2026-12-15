@@ -1,12 +1,16 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { BrandVerificationStatus } from "#generated/prisma/enums.js";
-import { giveBrandBusinessDetails } from "#test/integration/brand-compliance-fixtures.js";
+import { createAdminSession } from "#test/integration/auth-helpers.js";
+import {
+  giveBrandBusinessDetails,
+  setSellingEnforcement,
+} from "#test/integration/brand-compliance-fixtures.js";
 import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import {
   type BrandOwnerSession,
@@ -28,6 +32,8 @@ const uploadProduct = async ({ authHeader, brandId }: BrandOwnerSession) => {
     .set("Authorization", authHeader)
     .send({
       name: "Example Jacket",
+      material: "Cotton",
+      countryOfOrigin: "Nepal",
       price: 3_200,
       type: "tops",
       categories: [category.slug],
@@ -39,6 +45,11 @@ const uploadProduct = async ({ authHeader, brandId }: BrandOwnerSession) => {
 const countProducts = (brandId: string) => prisma.product.count({ where: { brandId } });
 
 describe("POST /api/products needs the brand's business details", () => {
+  beforeEach(async () => {
+    const admin = await createAdminSession();
+    await setSellingEnforcement(admin.authHeader, true);
+  });
+
   it("refuses a brand that has not added them", async () => {
     const session = await createBrandOwnerSession();
 
@@ -85,4 +96,18 @@ describe("POST /api/products needs the brand's business details", () => {
 
     expect(response.status).toBe(HTTP_STATUS.OK);
   });
+});
+
+describe("POST /api/products while the selling requirements are switched off", () => {
+  it.each([undefined, BrandVerificationStatus.REJECTED])(
+    "lets a brand with business details %s upload",
+    async (status) => {
+      const session = await createBrandOwnerSession();
+      if (status) await giveBrandBusinessDetails(session.brandId, status);
+
+      const response = await uploadProduct(session);
+
+      expect(response.status).toBe(HTTP_STATUS.CREATED);
+    },
+  );
 });

@@ -166,7 +166,7 @@ export const productService = {
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
     const brandId = await requireBrandId(userId);
-    await assertBusinessDetailsProvided(brandId);
+    if (await sellingHoldService.isEnforced()) await assertBusinessDetailsProvided(brandId);
     if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
       throw logisticsErrors.pickupAddressRequired();
     }
