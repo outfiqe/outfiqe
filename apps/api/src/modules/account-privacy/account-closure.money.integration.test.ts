@@ -169,7 +169,11 @@ describe("closing an account settles money first", () => {
     });
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data).toMatchObject({ status: AccountClosureStatus.PENDING });
-    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(sendEmailMock.mock.lastCall?.[0]).toMatchObject({
+      to: holder.email,
+      subject: "We've received your request to close your Outfiqe account",
+    });
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
   });
 

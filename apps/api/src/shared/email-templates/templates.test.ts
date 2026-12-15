@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   accountBannedTemplate,
   accountClosedTemplate,
+  accountClosureRequestDeclinedTemplate,
+  accountClosureRequestReceivedTemplate,
+  accountReopenedTemplate,
   accountRestoredTemplate,
   accountSuspendedTemplate,
   adminInviteTemplate,
@@ -348,12 +351,48 @@ describe("account moderation templates", () => {
     expect(accountRestoredTemplate().subject).toBe("Your Outfiqe account is active again");
   });
 
-  it("accountClosedTemplate links the reopen button and states the window", () => {
-    const { html } = accountClosedTemplate("https://outfiqe.com/reopen-account?token=abc", 7);
+  it("accountClosedTemplate states the deletion date and links the reopen button", () => {
+    const { subject, html } = accountClosedTemplate(
+      "https://outfiqe.com/reopen-account?token=abc",
+      "23 December 2026",
+    );
 
+    expect(subject).toBe("Your Outfiqe account is scheduled for deletion");
+    expect(html).toContain("permanently deleted on 23 December 2026");
     expect(html).toContain("https://outfiqe.com/reopen-account?token=abc");
     expect(html).toContain("Reopen my account");
-    expect(html).toContain("within 7 days");
+  });
+
+  it("accountClosureRequestReceivedTemplate explains the review and links the settings", () => {
+    const { subject, html } = accountClosureRequestReceivedTemplate(
+      "https://outfiqe.com/settings/privacy",
+    );
+
+    expect(subject).toBe("We've received your request to close your Outfiqe account");
+    expect(html).toContain("https://outfiqe.com/settings/privacy");
+    expect(html).toContain("withdraw the request from your account settings");
+  });
+
+  it("accountClosureRequestDeclinedTemplate quotes the staff note with markup escaped", () => {
+    const { subject, html } = accountClosureRequestDeclinedTemplate("<b>Open orders</b>");
+
+    expect(subject).toBe("Your Outfiqe account closure request was not completed");
+    expect(html).toContain("Note from our team: &lt;b&gt;Open orders&lt;/b&gt;");
+    expect(html).not.toContain("<b>Open orders</b>");
+  });
+
+  it("accountClosureRequestDeclinedTemplate omits the note line when there is none", () => {
+    const { html } = accountClosureRequestDeclinedTemplate(null);
+
+    expect(html).not.toContain("Note from our team");
+  });
+
+  it("accountReopenedTemplate links sign-in and warns to change the password", () => {
+    const { subject, html } = accountReopenedTemplate("https://outfiqe.com/login");
+
+    expect(subject).toBe("Your Outfiqe account was reopened");
+    expect(html).toContain("https://outfiqe.com/login");
+    expect(html).toContain("If you didn&#39;t do this, change your password now.");
   });
 });
 

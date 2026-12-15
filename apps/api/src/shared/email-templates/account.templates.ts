@@ -42,18 +42,65 @@ export const passwordResetTemplate = (url: string): { subject: string; html: str
 
 export const accountClosedTemplate = (
   reopenUrl: string,
-  reopenWindowDays: number,
+  lastReopenDate: string,
 ): { subject: string; html: string } => ({
-  subject: "Your Outfiqe account closure",
+  subject: "Your Outfiqe account is scheduled for deletion",
   html: renderEmailLayout({
-    preheader: `You can reopen your account within ${reopenWindowDays} days.`,
+    preheader: `Your account will be permanently deleted on ${lastReopenDate}.`,
     bodyHtml: `
       ${emailEyebrow("Account")}
-      ${emailHeading("Your account is being closed")}
-      ${emailLede(`You can reopen it within ${reopenWindowDays} days. After that the closure is permanent.`)}
+      ${emailHeading("Your account is scheduled for deletion")}
+      ${emailLede(`Your account will be permanently deleted on ${lastReopenDate}. Changed your mind? Reopen it before then.`)}
       ${emailButtonHtml("Reopen my account", reopenUrl)}
       ${emailMuted("Your order and payment records are kept. A new account cannot be registered with the same email.")}
       ${emailSecurityNote("If you can still sign in, the closure did not go through and nothing has changed.")}
+    `,
+  }),
+});
+
+export const accountClosureRequestReceivedTemplate = (
+  settingsUrl: string,
+): { subject: string; html: string } => ({
+  subject: "We've received your request to close your Outfiqe account",
+  html: renderEmailLayout({
+    preheader: "We'll review your request and email you when it's done.",
+    bodyHtml: `
+      ${emailEyebrow("Account")}
+      ${emailHeading("We've received your request to close your account")}
+      ${emailLede("Our team will review it and email you when it's done. Until then your account stays open.")}
+      ${emailButtonHtml("Review my request", settingsUrl)}
+      ${emailMuted("Changed your mind? You can withdraw the request from your account settings while it's pending.")}
+      ${emailSecurityNote("If you didn't ask to close your account, withdraw the request and change your password.")}
+    `,
+  }),
+});
+
+export const accountClosureRequestDeclinedTemplate = (
+  staffNote: string | null,
+): { subject: string; html: string } => ({
+  subject: "Your Outfiqe account closure request was not completed",
+  html: renderEmailLayout({
+    preheader: "Your account is still open.",
+    bodyHtml: `
+      ${emailEyebrow("Account")}
+      ${emailHeading("Your account closure request was not completed")}
+      ${emailLede("Your account is still open and nothing has changed.")}
+      ${staffNote ? emailText(`Note from our team: ${staffNote}`) : ""}
+      ${emailMuted("If you still want to close your account, you can send a new request from your account settings.")}
+    `,
+  }),
+});
+
+export const accountReopenedTemplate = (signInUrl: string): { subject: string; html: string } => ({
+  subject: "Your Outfiqe account was reopened",
+  html: renderEmailLayout({
+    preheader: "Your account is open again.",
+    bodyHtml: `
+      ${emailEyebrow("Account")}
+      ${emailHeading("Your account was reopened")}
+      ${emailLede("Welcome back. Your account is open again and nothing was deleted.")}
+      ${emailButtonHtml("Sign in", signInUrl)}
+      ${emailSecurityNote("If you didn't do this, change your password now.")}
     `,
   }),
 });

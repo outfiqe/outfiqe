@@ -1,3 +1,4 @@
+import { format } from "date-fns/format";
 import { subDays } from "date-fns/subDays";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,6 +66,18 @@ const readEmailedReopenToken = (): string => {
   return token;
 };
 
+const findSentEmailsTo = (address: string) =>
+  sendEmailMock.mock.calls.map(([email]) => email).filter(({ to }) => to === address);
+
+const cancelOwnClosure = (authHeader: string) =>
+  request(testApp).delete("/api/account/closure-request").set("Authorization", authHeader);
+
+const declineClosure = (requestId: string, authHeader: string, body: { note?: string }) =>
+  request(testApp)
+    .post(`/api/platform/account-closure-requests/${requestId}/cancel`)
+    .set("Authorization", authHeader)
+    .send(body);
+
 const findAccountStatus = async (userId: string) => {
   const { accountStatus } = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   return accountStatus;
@@ -101,7 +114,14 @@ describe("self-service account closure", () => {
     expect(closed.body.data).toMatchObject({ status: AccountClosureStatus.COMPLETED });
     expect(repeated.status).toBe(HTTP_STATUS.OK);
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
-    expect(sendEmailMock.mock.lastCall?.[0]).toMatchObject({ to: holder.email });
+    expect(sendEmailMock.mock.lastCall?.[0]).toMatchObject({
+      to: holder.email,
+      subject: "Your Outfiqe account is scheduled for deletion",
+    });
+    const { reopenableUntil } = await findClosureRequest(closed.body.data.id);
+    expect(sendEmailMock.mock.lastCall?.[0].body).toContain(
+      format(reopenableUntil ?? new Date(), "d MMMM yyyy"),
+    );
 
     const user = await prisma.user.findUniqueOrThrow({ where: { id: holder.userId } });
     expect(user).toMatchObject({
@@ -136,6 +156,32 @@ describe("self-service account closure", () => {
     const closureRequest = await findClosureRequest(body.data.id);
     expect(closureRequest.status).toBe(AccountClosureStatus.REOPENED);
     expect(closureRequest.reopenedAt).not.toBeNull();
+    const confirmations = findSentEmailsTo(holder.email).filter(
+      ({ subject }) => subject === "Your Outfiqe account was reopened",
+    );
+    expect(confirmations).toHaveLength(1);
+  });
+
+  it("sends no confirmation when the reopen link is rejected", async () => {
+    const holder = await createSignedInUser();
+    await requestClosure(holder.authHeader);
+    sendEmailMock.mockClear();
+
+    await reopenAccount("not-a-token");
+
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("still reopens the account when the confirmation email cannot be sent", async () => {
+    const holder = await createSignedInUser();
+    await requestClosure(holder.authHeader);
+    const token = readEmailedReopenToken();
+    sendEmailMock.mockRejectedValue(new Error("mail server down"));
+
+    const reopened = await reopenAccount(token);
+
+    expect(reopened.status).toBe(HTTP_STATUS.OK);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
   });
 
   it("makes the closure permanent once the window has passed", async () => {
@@ -355,6 +401,85 @@ describe("account closure requests handled by the platform", () => {
     expect(await prisma.accountClosureRequest.count({ where: { userId: holder.userId } })).toBe(1);
   });
 
+  it("emails the request-received notice once, when the request is first filed", async () => {
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+
+    await requestClosure(holder.authHeader);
+    await requestClosure(holder.authHeader);
+
+    const received = findSentEmailsTo(holder.email);
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      subject: "We've received your request to close your Outfiqe account",
+    });
+  });
+
+  it("still files the request when the received email cannot be sent", async () => {
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    sendEmailMock.mockRejectedValue(new Error("mail server down"));
+
+    const response = await requestClosure(holder.authHeader);
+
+    expect(response.status).toBe(HTTP_STATUS.CREATED);
+    expect(response.body.data).toMatchObject({ status: AccountClosureStatus.PENDING });
+  });
+
+  it("emails nothing when the account holder withdraws their own request", async () => {
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    await requestClosure(holder.authHeader);
+    sendEmailMock.mockClear();
+
+    const cancelled = await cancelOwnClosure(holder.authHeader);
+
+    expect(cancelled.status).toBe(HTTP_STATUS.OK);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("emails the staff note when the platform declines a request", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    const { body } = await requestClosure(holder.authHeader);
+    sendEmailMock.mockClear();
+
+    const declined = await declineClosure(body.data.id, admin.authHeader, {
+      note: "Please settle your <b>open dispute</b> first",
+    });
+
+    expect(declined.status).toBe(HTTP_STATUS.OK);
+    const sent = findSentEmailsTo(holder.email);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      subject: "Your Outfiqe account closure request was not completed",
+    });
+    expect(sent[0].body).toContain("Please settle your <b>open dispute</b> first");
+    expect(sent[0].html).toContain("Please settle your &lt;b&gt;open dispute&lt;/b&gt; first");
+  });
+
+  it("emails the decline without a note when staff gave none", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    const { body } = await requestClosure(holder.authHeader);
+    sendEmailMock.mockClear();
+
+    await declineClosure(body.data.id, admin.authHeader, {});
+
+    const [declinedEmail] = findSentEmailsTo(holder.email);
+    expect(declinedEmail.body).not.toContain("Note from our team");
+  });
+
+  it("emails nothing when a request that is already resolved is declined again", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    const { body } = await requestClosure(holder.authHeader);
+    await declineClosure(body.data.id, admin.authHeader, {});
+    sendEmailMock.mockClear();
+
+    const repeated = await declineClosure(body.data.id, admin.authHeader, {});
+
+    expect(repeated.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
   it("closes an active account on completion and emails a reopen link", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
@@ -369,7 +494,10 @@ describe("account closure requests handled by the platform", () => {
     expect(queue.body.data.requests).toMatchObject([{ user: { id: holder.userId } }]);
     expect(completed.status).toBe(HTTP_STATUS.OK);
     expect(repeated.status).toBe(HTTP_STATUS.CONFLICT);
-    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(findSentEmailsTo(holder.email).map(({ subject }) => subject)).toEqual([
+      "We've received your request to close your Outfiqe account",
+      "Your Outfiqe account is scheduled for deletion",
+    ]);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
 
     const audit = await prisma.platformAuditLog.findFirst({
@@ -388,6 +516,7 @@ describe("account closure requests handled by the platform", () => {
       const holder = await createSignedInUser();
       await prisma.user.update({ where: { id: holder.userId }, data: { accountStatus } });
       const { body } = await requestClosure(holder.authHeader);
+      sendEmailMock.mockClear();
 
       const completed = await completeClosure(body.data.id, admin.authHeader);
       const reopened = await reopenAccount(
@@ -468,6 +597,7 @@ describe("account closure requests handled by the platform", () => {
       const holder = await createSignedInUser(UserRole.BRAND_OWNER);
       await createOrder(holder.userId, fulfilmentStatus);
       const { body } = await requestClosure(holder.authHeader);
+      sendEmailMock.mockClear();
 
       const response = await completeClosure(body.data.id, admin.authHeader);
 

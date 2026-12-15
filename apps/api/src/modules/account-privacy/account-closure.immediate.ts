@@ -12,7 +12,8 @@ import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 
 import { assertNothingOutstanding } from "./account-closure.blockers.js";
-import { commitClosure, sendReopenEmailAfterClosure } from "./account-closure.commit.js";
+import { commitClosure } from "./account-closure.commit.js";
+import { sendReopenEmailAfterClosure } from "./account-closure.emails.js";
 import { accountClosureRepository } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 
@@ -25,7 +26,7 @@ export const closeAccountImmediately = async (
   const pending = await accountClosureRepository.findPendingForUser(userId);
   const requestId = pending?.id ?? randomUUID();
 
-  await commitClosure({
+  const { reopenableUntil } = await commitClosure({
     userId,
     recordClosure: async (tx, timing) => {
       await assertNothingOutstanding(userId, tx);
@@ -63,7 +64,7 @@ export const closeAccountImmediately = async (
     },
   });
 
-  await sendReopenEmailAfterClosure(email, requestId);
+  await sendReopenEmailAfterClosure(email, requestId, reopenableUntil);
 
   const closed = await accountClosureRepository.findLatestForUser(userId);
   if (!closed) throw accountPrivacyErrors.requestNotFound();

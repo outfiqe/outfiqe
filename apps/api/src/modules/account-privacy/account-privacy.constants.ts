@@ -30,6 +30,10 @@ export const MAX_CLOSURE_PAGE_SIZE = 50;
 export const CLOSURE_AUDIT_TARGET_TYPE = "account-closure-request";
 
 export const REOPEN_PATH = "/reopen-account";
+export const LOGIN_PATH = "/login";
+export const PRIVACY_SETTINGS_PATH = "/settings/privacy";
+export const CLOSURE_EMAIL_DATE_FORMAT = "d MMMM yyyy";
+export const MIN_REOPEN_TOKEN_LIFETIME_SECONDS = 1;
 export const REOPEN_IP_RATE_LIMIT_WINDOW_MS = 15 * millisecondsInMinute;
 export const REOPEN_IP_RATE_LIMIT_MAX_REQUESTS = 10;
 export const REOPEN_TOKEN_MAX_LENGTH = 2_000;

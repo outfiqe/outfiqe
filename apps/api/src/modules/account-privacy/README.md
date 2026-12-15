@@ -14,8 +14,11 @@ act on closure requests.
 - `account-closure.service.ts` / `account-closure.repository.ts`: the closure request lifecycle.
 - `account-closure.immediate.ts`: self-service closure.
 - `account-closure.password.ts`: the password confirmation before self-service closure.
-- `account-closure.commit.ts`: what every closure shares: the reopen email, the transaction and
-  ending sessions.
+- `account-closure.commit.ts`: what every closure shares: the transaction, ending sessions and the
+  closure timing (`resolvedAt`, `reopenableUntil`) it returns.
+- `account-closure.emails.ts`: every closure email (closed, request received, request declined,
+  reopened), the reopen link builder and the date format. Each send runs after the database write
+  and never throws.
 - `account-erasure.worker.ts` / `account-erasure.repository.ts` / `account-erasure.steps.ts`: the
   erasure sweep, its claim and step records, and the list of steps it runs.
 - `account-erasure.personal-extras.ts` / `account-erasure.files.ts`: the first two steps: personal
@@ -51,20 +54,28 @@ act on closure requests.
   balance below the withdrawal minimum.
 - A shopper or muse with an active account and no shop membership sends
   `POST /api/account/closure-request`. The account closes at once, the response is `COMPLETED`, the
-  session cookies are cleared and an email with a reopen button is sent. Anything unsettled answers
+  session cookies are cleared and an email names the date the account will be permanently deleted
+  (`reopenableUntil`) and carries a reopen button. Anything unsettled answers
   `409 CLOSURE_BLOCKED` with `details.reasons`.
 - When that account has a password, the request carries it as `password`. A missing one answers
   `400 PASSWORD_REQUIRED` and a wrong one `403 INVALID_CURRENT_PASSWORD`.
 - Everyone else gets a pending request from the same endpoint, or the one already pending. `GET`
-  returns the latest request and `DELETE` cancels the pending one.
+  returns the latest request and `DELETE` cancels the pending one. A newly filed pending request
+  emails "We've received your request to close your account"; filing again, or a Facebook data
+  deletion request, sends nothing.
 - The platform team lists requests, then completes one (a note is required) or cancels it.
+  Completing sends the same dated reopen email as a self-service closure. Cancelling emails "Your
+  account closure request was not completed" with the staff note when one was given (escaped). The
+  holder cancelling their own request sends nothing.
 - Completion is refused with `CLOSURE_BLOCKED` while anything is unsettled, including an order that
   is not yet delivered or any money in flight. The request stays pending until it can be completed.
 - When a pending request has a payable balance, compliance staff press final payout
   (`POST /api/platform/account-closure-requests/:requestId/final-payout`). Finance approves and
   marks it paid as for any withdrawal, and staff then complete the closure.
 - The email button opens the web reopen page, which sends `POST /api/account/reopen` with the token
-  when the person presses its button. The request becomes `REOPENED` and the account `ACTIVE`.
+  when the person presses its button. The request becomes `REOPENED` and the account `ACTIVE`, and
+  a "Your account was reopened" email with a sign-in button and a change-your-password warning is
+  sent.
 - A Facebook data deletion callback revokes the connected identity and opens a pending closure
   request. The confirmation code in the response is that request's code.
 
@@ -123,9 +134,12 @@ act on closure requests.
 - The reopen token is a signed purpose token bound to the closure request. It works once because the
   request moves from `COMPLETED` to `REOPENED` with a conditional update.
 - Opening the link changes nothing, because mail scanners open links.
-- The reopen email is sent after the closure commits, so a failing mail server never blocks or
-  reverses a closure. If the send fails it is logged and the request still succeeds; the reminder
-  sent 2 days before the window ends carries a fresh reopen link and is the fallback.
+- The closure, request-received, request-declined and reopened emails are sent after their database
+  write commits, so a failing mail server never blocks or reverses the action. A failed send is
+  logged and the request still succeeds; for a closure, the reminder sent 2 days before the window
+  ends carries a fresh reopen link and is the fallback.
+- The closure email's reopen token lasts until `reopenableUntil`, the same as the reminder's, so the
+  date in the email is the date the link stops working.
 - The status change and the settled-state check share one serializable transaction. An order placed
   by a non-serializable transaction in the same instant is not detected by it.
 - Self-service closure is blocked by: orders placed, packed or shipped; an own order, or one of its

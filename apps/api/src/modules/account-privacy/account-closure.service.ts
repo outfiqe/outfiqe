@@ -26,7 +26,12 @@ import { getPayableCreatorBalances } from "#modules/withdraw/withdraw.balance.js
 import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { assertNothingOutstanding, assessSelfServiceClosure } from "./account-closure.blockers.js";
-import { commitClosure, sendReopenEmailAfterClosure } from "./account-closure.commit.js";
+import { commitClosure } from "./account-closure.commit.js";
+import {
+  sendClosureRequestDeclinedEmail,
+  sendClosureRequestReceivedEmail,
+  sendReopenEmailAfterClosure,
+} from "./account-closure.emails.js";
 import { closeAccountImmediately } from "./account-closure.immediate.js";
 import { assertClosurePasswordConfirmed } from "./account-closure.password.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
@@ -187,6 +192,7 @@ export const accountClosureService = {
       AccountClosureSource.SELF_SERVICE,
       reason ?? null,
     );
+    if (isNew) await sendClosureRequestReceivedEmail(user.email, request.id);
     return { view: toClosureView(request), isNew };
   },
 
@@ -244,7 +250,7 @@ export const accountClosureService = {
     }
     await assertNothingOutstanding(user.id, prisma);
 
-    await commitClosure({
+    const { reopenableUntil } = await commitClosure({
       userId: user.id,
       recordClosure: async (tx, timing) => {
         await assertNothingOutstanding(user.id, tx);
@@ -261,7 +267,7 @@ export const accountClosureService = {
         if (!wasPending) throw accountPrivacyErrors.requestAlreadyResolved();
       },
     });
-    await sendReopenEmailAfterClosure(user.email, requestId);
+    await sendReopenEmailAfterClosure(user.email, requestId, reopenableUntil);
     return user.id;
   },
 
@@ -271,15 +277,17 @@ export const accountClosureService = {
     note: string | undefined,
   ): Promise<string> {
     const { user } = await requireRequest(requestId);
+    const staffNote = note ?? null;
     const wasCancelled = await accountClosureRepository.resolvePending(
       { id: requestId },
       {
         status: AccountClosureStatus.CANCELLED,
         resolvedById: reviewerUserId,
-        resolutionNote: note ?? null,
+        resolutionNote: staffNote,
       },
     );
     if (!wasCancelled) throw accountPrivacyErrors.requestAlreadyResolved();
+    await sendClosureRequestDeclinedEmail(user.email, requestId, staffNote);
     return user.id;
   },
 };

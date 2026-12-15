@@ -9,6 +9,7 @@ import { userRepository } from "#modules/users/user.repository.js";
 import { clearAccountClosed } from "#redis/closed-account.js";
 import { describeError } from "#redis/redis.utils.js";
 
+import { sendAccountReopenedEmail } from "./account-closure.emails.js";
 import { accountClosureRepository } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 
@@ -26,17 +27,20 @@ export const accountReopenService = {
   async reopen(token: string): Promise<void> {
     const requestId = readClosureRequestId(token);
 
-    const userId = await prisma.$transaction(async (tx) => {
+    const { userId, email } = await prisma.$transaction(async (tx) => {
       const reopenedUserId = await accountClosureRepository.markReopened(requestId, new Date(), tx);
       if (!reopenedUserId) throw accountPrivacyErrors.reopenLinkInvalid();
 
       const isReactivated = await userRepository.reactivateClosed(reopenedUserId, tx);
       if (!isReactivated) throw accountPrivacyErrors.reopenLinkInvalid();
-      return reopenedUserId;
+      const reopenedUser = await userRepository.findById(reopenedUserId, tx);
+      if (!reopenedUser) throw accountPrivacyErrors.reopenLinkInvalid();
+      return { userId: reopenedUserId, email: reopenedUser.email };
     });
 
     await clearAccountClosed(userId);
     void revalidateWebCache([WEB_REVALIDATE_TAGS.peopleContent]);
+    await sendAccountReopenedEmail(email, requestId);
     logger.info(`Account ${userId} reopened from closure request ${requestId}`);
   },
 };
