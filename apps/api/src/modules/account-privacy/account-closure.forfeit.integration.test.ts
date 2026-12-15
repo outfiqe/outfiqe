@@ -149,7 +149,9 @@ describe("giving up a balance below the withdrawal minimum", () => {
     const response = await submitClosure(holder, { forfeitSmallBalance: true });
 
     expect(response.status).toBe(HTTP_STATUS.CONFLICT);
-    expect(response.body.details).toEqual({ reasons: ["EARNINGS_PENDING"] });
+    expect(response.body.details).toEqual({
+      reasons: ["EARNINGS_PENDING", "BALANCE_TO_WITHDRAW"],
+    });
     expect(
       await prisma.creatorCommission.findUniqueOrThrow({ where: { id: availableCommission.id } }),
     ).toMatchObject({ status: CommissionStatus.AVAILABLE });

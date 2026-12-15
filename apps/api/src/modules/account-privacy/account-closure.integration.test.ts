@@ -365,7 +365,7 @@ describe("self-service account closure", () => {
       .set("Authorization", holder.authHeader)
       .send({});
 
-    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    expect(response.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
   });
 
