@@ -29,10 +29,14 @@ const pendingRequest = {
 
 const envelope = (data: unknown) => HttpResponse.json({ success: true, message: "Done.", data });
 
+type SmallBalance = { amount: number; minimumWithdrawal: number; canForfeit: boolean };
+
+const SIX_DIGIT_CODE = "123456";
+
 const useClosureOptions = (
   isImmediate: boolean,
   requiresPassword = false,
-  smallBalance: { amount: number } | null = null,
+  smallBalance: SmallBalance | null = null,
 ) =>
   mswServer.use(
     http.get("/api/account/closure-options", () =>
@@ -47,14 +51,20 @@ const useClosureOptions = (
 const renderSection = () =>
   render(<AccountClosureSection />, { wrapper: createQueryClientWrapper() });
 
+const enterEmailedCode = async (confirmName: string, code = SIX_DIGIT_CODE) => {
+  await userEvent.type(await screen.findByLabelText("6-digit code"), code);
+  await userEvent.click(screen.getByRole("button", { name: confirmName }));
+};
+
 const confirmImmediateClosure = async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Close my account" }));
-  await userEvent.click(screen.getByRole("button", { name: "Close account" }));
+  await enterEmailedCode("Close account");
 };
 
 beforeEach(() => {
   replaceMock.mockReset();
   logoutMock.mockReset();
+  mswServer.use(http.post("/api/account/closure-code", () => envelope(null)));
 });
 
 describe("AccountClosureSection", () => {
@@ -69,8 +79,9 @@ describe("AccountClosureSection", () => {
     renderSection();
 
     await userEvent.click(await screen.findByRole("button", { name: "Close my account" }));
-    expect(screen.getByText("After that the closure is permanent.")).toBeInTheDocument();
+    expect(await screen.findByText("After that the closure is permanent.")).toBeInTheDocument();
     expect(screen.getByText("You cannot register again with the same email.")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("6-digit code"), SIX_DIGIT_CODE);
     await userEvent.click(screen.getByRole("button", { name: "Close account" }));
 
     await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/account-closed"));
@@ -91,13 +102,18 @@ describe("AccountClosureSection", () => {
     ).toBeTruthy();
   });
 
-  it("asks for the current password and sends it with the request", async () => {
+  it("asks for the password, emails a code with it, then sends the code with the request", async () => {
     useClosureOptions(true, true);
-    let submittedBody: unknown = null;
+    let codeRequestBody: unknown = null;
+    let closureRequestBody: unknown = null;
     mswServer.use(
       http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-code", async ({ request }) => {
+        codeRequestBody = await request.json();
+        return envelope(null);
+      }),
       http.post("/api/account/closure-request", async ({ request }) => {
-        submittedBody = await request.json();
+        closureRequestBody = await request.json();
         return envelope({ ...pendingRequest, status: "COMPLETED" });
       }),
     );
@@ -106,9 +122,83 @@ describe("AccountClosureSection", () => {
     const openButton = await screen.findByRole("button", { name: "Close my account" });
     expect(openButton).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Current password"), "my-passphrase");
+    await userEvent.click(openButton);
+    await enterEmailedCode("Close account");
+
+    await waitFor(() => expect(closureRequestBody).toEqual({ code: SIX_DIGIT_CODE }));
+    expect(codeRequestBody).toEqual({ password: "my-passphrase" });
+  });
+
+  it("does not ask for a code when the password is refused", async () => {
+    useClosureOptions(true, true);
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-code", () =>
+        HttpResponse.json(
+          {
+            success: false,
+            code: "INVALID_CURRENT_PASSWORD",
+            message: "Your current password is incorrect.",
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    renderSection();
+
+    await userEvent.type(await screen.findByLabelText("Current password"), "wrong");
+    await userEvent.click(screen.getByRole("button", { name: "Close my account" }));
+
+    expect(await screen.findByText("Your current password is incorrect.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("6-digit code")).not.toBeInTheDocument();
+  });
+
+  it("keeps the code step open and shows the error when the code is wrong", async () => {
+    useClosureOptions(true);
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-request", () =>
+        HttpResponse.json(
+          {
+            success: false,
+            code: "CLOSURE_CODE_INVALID",
+            message: "That code is incorrect or has expired.",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderSection();
+
     await confirmImmediateClosure();
 
-    await waitFor(() => expect(submittedBody).toEqual({ password: "my-passphrase" }));
+    expect(await screen.findByText("That code is incorrect or has expired.")).toBeInTheDocument();
+    expect(screen.getByLabelText("6-digit code")).toBeInTheDocument();
+    expect(logoutMock).not.toHaveBeenCalled();
+  });
+
+  it("only lets the confirm button through once six digits are typed", async () => {
+    useClosureOptions(true);
+    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Close my account" }));
+    const codeInput = await screen.findByLabelText("6-digit code");
+    await userEvent.type(codeInput, "12ab34");
+
+    expect(codeInput).toHaveValue("1234");
+    expect(screen.getByRole("button", { name: "Close account" })).toBeDisabled();
+  });
+
+  it("makes the person wait before asking for another code", async () => {
+    useClosureOptions(true);
+    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Close my account" }));
+
+    const resendButton = await screen.findByRole("button", { name: /Send a new code in \d+s/ });
+    expect(resendButton).toBeDisabled();
   });
 
   it("lists in plain language what still has to be settled", async () => {
@@ -151,15 +241,15 @@ describe("AccountClosureSection", () => {
     renderSection();
 
     await userEvent.click(await screen.findByRole("button", { name: "Request account closure" }));
-    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await enterEmailedCode("Send request");
 
     expect(await screen.findByText("code-123")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel my request" })).toBeInTheDocument();
     expect(logoutMock).not.toHaveBeenCalled();
   });
 
-  it("explains the small-balance payout and sends the password with the request", async () => {
-    useClosureOptions(false, true, { amount: 250 });
+  it("explains the small-balance payout and files a staff-reviewed request by default", async () => {
+    useClosureOptions(false, true, { amount: 250, minimumWithdrawal: 500, canForfeit: true });
     let submittedBody: unknown = null;
     mswServer.use(
       http.get("/api/account/closure-request", () => envelope(null)),
@@ -174,17 +264,54 @@ describe("AccountClosureSection", () => {
     expect(screen.getByText(/below the minimum withdrawal/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Current password"), "my-passphrase");
     await userEvent.click(screen.getByRole("button", { name: "Request account closure" }));
-    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await enterEmailedCode("Send request");
 
-    await waitFor(() => expect(submittedBody).toEqual({ password: "my-passphrase" }));
+    await waitFor(() => expect(submittedBody).toEqual({ code: SIX_DIGIT_CODE }));
+  });
+
+  it("closes at once and sends the opt-in when the holder gives up a small balance", async () => {
+    useClosureOptions(false, false, { amount: 250, minimumWithdrawal: 500, canForfeit: true });
+    let submittedBody: unknown = null;
+    mswServer.use(
+      http.get("/api/account/closure-request", () => envelope(null)),
+      http.post("/api/account/closure-request", async ({ request }) => {
+        submittedBody = await request.json();
+        return envelope({ ...pendingRequest, status: "COMPLETED" });
+      }),
+    );
+    renderSection();
+
+    const forfeitCheckbox = await screen.findByRole("checkbox", {
+      name: "I give up my balance of Rs. 250 (below the Rs. 500 withdrawal minimum)",
+    });
+    expect(screen.getByText(/can't be recovered/)).toBeInTheDocument();
+    await userEvent.click(forfeitCheckbox);
+    expect(screen.queryByText(/You have Rs\. 250 left/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close my account" }));
+    await enterEmailedCode("Close account");
+
+    await waitFor(() =>
+      expect(submittedBody).toEqual({ code: SIX_DIGIT_CODE, forfeitSmallBalance: true }),
+    );
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/account-closed"));
+  });
+
+  it("does not offer to give up a balance that cannot be forfeited", async () => {
+    useClosureOptions(false, false, { amount: 250, minimumWithdrawal: 500, canForfeit: false });
+    mswServer.use(http.get("/api/account/closure-request", () => envelope(null)));
+    renderSection();
+
+    expect(await screen.findByText(/You have Rs\. 250 left/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
   it("mentions the payout on the pending request of a small balance", async () => {
-    useClosureOptions(false, false, { amount: 250 });
+    useClosureOptions(false, false, { amount: 250, minimumWithdrawal: 500, canForfeit: true });
     mswServer.use(http.get("/api/account/closure-request", () => envelope(pendingRequest)));
     renderSection();
 
     expect(await screen.findByText(/We'll pay the Rs\. 250 you have left/)).toBeInTheDocument();
+    expect(screen.getByText(/earnings from new orders are held/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel my request" })).toBeInTheDocument();
   });
 
