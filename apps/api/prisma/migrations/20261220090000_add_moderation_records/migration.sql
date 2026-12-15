@@ -95,3 +95,13 @@ ON CONFLICT ("report_id") DO NOTHING;
 INSERT INTO "permissions" ("key", "label", "group") VALUES
   ('platform:moderation-records:read', 'View the permanent record of moderation decisions', 'Moderation')
 ON CONFLICT ("key") DO NOTHING;
+
+INSERT INTO "role_permissions" ("role_id", "permission_key")
+SELECT r."id", p."key"
+FROM "roles" r
+JOIN "organizations" o ON o."id" = r."organization_id" AND o."is_platform_org" = true
+CROSS JOIN "permissions" p
+WHERE r."is_built_in" = true
+  AND r."name" = 'Admin'
+  AND p."key" = 'platform:moderation-records:read'
+ON CONFLICT DO NOTHING;

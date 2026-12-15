@@ -99,3 +99,13 @@ INSERT INTO "permissions" ("key", "label", "group") VALUES
   ('platform:legal-holds:manage', 'Open, view, extend and release legal holds on content', 'Compliance'),
   ('platform:identity-records:read', 'View the restricted identity record of an erased account', 'Compliance')
 ON CONFLICT ("key") DO NOTHING;
+
+INSERT INTO "role_permissions" ("role_id", "permission_key")
+SELECT r."id", p."key"
+FROM "roles" r
+JOIN "organizations" o ON o."id" = r."organization_id" AND o."is_platform_org" = true
+CROSS JOIN "permissions" p
+WHERE r."is_built_in" = true
+  AND r."name" = 'Admin'
+  AND p."key" = 'platform:legal-holds:manage'
+ON CONFLICT DO NOTHING;
