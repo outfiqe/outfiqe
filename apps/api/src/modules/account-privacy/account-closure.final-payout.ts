@@ -15,6 +15,11 @@ import { toWithdrawRequestView } from "#modules/withdraw/withdraw.utils.js";
 import { findClosureMoney } from "./account-closure.money.js";
 import { accountClosureRepository } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
+import {
+  isOpenForFinalPayout,
+  isRestrictedAccountStatus,
+  isSmallBalance,
+} from "./account-privacy.utils.js";
 
 const NOTHING_OUTSTANDING = 0;
 
@@ -29,11 +34,15 @@ export const createFinalPayout = async (
       async (tx) => {
         const closureRequest = await accountClosureRepository.findById(requestId, tx);
         if (!closureRequest) throw accountPrivacyErrors.requestNotFound();
-        if (closureRequest.status !== AccountClosureStatus.PENDING) {
+        const { status, user } = closureRequest;
+        if (!isOpenForFinalPayout({ status, accountStatus: user.accountStatus })) {
           throw accountPrivacyErrors.requestAlreadyResolved();
         }
+        if (isRestrictedAccountStatus(user.accountStatus)) {
+          throw accountPrivacyErrors.finalPayoutAccountRestricted();
+        }
 
-        const { id: userId } = closureRequest.user;
+        const { id: userId } = user;
         const { unavailableEarningCount, openWithdrawalCount, payableBalance } =
           await findClosureMoney(userId, tx);
         if (unavailableEarningCount > NOTHING_OUTSTANDING) {
@@ -45,13 +54,18 @@ export const createFinalPayout = async (
         if (payableBalance <= NOTHING_OUTSTANDING)
           throw accountPrivacyErrors.finalPayoutNoBalance();
 
-        const payoutAccount = await bankAccountRepository.findPayoutAccountForUser(userId, tx);
-        if (!payoutAccount) throw accountPrivacyErrors.finalPayoutNoBankAccount();
-
         const policy = await withdrawRepository.getOrCreateActivePolicy(
           WithdrawOwnerType.CREATOR,
           tx,
         );
+        const canWithdrawThemselves = status === AccountClosureStatus.PENDING;
+        if (canWithdrawThemselves && !isSmallBalance(payableBalance, policy.minAmount)) {
+          throw accountPrivacyErrors.finalPayoutBalanceWithdrawable();
+        }
+
+        const payoutAccount = await bankAccountRepository.findPayoutAccountForUser(userId, tx);
+        if (!payoutAccount) throw accountPrivacyErrors.finalPayoutNoBankAccount();
+
         const withdrawRequest = await withdrawRepository.create(tx, {
           owner: { ownerType: WithdrawOwnerType.CREATOR, creatorId: userId },
           requestedById: userId,

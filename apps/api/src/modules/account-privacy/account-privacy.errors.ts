@@ -122,6 +122,20 @@ export const accountPrivacyErrors = {
       HTTP_STATUS.CONFLICT,
     ),
 
+  finalPayoutAccountRestricted: () =>
+    new AppError(
+      "FINAL_PAYOUT_ACCOUNT_RESTRICTED",
+      "This account is suspended or banned, so no payout can be made for it.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  finalPayoutBalanceWithdrawable: () =>
+    new AppError(
+      "FINAL_PAYOUT_BALANCE_WITHDRAWABLE",
+      "This balance is above the withdrawal minimum, so the person withdraws it themselves.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   finalPayoutConflict: () =>
     new AppError(
       "FINAL_PAYOUT_CONFLICT",

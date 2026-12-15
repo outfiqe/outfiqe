@@ -18,6 +18,7 @@ import { LoadError } from "../../components/LoadError";
 import { LoadMoreButton } from "../../components/LoadMoreButton";
 import { COMPLIANCE_QUERY_ROOT, LOADING_ROW_COUNT } from "../../constants/compliance.constants";
 import { accountClosuresApi, CLOSURE_STATUS_VALUES } from "../api/accountClosuresApi";
+import { canPayOutBalance } from "../utils/closureMoney.utils";
 import { getFinalPayoutErrorMessage } from "../utils/finalPayoutError.utils";
 import type { Resolution } from "./closureResolution.types";
 import { ClosureResolutionModal } from "./ClosureResolutionModal";
@@ -49,6 +50,9 @@ const ClosureRow = ({ request, canManage, onResolve, onPayOutBalance }: ClosureR
   const { user, status, source, reason, confirmationCode, requestedAt } = request;
   const { resolvedAt, resolvedByName, resolutionNote, reopenedAt } = request;
   const { balanceOwed, hasOpenFinalPayout } = request;
+  const showsMoney = canPayOutBalance(request);
+  const isPending = status === "PENDING";
+  const canPayOut = showsMoney && balanceOwed > 0 && !hasOpenFinalPayout;
   const resolutionLabel = status === "REOPENED" ? STATUS_LABELS.COMPLETED : STATUS_LABELS[status];
 
   return (
@@ -79,15 +83,13 @@ const ClosureRow = ({ request, canManage, onResolve, onPayOutBalance }: ClosureR
           Reopened by the account holder {formatDateTime(reopenedAt)}
         </p>
       )}
-      {status === "PENDING" && (
-        <p className="text-foreground">Balance owed: {formatRupees(balanceOwed)}</p>
-      )}
-      {status === "PENDING" && hasOpenFinalPayout && (
+      {showsMoney && <p className="text-foreground">Balance owed: {formatRupees(balanceOwed)}</p>}
+      {showsMoney && hasOpenFinalPayout && (
         <p className="text-muted-foreground">Final payout in the finance queue</p>
       )}
-      {status === "PENDING" && canManage && (
+      {canManage && (canPayOut || isPending) && (
         <div className="flex flex-wrap gap-2 pt-1">
-          {balanceOwed > 0 && !hasOpenFinalPayout && (
+          {canPayOut && (
             <Button
               size="sm"
               variant="outline"
@@ -97,21 +99,25 @@ const ClosureRow = ({ request, canManage, onResolve, onPayOutBalance }: ClosureR
               Pay out balance
             </Button>
           )}
-          <Button
-            size="sm"
-            aria-label={`Complete closure for ${user.name}`}
-            onClick={() => onResolve({ kind: "complete", request })}
-          >
-            Complete
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label={`Cancel request from ${user.name}`}
-            onClick={() => onResolve({ kind: "cancel", request })}
-          >
-            Cancel request
-          </Button>
+          {isPending && (
+            <>
+              <Button
+                size="sm"
+                aria-label={`Complete closure for ${user.name}`}
+                onClick={() => onResolve({ kind: "complete", request })}
+              >
+                Complete
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={`Cancel request from ${user.name}`}
+                onClick={() => onResolve({ kind: "cancel", request })}
+              >
+                Cancel request
+              </Button>
+            </>
+          )}
         </div>
       )}
     </li>

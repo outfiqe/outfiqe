@@ -81,6 +81,16 @@ export type ErasureStepResult = (typeof ERASURE_STEP_RESULT)[keyof typeof ERASUR
 
 export const ERASURE_PAUSE_RECHECK_INTERVAL_MS = millisecondsInDay;
 
+export const LEFTOVER_PAYOUT_ACCOUNT_STATUSES: AccountStatus[] = [
+  AccountStatus.CLOSURE_REQUESTED,
+  AccountStatus.ERASURE_PENDING,
+];
+
+export const RESTRICTED_ACCOUNT_STATUSES: AccountStatus[] = [
+  AccountStatus.SUSPENDED,
+  AccountStatus.BANNED,
+];
+
 export const ERASABLE_ACCOUNT_STATUSES: AccountStatus[] = [AccountStatus.CLOSURE_REQUESTED];
 
 export const ERASED_ACCOUNT_NAME = "Deleted account";

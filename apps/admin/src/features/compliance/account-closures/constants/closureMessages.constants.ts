@@ -31,5 +31,9 @@ export const FINAL_PAYOUT_ERROR_MESSAGES: Record<string, string> = {
   FINAL_PAYOUT_NO_BALANCE: "There is no balance left to pay out.",
   FINAL_PAYOUT_NO_BANK_ACCOUNT:
     "They have no verified bank account yet. Ask them to add one before paying out.",
+  FINAL_PAYOUT_ACCOUNT_RESTRICTED:
+    "This account is suspended or banned, so no payout can be made until that ends.",
+  FINAL_PAYOUT_BALANCE_WITHDRAWABLE:
+    "This balance is above the withdrawal minimum. They withdraw it themselves.",
   FINAL_PAYOUT_CONFLICT: "The balance just changed. Refresh the list and try again.",
 };

@@ -224,4 +224,77 @@ describe("AccountClosuresPage", () => {
     expect(await within(completeDialog).findByText(/still owed a balance/)).toBeInTheDocument();
     expect(within(completeDialog).getByText(/no verified bank account/)).toBeInTheDocument();
   });
+
+  it("lists the brand's unsettled money and orders when completing is blocked", async () => {
+    useListHandler([closureRequest]);
+    mswServer.use(
+      http.post(`${LIST_URL}/request-1/complete`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            code: "CLOSURE_BLOCKED",
+            message: "This account can't be closed yet.",
+            details: {
+              reasons: [
+                "BRAND_ORDERS_OPEN",
+                "BRAND_EARNINGS_PENDING",
+                "BRAND_BALANCE_TO_WITHDRAW",
+                "BRAND_WITHDRAWAL_IN_PROGRESS",
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Complete closure for Camila" }),
+    );
+    await userEvent.type(screen.getByLabelText("Note"), "Checked.");
+    await userEvent.click(screen.getByRole("button", { name: "Close account" }));
+
+    const completeDialog = await screen.findByRole("dialog");
+    expect(await within(completeDialog).findByText(/brand has orders/)).toBeInTheDocument();
+    expect(within(completeDialog).getByText(/brand's earnings/)).toBeInTheDocument();
+    expect(within(completeDialog).getByText(/brand still has a balance/)).toBeInTheDocument();
+    expect(within(completeDialog).getByText(/withdrawal for their brand/)).toBeInTheDocument();
+  });
+
+  it("offers Pay out balance for money left after a closure was completed", async () => {
+    useListHandler([
+      {
+        ...closureRequest,
+        status: "COMPLETED",
+        resolvedAt: "2026-12-02T10:00:00.000Z",
+        balanceOwed: 300,
+        user: { ...closureRequest.user, accountStatus: "CLOSURE_REQUESTED" },
+      },
+    ]);
+    renderPage();
+
+    expect(
+      await screen.findByRole("button", { name: "Pay out balance for Camila" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Balance owed/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Complete closure for Camila" })).toBeNull();
+  });
+
+  it("shows no payout for a completed closure whose account has been erased", async () => {
+    useListHandler([
+      {
+        ...closureRequest,
+        status: "COMPLETED",
+        resolvedAt: "2026-12-02T10:00:00.000Z",
+        balanceOwed: 0,
+        user: { ...closureRequest.user, accountStatus: "ERASED" },
+      },
+    ]);
+    renderPage();
+
+    await screen.findByText("Camila");
+    expect(screen.queryByText(/Balance owed/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Pay out balance/ })).toBeNull();
+  });
 });

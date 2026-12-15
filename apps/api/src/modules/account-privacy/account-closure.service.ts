@@ -32,7 +32,7 @@ import { assertClosurePasswordConfirmed } from "./account-closure.password.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import type { ListClosureRequestsQuery } from "./account-privacy.schemas.js";
-import { isImmediateClosureAccount } from "./account-privacy.utils.js";
+import { isImmediateClosureAccount, isOpenForFinalPayout } from "./account-privacy.utils.js";
 
 type ClosureViewSource = Pick<
   AccountClosureRequest,
@@ -78,15 +78,17 @@ const toAdminClosureView = (
   user: row.user,
 });
 
-const loadClosureMoneyForPendingRows = async (
+const loadClosureMoneyForPayableRows = async (
   rows: AdminClosureRow[],
 ): Promise<ClosureMoneyByUserId> => {
-  const pendingUserIds = rows
-    .filter(({ status }) => status === AccountClosureStatus.PENDING)
+  const payableUserIds = rows
+    .filter(({ status, user }) =>
+      isOpenForFinalPayout({ status, accountStatus: user.accountStatus }),
+    )
     .map(({ user }) => user.id);
   const [payableBalances, userIdsWithOpenFinalPayout] = await Promise.all([
-    getPayableCreatorBalances(pendingUserIds),
-    withdrawRepository.findCreatorsWithOpenFinalPayout(pendingUserIds),
+    getPayableCreatorBalances(payableUserIds),
+    withdrawRepository.findCreatorsWithOpenFinalPayout(payableUserIds),
   ]);
   return { payableBalances, userIdsWithOpenFinalPayout };
 };
@@ -228,7 +230,7 @@ export const accountClosureService = {
       take: limit + NEXT_PAGE_PROBE_ROWS,
     });
     const { items, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);
-    const closureMoney = await loadClosureMoneyForPendingRows(items);
+    const closureMoney = await loadClosureMoneyForPayableRows(items);
     return { requests: items.map((row) => toAdminClosureView(row, closureMoney)), nextCursor };
   },
 
