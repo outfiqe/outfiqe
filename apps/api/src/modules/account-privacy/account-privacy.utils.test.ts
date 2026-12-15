@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AccountStatus, MessageKind, UserRole } from "#generated/prisma/enums.js";
 
+import { ERASURE_BLOCKING_CLOSURE_BLOCKERS } from "./account-privacy.constants.js";
 import {
   createCollectionCapper,
   isImmediateClosureAccount,
@@ -204,5 +205,26 @@ describe("isRestrictedAccountStatus", () => {
     { accountStatus: AccountStatus.CLOSURE_REQUESTED, expected: false },
   ])("is $expected for $accountStatus", ({ accountStatus, expected }) => {
     expect(isRestrictedAccountStatus(accountStatus)).toBe(expected);
+  });
+});
+
+describe("ERASURE_BLOCKING_CLOSURE_BLOCKERS", () => {
+  it("leaves out the creator-commission blockers the commission sweep clears", () => {
+    expect(ERASURE_BLOCKING_CLOSURE_BLOCKERS).not.toContain("EARNINGS_PENDING");
+    expect(ERASURE_BLOCKING_CLOSURE_BLOCKERS).not.toContain("BALANCE_TO_WITHDRAW");
+    expect(ERASURE_BLOCKING_CLOSURE_BLOCKERS).not.toContain("BANK_ACCOUNT_NEEDED");
+  });
+
+  it("keeps order, refund, task and brand blockers", () => {
+    expect(ERASURE_BLOCKING_CLOSURE_BLOCKERS).toEqual(
+      expect.arrayContaining([
+        "OPEN_ORDERS",
+        "UNSETTLED_REFUNDS",
+        "WITHDRAWAL_IN_PROGRESS",
+        "ACTIVE_DELIVERY_TASKS",
+        "BRAND_ORDERS_OPEN",
+        "BRAND_BALANCE_TO_WITHDRAW",
+      ]),
+    );
   });
 });

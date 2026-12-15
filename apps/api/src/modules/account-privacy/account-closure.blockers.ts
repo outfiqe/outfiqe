@@ -12,7 +12,11 @@ import {
   findClosureMoney,
   findSmallBalanceAmount,
 } from "./account-closure.money.js";
-import { OPEN_ORDER_STATUSES, OPEN_OUTFIT_OFFER_STATUSES } from "./account-privacy.constants.js";
+import {
+  ERASURE_BLOCKING_CLOSURE_BLOCKERS,
+  OPEN_ORDER_STATUSES,
+  OPEN_OUTFIT_OFFER_STATUSES,
+} from "./account-privacy.constants.js";
 import { accountPrivacyErrors } from "./account-privacy.errors.js";
 import { toClosureBlockers } from "./account-privacy.utils.js";
 
@@ -80,6 +84,16 @@ export const assertNothingOutstanding = async (userId: string, client: DbClient)
   const { outstanding } = await countOutstanding(userId, client);
   const blockers = toClosureBlockers(outstanding);
   if (blockers.length > NO_BLOCKERS) throw accountPrivacyErrors.closureBlocked(blockers);
+};
+
+export const findErasureBlockers = async (
+  userId: string,
+  client: DbClient,
+): Promise<AccountClosureBlocker[]> => {
+  const { outstanding } = await countOutstanding(userId, client);
+  return toClosureBlockers(outstanding).filter((blocker) =>
+    ERASURE_BLOCKING_CLOSURE_BLOCKERS.includes(blocker),
+  );
 };
 
 export type SelfServiceClosureAssessment = {

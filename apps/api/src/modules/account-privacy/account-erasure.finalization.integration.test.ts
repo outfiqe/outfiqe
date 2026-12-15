@@ -490,6 +490,36 @@ describe("the progress view while an erasure waits", () => {
   });
 });
 
+describe("an erasure waits for the account's unsettled business", () => {
+  it("is not claimed while an order is open, and is claimed once it is delivered", async () => {
+    const closed = await createClosedAccountPastReopenWindow();
+    const order = await createOrder(closed.userId, FulfilmentStatus.PLACED);
+
+    await accountErasureWorker.runSweep();
+
+    expect((await findClosure(closed.userId)).erasureClaimedAt).toBeNull();
+    expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.CLOSURE_REQUESTED);
+
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { fulfilmentStatus: FulfilmentStatus.DELIVERED },
+    });
+    await accountErasureWorker.runSweep();
+
+    expect((await findClosure(closed.userId)).erasureClaimedAt).not.toBeNull();
+    expect((await findUser(closed.userId)).accountStatus).not.toBe(AccountStatus.CLOSURE_REQUESTED);
+  });
+
+  it("is claimed even while the account still has commission the sweep will void", async () => {
+    const closed = await createClosedAccountPastReopenWindow();
+    await grantAvailableCommission(closed.userId, COMMISSION_AMOUNT);
+
+    await accountErasureWorker.runSweep();
+
+    expect((await findClosure(closed.userId)).erasureClaimedAt).not.toBeNull();
+  });
+});
+
 describe("every erasure step waits while the account is held", () => {
   const HELD_STEPS = [
     AccountErasureStepName.PERSONAL_EXTRAS,

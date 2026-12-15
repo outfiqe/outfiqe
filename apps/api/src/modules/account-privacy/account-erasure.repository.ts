@@ -5,8 +5,10 @@ import {
   AccountErasureStepName,
   AccountStatus,
 } from "#generated/prisma/enums.js";
+import logger from "#lib/winston.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
+import { findErasureBlockers } from "./account-closure.blockers.js";
 import { lockAccountThenCheckHold } from "./account-erasure.holds.js";
 import {
   ERASABLE_ACCOUNT_STATUSES,
@@ -28,6 +30,7 @@ export const ERASURE_STEP_ORDER: AccountErasureStepName[] = [
 ];
 
 const NO_ROWS = 0;
+const NO_BLOCKERS = 0;
 
 export const accountErasureRepository = {
   listClaimable(
@@ -54,6 +57,14 @@ export const accountErasureRepository = {
   ): Promise<boolean> {
     const isHeld = await lockAccountThenCheckHold(userId, client);
     if (isHeld) return false;
+
+    const unsettledBlockers = await findErasureBlockers(userId, client);
+    if (unsettledBlockers.length > NO_BLOCKERS) {
+      logger.warn(
+        `Erasure of closure request ${requestId} waits on unsettled business: ${unsettledBlockers.join(", ")}`,
+      );
+      return false;
+    }
 
     const { count } = await client.user.updateMany({
       where: { id: userId, accountStatus: { in: ERASABLE_ACCOUNT_STATUSES } },

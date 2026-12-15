@@ -58,6 +58,16 @@ export const CLOSURE_BLOCKERS = [
   "BRAND_WITHDRAWAL_IN_PROGRESS",
 ] as const satisfies readonly AccountClosureBlocker[];
 
+const COMMISSION_SWEPT_BLOCKERS: AccountClosureBlocker[] = [
+  "EARNINGS_PENDING",
+  "BALANCE_TO_WITHDRAW",
+  "BANK_ACCOUNT_NEEDED",
+];
+
+export const ERASURE_BLOCKING_CLOSURE_BLOCKERS: AccountClosureBlocker[] = CLOSURE_BLOCKERS.filter(
+  (blocker) => !COMMISSION_SWEPT_BLOCKERS.includes(blocker),
+);
+
 export const OPEN_ORDER_STATUSES: FulfilmentStatus[] = [
   FulfilmentStatus.PLACED,
   FulfilmentStatus.PACKED,
