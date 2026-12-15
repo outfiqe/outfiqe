@@ -281,15 +281,18 @@ export const platformSuspensionsService = {
   async unsuspendBrand(input: LiftBrandSuspensionInput): Promise<void> {
     const { targetBrandId, actorUserId } = input;
 
-    if (await platformSuspensionsRepository.isBrandOwnerAccountClosed(targetBrandId)) {
-      throw new AppError(
-        "BRAND_OWNER_ACCOUNT_CLOSED",
-        "This brand's owner account is closed, so the brand stays suspended.",
-        HTTP_STATUS.CONFLICT,
-      );
-    }
-
-    const changed = await platformSuspensionsRepository.unsuspendBrand(targetBrandId);
+    const changed = await prisma.$transaction(async (tx) => {
+      // Closure locks the brand before the user row; keep that order to avoid a deadlock.
+      await platformSuspensionsRepository.lockBrandRow(targetBrandId, tx);
+      if (await platformSuspensionsRepository.isBrandOwnerAccountClosed(targetBrandId, tx)) {
+        throw new AppError(
+          "BRAND_OWNER_ACCOUNT_CLOSED",
+          "This brand's owner account is closed, so the brand stays suspended.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+      return platformSuspensionsRepository.unsuspendBrand(targetBrandId, tx);
+    });
     if (!changed) {
       throw new AppError(
         "NOT_SUSPENDED",

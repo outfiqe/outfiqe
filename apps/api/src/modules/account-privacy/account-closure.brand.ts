@@ -1,5 +1,7 @@
 import { RETURN_WINDOW_MS } from "#constants/settlement.constants.js";
+import { Prisma } from "#generated/prisma/client.js";
 import {
+  AccountStatus,
   BrandRole,
   LogisticsAlertType,
   OrderRefundStatus,
@@ -12,6 +14,7 @@ import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { OPEN_ORDER_STATUSES } from "./account-privacy.constants.js";
+import { accountPrivacyErrors } from "./account-privacy.errors.js";
 
 const NO_OUTSTANDING = 0;
 
@@ -102,4 +105,23 @@ export const findBrandClosureOutstanding = async (
     BRAND_BALANCE_TO_WITHDRAW: payableBalance,
     BRAND_WITHDRAWAL_IN_PROGRESS: openWithdrawals,
   };
+};
+
+type OwnedBrandStatusRow = { account_status: AccountStatus };
+
+export const lockOwnedBrandsAndAssertSuspended = async (
+  userId: string,
+  client: DbClient,
+): Promise<void> => {
+  const ownedBrands = await client.$queryRaw<OwnedBrandStatusRow[]>(Prisma.sql`
+    SELECT brand.account_status
+    FROM brands brand
+    JOIN brand_memberships membership ON membership.brand_id = brand.id
+    WHERE membership.user_id = ${userId}::uuid
+      AND membership.role = ${BrandRole.OWNER}::"BrandRole"
+    FOR UPDATE OF brand
+  `);
+  if (ownedBrands.some(({ account_status }) => account_status === AccountStatus.ACTIVE)) {
+    throw accountPrivacyErrors.shopStillOpen();
+  }
 };

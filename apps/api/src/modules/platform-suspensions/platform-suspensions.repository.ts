@@ -1,5 +1,6 @@
 import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { prisma } from "#db/prisma.js";
+import { Prisma } from "#generated/prisma/client.js";
 import { AccountStatus, BrandRole } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import type { DbClient } from "#types/db.types.js";
@@ -133,6 +134,12 @@ export const platformSuspensionsRepository = {
       },
     });
     return count > 0;
+  },
+
+  async lockBrandRow(brandId: string, client: DbClient): Promise<void> {
+    await client.$queryRaw(
+      Prisma.sql`SELECT id FROM brands WHERE id = ${brandId}::uuid FOR UPDATE`,
+    );
   },
 
   async isBrandOwnerAccountClosed(brandId: string, client: DbClient = prisma): Promise<boolean> {

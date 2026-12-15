@@ -26,6 +26,7 @@ import { getPayableCreatorBalances } from "#modules/withdraw/withdraw.balance.js
 import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { assertNothingOutstanding, assessSelfServiceClosure } from "./account-closure.blockers.js";
+import { lockOwnedBrandsAndAssertSuspended } from "./account-closure.brand.js";
 import { commitClosure } from "./account-closure.commit.js";
 import {
   sendClosureRequestDeclinedEmail,
@@ -253,6 +254,7 @@ export const accountClosureService = {
     const { reopenableUntil } = await commitClosure({
       userId: user.id,
       recordClosure: async (tx, timing) => {
+        await lockOwnedBrandsAndAssertSuspended(user.id, tx);
         await assertNothingOutstanding(user.id, tx);
         const wasPending = await accountClosureRepository.resolvePending(
           { id: requestId },

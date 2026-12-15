@@ -27,6 +27,8 @@ import {
   grantAvailableCommission,
 } from "#test/integration/withdraw-fixtures.js";
 
+import { lockOwnedBrandsAndAssertSuspended } from "./account-closure.brand.js";
+
 const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
 
 vi.mock("#lib/email.utils.js", () => ({ sendEmail: sendEmailMock }));
@@ -231,5 +233,35 @@ describe("completing a brand owner's closure settles the brand first", () => {
     const response = await completeClosure(closureRequest.id, staff.authHeader);
 
     expect(response.body.details).toEqual({ reasons: ["BRAND_WITHDRAWAL_IN_PROGRESS"] });
+  });
+});
+
+describe("lockOwnedBrandsAndAssertSuspended", () => {
+  it("refuses while an owned brand is open for business", async () => {
+    const { member } = await createBrandWithMember();
+
+    await expect(
+      prisma.$transaction((tx) => lockOwnedBrandsAndAssertSuspended(member.id, tx)),
+    ).rejects.toMatchObject({ code: "SHOP_STILL_OPEN" });
+  });
+
+  it("passes once the owned brand is suspended", async () => {
+    const { brand, member } = await createBrandWithMember();
+    await prisma.brand.update({
+      where: { id: brand.id },
+      data: { accountStatus: AccountStatus.SUSPENDED },
+    });
+
+    await expect(
+      prisma.$transaction((tx) => lockOwnedBrandsAndAssertSuspended(member.id, tx)),
+    ).resolves.toBeUndefined();
+  });
+
+  it("passes for a user who owns no brand", async () => {
+    const user = await createUser();
+
+    await expect(
+      prisma.$transaction((tx) => lockOwnedBrandsAndAssertSuspended(user.id, tx)),
+    ).resolves.toBeUndefined();
   });
 });
