@@ -584,7 +584,7 @@ describe("money left after a closure was completed", () => {
     });
     expect(listedAfter).toMatchObject({ balanceOwed: 0, hasOpenFinalPayout: true });
     expect(statusWhileOpen).toBe(AccountStatus.CLOSURE_REQUESTED);
-    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ERASURE_PENDING);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ERASED);
   });
 
   it("refuses a payout once the account is erased", async () => {

@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { BrandVerificationStatus } from "#generated/prisma/enums.js";
+import { BrandVerificationStatus, PolicyDocumentType } from "#generated/prisma/enums.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
   giveBrandBusinessDetails,
   setSellingEnforcement,
 } from "#test/integration/brand-compliance-fixtures.js";
 import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
+import { publishPolicyVersion } from "#test/integration/policy-fixtures.js";
 import {
   type BrandOwnerSession,
   createBrandOwnerSession,
@@ -20,7 +21,20 @@ import {
 } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
+let sellerAgreementId: string | undefined;
+
+const acceptSellerAgreement = (authHeader: string, versionId: string) =>
+  request(testApp)
+    .post("/api/policies/me/acceptances")
+    .set("Authorization", authHeader)
+    .send({
+      versionIds: [versionId],
+      signatoryName: "Example Person",
+      signatoryRole: "Director",
+    });
+
 const uploadProduct = async ({ authHeader, brandId }: BrandOwnerSession) => {
+  if (sellerAgreementId) await acceptSellerAgreement(authHeader, sellerAgreementId);
   await ensureProductType();
   await makeBrandPickupReady(brandId);
   const { sizeStandardId, standardLabelId } = await createSizeStandard(brandId);
@@ -47,6 +61,8 @@ const countProducts = (brandId: string) => prisma.product.count({ where: { brand
 describe("POST /api/products needs the brand's business details", () => {
   beforeEach(async () => {
     const admin = await createAdminSession();
+    const agreement = await publishPolicyVersion(PolicyDocumentType.SELLER_AGREEMENT);
+    sellerAgreementId = agreement.id;
     await setSellingEnforcement(admin.authHeader, true);
   });
 
@@ -99,6 +115,10 @@ describe("POST /api/products needs the brand's business details", () => {
 });
 
 describe("POST /api/products while the selling requirements are switched off", () => {
+  beforeEach(() => {
+    sellerAgreementId = undefined;
+  });
+
   it.each([undefined, BrandVerificationStatus.REJECTED])(
     "lets a brand with business details %s upload",
     async (status) => {
