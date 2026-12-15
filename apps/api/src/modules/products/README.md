@@ -33,8 +33,9 @@ Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `in
 
 `productService.create` refuses with `403 BUSINESS_DETAILS_REQUIRED` while the brand has no
 business details (`BrandVerification`, see `../brand-compliance`) or they were sent back
-(`REJECTED`). `SUBMITTED` and `VERIFIED` details are enough, and the check applies whether or not
-the selling requirements are switched on. `assertBusinessDetailsProvided` (`product.guards.ts`)
+(`REJECTED`). `SUBMITTED` and `VERIFIED` details are enough. The check applies only while the
+selling requirements are switched on (`sellingHoldService.isEnforced`), like the disclosure fields,
+so brands already selling are not locked out when the feature ships. `assertBusinessDetailsProvided` (`product.guards.ts`)
 is the check. It covers only adding a product: viewing, editing, stock, discounts and delete do not
 ask for business details. `productService.create` is the one path that creates a brand product.
 

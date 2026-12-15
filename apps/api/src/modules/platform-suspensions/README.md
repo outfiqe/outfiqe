@@ -42,6 +42,9 @@ lifts it or a temporary suspension expires on its own. The admin UI to drive any
   finds every `User`/`Brand` whose `suspensionExpiresAt` has passed and lifts it through the exact
   same service path a manual unsuspend uses, just with no `actorUserId` (skips the audit-log write
   — this isn't a staff action — but still clears the Redis flag and fires the "welcome back" email).
+  A brand whose `OWNER` account is `CLOSURE_REQUESTED`, `ERASURE_PENDING` or `ERASED` is skipped by
+  the sweep and a manual unsuspend of it is refused with `409 BRAND_OWNER_ACCOUNT_CLOSED`, so a
+  closing owner's brand never goes back on sale.
   `BANNED` accounts are never touched by this sweep; `suspensionExpiresAt` is always forced `null`
   when banning.
 - `apps/api/src/shared/middlewares/require-active-account.ts` — lives outside this module (it's a

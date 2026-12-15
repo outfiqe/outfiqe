@@ -44,7 +44,7 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
 8. Account closures lists requests by status, including accounts that closed themselves and those
    reopened since. Completing needs a note; cancelling does not. Completing an active account emails
    its holder a reopen link. When the person still has an open shop or is on the platform team, the
-   server's message is shown with a link to where that is sorted out. A waiting request shows the balance owed. Staff with the manage permission can pay out a balance after confirming: it becomes one withdrawal in the finance queue, and the row shows "Final payout in the finance queue" until it is paid. Completing while money is still owed lists what is unsettled.
+   server's message is shown with a link to where that is sorted out. A waiting request shows the balance owed, and so does a completed one whose account is still closed: money that arrived after the closure can be paid out the same way, and erasure waits until it is settled. Staff with the manage permission can pay out a balance after confirming: it becomes one withdrawal in the finance queue, and the row shows "Final payout in the finance queue" until it is paid. Completing while money is still owed lists what is unsettled.
 
 **Technical:** route → page → feature `api/` → `/api/platform/brand-compliance` or
 `/api/platform/policies`.

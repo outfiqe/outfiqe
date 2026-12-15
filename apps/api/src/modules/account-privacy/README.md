@@ -29,6 +29,7 @@ act on closure requests.
 - `account-erasure.admin.service.ts`: progress, retry and the audited identity record read behind
   the compliance endpoints.
 - `account-closure.blockers.ts`: what has to be settled before an account can close, whether the holder or the platform closes it, and which route a self-service request takes.
+- `account-closure.brand.ts`: the brand part of those checks, for a brand owner: open orders, pending earnings, unwithdrawn balance and open withdrawals of the brand.
 - `account-closure.money.ts`: the money part of those checks: earnings not yet available, open withdrawals, the payable balance and whether it counts as a small balance.
 - `account-closure.final-payout.ts`: staff create the last payout for a pending request.
 - `account-reopen.service.ts`: reopening from the emailed link.
@@ -122,10 +123,9 @@ act on closure requests.
 - The reopen token is a signed purpose token bound to the closure request. It works once because the
   request moves from `COMPLETED` to `REOPENED` with a conditional update.
 - Opening the link changes nothing, because mail scanners open links.
-- The reopen email is sent before the account is closed. If it cannot be sent, the response is
-  `503 CLOSURE_EMAIL_FAILED` and nothing changes, so an account is never closed without a way back.
-  In the rare case the closure then fails, the email says that a person who can still sign in has
-  not been closed, and its link does nothing.
+- The reopen email is sent after the closure commits, so a failing mail server never blocks or
+  reverses a closure. If the send fails it is logged and the request still succeeds; the reminder
+  sent 2 days before the window ends carries a fresh reopen link and is the fallback.
 - The status change and the settled-state check share one serializable transaction. An order placed
   by a non-serializable transaction in the same instant is not detected by it.
 - Self-service closure is blocked by: orders placed, packed or shipped; an own order, or one of its
@@ -146,6 +146,13 @@ act on closure requests.
     figure (`getPayableBalance`): available commissions that are not held, available offer payouts
     and available rider earnings, plus unspent claimed amounts, minus open requests.
   - `ACTIVE_DELIVERY_TASKS`: a rider with a task still `ASSIGNED` or `IN_PROGRESS`.
+  - For the owner of a brand, the same checks run on the brand: `BRAND_ORDERS_OPEN` (a fulfilment
+    group not delivered or cancelled, delivered inside the return window, a refund on one of its
+    orders not succeeded, an order owed a manual refund, or an open delivery report),
+    `BRAND_EARNINGS_PENDING` (a `PENDING` brand payout, or a build commission not yet available or
+    on hold), `BRAND_BALANCE_TO_WITHDRAW` (the brand's payable balance above zero) and
+    `BRAND_WITHDRAWAL_IN_PROGRESS` (an open business withdrawal). Brand closures are always staff
+    review, so these show in the admin closures dialog; the web has matching messages.
 - Small balance: when the only money blocker is a payable balance below the active creator
   withdrawal policy's `minAmount`, the holder cannot withdraw it, so an account that would close at
   once is instead filed as a pending staff-reviewed request. Password confirmation still applies,
@@ -157,13 +164,25 @@ act on closure requests.
   balance. It skips the minimum, window, attempt limit and cooldown, and goes through the normal
   finance queue. Riders use it too, because rider earnings are withdrawn through the same creator-side
   request. It needs a pending closure request, no unavailable earnings, no open withdrawal, a balance
-  above zero, and a verified bank account (the default, otherwise the most recently verified). It
+  above zero, and a verified bank account (the default, otherwise the most recently verified). A
+  pending request is refused for a suspended or banned account (`FINAL_PAYOUT_ACCOUNT_RESTRICTED`)
+  and for a balance at or above the withdrawal minimum (`FINAL_PAYOUT_BALANCE_WITHDRAWABLE`), which
+  the person withdraws themselves. It
   runs in one serializable transaction, so two presses create one request; the loser gets
   `409 FINAL_PAYOUT_CONFLICT` or `FINAL_PAYOUT_WITHDRAWAL_OPEN`. The row also reports
-  `balanceOwed` and `hasOpenFinalPayout` for pending requests (zero and false for the rest).
+  `balanceOwed` and `hasOpenFinalPayout` for pending requests and for completed ones whose account
+  is still `CLOSURE_REQUESTED` or `ERASURE_PENDING` (zero and false for the rest).
   Refusals: `FINAL_PAYOUT_EARNINGS_PENDING`, `FINAL_PAYOUT_WITHDRAWAL_OPEN`,
-  `FINAL_PAYOUT_NO_BALANCE`, `FINAL_PAYOUT_NO_BANK_ACCOUNT`, `CLOSURE_REQUEST_ALREADY_RESOLVED`.
-- Brand balances are not checked here: a shop owner's shop has to be suspended first.
+  `FINAL_PAYOUT_NO_BALANCE`, `FINAL_PAYOUT_NO_BANK_ACCOUNT`, `FINAL_PAYOUT_ACCOUNT_RESTRICTED`,
+  `FINAL_PAYOUT_BALANCE_WITHDRAWABLE`, `CLOSURE_REQUEST_ALREADY_RESOLVED`.
+- Money can still arrive after a closure completes (a commission that raced it). While the account
+  is `CLOSURE_REQUESTED` or `ERASURE_PENDING`, staff can create a final payout for a completed
+  request too, at any amount, because the person can no longer sign in to withdraw. Erasure treats
+  outstanding money like a hold: it is not claimed, and a claimed erasure pauses, until earnings,
+  balance and withdrawals are all settled. A warning is logged once per process when this happens.
+- A shop owner's shop has to be suspended first, and the brand's own money and orders must be
+  settled (the `BRAND_*` blockers). A brand whose owner account is closed cannot be unsuspended,
+  neither by staff nor by the suspension expiry sweep (see `../platform-suspensions`).
 - A commission for an order placed after its creator closed is recorded as `VOIDED` at checkout
   (see the commissions module), so a closed account never earns again.
 
@@ -195,7 +214,7 @@ work. A failing step stores its error, waits with doubling delays and stops at f
 operations is emailed once. Later steps do not run past a failed one. Compliance staff reset a stuck
 step through the retry endpoint below; there is no admin screen for it yet.
 
-- `PERSONAL_EXTRAS`: saved addresses, measurements, taste picks, saved items, cart, push
+- `PERSONAL_EXTRAS` (waits while the account is held): saved addresses, measurements, taste picks, saved items, cart, push
   subscriptions, notifications and their settings, connected sign-in providers, sessions,
   chat settings and saved request replies. Height is cleared on the user row.
 - `CONTENT_POSTS`: in batches, deletes a post's pictures and hashtags, blanks its caption and
@@ -245,10 +264,14 @@ not affected; only erasure waits, so the evidence stays whole.
 - The claim re-runs it under a lock on the user row and skips a held account; it is picked up again on
   a later sweep.
 - A report or hold can appear after the claim. `CONTENT_POSTS`, `CONTENT_COMMENTS`,
-  `CONTENT_BUILDS` and `IDENTITY_RECORD` each check inside their own transaction, after locking the
+  `CONTENT_BUILDS`, `IDENTITY_RECORD`, `PERSONAL_EXTRAS`, `CONTENT_REVIEWS` and `FINALIZE` each
+  check inside their own transaction, after locking the
   user row (and the post, build or photo rows being changed, which is what opening a hold locks too).
   If held they change nothing, return `WAITING`, no failure is counted, the step waits
   `ERASURE_PAUSE_RECHECK_INTERVAL_MS` and the request becomes `PAUSED`.
+- `FILE_DELETION` and `EXTERNAL_DELETION` check before deleting files or calling PostHog, since
+  neither can be undone inside a transaction.
+- Outstanding money counts as a hold (`findClosureMoney`): see the closure section above.
 - Every sweep walks the `PAUSED` requests oldest first in bounded pages; one whose hold has cleared
   has its waiting steps released and goes back to `IN_PROGRESS`, so it continues in the same sweep.
   The one-day wait is only a fallback.
