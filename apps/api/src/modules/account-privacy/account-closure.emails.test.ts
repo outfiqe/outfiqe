@@ -4,6 +4,7 @@ import { signPurposeToken } from "#lib/purpose-token.utils.js";
 
 import {
   buildReopenLink,
+  formatReopenDate,
   sendAccountReopenedEmail,
   sendClosureRequestDeclinedEmail,
   sendClosureRequestReceivedEmail,
@@ -42,6 +43,14 @@ describe("buildReopenLink", () => {
     buildReopenLink(CLOSURE_REQUEST_ID, NOW, reopenableUntil);
 
     expect(signPurposeToken).toHaveBeenCalledWith(expect.anything(), "1s");
+  });
+});
+
+describe("formatReopenDate", () => {
+  it("names the day in Nepal time, not server time", () => {
+    const lateEveningUtc = new Date("2026-12-20T20:00:00.000Z");
+
+    expect(formatReopenDate(lateEveningUtc)).toBe("21 December 2026");
   });
 });
 

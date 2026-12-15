@@ -1,3 +1,4 @@
+import { TZDate } from "@date-fns/tz";
 import { differenceInSeconds } from "date-fns/differenceInSeconds";
 import { format } from "date-fns/format";
 
@@ -16,6 +17,7 @@ import { describeError } from "#redis/redis.utils.js";
 
 import {
   CLOSURE_EMAIL_DATE_FORMAT,
+  CLOSURE_EMAIL_TIME_ZONE,
   LOGIN_PATH,
   MIN_REOPEN_TOKEN_LIFETIME_SECONDS,
   PRIVACY_SETTINGS_PATH,
@@ -25,7 +27,7 @@ import {
 type OutgoingEmail = { to: string; subject: string; body: string; html: string };
 
 export const formatReopenDate = (reopenableUntil: Date): string =>
-  format(reopenableUntil, CLOSURE_EMAIL_DATE_FORMAT);
+  format(new TZDate(reopenableUntil, CLOSURE_EMAIL_TIME_ZONE), CLOSURE_EMAIL_DATE_FORMAT);
 
 export const buildReopenLink = (
   requestId: string,

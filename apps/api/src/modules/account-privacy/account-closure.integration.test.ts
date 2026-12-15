@@ -1,4 +1,3 @@
-import { format } from "date-fns/format";
 import { subDays } from "date-fns/subDays";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +25,8 @@ import { createAdminSession } from "#test/integration/auth-helpers.js";
 import { createOrder } from "#test/integration/order-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
+
+import { formatReopenDate } from "./account-closure.emails.js";
 
 const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
 
@@ -120,7 +121,7 @@ describe("self-service account closure", () => {
     });
     const { reopenableUntil } = await findClosureRequest(closed.body.data.id);
     expect(sendEmailMock.mock.lastCall?.[0].body).toContain(
-      format(reopenableUntil ?? new Date(), "d MMMM yyyy"),
+      formatReopenDate(reopenableUntil ?? new Date()),
     );
 
     const user = await prisma.user.findUniqueOrThrow({ where: { id: holder.userId } });
