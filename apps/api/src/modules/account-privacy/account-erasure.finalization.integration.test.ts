@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { addDays } from "date-fns/addDays";
+import { subDays } from "date-fns/subDays";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
@@ -8,14 +9,24 @@ import { env } from "#config/env.config.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  AccountClosureSource,
+  AccountClosureStatus,
   AccountErasureStatus,
   AccountErasureStepName,
   AccountStatus,
+  BrandPayoutStatus,
+  CommissionStatus,
   ContentReportReason,
   ContentReportStatus,
   ContentReportTarget,
   ExternalDeletionStatus,
   FulfilmentStatus,
+  OrderRefundCause,
+  OrderRefundStatus,
+  PaymentMethod,
+  PolicyAcceptanceSource,
+  WithdrawOwnerType,
+  WithdrawRequestStatus,
 } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { storage } from "#storage/storage.js";
@@ -28,9 +39,17 @@ import {
   closeAccountAndEndReopenWindow,
   createClosedAccountPastReopenWindow,
 } from "#test/integration/erasure-fixtures.js";
-import { createOrder } from "#test/integration/order-fixtures.js";
-import { createSignedInUser } from "#test/integration/policy-fixtures.js";
+import { createOrder, createPurchasableProduct } from "#test/integration/order-fixtures.js";
+import { createSignedInUser, publishUserAgreements } from "#test/integration/policy-fixtures.js";
+import { createTicketFixture } from "#test/integration/support-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
+import {
+  createBrandWithMember,
+  createOpenPolicy,
+  createVerifiedBankAccount,
+  grantAvailableBrandPayout,
+  grantAvailableCommission,
+} from "#test/integration/withdraw-fixtures.js";
 
 import { queueFilesForDeletion } from "./account-erasure.files.js";
 import { buildErasedEmail, buildErasedHandle } from "./account-erasure.identity.js";
@@ -104,6 +123,106 @@ const resolveReports = (targetId: string) =>
     where: { targetId },
     data: { status: ContentReportStatus.ACTIONED, resolvedAt: new Date() },
   });
+
+const CLOSED_DAYS_AGO = 8;
+const BRAND_PAYOUT_AMOUNT = 1_000;
+const COMMISSION_AMOUNT = 300;
+const REFUND_AMOUNT = 500;
+
+const countFinancialRecords = async (userId: string) => {
+  const [
+    orders,
+    orderItems,
+    payments,
+    refunds,
+    commissions,
+    withdrawRequests,
+    bankAccounts,
+    policyAcceptances,
+    supportTickets,
+  ] = await Promise.all([
+    prisma.order.count({ where: { userId } }),
+    prisma.orderItem.count({ where: { order: { userId } } }),
+    prisma.paymentTransaction.count({ where: { order: { userId } } }),
+    prisma.orderRefund.count({ where: { order: { userId } } }),
+    prisma.creatorCommission.count({ where: { creatorId: userId } }),
+    prisma.withdrawRequest.count({ where: { creatorId: userId } }),
+    prisma.bankAccount.count({ where: { userId } }),
+    prisma.policyAcceptance.count({ where: { userId } }),
+    prisma.supportTicket.count({ where: { requesterUserId: userId } }),
+  ]);
+  return {
+    orders,
+    orderItems,
+    payments,
+    refunds,
+    commissions,
+    withdrawRequests,
+    bankAccounts,
+    policyAcceptances,
+    supportTickets,
+  };
+};
+
+const createFinancialRecords = async (userId: string) => {
+  const { product, size } = await createPurchasableProduct(COMMISSION_AMOUNT);
+  const order = await createOrder(userId, FulfilmentStatus.DELIVERED);
+  await prisma.orderItem.create({
+    data: {
+      orderId: order.id,
+      productId: product.id,
+      sizeId: size.id,
+      qty: 1,
+      unitPrice: COMMISSION_AMOUNT,
+      listUnitPrice: COMMISSION_AMOUNT,
+    },
+  });
+  await prisma.paymentTransaction.create({
+    data: { orderId: order.id, provider: PaymentMethod.COD, amount: order.total },
+  });
+  await prisma.orderRefund.create({
+    data: {
+      orderId: order.id,
+      cause: OrderRefundCause.CUSTOMER_CANCELLED,
+      reason: "Cancelled",
+      status: OrderRefundStatus.SUCCEEDED,
+      goodsAmount: REFUND_AMOUNT,
+      feeAmount: 0,
+      totalAmount: REFUND_AMOUNT,
+    },
+  });
+  const { id: commissionId } = await grantAvailableCommission(userId, COMMISSION_AMOUNT);
+  await prisma.creatorCommission.update({
+    where: { id: commissionId },
+    data: { status: CommissionStatus.PAID, paidAt: new Date() },
+  });
+  const bankAccount = await createVerifiedBankAccount(userId);
+  const policy = await createOpenPolicy(WithdrawOwnerType.CREATOR);
+  await prisma.withdrawRequest.create({
+    data: {
+      ownerType: WithdrawOwnerType.CREATOR,
+      creatorId: userId,
+      requestedById: userId,
+      bankAccountId: bankAccount.id,
+      policyId: policy.id,
+      amount: COMMISSION_AMOUNT,
+      status: WithdrawRequestStatus.PAID,
+      paidAt: new Date(),
+    },
+  });
+  const [termsVersionId] = await publishUserAgreements();
+  if (!termsVersionId) throw new Error("No agreement version was published");
+  await prisma.policyAcceptance.create({
+    data: {
+      policyVersionId: termsVersionId,
+      userId,
+      source: PolicyAcceptanceSource.SETTINGS,
+    },
+  });
+  await createTicketFixture({ requesterUserId: userId });
+
+  return { order, expectedCounts: await countFinancialRecords(userId) };
+};
 
 describe("replacing the identity of an erased account", () => {
   it("stores the original details in the restricted record and replaces them on the account", async () => {
@@ -422,15 +541,55 @@ describe("every erasure step waits while the account is held", () => {
 });
 
 describe("finishing an erasure", () => {
-  it("keeps orders and other financial records", async () => {
+  it("keeps orders, payments and every other sales, tax and financial record unchanged", async () => {
     const closed = await createClosedAccountPastReopenWindow();
-    const order = await createOrder(closed.userId, FulfilmentStatus.DELIVERED);
+    const records = await createFinancialRecords(closed.userId);
 
     await accountErasureWorker.runSweep();
 
-    const kept = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
-    expect(kept).toMatchObject({ userId: closed.userId, total: order.total });
+    expect(await countFinancialRecords(closed.userId)).toEqual(records.expectedCounts);
+    const keptOrder = await prisma.order.findUniqueOrThrow({ where: { id: records.order.id } });
+    expect(keptOrder).toMatchObject({
+      userId: closed.userId,
+      total: records.order.total,
+      fullName: records.order.fullName,
+      phone: records.order.phone,
+      address: records.order.address,
+      city: records.order.city,
+    });
     expect((await findUser(closed.userId)).accountStatus).toBe(AccountStatus.ERASED);
+  });
+
+  it("keeps a brand owner's brand payouts and the brand's orders", async () => {
+    const { brand, member } = await createBrandWithMember();
+    await prisma.user.update({
+      where: { id: member.id },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+    await prisma.accountClosureRequest.create({
+      data: {
+        userId: member.id,
+        source: AccountClosureSource.SELF_SERVICE,
+        confirmationCode: `code-${member.id}`,
+        status: AccountClosureStatus.COMPLETED,
+        resolvedAt: subDays(new Date(), CLOSED_DAYS_AGO),
+        reopenableUntil: subDays(new Date(), ONE_DAY),
+      },
+    });
+    await grantAvailableBrandPayout(brand.id, BRAND_PAYOUT_AMOUNT);
+    await prisma.brandPayout.updateMany({
+      where: { brandId: brand.id },
+      data: { status: BrandPayoutStatus.WITHDRAWN, withdrawnAt: new Date() },
+    });
+    const payoutsBefore = await prisma.brandPayout.findMany({ where: { brandId: brand.id } });
+
+    await accountErasureWorker.runSweep();
+
+    const payoutsAfter = await prisma.brandPayout.findMany({ where: { brandId: brand.id } });
+    expect(payoutsBefore).toHaveLength(1);
+    expect(payoutsAfter).toEqual(payoutsBefore);
+    expect(await prisma.brand.count({ where: { id: brand.id } })).toBe(1);
+    expect((await findUser(member.id)).accountStatus).toBe(AccountStatus.ERASED);
   });
 
   it("marks every step done and the request completed", async () => {
