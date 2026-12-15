@@ -69,7 +69,7 @@ const settleShares = async (creatorIds: string[]) => {
 };
 
 describe("settling commissions for creators whose account has closed", () => {
-  it.each([AccountStatus.CLOSURE_REQUESTED, AccountStatus.ERASED])(
+  it.each([AccountStatus.CLOSURE_REQUESTED, AccountStatus.ERASURE_PENDING, AccountStatus.ERASED])(
     "voids the commission of a %s creator and tells nobody about it",
     async (accountStatus) => {
       const activeCreator = await createCreator("Active Creator", "active-creator");
@@ -101,4 +101,19 @@ describe("settling commissions for creators whose account has closed", () => {
       });
     },
   );
+
+  it("keeps the commission of a suspended creator", async () => {
+    const suspendedCreator = await createCreator("Suspended Creator", "suspended-creator");
+    await prisma.user.update({
+      where: { id: suspendedCreator.id },
+      data: { accountStatus: AccountStatus.SUSPENDED },
+    });
+
+    const { orderItemId } = await settleShares([suspendedCreator.id]);
+
+    const commission = await prisma.creatorCommission.findFirstOrThrow({
+      where: { orderItemId, creatorId: suspendedCreator.id },
+    });
+    expect(commission).toMatchObject({ status: CommissionStatus.PENDING, voidedReason: null });
+  });
 });

@@ -1,5 +1,6 @@
 import { subMilliseconds } from "date-fns/subMilliseconds";
 
+import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { ATTRIBUTION_WINDOW_MS } from "#constants/commerce.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
@@ -19,7 +20,7 @@ import { splitBuildCommission } from "#modules/commissions/commission.utils.js";
 
 const EARNING_CREATOR_WHERE = {
   creatorStatus: CreatorStatus.APPROVED,
-  accountStatus: AccountStatus.ACTIVE,
+  accountStatus: { notIn: CLOSED_ACCOUNT_STATUSES },
 };
 
 type CreatorClickSource =
