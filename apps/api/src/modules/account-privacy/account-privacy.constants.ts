@@ -41,6 +41,17 @@ export const REOPEN_TOKEN_MAX_LENGTH = 2_000;
 
 export const CLOSURE_PASSWORD_MAX_LENGTH = 128;
 
+export const CLOSURE_CODE_LENGTH = 6;
+export const CLOSURE_CODE_TTL_SECONDS = 10 * 60;
+export const CLOSURE_CODE_MAX_ATTEMPTS = 5;
+export const CLOSURE_CODE_RESEND_COOLDOWN_SECONDS = 60;
+export const CLOSURE_CODE_REQUEST_RATE_LIMIT_MAX_REQUESTS = 5;
+export const CLOSURE_CODE_IP_RATE_LIMIT_WINDOW_MS = 15 * millisecondsInMinute;
+export const CLOSURE_CODE_IP_RATE_LIMIT_MAX_REQUESTS = 10;
+
+export const CLOSURE_FORFEIT_VOID_REASON = "Forfeited by the holder at account closure.";
+export const CLOSURE_FORFEIT_AUDIT_EVENT = "account_closure.balance_forfeited";
+
 export const CLOSURE_BLOCKERS = [
   "OPEN_ORDERS",
   "RECENT_DELIVERIES",

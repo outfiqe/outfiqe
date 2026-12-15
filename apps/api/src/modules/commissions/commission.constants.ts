@@ -14,3 +14,9 @@ export const CREATOR_ACCOUNT_CLOSED_LATE_VOID_REASON =
 export const COMMISSION_TIER_AUDIT_TARGET_TYPE = "CommissionTier";
 
 export const COMMISSION_AUDIT_TARGET_TYPE = "CreatorCommission";
+
+export const CLOSURE_REVIEW_HOLD_REASON =
+  "Held while the earner's account closure request is reviewed.";
+
+export const CLOSURE_REQUEST_VOID_REASON =
+  "Earner's account was closed while this commission was held for the closure review.";

@@ -2203,10 +2203,14 @@ model CreatorCommission {
   heldAt       DateTime? @map("held_at")
   heldReason   String?   @map("held_reason")
 
+  heldForClosureRequestId String?                @map("held_for_closure_request_id") @db.Uuid
+  heldForClosureRequest   AccountClosureRequest? @relation("ClosureHeldCommissions", fields: [heldForClosureRequestId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now()) @map("created_at")
 
   ledgerEntry WithdrawRequestLedgerEntry?
 
+  @@index([heldForClosureRequestId])
   @@index([creatorId, status])
   @@index([recipientBrandId, status])
   @@index([orderItemId])
@@ -2836,8 +2840,8 @@ model BankAccount {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  withdrawRequests      WithdrawRequest[]
-  accessLogs            BankAccountAccessLog[]
+  withdrawRequests WithdrawRequest[]
+  accessLogs       BankAccountAccessLog[]
 
   @@index([userId])
   @@index([userId, isDefault])
@@ -5139,29 +5143,32 @@ enum AccountClosureStatus {
 }
 
 model AccountClosureRequest {
-  id                    String                    @id @default(uuid()) @db.Uuid
-  userId                String                    @map("user_id") @db.Uuid
-  user                  User                      @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
-  source                AccountClosureSource
-  reason                String?
-  status                AccountClosureStatus      @default(PENDING)
-  confirmationCode      String                    @unique @map("confirmation_code")
-  requestedAt           DateTime                  @default(now()) @map("requested_at")
-  resolvedAt            DateTime?                 @map("resolved_at")
-  resolvedById          String?                   @map("resolved_by_id") @db.Uuid
-  resolvedBy            User?                     @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
-  resolutionNote        String?                   @map("resolution_note")
-  reopenableUntil       DateTime?                 @map("reopenable_until")
-  reopenedAt            DateTime?                 @map("reopened_at")
-  erasureClaimedAt      DateTime?                 @map("erasure_claimed_at")
-  erasureStatus         AccountErasureStatus?     @map("erasure_status")
-  reopenReminderSentAt  DateTime?                 @map("reopen_reminder_sent_at")
-  erasureNoticeSentAt   DateTime?                 @map("erasure_notice_sent_at")
-  erasureNoticeAttempts Int                       @default(0) @map("erasure_notice_attempts")
-  erasureSteps          AccountErasureStep[]
-  queuedFiles           FileDeletionQueueEntry[]
-  closedIdentity        ClosedAccountIdentity?
-  externalDeletions     ExternalDeletionRequest[]
+  id                     String                    @id @default(uuid()) @db.Uuid
+  userId                 String                    @map("user_id") @db.Uuid
+  user                   User                      @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
+  source                 AccountClosureSource
+  reason                 String?
+  status                 AccountClosureStatus      @default(PENDING)
+  confirmationCode       String                    @unique @map("confirmation_code")
+  requestedAt            DateTime                  @default(now()) @map("requested_at")
+  resolvedAt             DateTime?                 @map("resolved_at")
+  resolvedById           String?                   @map("resolved_by_id") @db.Uuid
+  resolvedBy             User?                     @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote         String?                   @map("resolution_note")
+  reopenableUntil        DateTime?                 @map("reopenable_until")
+  reopenedAt             DateTime?                 @map("reopened_at")
+  erasureClaimedAt       DateTime?                 @map("erasure_claimed_at")
+  erasureStatus          AccountErasureStatus?     @map("erasure_status")
+  reopenReminderSentAt   DateTime?                 @map("reopen_reminder_sent_at")
+  erasureNoticeSentAt    DateTime?                 @map("erasure_notice_sent_at")
+  erasureNoticeAttempts  Int                       @default(0) @map("erasure_notice_attempts")
+  forfeitedBalanceAmount Int?                      @map("forfeited_balance_amount")
+  balanceForfeitedAt     DateTime?                 @map("balance_forfeited_at")
+  heldCommissions        CreatorCommission[]       @relation("ClosureHeldCommissions")
+  erasureSteps           AccountErasureStep[]
+  queuedFiles            FileDeletionQueueEntry[]
+  closedIdentity         ClosedAccountIdentity?
+  externalDeletions      ExternalDeletionRequest[]
 
   @@index([userId, requestedAt])
   @@index([status, requestedAt])

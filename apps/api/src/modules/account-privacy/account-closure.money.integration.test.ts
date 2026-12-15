@@ -15,8 +15,8 @@ import {
   WithdrawRequestStatus,
 } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
-import { DEFAULT_TEST_PASSWORD } from "#test/integration/auth-fixtures.js";
 import { createAdminSessionWithPlatformPermissions } from "#test/integration/auth-helpers.js";
+import { seedClosureCode, TEST_CLOSURE_CODE } from "#test/integration/closure-code-fixtures.js";
 import { closeAccountAndEndReopenWindow } from "#test/integration/erasure-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { markRiderVisitWasted, setUpRiderVisit } from "#test/integration/rider-pay-fixtures.js";
@@ -43,11 +43,13 @@ beforeEach(() => {
   sendEmailMock.mockResolvedValue(true);
 });
 
-const requestClosure = (authHeader: string) =>
-  request(testApp)
+const requestClosure = async ({ userId, authHeader }: { userId: string; authHeader: string }) => {
+  await seedClosureCode(userId);
+  return request(testApp)
     .post("/api/account/closure-request")
     .set("Authorization", authHeader)
-    .send({ password: DEFAULT_TEST_PASSWORD });
+    .send({ code: TEST_CLOSURE_CODE });
+};
 
 const readClosureOptions = (authHeader: string) =>
   request(testApp).get("/api/account/closure-options").set("Authorization", authHeader);
@@ -121,7 +123,7 @@ describe("closing an account settles money first", () => {
     const holder = await createSignedInUser();
     await grantCommissionWithStatus(holder.userId, SMALL_BALANCE, earning.status, earning.heldAt);
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.status).toBe(HTTP_STATUS.CONFLICT);
     expect(response.body.details).toEqual({ reasons: ["EARNINGS_PENDING"] });
@@ -134,7 +136,7 @@ describe("closing an account settles money first", () => {
     await grantAvailableCommission(holder.userId, WITHDRAWABLE_BALANCE);
     await createOpenWithdrawRequest(holder.userId, bankAccount.id, WITHDRAWABLE_BALANCE);
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.body.details).toEqual({ reasons: ["WITHDRAWAL_IN_PROGRESS"] });
   });
@@ -145,7 +147,7 @@ describe("closing an account settles money first", () => {
     await grantAvailableCommission(holder.userId, MINIMUM_WITHDRAWAL);
 
     const options = await readClosureOptions(holder.authHeader);
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(options.body.data).toMatchObject({ closureRoute: "IMMEDIATE", smallBalance: null });
     expect(response.status).toBe(HTTP_STATUS.CONFLICT);
@@ -160,12 +162,16 @@ describe("closing an account settles money first", () => {
     await grantAvailableCommission(holder.userId, SMALL_BALANCE);
 
     const options = await readClosureOptions(holder.authHeader);
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(options.body.data).toEqual({
       closureRoute: "STAFF_REVIEW",
       requiresPassword: true,
-      smallBalance: { amount: SMALL_BALANCE },
+      smallBalance: {
+        amount: SMALL_BALANCE,
+        minimumWithdrawal: MINIMUM_WITHDRAWAL,
+        canForfeit: true,
+      },
     });
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data).toMatchObject({ status: AccountClosureStatus.PENDING });
@@ -180,26 +186,32 @@ describe("closing an account settles money first", () => {
   it.each([
     [{}, HTTP_STATUS.BAD_REQUEST, "PASSWORD_REQUIRED"],
     [{ password: "not-the-password" }, HTTP_STATUS.FORBIDDEN, "INVALID_CURRENT_PASSWORD"],
-  ])("still asks for the password on the small balance route: %o", async (body, status, code) => {
-    const holder = await createSignedInUser();
-    await createVerifiedBankAccount(holder.userId);
-    await grantAvailableCommission(holder.userId, SMALL_BALANCE);
+  ])(
+    "still asks for the password before a code on the small balance route: %o",
+    async (body, status, code) => {
+      const holder = await createSignedInUser();
+      await createVerifiedBankAccount(holder.userId);
+      await grantAvailableCommission(holder.userId, SMALL_BALANCE);
 
-    const response = await request(testApp)
-      .post("/api/account/closure-request")
-      .set("Authorization", holder.authHeader)
-      .send(body);
+      const response = await request(testApp)
+        .post("/api/account/closure-code")
+        .set("Authorization", holder.authHeader)
+        .send(body);
 
-    expect(response.status).toBe(status);
-    expect(response.body.code).toBe(code);
-    expect(await prisma.accountClosureRequest.count({ where: { userId: holder.userId } })).toBe(0);
-  });
+      expect(response.status).toBe(status);
+      expect(response.body.code).toBe(code);
+      expect(sendEmailMock).not.toHaveBeenCalled();
+      expect(await prisma.accountClosureRequest.count({ where: { userId: holder.userId } })).toBe(
+        0,
+      );
+    },
+  );
 
   it("needs a verified bank account before a small balance goes to staff review", async () => {
     const holder = await createSignedInUser();
     await grantAvailableCommission(holder.userId, SMALL_BALANCE);
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.status).toBe(HTTP_STATUS.CONFLICT);
     expect(response.body.details).toEqual({ reasons: ["BANK_ACCOUNT_NEEDED"] });
@@ -225,7 +237,7 @@ describe("closing an account settles money first", () => {
       },
     });
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.body.details).toEqual({ reasons: ["OPEN_ORDERS"] });
   });
@@ -236,7 +248,7 @@ describe("closing an account settles money first", () => {
     await grantAvailableCommission(holder.userId, SMALL_BALANCE);
     await grantCommissionWithStatus(holder.userId, SMALL_BALANCE, CommissionStatus.PENDING);
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.body.details).toEqual({
       reasons: ["EARNINGS_PENDING", "BALANCE_TO_WITHDRAW"],

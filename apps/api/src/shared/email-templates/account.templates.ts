@@ -3,6 +3,7 @@ import {
   emailDivider,
   emailEyebrow,
   emailHeading,
+  emailInfoPanel,
   emailLede,
   emailMuted,
   emailSecurityNote,
@@ -36,6 +37,23 @@ export const passwordResetTemplate = (url: string): { subject: string; html: str
       ${emailLede("This link expires in 1 hour.")}
       ${emailButtonHtml("Reset password", url)}
       ${emailSecurityNote("If you didn't request this, you can safely ignore this email. Your password won't change.")}
+    `,
+  }),
+});
+
+export const accountClosureCodeTemplate = (
+  code: string,
+  validForMinutes: number,
+): { subject: string; html: string } => ({
+  subject: "Your Outfiqe account closure code",
+  html: renderEmailLayout({
+    preheader: `Your account closure code is ${code}.`,
+    bodyHtml: `
+      ${emailEyebrow("Account")}
+      ${emailHeading("Your account closure code")}
+      ${emailLede(`Enter this code to confirm you want to close your account. It expires in ${validForMinutes} minutes.`)}
+      ${emailInfoPanel(emailHeading(code))}
+      ${emailSecurityNote("If you didn't ask to close your account, don't share this code. Change your password now.")}
     `,
   }),
 });

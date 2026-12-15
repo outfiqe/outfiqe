@@ -34,10 +34,12 @@ export const findClosureMoney = async (userId: string, client: DbClient): Promis
   };
 };
 
-export const findSmallBalanceAmount = async (
+export type SmallBalance = { amount: number; minimumWithdrawal: number };
+
+export const findSmallBalance = async (
   money: ClosureMoney,
   client: DbClient,
-): Promise<number | null> => {
+): Promise<SmallBalance | null> => {
   const { unavailableEarningCount, openWithdrawalCount, payableBalance } = money;
   const hasOtherMoneyBlocker =
     unavailableEarningCount > NOTHING_OUTSTANDING || openWithdrawalCount > NOTHING_OUTSTANDING;
@@ -47,5 +49,15 @@ export const findSmallBalanceAmount = async (
     WithdrawOwnerType.CREATOR,
     client,
   );
-  return isSmallBalance(payableBalance, minAmount) ? payableBalance : null;
+  return isSmallBalance(payableBalance, minAmount)
+    ? { amount: payableBalance, minimumWithdrawal: minAmount }
+    : null;
+};
+
+export const sumForfeitableBalance = async (userId: string, client: DbClient): Promise<number> => {
+  const [availableCommissionAmount, availableRiderAmount] = await Promise.all([
+    commissionRepository.sumAvailableForCreator(userId, client),
+    logisticsRiderPayRepository.sumAvailableForUser(userId, client),
+  ]);
+  return availableCommissionAmount + availableRiderAmount;
 };

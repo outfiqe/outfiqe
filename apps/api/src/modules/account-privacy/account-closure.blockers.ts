@@ -1,4 +1,8 @@
-import type { AccountClosureBlocker, AccountClosureRoute } from "@outfiqe/types";
+import type {
+  AccountClosureBlocker,
+  AccountClosureRoute,
+  AccountClosureSmallBalance,
+} from "@outfiqe/types";
 
 import { RETURN_WINDOW_MS } from "#constants/settlement.constants.js";
 import { LogisticsAlertType, OrderRefundStatus } from "#generated/prisma/enums.js";
@@ -10,7 +14,8 @@ import { findBrandClosureOutstanding } from "./account-closure.brand.js";
 import {
   type ClosureMoney,
   findClosureMoney,
-  findSmallBalanceAmount,
+  findSmallBalance,
+  sumForfeitableBalance,
 } from "./account-closure.money.js";
 import {
   ERASURE_BLOCKING_CLOSURE_BLOCKERS,
@@ -98,7 +103,7 @@ export const findErasureBlockers = async (
 
 export type SelfServiceClosureAssessment = {
   closureRoute: AccountClosureRoute;
-  smallBalance: { amount: number } | null;
+  smallBalance: AccountClosureSmallBalance | null;
   blockers: AccountClosureBlocker[];
 };
 
@@ -107,8 +112,8 @@ export const assessSelfServiceClosure = async (
   client: DbClient,
 ): Promise<SelfServiceClosureAssessment> => {
   const { outstanding, money } = await countOutstanding(userId, client);
-  const smallBalanceAmount = await findSmallBalanceAmount(money, client);
-  if (smallBalanceAmount === null) {
+  const smallBalance = await findSmallBalance(money, client);
+  if (smallBalance === null) {
     return {
       closureRoute: "IMMEDIATE",
       smallBalance: null,
@@ -117,9 +122,10 @@ export const assessSelfServiceClosure = async (
   }
 
   const payoutAccount = await bankAccountRepository.findPayoutAccountForUser(userId, client);
+  const forfeitableBalance = await sumForfeitableBalance(userId, client);
   return {
     closureRoute: "STAFF_REVIEW",
-    smallBalance: { amount: smallBalanceAmount },
+    smallBalance: { ...smallBalance, canForfeit: forfeitableBalance === smallBalance.amount },
     blockers: toClosureBlockers({
       ...outstanding,
       BALANCE_TO_WITHDRAW: NO_BLOCKERS,

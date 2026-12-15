@@ -6,6 +6,7 @@ import {
   buildReopenLink,
   formatReopenDate,
   sendAccountReopenedEmail,
+  sendClosureCodeEmail,
   sendClosureRequestDeclinedEmail,
   sendClosureRequestReceivedEmail,
   sendReopenEmailAfterClosure,
@@ -115,5 +116,26 @@ describe("sendAccountReopenedEmail", () => {
     expect(subject).toBe("Your Outfiqe account was reopened");
     expect(body).toContain("https://outfiqe.test/login");
     expect(body).toContain("change your password now");
+  });
+});
+
+describe("sendClosureCodeEmail", () => {
+  it("sends the code with its lifetime in both the text and the html", async () => {
+    await sendClosureCodeEmail(HOLDER_EMAIL, "048213");
+
+    const { to, subject, body, html } = sendEmailMock.mock.lastCall?.[0] ?? {};
+    expect(to).toBe(HOLDER_EMAIL);
+    expect(subject).toBe("Your Outfiqe account closure code");
+    expect(body).toContain("048213");
+    expect(body).toContain("expires in 10 minutes");
+    expect(html).toContain("048213");
+  });
+
+  it("fails with a generic error when the email cannot be delivered", async () => {
+    sendEmailMock.mockResolvedValue(false);
+
+    await expect(sendClosureCodeEmail(HOLDER_EMAIL, "048213")).rejects.toMatchObject({
+      code: "CLOSURE_CODE_UNAVAILABLE",
+    });
   });
 });

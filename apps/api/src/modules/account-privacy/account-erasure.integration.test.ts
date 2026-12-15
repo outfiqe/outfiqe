@@ -14,7 +14,7 @@ import {
   OAuthProvider,
 } from "#generated/prisma/enums.js";
 import { storage } from "#storage/storage.js";
-import { closeAccountWithPassword, endReopenWindow } from "#test/integration/erasure-fixtures.js";
+import { closeAccountWithCode, endReopenWindow } from "#test/integration/erasure-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
@@ -86,7 +86,7 @@ const countPersonalExtras = async (userId: string) => {
 const closeAndEndWindow = async () => {
   const account = await createSignedInUser();
   await createPersonalExtras(account.userId);
-  const closed = await closeAccountWithPassword(account.authHeader);
+  const closed = await closeAccountWithCode(account);
   expect(closed.status).toBe(HTTP_STATUS.CREATED);
   await endReopenWindow(account.userId);
   return account;
@@ -135,7 +135,7 @@ describe("erasing a closed account", () => {
   it("leaves an account alone while its reopen window is still open", async () => {
     const account = await createSignedInUser();
     await createPersonalExtras(account.userId);
-    await closeAccountWithPassword(account.authHeader);
+    await closeAccountWithCode(account);
 
     await accountErasureWorker.runSweep();
 
@@ -157,7 +157,7 @@ describe("erasing a closed account", () => {
 
   it("does not claim an account that was reopened first", async () => {
     const account = await createSignedInUser();
-    await closeAccountWithPassword(account.authHeader);
+    await closeAccountWithCode(account);
     const reopenToken = REOPEN_TOKEN_PATTERN.exec(sendEmailMock.mock.lastCall?.[0].body ?? "")?.[1];
     const reopened = await request(testApp)
       .post("/api/account/reopen")
@@ -172,7 +172,7 @@ describe("erasing a closed account", () => {
 
   it("refuses to reopen an account once it has been claimed", async () => {
     const account = await createSignedInUser();
-    await closeAccountWithPassword(account.authHeader);
+    await closeAccountWithCode(account);
     const reopenToken = REOPEN_TOKEN_PATTERN.exec(sendEmailMock.mock.lastCall?.[0].body ?? "")?.[1];
     await endReopenWindow(account.userId);
     await accountErasureWorker.runSweep();

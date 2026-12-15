@@ -312,7 +312,7 @@ export const commissionService = {
     if (!released) {
       throw new AppError(
         "INVALID_TRANSITION",
-        "This commission isn't being held.",
+        "This commission can't be released: it isn't held, or it is held while an account closure is reviewed.",
         HTTP_STATUS.CONFLICT,
       );
     }

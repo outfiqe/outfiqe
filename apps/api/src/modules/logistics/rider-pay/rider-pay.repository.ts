@@ -245,6 +245,18 @@ export const logisticsRiderPayRepository = {
     return count > NO_EARNINGS;
   },
 
+  async voidAvailableForUser(
+    client: DbClient,
+    userId: string,
+    { voidedById, voidReason }: { voidedById: string; voidReason: string },
+  ): Promise<number> {
+    const { count } = await client.riderEarning.updateMany({
+      where: { status: RiderEarningStatus.AVAILABLE, rider: { userId } },
+      data: { status: RiderEarningStatus.VOIDED, voidedAt: new Date(), voidedById, voidReason },
+    });
+    return count;
+  },
+
   async findEarning(earningId: string): Promise<RiderEarningRecord | null> {
     return prisma.riderEarning.findUnique({ where: { id: earningId }, select: earningSelect });
   },

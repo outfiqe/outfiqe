@@ -2,12 +2,16 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { CommissionStatus, PaymentMethod } from "#generated/prisma/enums.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { accountClosureRepository } from "#modules/account-privacy/account-closure.repository.js";
 import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
 import {
   computeGatewayFee,
   computePlatformFeeForLine,
 } from "#modules/brand-payouts/brand-payout.utils.js";
-import { CREATOR_ACCOUNT_CLOSED_VOID_REASON } from "#modules/commissions/commission.constants.js";
+import {
+  CLOSURE_REVIEW_HOLD_REASON,
+  CREATOR_ACCOUNT_CLOSED_VOID_REASON,
+} from "#modules/commissions/commission.constants.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
 import type { CommissionShare } from "#modules/commissions/commission.types.js";
 import { userRepository } from "#modules/users/user.repository.js";
@@ -74,8 +78,10 @@ export const recordItemPayoutsAndCommissions = async (
   }: RecordItemSettlementsInput,
 ): Promise<CreatedCreatorCommission[]> => {
   const createdCommissions: CreatedCreatorCommission[] = [];
-  const closedCreatorIds = await userRepository.findClosedAccountIds(
-    listCommissionCreatorIds(commissionSharesByLine),
+  const commissionCreatorIds = listCommissionCreatorIds(commissionSharesByLine);
+  const closedCreatorIds = await userRepository.findClosedAccountIds(commissionCreatorIds, tx);
+  const closureRequestIdByCreatorId = await accountClosureRepository.findPendingRequestIdsByUserId(
+    commissionCreatorIds,
     tx,
   );
 
@@ -108,6 +114,8 @@ export const recordItemPayoutsAndCommissions = async (
     const clickReference = toCommissionClickReference(attribution);
     for (const share of commissionSharesByLine[index] ?? []) {
       const isCreatorClosed = "creatorId" in share && closedCreatorIds.has(share.creatorId);
+      const heldForClosureRequestId =
+        "creatorId" in share ? closureRequestIdByCreatorId.get(share.creatorId) : undefined;
       await commissionRepository.createPending(tx, {
         ...share,
         ...clickReference,
@@ -118,6 +126,13 @@ export const recordItemPayoutsAndCommissions = async (
           ? {
               status: CommissionStatus.VOIDED,
               voidedReason: CREATOR_ACCOUNT_CLOSED_VOID_REASON,
+            }
+          : {}),
+        ...(heldForClosureRequestId && !isCreatorClosed
+          ? {
+              heldAt: new Date(),
+              heldReason: CLOSURE_REVIEW_HOLD_REASON,
+              heldForClosureRequestId,
             }
           : {}),
       });

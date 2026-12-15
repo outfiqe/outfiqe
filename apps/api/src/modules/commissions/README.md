@@ -96,6 +96,17 @@ counted in the available balance, is not picked for a withdrawal and cannot be m
 (`commission.held` with the reason, `commission.released`). The earnings dashboards still show the commission under
 its normal status.
 
+## Held for an account closure review
+
+A commission created while its earner has a `PENDING` account closure request is held at checkout
+with `heldForClosureRequestId` set, and `heldReason` naming the review. It is distinguishable from a
+staff hold: `POST /:id/release` refuses it, and `countUnavailableForCreator` skips it so it never
+blocks the closure. The `account-privacy` module releases these rows (clears the three hold fields)
+when the request is cancelled or withdrawn, and voids them when the closure completes. The hourly
+sweep may still move a held `PENDING` row to `AVAILABLE` after the return window, but a held row never
+counts toward the available balance or a withdrawal. A balance given up at closure is voided with
+"Forfeited by the holder at account closure." and shows that reason in the ledger.
+
 ## What voids a commission
 
 The sweep first voids every `PENDING`, `APPROVED` or `AVAILABLE` person commission whose creator's

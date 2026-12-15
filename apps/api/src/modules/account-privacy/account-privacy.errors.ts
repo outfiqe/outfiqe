@@ -28,6 +28,42 @@ export const accountPrivacyErrors = {
       HTTP_STATUS.FORBIDDEN,
     ),
 
+  closureCodeInvalid: () =>
+    new AppError(
+      "CLOSURE_CODE_INVALID",
+      "That code is incorrect or has expired. Check your email or ask for a new code.",
+      HTTP_STATUS.BAD_REQUEST,
+    ),
+
+  closureCodeBurned: () =>
+    new AppError(
+      "CLOSURE_CODE_TOO_MANY_ATTEMPTS",
+      "Too many incorrect codes. Ask for a new code.",
+      HTTP_STATUS.TOO_MANY_REQUESTS,
+    ),
+
+  closureCodeCooldown: (retryAfterSeconds: number) =>
+    new AppError(
+      "CLOSURE_CODE_COOLDOWN",
+      "A code was sent a moment ago. Wait a minute before asking for another.",
+      HTTP_STATUS.TOO_MANY_REQUESTS,
+      { retryAfterSeconds },
+    ),
+
+  closureCodeUnavailable: () =>
+    new AppError(
+      "CLOSURE_CODE_UNAVAILABLE",
+      "We couldn't send your code right now. Please try again shortly.",
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
+    ),
+
+  smallBalanceNotForfeitable: () =>
+    new AppError(
+      "SMALL_BALANCE_NOT_FORFEITABLE",
+      "Your balance changed or can't be given up this way. Reload the page and try again.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   closureHeldForRestrictedAccount: () =>
     new AppError(
       "CLOSURE_HELD_ACCOUNT_RESTRICTED",

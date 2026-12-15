@@ -6,6 +6,7 @@ import { env } from "#config/env.config.js";
 import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import {
   accountClosedTemplate,
+  accountClosureCodeTemplate,
   accountClosureRequestDeclinedTemplate,
   accountClosureRequestReceivedTemplate,
   accountReopenedTemplate,
@@ -16,6 +17,7 @@ import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
 
 import {
+  CLOSURE_CODE_TTL_SECONDS,
   CLOSURE_EMAIL_DATE_FORMAT,
   CLOSURE_EMAIL_TIME_ZONE,
   LOGIN_PATH,
@@ -23,6 +25,9 @@ import {
   PRIVACY_SETTINGS_PATH,
   REOPEN_PATH,
 } from "./account-privacy.constants.js";
+import { accountPrivacyErrors } from "./account-privacy.errors.js";
+
+const SECONDS_PER_MINUTE = 60;
 
 type OutgoingEmail = { to: string; subject: string; body: string; html: string };
 
@@ -112,4 +117,20 @@ export const sendAccountReopenedEmail = async (email: string, requestId: string)
     body: `Your account was reopened. Sign in: ${signInUrl}. If you didn't do this, change your password now.`,
     html,
   });
+};
+
+const CLOSURE_CODE_VALID_MINUTES = CLOSURE_CODE_TTL_SECONDS / SECONDS_PER_MINUTE;
+
+export const sendClosureCodeEmail = async (email: string, code: string): Promise<void> => {
+  const { subject, html } = accountClosureCodeTemplate(code, CLOSURE_CODE_VALID_MINUTES);
+  const isDelivered = await sendEmail({
+    to: email,
+    subject,
+    body: `Your Outfiqe account closure code is ${code}. It expires in ${CLOSURE_CODE_VALID_MINUTES} minutes. If you didn't ask to close your account, don't share this code and change your password now.`,
+    html,
+  });
+  if (!isDelivered) {
+    logger.error("The account closure code email could not be delivered");
+    throw accountPrivacyErrors.closureCodeUnavailable();
+  }
 };

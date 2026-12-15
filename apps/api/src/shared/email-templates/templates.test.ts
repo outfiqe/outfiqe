@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   accountBannedTemplate,
   accountClosedTemplate,
+  accountClosureCodeTemplate,
   accountClosureRequestDeclinedTemplate,
   accountClosureRequestReceivedTemplate,
   accountReopenedTemplate,
@@ -361,6 +362,15 @@ describe("account moderation templates", () => {
     expect(html).toContain("permanently deleted on 23 December 2026");
     expect(html).toContain("https://outfiqe.com/reopen-account?token=abc");
     expect(html).toContain("Reopen my account");
+  });
+
+  it("accountClosureCodeTemplate shows the code, its lifetime and a warning to keep it private", () => {
+    const { subject, html } = accountClosureCodeTemplate("048213", 10);
+
+    expect(subject).toBe("Your Outfiqe account closure code");
+    expect(html).toContain("048213");
+    expect(html).toContain("It expires in 10 minutes");
+    expect(html).toContain("don&#39;t share this code");
   });
 
   it("accountClosureRequestReceivedTemplate explains the review and links the settings", () => {

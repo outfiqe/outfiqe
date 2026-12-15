@@ -13,6 +13,8 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { issueTokens } from "#modules/auth/auth.tokens.js";
+import { redis } from "#redis/redis.client.js";
+import { redisKeys } from "#redis/redis.keys.js";
 import {
   CSRF_HEADER_NAME,
   csrfCookie,
@@ -22,11 +24,13 @@ import {
   TEST_CSRF_TOKEN,
 } from "#test/integration/auth-fixtures.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import { seedClosureCode, TEST_CLOSURE_CODE } from "#test/integration/closure-code-fixtures.js";
 import { createOrder } from "#test/integration/order-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
 import { formatReopenDate } from "./account-closure.emails.js";
+import { CLOSURE_CODE_MAX_ATTEMPTS } from "./account-privacy.constants.js";
 
 const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
 
@@ -42,11 +46,16 @@ beforeEach(() => {
   sendEmailMock.mockResolvedValue(true);
 });
 
-const requestClosure = (authHeader: string) =>
-  request(testApp)
+const requestClosure = async ({ userId, authHeader }: { userId: string; authHeader: string }) => {
+  await seedClosureCode(userId);
+  return request(testApp)
     .post("/api/account/closure-request")
     .set("Authorization", authHeader)
-    .send({ reason: "No longer needed", password: DEFAULT_TEST_PASSWORD });
+    .send({ reason: "No longer needed", code: TEST_CLOSURE_CODE });
+};
+
+const askForClosureCode = (authHeader: string, body: { password?: string }) =>
+  request(testApp).post("/api/account/closure-code").set("Authorization", authHeader).send(body);
 
 const completeClosure = (requestId: string, authHeader: string) =>
   request(testApp)
@@ -103,8 +112,8 @@ describe("self-service account closure", () => {
     const options = await request(testApp)
       .get("/api/account/closure-options")
       .set("Authorization", holder.authHeader);
-    const closed = await requestClosure(holder.authHeader);
-    const repeated = await requestClosure(holder.authHeader);
+    const closed = await requestClosure(holder);
+    const repeated = await requestClosure(holder);
 
     expect(options.body.data).toEqual({
       closureRoute: "IMMEDIATE",
@@ -144,7 +153,7 @@ describe("self-service account closure", () => {
 
   it("reopens from the emailed link exactly once", async () => {
     const holder = await createSignedInUser();
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     const token = readEmailedReopenToken();
 
     const reopened = await reopenAccount(token);
@@ -165,7 +174,7 @@ describe("self-service account closure", () => {
 
   it("sends no confirmation when the reopen link is rejected", async () => {
     const holder = await createSignedInUser();
-    await requestClosure(holder.authHeader);
+    await requestClosure(holder);
     sendEmailMock.mockClear();
 
     await reopenAccount("not-a-token");
@@ -175,7 +184,7 @@ describe("self-service account closure", () => {
 
   it("still reopens the account when the confirmation email cannot be sent", async () => {
     const holder = await createSignedInUser();
-    await requestClosure(holder.authHeader);
+    await requestClosure(holder);
     const token = readEmailedReopenToken();
     sendEmailMock.mockRejectedValue(new Error("mail server down"));
 
@@ -187,7 +196,7 @@ describe("self-service account closure", () => {
 
   it("makes the closure permanent once the window has passed", async () => {
     const holder = await createSignedInUser();
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     await prisma.accountClosureRequest.update({
       where: { id: body.data.id },
       data: {
@@ -204,7 +213,7 @@ describe("self-service account closure", () => {
 
   it("rejects links that are forged, expired or meant for something else", async () => {
     const holder = await createSignedInUser();
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
 
     const responses = await Promise.all(
       [
@@ -230,7 +239,7 @@ describe("self-service account closure", () => {
       return true;
     });
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(statusWhenSent).toEqual([AccountStatus.CLOSURE_REQUESTED]);
@@ -246,7 +255,7 @@ describe("self-service account closure", () => {
     const holder = await createSignedInUser();
     failEmail();
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data).toMatchObject({ status: AccountClosureStatus.COMPLETED });
@@ -258,7 +267,7 @@ describe("self-service account closure", () => {
     await createOrder(holder.userId, "SHIPPED");
     await createDeliveredOrder(holder.userId, INSIDE_RETURN_WINDOW_DAYS);
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.status).toBe(HTTP_STATUS.CONFLICT);
     expect(response.body.code).toBe("CLOSURE_BLOCKED");
@@ -273,7 +282,7 @@ describe("self-service account closure", () => {
     const holder = await createSignedInUser();
     await createDeliveredOrder(holder.userId, INSIDE_RETURN_WINDOW_DAYS);
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.body.code).toBe("CLOSURE_BLOCKED");
     expect(response.body.details).toEqual({ reasons: ["RECENT_DELIVERIES"] });
@@ -285,7 +294,7 @@ describe("self-service account closure", () => {
     const holder = await createSignedInUser();
     await createDeliveredOrder(holder.userId, PAST_RETURN_WINDOW_DAYS);
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
@@ -294,37 +303,131 @@ describe("self-service account closure", () => {
   it.each([
     [{}, HTTP_STATUS.BAD_REQUEST, "PASSWORD_REQUIRED"],
     [{ password: "not-the-password" }, HTTP_STATUS.FORBIDDEN, "INVALID_CURRENT_PASSWORD"],
-  ])("does not close on the body %o", async (body, status, code) => {
+  ])("sends no code on the body %o", async (body, status, code) => {
+    const holder = await createSignedInUser();
+
+    const response = await askForClosureCode(holder.authHeader, body);
+
+    expect(response.status).toBe(status);
+    expect(response.body.code).toBe(code);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(await redis.get(redisKeys.closureCode(holder.userId))).toBeNull();
+  });
+
+  it("emails a six-digit code after the password is confirmed, and closes with that code", async () => {
+    const holder = await createSignedInUser();
+
+    const sent = await askForClosureCode(holder.authHeader, { password: DEFAULT_TEST_PASSWORD });
+    const emailedCode = /\b(\d{6})\b/.exec(sendEmailMock.mock.lastCall?.[0].body ?? "")?.[1];
+    const closed = await request(testApp)
+      .post("/api/account/closure-request")
+      .set("Authorization", holder.authHeader)
+      .send({ code: emailedCode });
+
+    expect(sent.status).toBe(HTTP_STATUS.OK);
+    expect(sendEmailMock.mock.calls[0]?.[0]).toMatchObject({
+      to: holder.email,
+      subject: "Your Outfiqe account closure code",
+    });
+    expect(closed.status).toBe(HTTP_STATUS.CREATED);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
+    expect(await redis.get(redisKeys.closureCode(holder.userId))).toBeNull();
+  });
+
+  it("makes the account holder wait before asking for another code", async () => {
+    const holder = await createSignedInUser();
+
+    await askForClosureCode(holder.authHeader, { password: DEFAULT_TEST_PASSWORD });
+    const second = await askForClosureCode(holder.authHeader, { password: DEFAULT_TEST_PASSWORD });
+
+    expect(second.status).toBe(HTTP_STATUS.TOO_MANY_REQUESTS);
+    expect(second.body.code).toBe("CLOSURE_CODE_COOLDOWN");
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the holder when the code email could not be sent and lets them retry at once", async () => {
+    const holder = await createSignedInUser();
+    sendEmailMock.mockResolvedValueOnce(false);
+
+    const failed = await askForClosureCode(holder.authHeader, { password: DEFAULT_TEST_PASSWORD });
+    const retried = await askForClosureCode(holder.authHeader, { password: DEFAULT_TEST_PASSWORD });
+
+    expect(failed.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+    expect(failed.body.code).toBe("CLOSURE_CODE_UNAVAILABLE");
+    expect(retried.status).toBe(HTTP_STATUS.OK);
+  });
+
+  it("does not close without a valid code", async () => {
     const holder = await createSignedInUser();
 
     const response = await request(testApp)
       .post("/api/account/closure-request")
       .set("Authorization", holder.authHeader)
-      .send(body);
+      .send({});
 
-    expect(response.status).toBe(status);
-    expect(response.body.code).toBe(code);
-    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
   });
 
-  it("closes an account that has no password without asking for one", async () => {
+  it("rejects a wrong code and an expired one", async () => {
+    const holder = await createSignedInUser();
+    await seedClosureCode(holder.userId);
+
+    const wrong = await request(testApp)
+      .post("/api/account/closure-request")
+      .set("Authorization", holder.authHeader)
+      .send({ code: "000000" });
+    await redis.del(redisKeys.closureCode(holder.userId));
+    const expired = await request(testApp)
+      .post("/api/account/closure-request")
+      .set("Authorization", holder.authHeader)
+      .send({ code: TEST_CLOSURE_CODE });
+
+    expect(wrong.body.code).toBe("CLOSURE_CODE_INVALID");
+    expect(expired.body.code).toBe("CLOSURE_CODE_INVALID");
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+  });
+
+  it("burns the code after five wrong attempts, even if the right code follows", async () => {
+    const holder = await createSignedInUser();
+    await seedClosureCode(holder.userId);
+    const submitCode = (code: string) =>
+      request(testApp)
+        .post("/api/account/closure-request")
+        .set("Authorization", holder.authHeader)
+        .send({ code });
+
+    for (let attempt = 1; attempt < CLOSURE_CODE_MAX_ATTEMPTS; attempt += 1) {
+      expect((await submitCode("000000")).body.code).toBe("CLOSURE_CODE_INVALID");
+    }
+    const burning = await submitCode("000000");
+    const afterBurn = await submitCode(TEST_CLOSURE_CODE);
+
+    expect(burning.body.code).toBe("CLOSURE_CODE_TOO_MANY_ATTEMPTS");
+    expect(afterBurn.status).toBe(HTTP_STATUS.TOO_MANY_REQUESTS);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+  });
+
+  it("needs only the emailed code, not a password, for an account without one", async () => {
     const holder = await createSignedInUser();
     await prisma.user.update({ where: { id: holder.userId }, data: { passwordHash: null } });
 
     const options = await request(testApp)
       .get("/api/account/closure-options")
       .set("Authorization", holder.authHeader);
+    const sent = await askForClosureCode(holder.authHeader, {});
+    const emailedCode = /\b(\d{6})\b/.exec(sendEmailMock.mock.lastCall?.[0].body ?? "")?.[1];
     const closed = await request(testApp)
       .post("/api/account/closure-request")
       .set("Authorization", holder.authHeader)
-      .send({});
+      .send({ code: emailedCode });
 
     expect(options.body.data).toEqual({
       closureRoute: "IMMEDIATE",
       requiresPassword: false,
       smallBalance: null,
     });
+    expect(sent.status).toBe(HTTP_STATUS.OK);
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
@@ -333,7 +436,7 @@ describe("self-service account closure", () => {
     "has no way back from %s",
     async (accountStatus) => {
       const holder = await createSignedInUser();
-      await requestClosure(holder.authHeader);
+      await requestClosure(holder);
       const reopenToken = readEmailedReopenToken();
       await prisma.user.update({ where: { id: holder.userId }, data: { accountStatus } });
       sendEmailMock.mockClear();
@@ -370,7 +473,7 @@ describe("self-service account closure", () => {
       },
     });
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.body.data).toMatchObject({
       id: waiting.id,
@@ -384,8 +487,8 @@ describe("account closure requests handled by the platform", () => {
   it("keeps one pending request that the account holder can cancel", async () => {
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
 
-    const first = await requestClosure(holder.authHeader);
-    const repeated = await requestClosure(holder.authHeader);
+    const first = await requestClosure(holder);
+    const repeated = await requestClosure(holder);
     const cancelled = await request(testApp)
       .delete("/api/account/closure-request")
       .set("Authorization", holder.authHeader);
@@ -405,8 +508,8 @@ describe("account closure requests handled by the platform", () => {
   it("emails the request-received notice once, when the request is first filed", async () => {
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
 
-    await requestClosure(holder.authHeader);
-    await requestClosure(holder.authHeader);
+    await requestClosure(holder);
+    await requestClosure(holder);
 
     const received = findSentEmailsTo(holder.email);
     expect(received).toHaveLength(1);
@@ -419,7 +522,7 @@ describe("account closure requests handled by the platform", () => {
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
     sendEmailMock.mockRejectedValue(new Error("mail server down"));
 
-    const response = await requestClosure(holder.authHeader);
+    const response = await requestClosure(holder);
 
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data).toMatchObject({ status: AccountClosureStatus.PENDING });
@@ -427,7 +530,7 @@ describe("account closure requests handled by the platform", () => {
 
   it("emails nothing when the account holder withdraws their own request", async () => {
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    await requestClosure(holder.authHeader);
+    await requestClosure(holder);
     sendEmailMock.mockClear();
 
     const cancelled = await cancelOwnClosure(holder.authHeader);
@@ -439,7 +542,7 @@ describe("account closure requests handled by the platform", () => {
   it("emails the staff note when the platform declines a request", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     sendEmailMock.mockClear();
 
     const declined = await declineClosure(body.data.id, admin.authHeader, {
@@ -459,7 +562,7 @@ describe("account closure requests handled by the platform", () => {
   it("emails the decline without a note when staff gave none", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     sendEmailMock.mockClear();
 
     await declineClosure(body.data.id, admin.authHeader, {});
@@ -471,7 +574,7 @@ describe("account closure requests handled by the platform", () => {
   it("emails nothing when a request that is already resolved is declined again", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     await declineClosure(body.data.id, admin.authHeader, {});
     sendEmailMock.mockClear();
 
@@ -484,7 +587,7 @@ describe("account closure requests handled by the platform", () => {
   it("closes an active account on completion and emails a reopen link", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
 
     const queue = await request(testApp)
       .get("/api/platform/account-closure-requests?status=PENDING")
@@ -516,7 +619,7 @@ describe("account closure requests handled by the platform", () => {
       const admin = await createAdminSession();
       const holder = await createSignedInUser();
       await prisma.user.update({ where: { id: holder.userId }, data: { accountStatus } });
-      const { body } = await requestClosure(holder.authHeader);
+      const { body } = await requestClosure(holder);
       sendEmailMock.mockClear();
 
       const completed = await completeClosure(body.data.id, admin.authHeader);
@@ -544,7 +647,7 @@ describe("account closure requests handled by the platform", () => {
       where: { id: holder.userId },
       data: { accountStatus: AccountStatus.SUSPENDED },
     });
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     const held = await completeClosure(body.data.id, admin.authHeader);
     await prisma.user.update({
       where: { id: holder.userId },
@@ -564,7 +667,7 @@ describe("account closure requests handled by the platform", () => {
   it("completes the closure even when the reopen email cannot be sent", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     sendEmailMock.mockResolvedValue(false);
 
     const response = await completeClosure(body.data.id, admin.authHeader);
@@ -579,7 +682,7 @@ describe("account closure requests handled by the platform", () => {
   it("sends the reopen email after staff complete the closure, not before", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
     const statusWhenSent: AccountStatus[] = [];
     sendEmailMock.mockImplementation(async () => {
       statusWhenSent.push(await findAccountStatus(holder.userId));
@@ -597,7 +700,7 @@ describe("account closure requests handled by the platform", () => {
       const admin = await createAdminSession();
       const holder = await createSignedInUser(UserRole.BRAND_OWNER);
       await createOrder(holder.userId, fulfilmentStatus);
-      const { body } = await requestClosure(holder.authHeader);
+      const { body } = await requestClosure(holder);
       sendEmailMock.mockClear();
 
       const response = await completeClosure(body.data.id, admin.authHeader);
@@ -613,7 +716,7 @@ describe("account closure requests handled by the platform", () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
     await createOrder(holder.userId, "DELIVERED");
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
 
     const response = await completeClosure(body.data.id, admin.authHeader);
 
@@ -625,7 +728,7 @@ describe("account closure requests handled by the platform", () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
     await createDeliveredOrder(holder.userId, INSIDE_RETURN_WINDOW_DAYS);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
 
     const response = await completeClosure(body.data.id, admin.authHeader);
 
@@ -636,7 +739,7 @@ describe("account closure requests handled by the platform", () => {
   it("does not close a platform team account", async () => {
     const admin = await createAdminSession();
     const teammate = await createSignedInUser(UserRole.ADMIN);
-    const { body } = await requestClosure(teammate.authHeader);
+    const { body } = await requestClosure(teammate);
 
     const response = await completeClosure(body.data.id, admin.authHeader);
 
@@ -646,7 +749,7 @@ describe("account closure requests handled by the platform", () => {
   it("lets the platform cancel a pending request", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
-    const { body } = await requestClosure(holder.authHeader);
+    const { body } = await requestClosure(holder);
 
     const response = await request(testApp)
       .post(`/api/platform/account-closure-requests/${body.data.id}/cancel`)
@@ -675,7 +778,7 @@ describe("account closure requests handled by the platform", () => {
     await prisma.brandMembership.create({
       data: { userId: owner.userId, brandId: brand.id, role: BrandRole.OWNER },
     });
-    const { body } = await requestClosure(owner.authHeader);
+    const { body } = await requestClosure(owner);
 
     const completion = await completeClosure(body.data.id, admin.authHeader);
 

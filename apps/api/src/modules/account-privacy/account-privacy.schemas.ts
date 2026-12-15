@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AccountClosureStatus } from "#generated/prisma/enums.js";
 
 import {
+  CLOSURE_CODE_LENGTH,
   CLOSURE_NOTE_MAX_LENGTH,
   CLOSURE_PASSWORD_MAX_LENGTH,
   CLOSURE_REASON_MAX_LENGTH,
@@ -13,9 +14,16 @@ import {
 
 const noteSchema = z.string().trim().min(1).max(CLOSURE_NOTE_MAX_LENGTH);
 
+const closureCodeSchema = z.string().regex(new RegExp(`^\\d{${CLOSURE_CODE_LENGTH}}$`));
+
+export const sendClosureCodeSchema = z.object({
+  password: z.string().min(1).max(CLOSURE_PASSWORD_MAX_LENGTH).optional(),
+});
+
 export const createClosureRequestSchema = z.object({
   reason: z.string().trim().min(1).max(CLOSURE_REASON_MAX_LENGTH).optional(),
-  password: z.string().min(1).max(CLOSURE_PASSWORD_MAX_LENGTH).optional(),
+  code: closureCodeSchema,
+  forfeitSmallBalance: z.boolean().optional(),
 });
 
 export const reopenAccountSchema = z.object({
@@ -41,6 +49,7 @@ export const completeClosureRequestSchema = z.object({ note: noteSchema });
 
 export const cancelClosureRequestSchema = z.object({ note: noteSchema.optional() });
 
+export type SendClosureCodeBody = z.infer<typeof sendClosureCodeSchema>;
 export type CreateClosureRequestBody = z.infer<typeof createClosureRequestSchema>;
 export type ReopenAccountBody = z.infer<typeof reopenAccountSchema>;
 export type ListClosureRequestsQuery = z.infer<typeof listClosureRequestsQuerySchema>;

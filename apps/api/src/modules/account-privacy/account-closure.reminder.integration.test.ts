@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { AccountClosureStatus, AccountStatus } from "#generated/prisma/enums.js";
-import { closeAccountWithPassword } from "#test/integration/erasure-fixtures.js";
+import { closeAccountWithCode } from "#test/integration/erasure-fixtures.js";
 import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
@@ -31,7 +31,7 @@ beforeEach(() => {
 
 const closeAccountWithReopenEndingIn = async (daysLeft: number) => {
   const account = await createSignedInUser();
-  const closed = await closeAccountWithPassword(account.authHeader);
+  const closed = await closeAccountWithCode(account);
   expect(closed.status).toBe(HTTP_STATUS.CREATED);
   const closureRequestId: string = closed.body.data.id;
   await prisma.accountClosureRequest.update({

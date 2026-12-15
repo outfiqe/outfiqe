@@ -1,4 +1,5 @@
 import type {
+  AccountClosureBlocker,
   AccountClosureOptionsView,
   AccountClosureRequestView,
   AdminAccountClosureRequestPage,
@@ -20,6 +21,8 @@ import { buildCursorPage, NEXT_PAGE_PROBE_ROWS } from "#lib/pagination.utils.js"
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { authErrors } from "#modules/auth/auth.errors.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
+import { CLOSURE_REQUEST_VOID_REASON } from "#modules/commissions/commission.constants.js";
+import { commissionRepository } from "#modules/commissions/commission.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 import { getPayableCreatorBalances } from "#modules/withdraw/withdraw.balance.js";
@@ -27,8 +30,16 @@ import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { assertNothingOutstanding, assessSelfServiceClosure } from "./account-closure.blockers.js";
 import { lockOwnedBrandsAndAssertSuspended } from "./account-closure.brand.js";
+import { cancelPendingRequest } from "./account-closure.cancel.js";
+import {
+  assertClosureCodeValid,
+  discardUsedClosureCode,
+  issueClosureCode,
+  withdrawIssuedClosureCode,
+} from "./account-closure.code.js";
 import { commitClosure } from "./account-closure.commit.js";
 import {
+  sendClosureCodeEmail,
   sendClosureRequestDeclinedEmail,
   sendClosureRequestReceivedEmail,
   sendReopenEmailAfterClosure,
@@ -47,6 +58,7 @@ type ClosureViewSource = Pick<
 
 const NO_BLOCKERS = 0;
 const NO_BALANCE = 0;
+const BANK_ACCOUNT_BLOCKER: AccountClosureBlocker = "BANK_ACCOUNT_NEEDED";
 
 const toClosureView = ({
   id,
@@ -80,6 +92,7 @@ const toAdminClosureView = (
   resolutionNote: row.resolutionNote,
   resolvedByName: row.resolvedBy?.name ?? null,
   balanceOwed: payableBalances.get(row.user.id) ?? NO_BALANCE,
+  forfeitedBalanceAmount: row.forfeitedBalanceAmount,
   hasOpenFinalPayout: userIdsWithOpenFinalPayout.has(row.user.id),
   user: row.user,
 });
@@ -154,11 +167,50 @@ const requireUser = async (userId: string): Promise<UserRecord> => {
   return user;
 };
 
+const fileOrCloseRequest = async (
+  user: UserRecord,
+  { reason, shouldForfeitSmallBalance }: { reason?: string; shouldForfeitSmallBalance: boolean },
+): Promise<{ view: AccountClosureRequestView; isNew: boolean }> => {
+  const { id: userId, email } = user;
+  const isImmediateAccount = await closesImmediately(user);
+  if (shouldForfeitSmallBalance && !isImmediateAccount) {
+    throw accountPrivacyErrors.smallBalanceNotForfeitable();
+  }
+
+  if (isImmediateAccount) {
+    const { closureRoute, blockers, smallBalance } = await assessSelfServiceClosure(userId, prisma);
+    const blockersAfterOptIn = shouldForfeitSmallBalance
+      ? blockers.filter((blocker) => blocker !== BANK_ACCOUNT_BLOCKER)
+      : blockers;
+    if (blockersAfterOptIn.length > NO_BLOCKERS) {
+      throw accountPrivacyErrors.closureBlocked(blockersAfterOptIn);
+    }
+    if (shouldForfeitSmallBalance && !smallBalance?.canForfeit) {
+      throw accountPrivacyErrors.smallBalanceNotForfeitable();
+    }
+    if (shouldForfeitSmallBalance || closureRoute === "IMMEDIATE") {
+      const closed = await closeAccountImmediately(user, {
+        reason: reason ?? null,
+        shouldForfeitSmallBalance,
+      });
+      return { view: toClosureView(closed), isNew: true };
+    }
+  }
+
+  const { request, isNew } = await findOrCreatePending(
+    userId,
+    AccountClosureSource.SELF_SERVICE,
+    reason ?? null,
+  );
+  if (isNew) await sendClosureRequestReceivedEmail(email, request.id);
+  return { view: toClosureView(request), isNew };
+};
+
 export const accountClosureService = {
   async getOptions(userId: string): Promise<AccountClosureOptionsView> {
     const user = await requireUser(userId);
     const isImmediateAccount = await closesImmediately(user);
-    const requiresPassword = isImmediateAccount && Boolean(user.passwordHash);
+    const requiresPassword = Boolean(user.passwordHash);
     if (!isImmediateAccount) {
       return { closureRoute: "STAFF_REVIEW", requiresPassword, smallBalance: null };
     }
@@ -167,9 +219,30 @@ export const accountClosureService = {
     return { closureRoute, requiresPassword, smallBalance };
   },
 
+  async sendClosureCode(
+    userId: string,
+    { password, remoteIp }: { password?: string; remoteIp?: string },
+  ): Promise<void> {
+    const user = await requireUser(userId);
+    if (isClosedAccountStatus(user.accountStatus)) throw authErrors.accountClosed();
+
+    await assertClosurePasswordConfirmed(user, password, remoteIp);
+    const code = await issueClosureCode(userId);
+    try {
+      await sendClosureCodeEmail(user.email, code);
+    } catch (error) {
+      await withdrawIssuedClosureCode(userId);
+      throw error;
+    }
+  },
+
   async request(
     userId: string,
-    { reason, password, remoteIp }: { reason?: string; password?: string; remoteIp?: string },
+    {
+      reason,
+      code,
+      shouldForfeitSmallBalance,
+    }: { reason?: string; code: string; shouldForfeitSmallBalance: boolean },
   ): Promise<{ view: AccountClosureRequestView; isNew: boolean }> {
     const user = await requireUser(userId);
     if (isClosedAccountStatus(user.accountStatus)) {
@@ -178,23 +251,11 @@ export const accountClosureService = {
       return { view: toClosureView(latest), isNew: false };
     }
 
-    if (await closesImmediately(user)) {
-      await assertClosurePasswordConfirmed(user, password, remoteIp);
-      const { closureRoute, blockers } = await assessSelfServiceClosure(userId, prisma);
-      if (blockers.length > NO_BLOCKERS) throw accountPrivacyErrors.closureBlocked(blockers);
-      if (closureRoute === "IMMEDIATE") {
-        const closed = await closeAccountImmediately(user, reason ?? null);
-        return { view: toClosureView(closed), isNew: true };
-      }
-    }
+    await assertClosureCodeValid(userId, code);
 
-    const { request, isNew } = await findOrCreatePending(
-      userId,
-      AccountClosureSource.SELF_SERVICE,
-      reason ?? null,
-    );
-    if (isNew) await sendClosureRequestReceivedEmail(user.email, request.id);
-    return { view: toClosureView(request), isNew };
+    const result = await fileOrCloseRequest(user, { reason, shouldForfeitSmallBalance });
+    await discardUsedClosureCode(userId);
+    return result;
   },
 
   async requestFromFacebook(userId: string): Promise<string> {
@@ -217,9 +278,9 @@ export const accountClosureService = {
   },
 
   async cancelOwn(userId: string): Promise<void> {
-    const wasCancelled = await accountClosureRepository.resolvePending(
+    const wasCancelled = await cancelPendingRequest(
       { userId },
-      { status: AccountClosureStatus.CANCELLED, resolvedById: userId, resolutionNote: null },
+      { resolvedById: userId, resolutionNote: null },
     );
     if (!wasCancelled) throw accountPrivacyErrors.requestNotFound();
   },
@@ -255,6 +316,11 @@ export const accountClosureService = {
       userId: user.id,
       recordClosure: async (tx, timing) => {
         await lockOwnedBrandsAndAssertSuspended(user.id, tx);
+        await commissionRepository.voidHeldForClosureRequest(
+          tx,
+          requestId,
+          CLOSURE_REQUEST_VOID_REASON,
+        );
         await assertNothingOutstanding(user.id, tx);
         const wasPending = await accountClosureRepository.resolvePending(
           { id: requestId },
@@ -280,13 +346,9 @@ export const accountClosureService = {
   ): Promise<string> {
     const { user } = await requireRequest(requestId);
     const staffNote = note ?? null;
-    const wasCancelled = await accountClosureRepository.resolvePending(
+    const wasCancelled = await cancelPendingRequest(
       { id: requestId },
-      {
-        status: AccountClosureStatus.CANCELLED,
-        resolvedById: reviewerUserId,
-        resolutionNote: staffNote,
-      },
+      { resolvedById: reviewerUserId, resolutionNote: staffNote },
     );
     if (!wasCancelled) throw accountPrivacyErrors.requestAlreadyResolved();
     await sendClosureRequestDeclinedEmail(user.email, requestId, staffNote);

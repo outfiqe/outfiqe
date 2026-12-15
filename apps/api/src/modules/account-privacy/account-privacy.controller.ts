@@ -8,7 +8,11 @@ import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 
 import { accountClosureService } from "./account-closure.service.js";
-import type { CreateClosureRequestBody, ReopenAccountBody } from "./account-privacy.schemas.js";
+import type {
+  CreateClosureRequestBody,
+  ReopenAccountBody,
+  SendClosureCodeBody,
+} from "./account-privacy.schemas.js";
 import { accountReopenService } from "./account-reopen.service.js";
 import { dataExportService } from "./data-export.service.js";
 
@@ -29,13 +33,20 @@ export const accountPrivacyController = {
     sendSuccess(res, await accountClosureService.getOptions(userId), "Account closure options.");
   },
 
-  async requestClosure(req: Request, res: Response) {
+  async sendClosureCode(req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const { reason, password } = validated.body<CreateClosureRequestBody>(res);
+    const { password } = validated.body<SendClosureCodeBody>(res);
+    await accountClosureService.sendClosureCode(userId, { password, remoteIp: req.ip });
+    sendSuccess(res, null, "We've emailed you a code.");
+  },
+
+  async requestClosure(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const { reason, code, forfeitSmallBalance } = validated.body<CreateClosureRequestBody>(res);
     const { view, isNew } = await accountClosureService.request(userId, {
       reason,
-      password,
-      remoteIp: req.ip,
+      code,
+      shouldForfeitSmallBalance: forfeitSmallBalance === true,
     });
     const isClosed = view.status === AccountClosureStatus.COMPLETED;
     if (isClosed) clearRefreshCookie(res);

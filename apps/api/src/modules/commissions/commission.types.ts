@@ -27,6 +27,9 @@ export type CreatePendingCommissionInput = CommissionRecipient & {
   amount: number;
   status?: CommissionStatus;
   voidedReason?: string;
+  heldAt?: Date;
+  heldReason?: string;
+  heldForClosureRequestId?: string;
 };
 
 export type AvailableLedgerRow = { id: string; amount: number; createdAt: Date };

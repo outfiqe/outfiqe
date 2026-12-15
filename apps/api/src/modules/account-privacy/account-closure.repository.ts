@@ -2,7 +2,7 @@ import { ACCOUNT_REOPEN_WINDOW_DAYS } from "@outfiqe/utils";
 import { subDays } from "date-fns/subDays";
 
 import { prisma } from "#db/prisma.js";
-import type { Prisma } from "#generated/prisma/client.js";
+import { Prisma } from "#generated/prisma/client.js";
 import { AccountClosureStatus, AccountStatus } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -16,11 +16,14 @@ const adminSelect = {
   resolvedAt: true,
   reopenedAt: true,
   resolutionNote: true,
+  forfeitedBalanceAmount: true,
   resolvedBy: { select: { name: true } },
   user: { select: { id: true, name: true, email: true, role: true, accountStatus: true } },
 } satisfies Prisma.AccountClosureRequestSelect;
 
 const NO_ROWS = 0;
+
+type PendingRequestOwnerRow = { id: string; user_id: string };
 
 export type AdminClosureRow = Prisma.AccountClosureRequestGetPayload<{
   select: typeof adminSelect;
@@ -72,6 +75,28 @@ export const accountClosureRepository = {
     });
   },
 
+  async findPendingRequestIdsByUserId(
+    userIds: string[],
+    client: DbClient,
+  ): Promise<Map<string, string>> {
+    if (userIds.length === NO_ROWS) return new Map();
+    const pendingRequests = await client.$queryRaw<PendingRequestOwnerRow[]>(Prisma.sql`
+      SELECT id, user_id
+      FROM account_closure_requests
+      WHERE user_id = ANY(${userIds}::uuid[])
+        AND status = ${AccountClosureStatus.PENDING}::"AccountClosureStatus"
+      FOR SHARE
+    `);
+    return new Map(pendingRequests.map(({ id, user_id }) => [user_id, id]));
+  },
+
+  findPendingRequestId(where: { id: string } | { userId: string }, client: DbClient) {
+    return client.accountClosureRequest.findFirst({
+      where: { ...where, status: AccountClosureStatus.PENDING },
+      select: { id: true },
+    });
+  },
+
   findLatestForUser(userId: string) {
     return prisma.accountClosureRequest.findFirst({
       where: { userId },
@@ -102,6 +127,8 @@ export const accountClosureRepository = {
       resolutionNote: string | null;
       resolvedAt?: Date;
       reopenableUntil?: Date | null;
+      forfeitedBalanceAmount?: number;
+      balanceForfeitedAt?: Date;
     },
     client: DbClient = prisma,
   ): Promise<boolean> {

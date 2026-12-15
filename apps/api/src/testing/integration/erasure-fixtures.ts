@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 
-import { DEFAULT_TEST_PASSWORD } from "./auth-fixtures.js";
+import { seedClosureCode, TEST_CLOSURE_CODE } from "./closure-code-fixtures.js";
 import { createSignedInUser } from "./policy-fixtures.js";
 import { testApp } from "./test-app.js";
 
@@ -20,14 +20,22 @@ export const endReopenWindow = (userId: string) =>
     },
   });
 
-export const closeAccountWithPassword = (authHeader: string) =>
-  request(testApp)
+export const closeAccountWithCode = async ({
+  userId,
+  authHeader,
+}: {
+  userId: string;
+  authHeader: string;
+}) => {
+  await seedClosureCode(userId);
+  return request(testApp)
     .post("/api/account/closure-request")
     .set("Authorization", authHeader)
-    .send({ password: DEFAULT_TEST_PASSWORD });
+    .send({ code: TEST_CLOSURE_CODE });
+};
 
 export const closeAccountAndEndReopenWindow = async (userId: string, authHeader: string) => {
-  const closed = await closeAccountWithPassword(authHeader);
+  const closed = await closeAccountWithCode({ userId, authHeader });
   expect(closed.status).toBe(HTTP_STATUS.CREATED);
   await endReopenWindow(userId);
 };

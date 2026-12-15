@@ -13,7 +13,10 @@ act on closure requests.
   `/api/platform/account-closure-requests`, guarded by the compliance permissions and audited.
 - `account-closure.service.ts` / `account-closure.repository.ts`: the closure request lifecycle.
 - `account-closure.immediate.ts`: self-service closure.
-- `account-closure.password.ts`: the password confirmation before self-service closure.
+- `account-closure.password.ts`: the password confirmation before a closure code is sent.
+- `account-closure.code.ts` / `account-closure.code.utils.ts`: the emailed 6-digit code that confirms a closure (Redis store, attempts, cooldown; HMAC hashing and constant-time comparison).
+- `account-closure.forfeit.ts`: giving up a balance below the withdrawal minimum inside the closure transaction.
+- `account-closure.cancel.ts`: cancelling a pending request and releasing the earnings held for it, in one transaction.
 - `account-closure.commit.ts`: what every closure shares: the transaction, ending sessions and the
   closure timing (`resolvedAt`, `reopenableUntil`) it returns.
 - `account-closure.emails.ts`: every closure email (closed, request received, request declined,
@@ -49,16 +52,37 @@ act on closure requests.
 - A person downloads their data: `GET /api/account/data-export` reads each collection with the
   caller's id in the query and returns JSON.
 - `GET /api/account/closure-options` answers `closureRoute` (`IMMEDIATE` or `STAFF_REVIEW`),
-  whether closing asks for the password, and `smallBalance` (`{ amount }`, or null). `smallBalance`
-  is set only when a holder who would normally close at once is sent to staff review because of a
-  balance below the withdrawal minimum.
+  whether closing asks for the password (any account with a password), and `smallBalance`
+  (`{ amount, minimumWithdrawal, canForfeit }`, or null). `smallBalance` is set only when a holder
+  who would normally close at once is sent to staff review because of a balance below the
+  withdrawal minimum. `canForfeit` is true only when that whole balance is commission and rider
+  earnings that can be voided.
+- Closing is two steps for every self-service closure, immediate or filed for review.
+  `POST /api/account/closure-code` confirms identity (the current password when the account has
+  one, otherwise nothing) and emails a 6-digit code ("Your Outfiqe account closure code"). A wrong
+  or missing password answers `403 INVALID_CURRENT_PASSWORD` / `400 PASSWORD_REQUIRED` and sends no
+  code. A failed send answers `503 CLOSURE_CODE_UNAVAILABLE` and clears the cooldown so the holder can
+  retry at once. A second code inside 60 seconds answers `429 CLOSURE_CODE_COOLDOWN` with
+  `details.retryAfterSeconds`.
 - A shopper or muse with an active account and no shop membership sends
   `POST /api/account/closure-request`. The account closes at once, the response is `COMPLETED`, the
   session cookies are cleared and an email names the date the account will be permanently deleted
   (`reopenableUntil`) and carries a reopen button. Anything unsettled answers
   `409 CLOSURE_BLOCKED` with `details.reasons`.
-- When that account has a password, the request carries it as `password`. A missing one answers
-  `400 PASSWORD_REQUIRED` and a wrong one `403 INVALID_CURRENT_PASSWORD`.
+- The request carries the emailed `code` (required). A wrong or expired code answers
+  `400 CLOSURE_CODE_INVALID`; the fifth wrong attempt burns the code
+  (`429 CLOSURE_CODE_TOO_MANY_ATTEMPTS`) and the holder asks for a new one. A used code is deleted.
+  A request that fails for another reason (for example `CLOSURE_BLOCKED`) leaves the code usable
+  until it expires. Repeating a request on an account that is already closed answers with the
+  closed request and needs no code.
+- `forfeitSmallBalance: true` is the holder's opt-in to give up a balance below the withdrawal
+  minimum ("I give up my balance"). The account then closes at once instead of filing a staff
+  review: inside the same serializable closure transaction the available commissions and rider
+  earnings are voided ("Forfeited by the holder at account closure.") and the request stores
+  `forfeitedBalanceAmount` and `balanceForfeitedAt`, and an `account_closure.balance_forfeited`
+  line is logged. The balance is re-read inside the transaction and must still be small and fully
+  voidable, otherwise `409 SMALL_BALANCE_NOT_FORFEITABLE`. No bank account is needed and every
+  other blocker still applies. Outfiqe keeps the money; reopening does not restore it.
 - Everyone else gets a pending request from the same endpoint, or the one already pending. `GET`
   returns the latest request and `DELETE` cancels the pending one. A newly filed pending request
   emails "We've received your request to close your account"; filing again, or a Facebook data
@@ -81,9 +105,17 @@ act on closure requests.
 
 ## Rationale
 
-- Self-service closure asks for the current password, within the closure request rate limit. An
-  account that only signs in with a connected provider has no password and closes without one; the
-  emailed reopen link is its safety net.
+- Self-service closure asks for the current password (when there is one) before a code is sent, and
+  for the emailed code on the closure request itself. An account that only signs in with a
+  connected provider has no password and is confirmed by the code alone; the emailed reopen link is
+  its second safety net. Code sending is limited per account (5 an hour) and per IP (10 per 15
+  minutes); submitting a code uses the closure request limit and the five-attempt burn.
+- The code is stored in Redis as an HMAC of user id and code, keyed with the server secret, for 10
+  minutes. Attempts are counted with an atomic increment before the comparison, so parallel guesses
+  cannot exceed five. Redis being down fails closed with a generic error, since the holder cannot
+  confirm without the code.
+- Facebook data deletion requests are filed by the provider callback, not the holder, and need no
+  code.
 - A wrong password answers 403 rather than 401, because the web client treats 401 as an expired
   session and retries after refreshing it.
 - The export names every field it returns, so a new column is left out until someone adds it here.
@@ -173,11 +205,21 @@ act on closure requests.
     review, so these show in the admin closures dialog; the web has matching messages.
 - Small balance: when the only money blocker is a payable balance below the active creator
   withdrawal policy's `minAmount`, the holder cannot withdraw it, so an account that would close at
-  once is instead filed as a pending staff-reviewed request. Password confirmation still applies,
-  because the holder could otherwise have closed immediately. Filing needs a verified bank account
+  once is instead filed as a pending staff-reviewed request, unless the holder opts in to give the
+  balance up (see `forfeitSmallBalance`). Password and code confirmation still apply, because the
+  holder could otherwise have closed immediately. Filing needs a verified bank account
   to pay into, otherwise `BANK_ACCOUNT_NEEDED` blocks it. Every non-money blocker still blocks. At or
   above the minimum, `BALANCE_TO_WITHDRAW` blocks and the holder withdraws first. Accounts that
-  already go through staff review (shop members, riders) get no password prompt and no `smallBalance`.
+  already go through staff review (shop members, riders) get no `smallBalance` and cannot forfeit.
+- Earnings held for a pending request: while a user has a `PENDING` closure request (self-service
+  or Facebook), checkout creates their new person commissions with `heldAt`, `heldReason` and
+  `heldForClosureRequestId`. They count as neither available nor unavailable earnings for the
+  closure, so they never block completing the request, and the generic staff release refuses them.
+  Cancelling the request (staff decline or `DELETE`) releases them in the same transaction. Completing
+  or immediately closing voids them ("Earner's account was closed while this commission was held
+  for the closure review."), so Outfiqe keeps them. Earnings created before the request was filed
+  are not held and still block as `EARNINGS_PENDING` until they settle. A request filed at the same
+  instant as a checkout is serialized by a `FOR SHARE` read of the pending request in checkout.
 - Final payout creates one `WithdrawRequest` with source `ACCOUNT_CLOSURE` for the whole payable
   balance. It skips the minimum, window, attempt limit and cooldown, and goes through the normal
   finance queue. Riders use it too, because rider earnings are withdrawn through the same creator-side

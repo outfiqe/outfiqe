@@ -4,13 +4,18 @@ import { describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import {
+  AccountClosureSource,
+  AccountClosureStatus,
   AccountStatus,
   CommissionSource,
   CommissionStatus,
   PaymentMethod,
 } from "#generated/prisma/enums.js";
 import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
-import { CREATOR_ACCOUNT_CLOSED_VOID_REASON } from "#modules/commissions/commission.constants.js";
+import {
+  CLOSURE_REVIEW_HOLD_REASON,
+  CREATOR_ACCOUNT_CLOSED_VOID_REASON,
+} from "#modules/commissions/commission.constants.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
   createApprovedProduct,
@@ -115,5 +120,58 @@ describe("settling commissions for creators whose account has closed", () => {
       where: { orderItemId, creatorId: suspendedCreator.id },
     });
     expect(commission).toMatchObject({ status: CommissionStatus.PENDING, voidedReason: null });
+  });
+});
+
+describe("settling commissions for creators with a closure request waiting for review", () => {
+  it("creates their commission held for that request and leaves other creators' commissions free", async () => {
+    const reviewedCreator = await createCreator("Reviewed Creator", "reviewed-creator");
+    const otherCreator = await createCreator("Other Creator", "other-creator");
+    const closureRequest = await prisma.accountClosureRequest.create({
+      data: {
+        userId: reviewedCreator.id,
+        source: AccountClosureSource.SELF_SERVICE,
+        confirmationCode: "pending-closure",
+      },
+    });
+
+    const { orderItemId } = await settleShares([reviewedCreator.id, otherCreator.id]);
+
+    const heldCommission = await prisma.creatorCommission.findFirstOrThrow({
+      where: { orderItemId, creatorId: reviewedCreator.id },
+    });
+    const freeCommission = await prisma.creatorCommission.findFirstOrThrow({
+      where: { orderItemId, creatorId: otherCreator.id },
+    });
+    expect(heldCommission).toMatchObject({
+      status: CommissionStatus.PENDING,
+      heldReason: CLOSURE_REVIEW_HOLD_REASON,
+      heldForClosureRequestId: closureRequest.id,
+    });
+    expect(heldCommission.heldAt).not.toBeNull();
+    expect(freeCommission).toMatchObject({
+      heldAt: null,
+      heldReason: null,
+      heldForClosureRequestId: null,
+    });
+  });
+
+  it("does not hold the commission once the request is no longer waiting", async () => {
+    const creator = await createCreator("Declined Creator", "declined-creator");
+    await prisma.accountClosureRequest.create({
+      data: {
+        userId: creator.id,
+        source: AccountClosureSource.SELF_SERVICE,
+        confirmationCode: "declined-closure",
+        status: AccountClosureStatus.CANCELLED,
+      },
+    });
+
+    const { orderItemId } = await settleShares([creator.id]);
+
+    const commission = await prisma.creatorCommission.findFirstOrThrow({
+      where: { orderItemId, creatorId: creator.id },
+    });
+    expect(commission).toMatchObject({ heldAt: null, heldForClosureRequestId: null });
   });
 });

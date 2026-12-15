@@ -6,6 +6,9 @@ import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
 
 import {
+  CLOSURE_CODE_IP_RATE_LIMIT_MAX_REQUESTS,
+  CLOSURE_CODE_IP_RATE_LIMIT_WINDOW_MS,
+  CLOSURE_CODE_REQUEST_RATE_LIMIT_MAX_REQUESTS,
   CLOSURE_REQUEST_RATE_LIMIT_MAX_REQUESTS,
   DATA_EXPORT_RATE_LIMIT_MAX_REQUESTS,
   REOPEN_IP_RATE_LIMIT_MAX_REQUESTS,
@@ -13,7 +16,11 @@ import {
 } from "./account-privacy.constants.js";
 import { accountPrivacyController } from "./account-privacy.controller.js";
 import { requireAccountHolder } from "./account-privacy.guards.js";
-import { createClosureRequestSchema, reopenAccountSchema } from "./account-privacy.schemas.js";
+import {
+  createClosureRequestSchema,
+  reopenAccountSchema,
+  sendClosureCodeSchema,
+} from "./account-privacy.schemas.js";
 
 const buildHourlyUserRateLimit = (namespace: string, max: number) =>
   rateLimit({
@@ -33,6 +40,19 @@ const closureRequestRateLimit = buildHourlyUserRateLimit(
   "account-closure-request",
   CLOSURE_REQUEST_RATE_LIMIT_MAX_REQUESTS,
 );
+
+const closureCodeUserRateLimit = buildHourlyUserRateLimit(
+  "account-closure-code",
+  CLOSURE_CODE_REQUEST_RATE_LIMIT_MAX_REQUESTS,
+);
+
+const closureCodeIpRateLimit = rateLimit({
+  namespace: "account-closure-code-ip",
+  windowMs: CLOSURE_CODE_IP_RATE_LIMIT_WINDOW_MS,
+  max: CLOSURE_CODE_IP_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (req) => req.ip,
+  message: "Too many attempts to confirm account closure. Please try again in 15 minutes.",
+});
 
 const reopenIpRateLimit = rateLimit({
   namespace: "account-reopen-ip",
@@ -69,6 +89,16 @@ accountPrivacyRoutes.get(
   "/closure-request",
   requireAuth,
   accountPrivacyController.getClosureRequest,
+);
+
+accountPrivacyRoutes.post(
+  "/closure-code",
+  requireAuth,
+  requireAccountHolder,
+  closureCodeIpRateLimit,
+  closureCodeUserRateLimit,
+  validate({ body: sendClosureCodeSchema }),
+  accountPrivacyController.sendClosureCode,
 );
 
 accountPrivacyRoutes.post(

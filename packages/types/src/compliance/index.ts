@@ -43,10 +43,16 @@ export type AccountClosureBlocker =
 
 export type AccountClosureRoute = "IMMEDIATE" | "STAFF_REVIEW";
 
+export type AccountClosureSmallBalance = {
+  amount: number;
+  minimumWithdrawal: number;
+  canForfeit: boolean;
+};
+
 export type AccountClosureOptionsView = {
   closureRoute: AccountClosureRoute;
   requiresPassword: boolean;
-  smallBalance: { amount: number } | null;
+  smallBalance: AccountClosureSmallBalance | null;
 };
 
 export type AccountClosureSource = "SELF_SERVICE" | "FACEBOOK_DATA_DELETION";
@@ -66,6 +72,7 @@ export type AdminAccountClosureRequestView = AccountClosureRequestView & {
   resolutionNote: string | null;
   resolvedByName: string | null;
   balanceOwed: number;
+  forfeitedBalanceAmount: number | null;
   hasOpenFinalPayout: boolean;
   user: {
     id: string;

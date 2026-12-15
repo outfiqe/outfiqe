@@ -16,6 +16,7 @@ import { hashPassword } from "#lib/password.utils.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import { redis } from "#redis/redis.client.js";
 import { DEFAULT_TEST_PASSWORD } from "#test/integration/auth-fixtures.js";
+import { seedClosureCode, TEST_CLOSURE_CODE } from "#test/integration/closure-code-fixtures.js";
 import {
   createApprovedProduct,
   createImageAsset,
@@ -295,10 +296,11 @@ describe("content of an account that asked to close", () => {
       ]),
     );
 
+    await seedClosureCode(subject.id);
     const closed = await request(testApp)
       .post("/api/account/closure-request")
       .set("Authorization", subject.auth)
-      .send({ reason: "No longer needed", password: DEFAULT_TEST_PASSWORD });
+      .send({ reason: "No longer needed", code: TEST_CLOSURE_CODE });
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
 
     expect(await findSurfacesNamingTheSubject(surfaces)).toEqual([]);

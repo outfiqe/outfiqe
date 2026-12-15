@@ -228,6 +228,7 @@ export const commissionRepository = {
     return client.creatorCommission.count({
       where: {
         creatorId,
+        heldForClosureRequestId: null,
         OR: [
           { status: { in: [CommissionStatus.PENDING, CommissionStatus.APPROVED] } },
           { status: CommissionStatus.AVAILABLE, heldAt: { not: null } },
@@ -362,10 +363,45 @@ export const commissionRepository = {
 
   async release(id: string): Promise<boolean> {
     const { count: releasedCount } = await prisma.creatorCommission.updateMany({
-      where: { id, heldAt: { not: null } },
+      where: { id, heldAt: { not: null }, heldForClosureRequestId: null },
       data: { heldAt: null, heldReason: null },
     });
     return releasedCount > NO_ROWS;
+  },
+
+  async releaseHeldForClosureRequest(client: DbClient, closureRequestId: string): Promise<number> {
+    const { count } = await client.creatorCommission.updateMany({
+      where: { heldForClosureRequestId: closureRequestId },
+      data: { heldAt: null, heldReason: null, heldForClosureRequestId: null },
+    });
+    return count;
+  },
+
+  async voidHeldForClosureRequest(
+    client: DbClient,
+    closureRequestId: string,
+    voidedReason: string,
+  ): Promise<number> {
+    const { count } = await client.creatorCommission.updateMany({
+      where: {
+        heldForClosureRequestId: closureRequestId,
+        status: { in: UNSETTLED_COMMISSION_STATUSES },
+      },
+      data: { status: CommissionStatus.VOIDED, voidedReason },
+    });
+    return count;
+  },
+
+  async voidAvailableForCreator(
+    client: DbClient,
+    creatorId: string,
+    voidedReason: string,
+  ): Promise<number> {
+    const { count } = await client.creatorCommission.updateMany({
+      where: { creatorId, status: CommissionStatus.AVAILABLE, heldAt: null },
+      data: { status: CommissionStatus.VOIDED, voidedReason },
+    });
+    return count;
   },
 
   async markPaid(id: string): Promise<boolean> {
