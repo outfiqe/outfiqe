@@ -19,7 +19,7 @@ export const FinalPayoutModal = ({
   <ConfirmModal
     open
     title={`Pay out the balance of ${request.user.name}?`}
-    description={`${formatRupees(request.balanceOwed)} goes to the finance queue as one withdrawal, to their verified bank account.${request.status === "PENDING" ? " Close the account once finance has paid it." : ""}`}
+    description={`${formatRupees(request.balanceOwed)} goes to the finance queue as one withdrawal, to their verified bank account. Close the account once finance has paid it.`}
     confirmLabel="Pay out balance"
     pendingLabel="Sending…"
     isPending={isPending}

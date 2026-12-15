@@ -261,40 +261,4 @@ describe("AccountClosuresPage", () => {
     expect(within(completeDialog).getByText(/brand still has a balance/)).toBeInTheDocument();
     expect(within(completeDialog).getByText(/withdrawal for their brand/)).toBeInTheDocument();
   });
-
-  it("offers Pay out balance for money left after a closure was completed", async () => {
-    useListHandler([
-      {
-        ...closureRequest,
-        status: "COMPLETED",
-        resolvedAt: "2026-12-02T10:00:00.000Z",
-        balanceOwed: 300,
-        user: { ...closureRequest.user, accountStatus: "CLOSURE_REQUESTED" },
-      },
-    ]);
-    renderPage();
-
-    expect(
-      await screen.findByRole("button", { name: "Pay out balance for Camila" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Balance owed/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Complete closure for Camila" })).toBeNull();
-  });
-
-  it("shows no payout for a completed closure whose account has been erased", async () => {
-    useListHandler([
-      {
-        ...closureRequest,
-        status: "COMPLETED",
-        resolvedAt: "2026-12-02T10:00:00.000Z",
-        balanceOwed: 0,
-        user: { ...closureRequest.user, accountStatus: "ERASED" },
-      },
-    ]);
-    renderPage();
-
-    await screen.findByText("Camila");
-    expect(screen.queryByText(/Balance owed/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /Pay out balance/ })).toBeNull();
-  });
 });
