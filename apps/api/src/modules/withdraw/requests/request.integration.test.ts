@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { UserRole, WithdrawOwnerType, WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import {
+  AccountStatus,
+  UserRole,
+  WithdrawOwnerType,
+  WithdrawRequestStatus,
+} from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { testApp } from "#test/integration/test-app.js";
 import {
@@ -95,6 +100,26 @@ describe("POST /api/withdraw/requests — muse", () => {
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data.status).toBe(WithdrawRequestStatus.PENDING);
     expect(response.body.data.requiresSecondSignOff).toBe(false);
+  });
+
+  it("refuses a request once the account is closing, even with a still-valid session", async () => {
+    await createOpenPolicy(WithdrawOwnerType.CREATOR);
+    const creator = await createUser();
+    await grantAvailableCommission(creator.id, 5000);
+    const bankAccount = await createVerifiedBankAccount(creator.id);
+    await prisma.user.update({
+      where: { id: creator.id },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+
+    const response = await request(testApp)
+      .post("/api/withdraw/requests")
+      .set("Authorization", authHeaderFor(creator.id, UserRole.CUSTOMER))
+      .send({ ownerType: "CREATOR", bankAccountId: bankAccount.id, amount: 1000 });
+
+    expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(response.body.code).toBe("ACCOUNT_CLOSED");
+    expect(await prisma.withdrawRequest.count({ where: { creatorId: creator.id } })).toBe(0);
   });
 
   it("rejects without a verified bank account", async () => {

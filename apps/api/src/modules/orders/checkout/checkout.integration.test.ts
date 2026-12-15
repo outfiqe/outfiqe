@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import {
+  AccountStatus,
   BrandPayoutStatus,
   DiscountType,
   PaymentMethod,
@@ -56,6 +57,25 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
       .send(await checkoutBody(product.id, size.id));
 
     expect(response.status).toBe(201);
+  });
+
+  it("refuses to place an order once the account is closing, even with a still-valid session", async () => {
+    await createDefaultDeliveryZone();
+    const { product, size } = await createPurchasableProduct(1000);
+    const buyer = await createBuyer();
+    await prisma.user.update({
+      where: { id: buyer.id },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+
+    const response = await request(testApp)
+      .post("/api/orders/checkout")
+      .set("Authorization", authHeaderFor(buyer.id, UserRole.CUSTOMER))
+      .send(await checkoutBody(product.id, size.id));
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("ACCOUNT_CLOSED");
+    expect(await prisma.order.count({ where: { userId: buyer.id } })).toBe(0);
   });
 
   it("rejects a delivery phone riders could not call, naming the phone field", async () => {

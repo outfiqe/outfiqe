@@ -6,12 +6,14 @@ import { prisma } from "#db/prisma.js";
 import { withdrawRequestReceivedInternalTemplate } from "#email-templates/order.templates.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import { lockAccountAndCheckOpen } from "#lib/account-lock.utils.js";
 import { requireBrandId } from "#lib/brand-guard.utils.js";
 import { requireCommissionEarner } from "#lib/creator-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { authErrors } from "#modules/auth/auth.errors.js";
 import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repository.js";
 import { brandBankAccountRepository } from "#modules/brand-bank-accounts/brand-bank-account.repository.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
@@ -238,6 +240,7 @@ export const withdrawRequestService = {
     try {
       const request = await prisma.$transaction(
         async (tx) => {
+          if (!(await lockAccountAndCheckOpen(userId, tx))) throw authErrors.accountClosed();
           const policy = await withdrawRepository.getOrCreateActivePolicy(body.ownerType, tx);
           await assertWindowOpenWithAttemptsLeft(tx, owner, policy);
           await assertNotInRejectionCooldown(tx, owner, policy);
