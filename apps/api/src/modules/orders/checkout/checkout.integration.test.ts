@@ -60,6 +60,8 @@ describe("POST /api/orders/checkout — buyer role gate", () => {
   });
 
   it("refuses to place an order once the account is closing, even with a still-valid session", async () => {
+    const { userId: adminId } = await createAdminSession();
+    await createActiveCommissionRule(adminId);
     await createDefaultDeliveryZone();
     const { product, size } = await createPurchasableProduct(1000);
     const buyer = await createBuyer();

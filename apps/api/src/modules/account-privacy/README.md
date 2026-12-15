@@ -375,8 +375,9 @@ Unresolved: waiting period after a ban, appeal window, fraud and legal-investiga
 and what the restricted record keeps. Nothing here changes
 who can be erased until these are approved, and Issue A should be settled first.
 
-**D13: how long is the restricted identity record kept?** No period is set, and nothing deletes it.
-Someone with legal advice must choose one; then a purge job and `purge_after` can be added.
+**D13: how long is the restricted identity record kept?** Decided for now: indefinitely, and the
+closure screen tells the holder so. Revisit after legal review; a period would add a purge job and
+set `purge_after`.
 
 ### Operations
 
