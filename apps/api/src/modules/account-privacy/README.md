@@ -117,7 +117,8 @@ act on closure requests.
   token refresh and session checks, and cannot be changed by suspend or ban actions. The email stays
   taken.
 - `ERASURE_PENDING` and `ERASED` are closed in the same way and have no way back: they cannot be
-  reopened and password reset ignores them. Nothing moves an account into them yet.
+  reopened and password reset ignores them. The erasure sweep moves an account into
+  `ERASURE_PENDING` and then `ERASED` (see "Erasure" below).
   `shared/constants/account-status.constants.ts` lists which statuses count as closed.
 - A short-lived Redis flag, lasting one access token lifetime, makes already issued access tokens
   fail on routes that check account status and treats their socket connections as guests. Routes
@@ -140,8 +141,10 @@ act on closure requests.
   ends carries a fresh reopen link and is the fallback.
 - The closure email's reopen token lasts until `reopenableUntil`, the same as the reminder's, so the
   date in the email is the date the link stops working.
-- The status change and the settled-state check share one serializable transaction. An order placed
-  by a non-serializable transaction in the same instant is not detected by it.
+- The status change and the settled-state check share one serializable transaction. Checkout and
+  withdrawal requests take a `FOR SHARE` lock on the user row (`lockAccountAndCheckOpen`) and refuse
+  with `ACCOUNT_CLOSED` once the account is closed, so the closure's update of that row and an
+  order or withdrawal request in the same instant run one after the other.
 - Self-service closure is blocked by: orders placed, packed or shipped; an own order, or one of its
   parcels, delivered within the last `RETURN_WINDOW_DAYS` days, so a return can still be made;
   refunds not succeeded
@@ -190,8 +193,11 @@ act on closure requests.
   `FINAL_PAYOUT_BALANCE_WITHDRAWABLE`, `CLOSURE_REQUEST_ALREADY_RESOLVED`.
 - A commission that settles after a closure (it raced the closure) is voided by the commission
   sweep, so Outfiqe keeps that share and the closed creator is never paid it. Erasure does not wait
-  on money. The final payout exists only for a pending, staff-reviewed request with a small balance.
-- A shop owner's shop has to be suspended first, and the brand's own money and orders must be
+  on a creator's commission. The final payout exists only for a pending, staff-reviewed request with a small balance.
+- A shop owner's shop has to be suspended first. The closure transaction locks the owner's brand rows
+  `FOR UPDATE` and re-checks they are suspended, and a brand unsuspend takes the same lock before it
+  reads the owner's status, so an unsuspend cannot slip in between. Brand is always locked before
+  the user row. The brand's own money and orders must be
   settled (the `BRAND_*` blockers). A brand whose owner account is closed cannot be unsuspended,
   neither by staff nor by the suspension expiry sweep (see `../platform-suspensions`).
 - A commission for an order placed after its creator closed is recorded as `VOIDED` at checkout
@@ -217,7 +223,10 @@ makes the same guarded update from the other side, so exactly one of them succee
 deadline are never claimed; only accounts closed by staff while suspended or banned, before closure
 was limited to `ACTIVE` accounts, have one. An account
 that has an open report or an active hold on anything of theirs is not claimed (see "Pausing for
-reports and holds"). Claiming also stamps `erasureClaimedAt` and creates one `AccountErasureStep` row
+reports and holds"). Nor is one with unsettled business, found by `findErasureBlockers`: the closure
+blockers except `EARNINGS_PENDING`, `BALANCE_TO_WITHDRAW` and `BANK_ACCOUNT_NEEDED`, because the
+commission sweep voids late commission on a closed account and that must not stall erasure. The claim
+logs the blocker names and the sweep tries again on its next run. Claiming also stamps `erasureClaimedAt` and creates one `AccountErasureStep` row
 per step.
 
 **Steps.** Each runs in order and is recorded when done, so a restart or a second run skips finished
