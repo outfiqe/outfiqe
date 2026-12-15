@@ -175,16 +175,35 @@ describe("self-service account closure", () => {
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
 
-  it("changes nothing when the reopen email cannot be sent", async () => {
+  it("sends the reopen email only after the account has closed", async () => {
     const holder = await createSignedInUser();
-    sendEmailMock.mockResolvedValue(false);
+    const statusWhenSent: AccountStatus[] = [];
+    sendEmailMock.mockImplementation(async () => {
+      statusWhenSent.push(await findAccountStatus(holder.userId));
+      return true;
+    });
 
     const response = await requestClosure(holder.authHeader);
 
-    expect(response.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
-    expect(response.body.code).toBe("CLOSURE_EMAIL_FAILED");
-    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
-    expect(await prisma.accountClosureRequest.count({ where: { userId: holder.userId } })).toBe(0);
+    expect(response.status).toBe(HTTP_STATUS.CREATED);
+    expect(statusWhenSent).toEqual([AccountStatus.CLOSURE_REQUESTED]);
+  });
+
+  it.each([
+    { label: "is not delivered", failEmail: () => sendEmailMock.mockResolvedValue(false) },
+    {
+      label: "throws",
+      failEmail: () => sendEmailMock.mockRejectedValue(new Error("mail server down")),
+    },
+  ])("still closes the account when the reopen email $label", async ({ failEmail }) => {
+    const holder = await createSignedInUser();
+    failEmail();
+
+    const response = await requestClosure(holder.authHeader);
+
+    expect(response.status).toBe(HTTP_STATUS.CREATED);
+    expect(response.body.data).toMatchObject({ status: AccountClosureStatus.COMPLETED });
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
   });
 
   it("names what still has to be settled and leaves the account open", async () => {
@@ -412,7 +431,7 @@ describe("account closure requests handled by the platform", () => {
     expect((await reopenAccount(readEmailedReopenToken())).status).toBe(HTTP_STATUS.OK);
   });
 
-  it("keeps the request waiting when the reopen email cannot be sent", async () => {
+  it("completes the closure even when the reopen email cannot be sent", async () => {
     const admin = await createAdminSession();
     const holder = await createSignedInUser(UserRole.BRAND_OWNER);
     const { body } = await requestClosure(holder.authHeader);
@@ -420,11 +439,26 @@ describe("account closure requests handled by the platform", () => {
 
     const response = await completeClosure(body.data.id, admin.authHeader);
 
-    expect(response.body.code).toBe("CLOSURE_EMAIL_FAILED");
-    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.ACTIVE);
+    expect(response.status).toBe(HTTP_STATUS.OK);
+    expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
     expect(await findClosureRequest(body.data.id)).toMatchObject({
-      status: AccountClosureStatus.PENDING,
+      status: AccountClosureStatus.COMPLETED,
     });
+  });
+
+  it("sends the reopen email after staff complete the closure, not before", async () => {
+    const admin = await createAdminSession();
+    const holder = await createSignedInUser(UserRole.BRAND_OWNER);
+    const { body } = await requestClosure(holder.authHeader);
+    const statusWhenSent: AccountStatus[] = [];
+    sendEmailMock.mockImplementation(async () => {
+      statusWhenSent.push(await findAccountStatus(holder.userId));
+      return true;
+    });
+
+    await completeClosure(body.data.id, admin.authHeader);
+
+    expect(statusWhenSent).toEqual([AccountStatus.CLOSURE_REQUESTED]);
   });
 
   it.each(["PLACED", "PACKED", "SHIPPED"] as const)(

@@ -25,7 +25,10 @@ const CLOSE_UNDERLYING_CONNECTION = true;
 
 export type ClosureTiming = { resolvedAt: Date; reopenableUntil: Date };
 
-export const sendReopenEmail = async (email: string, requestId: string): Promise<void> => {
+export const sendReopenEmailAfterClosure = async (
+  email: string,
+  requestId: string,
+): Promise<void> => {
   const reopenToken = signPurposeToken(
     { sub: requestId, purpose: TokenPurpose.ACCOUNT_REOPEN },
     `${ACCOUNT_REOPEN_WINDOW_DAYS}d`,
@@ -33,13 +36,21 @@ export const sendReopenEmail = async (email: string, requestId: string): Promise
   const reopenUrl = `${env.FRONTEND_URL}${REOPEN_PATH}?token=${reopenToken}`;
   const { subject, html } = accountClosedTemplate(reopenUrl, ACCOUNT_REOPEN_WINDOW_DAYS);
 
-  const isDelivered = await sendEmail({
-    to: email,
-    subject,
-    body: `Reopen your account within ${ACCOUNT_REOPEN_WINDOW_DAYS} days: ${reopenUrl}`,
-    html,
-  });
-  if (!isDelivered) throw accountPrivacyErrors.closureEmailFailed();
+  try {
+    const isDelivered = await sendEmail({
+      to: email,
+      subject,
+      body: `Reopen your account within ${ACCOUNT_REOPEN_WINDOW_DAYS} days: ${reopenUrl}`,
+      html,
+    });
+    if (!isDelivered) {
+      logger.error(`The reopen email for closure request ${requestId} could not be delivered`);
+    }
+  } catch (error) {
+    logger.error(
+      `The reopen email for closure request ${requestId} failed: ${describeError(error)}`,
+    );
+  }
 };
 
 const disconnectSockets = async (userId: string): Promise<void> => {

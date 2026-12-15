@@ -26,7 +26,7 @@ import { getPayableCreatorBalances } from "#modules/withdraw/withdraw.balance.js
 import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { assertNothingOutstanding, assessSelfServiceClosure } from "./account-closure.blockers.js";
-import { commitClosure, sendReopenEmail } from "./account-closure.commit.js";
+import { commitClosure, sendReopenEmailAfterClosure } from "./account-closure.commit.js";
 import { closeAccountImmediately } from "./account-closure.immediate.js";
 import { assertClosurePasswordConfirmed } from "./account-closure.password.js";
 import { accountClosureRepository, type AdminClosureRow } from "./account-closure.repository.js";
@@ -246,8 +246,6 @@ export const accountClosureService = {
     }
     await assertNothingOutstanding(user.id, prisma);
 
-    await sendReopenEmail(user.email, requestId);
-
     await commitClosure({
       userId: user.id,
       recordClosure: async (tx, timing) => {
@@ -265,6 +263,7 @@ export const accountClosureService = {
         if (!wasPending) throw accountPrivacyErrors.requestAlreadyResolved();
       },
     });
+    await sendReopenEmailAfterClosure(user.email, requestId);
     return user.id;
   },
 

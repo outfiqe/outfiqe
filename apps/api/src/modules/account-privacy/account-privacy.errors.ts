@@ -28,13 +28,6 @@ export const accountPrivacyErrors = {
       HTTP_STATUS.FORBIDDEN,
     ),
 
-  closureEmailFailed: () =>
-    new AppError(
-      "CLOSURE_EMAIL_FAILED",
-      "We couldn't send the email needed to reopen the account, so nothing was changed. Please try again later.",
-      HTTP_STATUS.SERVICE_UNAVAILABLE,
-    ),
-
   closureHeldForRestrictedAccount: () =>
     new AppError(
       "CLOSURE_HELD_ACCOUNT_RESTRICTED",
