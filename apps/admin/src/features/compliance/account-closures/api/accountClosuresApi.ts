@@ -33,6 +33,7 @@ const closureRequestSchema = z.object({
   resolutionNote: z.string().nullable(),
   resolvedByName: z.string().nullable(),
   balanceOwed: z.number(),
+  forfeitedBalanceAmount: z.number().nullable(),
   hasOpenFinalPayout: z.boolean(),
   user: z.object({
     id: z.string(),

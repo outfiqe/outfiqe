@@ -23,6 +23,7 @@ const closureRequest = {
   resolutionNote: null,
   resolvedByName: null,
   balanceOwed: 0,
+  forfeitedBalanceAmount: null,
   hasOpenFinalPayout: false,
   user: {
     id: "user-1",
@@ -155,6 +156,30 @@ describe("AccountClosuresPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Pay out balance" }));
 
     await waitFor(() => expect(payouts).toBe(1));
+  });
+
+  it("shows the balance a holder gave up when closing, on a closure that is already done", async () => {
+    useListHandler([
+      {
+        ...closureRequest,
+        status: "COMPLETED",
+        resolvedAt: "2026-12-02T10:00:00.000Z",
+        forfeitedBalanceAmount: 300,
+      },
+    ]);
+    renderPage();
+
+    expect(
+      await screen.findByText("Balance given up by the account holder: Rs. 300"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not mention a given-up balance when there was none", async () => {
+    useListHandler([closureRequest]);
+    renderPage();
+
+    expect(await screen.findByText("camila@outfiqe.test")).toBeInTheDocument();
+    expect(screen.queryByText(/Balance given up/)).not.toBeInTheDocument();
   });
 
   it("shows the final payout status instead of the button once one is open", async () => {

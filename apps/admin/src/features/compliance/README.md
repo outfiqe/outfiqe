@@ -18,7 +18,7 @@ requests around them. It needs `platform:compliance:read`; changing anything nee
   acceptance records.
 - `business-details/` - the platform's own business and grievance officer details.
 - `selling-requirements/` - the switch that holds brands back from selling, with its counts.
-- `account-closures/` - requests to close an account, completed with a note or cancelled, plus a one-click final payout of any balance still owed.
+- `account-closures/` - requests to close an account, completed with a note or cancelled, plus a one-click final payout of any balance still owed. A closure shows the balance the holder gave up when they closed.
 
 ## Funnel
 

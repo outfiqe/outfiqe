@@ -48,7 +48,7 @@ type ClosureRowProps = {
 const ClosureRow = ({ request, canManage, onResolve, onPayOutBalance }: ClosureRowProps) => {
   const { user, status, source, reason, confirmationCode, requestedAt } = request;
   const { resolvedAt, resolvedByName, resolutionNote, reopenedAt } = request;
-  const { balanceOwed, hasOpenFinalPayout } = request;
+  const { balanceOwed, hasOpenFinalPayout, forfeitedBalanceAmount } = request;
   const resolutionLabel = status === "REOPENED" ? STATUS_LABELS.COMPLETED : STATUS_LABELS[status];
 
   return (
@@ -72,6 +72,11 @@ const ClosureRow = ({ request, canManage, onResolve, onPayOutBalance }: ClosureR
           {resolutionLabel} {formatDateTime(resolvedAt)}
           {resolvedByName ? ` by ${resolvedByName}` : ""}
           {resolutionNote ? `: ${resolutionNote}` : ""}
+        </p>
+      )}
+      {forfeitedBalanceAmount !== null && (
+        <p className="text-foreground">
+          Balance given up by the account holder: {formatRupees(forfeitedBalanceAmount)}
         </p>
       )}
       {reopenedAt && (
