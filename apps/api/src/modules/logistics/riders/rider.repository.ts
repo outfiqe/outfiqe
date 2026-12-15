@@ -1,11 +1,15 @@
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import type { RiderStatus } from "#generated/prisma/enums.js";
-import { type IdentityDocumentType, RiderTaskStatus } from "#generated/prisma/enums.js";
+import {
+  AccountStatus,
+  type IdentityDocumentType,
+  RiderStatus,
+  RiderTaskStatus,
+} from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 export const riderWithUserAndHub = {
-  user: { select: { name: true, email: true, phone: true } },
+  user: { select: { name: true, email: true, phone: true, accountStatus: true } },
   hub: { select: { name: true } },
 } satisfies Prisma.RiderInclude;
 
@@ -76,6 +80,9 @@ export const logisticsRiderRepository = {
       where: {
         ...(params.hubId ? { hubId: params.hubId } : {}),
         ...(params.status ? { status: params.status } : {}),
+        ...(params.status === RiderStatus.ACTIVE
+          ? { user: { accountStatus: AccountStatus.ACTIVE } }
+          : {}),
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: params.limit + 1,
