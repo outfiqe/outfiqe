@@ -44,6 +44,8 @@ Every brand dashboard action names the permission it needs. The guards live in `
 - `requireBrandOwnership(userId)` is the same lookup but only a `BrandRole.OWNER` passes. Use it for actions that must never be delegated.
 - `requireBrandId` no longer exists, so a new brand-scoped action can't skip the decision.
 
+Every refusal of a staff member by these guards is written to the brand activity log as a denied entry, and the catalogue writes are recorded in the same transaction as the change. See `../brand-activity/README.md`.
+
 Owner-only forever: bank accounts (all), withdrawals (eligibility, create, list), brand identity edits (`PATCH /brands/me`), business verification documents and seller agreements (own guards in `../brand-compliance` and `../policies`), and closing the account (`../account-privacy`).
 
 | Permission                | Covers                                                                                    |
@@ -60,4 +62,4 @@ Owner-only forever: bank accounts (all), withdrawals (eligibility, create, list)
 | `tag_reviews:manage`      | tag review queue, pending count, approve, reject                                          |
 | `outfit_offers:manage`    | send, list, respond to build offers as the brand                                          |
 | `earnings:view`           | brand build earnings, payout summary and ledger                                           |
-| `activity_log:view`       | defined for the upcoming activity log, no endpoint uses it yet                            |
+| `activity_log:view`       | the brand activity log (`GET /brands/me/activity`)                                        |

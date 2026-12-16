@@ -30,6 +30,7 @@ import { oauthRoutes } from "./modules/auth/oauth/oauth.routes.js";
 import { badgeRoutes } from "./modules/badges/badge.routes.js";
 import { bankAccountRoutes } from "./modules/bank-accounts/bank-account.routes.js";
 import { bankQrVerificationRoutes } from "./modules/bank-qr-verification/bank-qr-verification.routes.js";
+import { brandActivityRoutes } from "./modules/brand-activity/brand-activity.routes.js";
 import { brandApplicationRoutes } from "./modules/brand-applications/brand-application.routes.js";
 import { brandBankAccountRoutes } from "./modules/brand-bank-accounts/brand-bank-account.routes.js";
 import { brandComplianceAdminRoutes } from "./modules/brand-compliance/brand-compliance.admin.routes.js";
@@ -201,6 +202,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/brand-applications", brandApplicationRoutes);
   app.use("/api/brands", brandRoutes);
   app.use("/api/brands", brandOverviewRoutes);
+  app.use("/api/brands", brandActivityRoutes);
   app.use("/api/creators", creatorRoutes);
   app.use("/api/creators", creatorOverviewRoutes);
   app.use("/api/admin/invites", adminInviteRoutes);

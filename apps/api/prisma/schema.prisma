@@ -50,6 +50,7 @@ model User {
   updatedAt               DateTime      @updatedAt @map("updated_at")
 
   memberships                              BrandMembership[]
+  brandActivityEntries                     BrandActivityLog[]          @relation("BrandActivityActor")
   refreshTokens                            RefreshToken[]
   reviewedApplications                     BrandApplication[]          @relation("BrandApplicationReviewer")
   approvedInvites                          BrandInvite[]               @relation("BrandInviteApprover")
@@ -348,6 +349,7 @@ model Brand {
 
   invites                  BrandInvite[]
   memberships              BrandMembership[]
+  activityEntries          BrandActivityLog[]
   trustedCreators          BrandTrustedCreator[]
   products                 Product[]
   sponsoredBadges          Badge[]
@@ -1266,6 +1268,75 @@ model BrandMembership {
 enum BrandRole {
   OWNER
   STAFF
+}
+
+enum BrandActivityAction {
+  PRODUCT_CREATED
+  PRODUCT_UPDATED
+  PRODUCT_PRICE_CHANGED
+  PRODUCT_DELETED
+  PRODUCT_SIZE_CHART_CHANGED
+  DISCOUNT_SET
+  DISCOUNT_UPDATED
+  DISCOUNT_REMOVED
+  STOCK_ADJUSTED
+  SIZE_STANDARD_CREATED
+  SIZE_STANDARD_UPDATED
+  SIZE_STANDARD_ARCHIVED
+  ORDER_ADVANCED
+  ORDER_CANCELLATION_REQUESTED
+  ORDER_ITEMS_REPORTED_UNAVAILABLE
+  ORDER_MARKED_READY_FOR_PICKUP
+  RETURN_CONFIRMED
+  PICKUP_LOCATION_CREATED
+  PICKUP_LOCATION_UPDATED
+  PICKUP_LOCATION_MADE_DEFAULT
+  PICKUP_LOCATION_REMOVED
+  TAG_APPROVED
+  TAG_REJECTED
+  OUTFIT_OFFER_ACCEPTED
+  OUTFIT_OFFER_DECLINED
+  STAFF_INVITED
+  STAFF_INVITE_REVOKED
+  STAFF_REMOVED
+  STAFF_ROLE_CHANGED
+  ROLE_CREATED
+  ROLE_UPDATED
+  ROLE_DELETED
+  BANK_ACCOUNT_ADDED
+  BANK_ACCOUNT_MADE_DEFAULT
+  WITHDRAWAL_REQUESTED
+  BRAND_PROFILE_UPDATED
+  DATA_EXPORTED
+  PERMISSION_DENIED
+}
+
+enum BrandActivityOutcome {
+  SUCCESS
+  DENIED
+}
+
+model BrandActivityLog {
+  id                  String               @id @default(uuid()) @db.Uuid
+  brandId             String               @map("brand_id") @db.Uuid
+  brand               Brand                @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  actorUserId         String?              @map("actor_user_id") @db.Uuid
+  actor               User?                @relation("BrandActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorBrandRole      BrandRole            @map("actor_brand_role")
+  action              BrandActivityAction
+  outcome             BrandActivityOutcome @default(SUCCESS)
+  attemptedPermission String?              @map("attempted_permission")
+  targetType          String               @map("target_type")
+  targetId            String?              @map("target_id") @db.Uuid
+  changes             Json                 @default("{}")
+  ipAddress           String?              @map("ip_address")
+  createdAt           DateTime             @default(now()) @map("created_at")
+
+  @@index([brandId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([brandId, actorUserId, createdAt])
+  @@index([brandId, action, createdAt])
+  @@index([createdAt])
+  @@map("brand_activity_logs")
 }
 
 model AdminInvite {
