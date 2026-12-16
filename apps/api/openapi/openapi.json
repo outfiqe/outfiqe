@@ -102021,7 +102021,7 @@
       "post": {
         "operationId": "post-api-outfits",
         "summary": "Create outfits",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfits/outfit.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Account role: `CUSTOMER`, `BRAND_OWNER`.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfits/outfit.routes.ts`.",
         "tags": [
           "Outfits"
         ],
@@ -102400,6 +102400,14 @@
                       "success": false,
                       "message": "This account has been suspended.",
                       "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
                     }
                   }
                 }
@@ -108167,7 +108175,7 @@
       "post": {
         "operationId": "post-api-outfits-id-members",
         "summary": "Add editors",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 30 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfits/outfit.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Account role: `CUSTOMER`, `BRAND_OWNER`.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 30 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfits/outfit.routes.ts`.",
         "tags": [
           "Outfits"
         ],
@@ -108741,6 +108749,14 @@
                       "success": false,
                       "message": "This account has been suspended.",
                       "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
                     }
                   }
                 }
@@ -115346,7 +115362,7 @@
       "put": {
         "operationId": "put-api-outfits-id-visibility",
         "summary": "Set visibility",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 30 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfits/outfit.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Account role: `CUSTOMER`, `BRAND_OWNER`.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 30 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfits/outfit.routes.ts`.",
         "tags": [
           "Outfits"
         ],
@@ -115922,6 +115938,14 @@
                       "success": false,
                       "message": "This account has been suspended.",
                       "code": "ACCOUNT_SUSPENDED"
+                    }
+                  },
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
                     }
                   }
                 }
