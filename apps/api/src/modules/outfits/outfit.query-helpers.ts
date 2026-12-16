@@ -1,5 +1,6 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { OutfitStatus } from "#generated/prisma/enums.js";
+import { OutfitMemberRole, OutfitStatus } from "#generated/prisma/enums.js";
 import { SIZE_FIT_COLUMNS_SELECT } from "#lib/fit-range.utils.js";
 import { withActiveDiscount } from "#modules/products/product.query-helpers.js";
 
@@ -11,6 +12,11 @@ export const outfitPersonSelect = {
   handle: true,
   avatarUrl: true,
 } as const satisfies Prisma.UserSelect;
+
+export const HIDDEN_OWNER_MEMBER_WHERE = {
+  role: OutfitMemberRole.OWNER,
+  user: { NOT: VISIBLE_PERSON_WHERE },
+} as const satisfies Prisma.OutfitMemberWhereInput;
 
 const outfitMemberUserSelect = {
   ...outfitPersonSelect,
@@ -33,7 +39,7 @@ export const boardProductSelect = () =>
     isStretchable: true,
     status: true,
     deletedAt: true,
-    brand: { select: { id: true, name: true, accountStatus: true } },
+    brand: { select: { id: true, name: true, accountStatus: true, sellingHeldAt: true } },
     sizes: {
       select: { label: true, stock: true, ...SIZE_FIT_COLUMNS_SELECT },
       orderBy: { sortOrder: "asc" },
@@ -54,7 +60,7 @@ export const boardInclude = () =>
           orderBy: { position: "asc" },
           include: {
             product: { select: boardProductSelect() },
-            addedBy: { select: outfitPersonSelect },
+            addedBy: { select: { ...outfitPersonSelect, accountStatus: true } },
           },
         },
       },

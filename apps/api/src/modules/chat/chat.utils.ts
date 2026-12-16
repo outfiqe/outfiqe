@@ -1,7 +1,9 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { toShownPerson } from "#lib/person-visibility.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 
-import { type BlockedChatContact, type ChatContact, ChatUnavailableReason } from "./chat.types.js";
+import { type BlockedChatContact, ChatUnavailableReason } from "./chat.types.js";
+import type { ChatPersonRow } from "./conversations/conversation.utils.js";
 
 const CHAT_UNAVAILABLE_STATUS = HTTP_STATUS.FORBIDDEN;
 
@@ -19,10 +21,10 @@ export const chatUnavailableError = (reason: ChatUnavailableReason): AppError =>
 type BlockedChatContactRow = {
   blockedId: string;
   createdAt: Date;
-  blocked: ChatContact;
+  blocked: ChatPersonRow;
 };
 
 export const toBlockedChatContact = (row: BlockedChatContactRow): BlockedChatContact => ({
-  ...row.blocked,
+  ...toShownPerson(row.blocked),
   blockedAt: row.createdAt,
 });

@@ -1,5 +1,6 @@
 import { subMilliseconds } from "date-fns/subMilliseconds";
 
+import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js";
 import { ATTRIBUTION_WINDOW_MS } from "#constants/commerce.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
@@ -16,6 +17,16 @@ import type {
   CommissionTierRecord,
 } from "#modules/commissions/commission.types.js";
 import { splitBuildCommission } from "#modules/commissions/commission.utils.js";
+
+const NON_EARNING_ACCOUNT_STATUSES: AccountStatus[] = [
+  ...CLOSED_ACCOUNT_STATUSES,
+  AccountStatus.BANNED,
+];
+
+const EARNING_CREATOR_WHERE = {
+  creatorStatus: CreatorStatus.APPROVED,
+  accountStatus: { notIn: NON_EARNING_ACCOUNT_STATUSES },
+};
 
 type CreatorClickSource =
   | typeof CommissionSource.TAG_CLICK
@@ -66,7 +77,7 @@ const fetchTagClickCandidates = async (
       createdAt: { gte: since },
       creatorLook: {
         creatorId: { not: buyerId },
-        creator: { creatorStatus: CreatorStatus.APPROVED },
+        creator: EARNING_CREATOR_WHERE,
         taggedProducts: { some: { productId, reviewStatus: TagReviewStatus.APPROVED } },
       },
     },
@@ -98,7 +109,7 @@ const fetchLinkClickCandidates = async (
       createdAt: { gte: since },
       link: {
         creatorId: { not: buyerId },
-        creator: { creatorStatus: CreatorStatus.APPROVED },
+        creator: EARNING_CREATOR_WHERE,
         OR: [{ productId }, { productId: null }],
       },
     },

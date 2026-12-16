@@ -40,3 +40,8 @@ a small public page that POSTs the token.
 - **`/support/reopen` stays a separate, ungrouped public route** — the reopen token is the only
   credential, so that page can't sit behind the session guard. It's unaffected by the page above
   moving into `(dashboard)`.
+
+## Response dates
+
+`components/ResponseDueNotice.tsx` shows the response date of a complaint that is not yet resolved or
+closed, in the list and in the thread.

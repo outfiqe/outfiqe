@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { CreatorStatus, TagReviewStatus } from "#generated/prisma/enums.js";
 
@@ -36,7 +37,10 @@ export const productSocialProofRepository = {
       where: {
         productId,
         reviewStatus: TagReviewStatus.APPROVED,
-        creatorLook: { deletedAt: null, creator: { creatorStatus: CreatorStatus.APPROVED } },
+        creatorLook: {
+          deletedAt: null,
+          creator: { creatorStatus: CreatorStatus.APPROVED, ...VISIBLE_PERSON_WHERE },
+        },
       },
       select: {
         sizeWorn: true,

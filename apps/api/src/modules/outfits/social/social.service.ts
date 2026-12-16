@@ -2,10 +2,17 @@ import { PUBLIC_BUILD_SORT, type PublicBuildSort } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import { OutfitPhotoKind, OutfitStatus, OutfitVisibility } from "#generated/prisma/enums.js";
+import { type AfterCommitEffect, NO_AFTER_COMMIT_EFFECT } from "#lib/after-commit.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { assertCanEngage } from "#lib/engagement-guard.utils.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
+import {
+  isPubliclyVisiblePerson,
+  toDeactivatedPerson,
+  toShownPerson,
+} from "#lib/person-visibility.utils.js";
 import { featureFlagsService } from "#modules/feature-flags/feature-flags.service.js";
 import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
 import { platformAccessService } from "#modules/platform-access/platform-access.service.js";
@@ -13,7 +20,7 @@ import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.co
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 
 import { outfitCartRepository } from "../cart/cart.repository.js";
-import { OUTFIT_LIMITS } from "../outfit.constants.js";
+import { OUTFIT_LIMITS, UNAVAILABLE_COMMENT_BODY } from "../outfit.constants.js";
 import { outfitErrors } from "../outfit.errors.js";
 import { outfitRepository } from "../outfit.repository.js";
 import type { OutfitPersonView } from "../outfit.types.js";
@@ -39,6 +46,7 @@ import type {
 
 const LOOKAHEAD_ROW = 1;
 const NO_STOCK = 0;
+const NO_HIDDEN_OWNERS = 0;
 const OUTFIT_AUDIT_TARGET_TYPE = "Outfit";
 const OUTFIT_COMMENT_AUDIT_TARGET_TYPE = "OutfitComment";
 
@@ -87,14 +95,15 @@ const resolveSocialAccess = async (
   const isHidden = target.status === OutfitStatus.ARCHIVED || target.removedAt !== null;
   if (isHidden || target.publishedVersion === null) return null;
 
-  if (target.visibility === OutfitVisibility.PUBLIC) {
+  const hasVisibleOwner = target.members.length === NO_HIDDEN_OWNERS;
+  if (target.visibility === OutfitVisibility.PUBLIC && hasVisibleOwner) {
     const isPublicFeedOn = await featureFlagsService.isEnabledForUser(
       "outfit_public_feed",
       viewerId,
     );
     return isPublicFeedOn ? SOCIAL_ACCESS.PUBLIC : null;
   }
-  if (target.visibility !== OutfitVisibility.SHARED || viewerId === null) return null;
+  if (target.visibility === OutfitVisibility.PRIVATE || viewerId === null) return null;
 
   const [isBuildOn, memberRole, isRecipient] = await Promise.all([
     featureFlagsService.isEnabledForUser("outfit_builder", viewerId),
@@ -116,15 +125,20 @@ export const requireSocialAccess = async (
 const isModerator = (principal: ModerationPrincipal): Promise<boolean> =>
   platformAccessService.principalHasPermission(principal, CONTENT_MODERATE_PERMISSION_KEY);
 
-const toCommentView = (comment: OutfitCommentRow, viewerId: string | null): OutfitCommentView => ({
-  id: comment.id,
-  body: comment.body,
-  author: comment.user,
-  parentCommentId: comment.parentCommentId,
-  replyCount: comment.replyCount,
-  createdAt: comment.createdAt.toISOString(),
-  isMine: comment.userId === viewerId,
-});
+const toCommentView = (comment: OutfitCommentRow, viewerId: string | null): OutfitCommentView => {
+  const isMine = comment.userId === viewerId;
+  const isUnavailable = !isMine && !isPubliclyVisiblePerson(comment.user);
+  return {
+    id: comment.id,
+    body: isUnavailable ? UNAVAILABLE_COMMENT_BODY : comment.body,
+    author: isUnavailable ? toDeactivatedPerson(comment.id) : toShownPerson(comment.user, viewerId),
+    parentCommentId: comment.parentCommentId,
+    replyCount: comment._count.replies,
+    createdAt: comment.createdAt.toISOString(),
+    isMine,
+    isUnavailable,
+  };
+};
 
 const buildCards = async (
   builds: LoadedPublicBuild[],
@@ -375,6 +389,44 @@ export const outfitSocialService = {
         metadata: { outfitId },
       });
     }
+  },
+
+  async removeReportedComment(
+    moderatorId: string,
+    commentId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<AfterCommitEffect> {
+    const comment = await outfitSocialRepository.findComment(commentId, tx);
+    if (!comment) return NO_AFTER_COMMIT_EFFECT;
+
+    await outfitSocialRepository.softDeleteCommentInTransaction(tx, commentId, new Date());
+    return () =>
+      platformAudit.record({
+        actorUserId: moderatorId,
+        action: PLATFORM_AUDIT_ACTION.OUTFIT_BUILD_COMMENT_REMOVED_BY_ADMIN,
+        summary: `Removed a chime by ${comment.userId} on a build`,
+        onBehalfOfUserId: comment.userId,
+        targetType: OUTFIT_COMMENT_AUDIT_TARGET_TYPE,
+        targetId: commentId,
+        metadata: { outfitId: comment.outfitId },
+      });
+  },
+
+  async removeReportedBuild(
+    moderatorId: string,
+    outfitId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<AfterCommitEffect> {
+    const isRemoved = await outfitSocialRepository.markRemoved(outfitId, new Date(), tx);
+    if (!isRemoved) throw outfitErrors.notFound();
+    return () =>
+      platformAudit.record({
+        actorUserId: moderatorId,
+        action: PLATFORM_AUDIT_ACTION.OUTFIT_BUILD_REMOVED_BY_ADMIN,
+        summary: "Removed a build from public view",
+        targetType: OUTFIT_AUDIT_TARGET_TYPE,
+        targetId: outfitId,
+      });
   },
 
   async removeBuild(principal: ModerationPrincipal, outfitId: string): Promise<void> {

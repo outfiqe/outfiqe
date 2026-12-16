@@ -42,6 +42,9 @@ lifts it or a temporary suspension expires on its own. The admin UI to drive any
   finds every `User`/`Brand` whose `suspensionExpiresAt` has passed and lifts it through the exact
   same service path a manual unsuspend uses, just with no `actorUserId` (skips the audit-log write
   — this isn't a staff action — but still clears the Redis flag and fires the "welcome back" email).
+  A brand whose `OWNER` account is `CLOSURE_REQUESTED`, `ERASURE_PENDING` or `ERASED` is skipped by
+  the sweep and a manual unsuspend of it is refused with `409 BRAND_OWNER_ACCOUNT_CLOSED`, so a
+  closing owner's brand never goes back on sale.
   `BANNED` accounts are never touched by this sweep; `suspensionExpiresAt` is always forced `null`
   when banning.
 - `apps/api/src/shared/middlewares/require-active-account.ts` — lives outside this module (it's a
@@ -137,3 +140,9 @@ Everything else authenticated is still open mid-session to a suspended user — 
 - **Web UI.** `apps/web` has no `ACCOUNT_SUSPENDED` handling yet — no dedicated suspended-account
   screen, no `packages/client` hook for the new error code, no socket listener for
   `SOCKET_EVENTS.ACCOUNT_SUSPENDED`.
+
+## Closed accounts
+
+Suspend, ban and restore actions do not apply to an account with status `CLOSURE_REQUESTED`,
+`ERASURE_PENDING` or `ERASED`. See the
+`account-privacy` module.

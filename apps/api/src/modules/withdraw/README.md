@@ -25,6 +25,8 @@ mark-paid`, `PUT /admin/policy` (versioned — creates a new active row for the 
   ledger rows it pays out), and the status-change event. Its integration test sits beside it.
 - `withdraw.repository.ts` — Prisma queries scoped by `OwnerContext` (`creatorId` or `brandId`,
   never both) for the user-facing side; unscoped admin queries/transitions for the review queue.
+- `withdraw.balance.ts` — `getAvailableLedgerBalance`, the one computation of what an owner can
+  still withdraw, also used by the account closure check.
 - `withdraw.constants.ts` — `DEFAULT_WITHDRAW_POLICY`, the code-level fallback values per
   `ownerType` (see Non-obvious rationale).
 - `withdraw.window.utils.ts` — pure window-math for `MONTHLY`/`WEEKLY`/`CUSTOM_DAYS`, no I/O.
@@ -71,6 +73,8 @@ UNDER_REVIEW, APPROVED))`. A `PAID` request doesn't need subtracting separately 
   ledger rows are no longer `AVAILABLE` by the time it's `PAID` (see the admin-review chunk), so
   they fall out of the `AVAILABLE` sum on their own. This is a **hard rule**, not a policy knob:
   balance is only ever what's `AVAILABLE`, regardless of what a policy's min/max says.
+- The request transaction first makes a no-op write to the requester's user row and refuses a closed
+  account with `ACCOUNT_CLOSED`, so a withdrawal cannot be filed while the account closes.
 - **The ledger-balance read and the withdraw-request-creation transaction are deliberately split.**
   `getAvailableLedgerBalance` (reading `CreatorCommission`/`BrandPayout`) runs _outside_ the
   `Serializable` transaction; only the withdraw-request-specific reads (active policy, attempts
@@ -167,3 +171,11 @@ NOTHING` never raises, so the losing side of a concurrent first-insert just fall
   Reference/config data this module actually depends on ships via migration instead (see above),
   never via the seed script — that split is what makes "was this environment ever seeded"
   irrelevant to whether withdrawals work.
+
+- **A withdraw request has a `source`.** `STANDARD` requests follow the policy. `ACCOUNT_CLOSURE`
+  is the final payout staff create for a pending account closure
+  (`POST /api/platform/account-closure-requests/:requestId/final-payout`, see `account-privacy`).
+  It covers the whole payable balance, skips the minimum, window, attempt limit and cooldown, and
+  then follows the normal approval and mark-paid steps. The source is shown in the admin withdraw
+  list. `getPayableBalance` and `getPayableCreatorBalances` (`withdraw.balance.ts`) are the single
+  definition of what a person can still withdraw; account closure reuses them.

@@ -1,8 +1,11 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { ProductStatus, TagReviewStatus } from "#generated/prisma/enums.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
 import type { ProductWithBrand } from "#modules/products/product.types.js";
+import type { DbClient } from "#types/db.types.js";
 
 import { creatorLookCommentRepository } from "./comments/comment.repository.js";
 import { MAX_TAG_RE_REQUESTS } from "./creator-look.constants.js";
@@ -284,14 +287,15 @@ export const creatorLookRepository = {
     };
   },
 
-  async softDelete(lookId: string): Promise<void> {
-    await prisma.creatorLook.update({ where: { id: lookId }, data: { deletedAt: new Date() } });
+  async softDelete(lookId: string, client: DbClient = prisma): Promise<void> {
+    await client.creatorLook.update({ where: { id: lookId }, data: { deletedAt: new Date() } });
   },
 
   async findActiveByIdForRemoval(
     lookId: string,
+    client: DbClient = prisma,
   ): Promise<{ creatorId: string; taggedProducts: { productId: string }[] } | null> {
-    return prisma.creatorLook.findFirst({
+    return client.creatorLook.findFirst({
       where: { id: lookId, deletedAt: null },
       select: {
         creatorId: true,
@@ -368,7 +372,7 @@ export const creatorLookRepository = {
     const rows = await prisma.creatorLookProduct.findMany({
       where: {
         reviewStatus: TagReviewStatus.APPROVED,
-        product: { status: ProductStatus.APPROVED },
+        product: { status: ProductStatus.APPROVED, brand: SELLABLE_BRAND_WHERE },
         creatorLook: { creatorId, deletedAt: null },
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -395,7 +399,7 @@ export const creatorLookRepository = {
     id: string,
   ): Promise<{ id: string; creatorId: string; likeCount: number } | null> {
     return prisma.creatorLook.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, deletedAt: null, creator: VISIBLE_PERSON_WHERE },
       select: { id: true, creatorId: true, likeCount: true },
     });
   },

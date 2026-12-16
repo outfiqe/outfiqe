@@ -25,6 +25,11 @@ export type CreatePendingCommissionInput = CommissionRecipient & {
   buildVisitId?: string;
   tierId: string;
   amount: number;
+  status?: CommissionStatus;
+  voidedReason?: string;
+  heldAt?: Date;
+  heldReason?: string;
+  heldForClosureRequestId?: string;
 };
 
 export type AvailableLedgerRow = { id: string; amount: number; createdAt: Date };

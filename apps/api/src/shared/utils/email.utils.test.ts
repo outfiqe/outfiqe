@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { maskEmailAddress } from "./email-mask.utils.js";
+
 const envMock = {
   env: {
     MAIL_FROM: "noreply@outfiqe.com",
@@ -84,6 +86,19 @@ describe("sendEmail", () => {
 
     await expect(sendEmail(message)).resolves.toBe(false);
     expect(loggerMock.error).toHaveBeenCalledWith(expect.stringContaining("Email send failed"));
+  });
+
+  it("logs a masked recipient address when delivery fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("network down"))),
+    );
+
+    await sendEmail(message);
+
+    const [loggedFailure] = loggerMock.error.mock.calls[0] ?? [];
+    expect(loggedFailure).toContain(`to=${maskEmailAddress(message.to)}`);
+    expect(loggedFailure).not.toContain(message.to);
   });
 
   it("falls back to the console stub when no transport is configured", async () => {

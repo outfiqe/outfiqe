@@ -87,6 +87,13 @@ Photos: both forms hold their photos in `usePendingPhotos` (create seeds it empt
 
 ## Non-obvious rationale
 
+**Adding a product needs business details.** `ProductsSection` reads the brand compliance overview
+(`useBrandComplianceOverview`). With no business details, or details that were sent back
+(`products/utils/businessDetails.ts`), both add buttons are disabled and
+`BusinessDetailsRequiredNotice` says what is missing and links to `/compliance`. If the overview
+cannot be read, the buttons stay enabled and the API decides: `ProductModal` shows the same link
+when the upload returns `BUSINESS_DETAILS_REQUIRED`.
+
 **Add a product checks the form before it uploads photos, then scrolls to the first problem.** The form sits in a short scroll area beside the photo pane (its height follows the photo shape), so an error such as "Add at least one size" was often below the fold and Submit looked like it did nothing; photos were also uploaded again on every failed attempt. `ProductModal` now runs `form.trigger()` first, and on failure `utils/revealFirstFormError.ts` scrolls the first `role="alert"` message (or `aria-invalid` field) into the middle of the form and focuses the field when it is one. Form error messages carry `role="alert"` so screen readers announce them too.
 
 **Add product stays disabled until the main pickup location is in an Outfiqe pickup area.**
@@ -155,3 +162,10 @@ screen is intentional: gross sales and net payout answer different questions. Se
 **The overview period lives in the link.** `?range=7d`, `30d` or `90d` keeps the chosen period on refresh and when the link is shared, through `useOverviewPeriod`. A missing or unknown range means 30 days. `app/(dashboard)/overview/page.tsx` reads the same value, so the server loads the right period and the page doesn't flash the 30-day numbers first.
 
 **Orders search by product name or order number, never by customer.** Brands don't get customer details for Outfiqe-delivered orders, so searching by name or phone would leak them one guess at a time. An order number is the first 8 characters of the order id, so `toUuidPrefixRange` turns it into an id range that can use the index.
+
+## Product details on the product forms
+
+`products/components/ProductDisclosureInputs.tsx` is shared by the add and edit forms.
+`products/schemas/productDisclosure.schema.ts` holds the field limits and keeps untouched blank fields
+out of the request. A `PRODUCT_DETAILS_REQUIRED` response marks the material and country of origin
+fields.

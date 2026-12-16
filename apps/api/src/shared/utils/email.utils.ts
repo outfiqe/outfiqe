@@ -3,6 +3,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { IS_DEPLOYED } from "#config/app-env.js";
 import { env } from "#config/env.config.js";
 
+import { maskEmailAddress } from "./email-mask.utils.js";
 import logger from "./winston.utils.js";
 
 type SendEmailInput = {
@@ -93,7 +94,9 @@ export const sendEmail = async (input: SendEmailInput): Promise<boolean> => {
   try {
     return await deliver(input);
   } catch (err) {
-    logger.error(`Email send failed (to=${input.to}, subject="${input.subject}"): ${String(err)}`);
+    logger.error(
+      `Email send failed (to=${maskEmailAddress(input.to)}, subject="${input.subject}"): ${String(err)}`,
+    );
     return EMAIL_NOT_DELIVERED;
   }
 };

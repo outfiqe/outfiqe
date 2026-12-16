@@ -1,3 +1,4 @@
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { AccountStatus, ProductStatus, TagReviewStatus } from "#generated/prisma/enums.js";
 import {
@@ -32,7 +33,7 @@ export const saleRepository = {
       where: {
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
         sizes: { some: { stock: { gt: 0 } } },
         discounts: { some: activeDiscount.discounts.where },
       },

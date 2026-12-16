@@ -1,6 +1,6 @@
 import { subHours } from "date-fns/subHours";
 
-import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import {
   OutfitEventType,
   OutfitMemberRole,
@@ -8,11 +8,10 @@ import {
   OutfitPhotoStatus,
   OutfitStatus,
 } from "#generated/prisma/enums.js";
+import type { AfterCommitEffect } from "#lib/after-commit.utils.js";
 import logger from "#lib/winston.utils.js";
 import { featureFlagsService } from "#modules/feature-flags/feature-flags.service.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
-import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
-import { platformAccessService } from "#modules/platform-access/platform-access.service.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
@@ -28,7 +27,6 @@ import {
   runOutfitWrite,
   toWriteRequest,
 } from "../outfit.write.js";
-import type { ModerationPrincipal } from "../social/social.types.js";
 import { outfitPhotoRepository } from "./photo.repository.js";
 import type { OutfitCoverPhotoView } from "./photo.types.js";
 import { groupCoversByOutfit } from "./photo.utils.js";
@@ -135,21 +133,21 @@ export const outfitPhotoService = {
     });
   },
 
-  async removeReportedPhoto(principal: ModerationPrincipal, photoId: string): Promise<void> {
-    const canModerate = await platformAccessService.principalHasPermission(
-      principal,
-      CONTENT_MODERATE_PERMISSION_KEY,
-    );
-    if (!canModerate) throw outfitErrors.photoNotFound();
-    const isRemoved = await outfitPhotoRepository.markRemoved(prisma, photoId, principal.userId);
+  async removeReportedPhoto(
+    moderatorId: string,
+    photoId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<AfterCommitEffect> {
+    const isRemoved = await outfitPhotoRepository.markRemoved(tx, photoId, moderatorId);
     if (!isRemoved) throw outfitErrors.photoNotFound();
-    await platformAudit.record({
-      actorUserId: principal.userId,
-      action: PLATFORM_AUDIT_ACTION.OUTFIT_PHOTO_REMOVED_BY_ADMIN,
-      summary: "Removed a build photo",
-      targetType: OUTFIT_PHOTO_AUDIT_TARGET_TYPE,
-      targetId: photoId,
-    });
+    return () =>
+      platformAudit.record({
+        actorUserId: moderatorId,
+        action: PLATFORM_AUDIT_ACTION.OUTFIT_PHOTO_REMOVED_BY_ADMIN,
+        summary: "Removed a build photo",
+        targetType: OUTFIT_PHOTO_AUDIT_TARGET_TYPE,
+        targetId: photoId,
+      });
   },
 };
 

@@ -31,6 +31,13 @@ vi.mock("./AuthContext", () => ({
 
 const validInvite = { email: "new-admin@yopmail.com", name: "New Admin" };
 
+const usePublishedDocuments = (versions: { id: string; documentType: string }[]) =>
+  mswServer.use(
+    http.get(`${API_BASE}/policies/current`, () =>
+      HttpResponse.json({ success: true, data: { versions } }),
+    ),
+  );
+
 const renderPage = (initialPath: string) => {
   const rootRoute = createRootRoute();
   const registerRoute = createRoute({
@@ -63,6 +70,7 @@ describe("RegisterInvitePage", () => {
   beforeEach(() => {
     setAccessToken.mockClear();
     setSession.mockClear();
+    usePublishedDocuments([]);
   });
 
   it("shows an error when the link has no token", async () => {
@@ -186,5 +194,49 @@ describe("RegisterInvitePage", () => {
     expect(
       await screen.findByText("This invite link has expired or was already used."),
     ).toBeInTheDocument();
+  });
+
+  it("sends the accepted documents, and nothing until the box is ticked", async () => {
+    const registrationBodies: unknown[] = [];
+    usePublishedDocuments([{ id: "terms-1", documentType: "TERMS_OF_SERVICE" }]);
+    mswServer.use(
+      http.get(`${API_BASE}/auth/invite/admin`, () =>
+        HttpResponse.json({ success: true, data: validInvite }),
+      ),
+      http.post(`${API_BASE}/auth/register/admin`, async ({ request }) => {
+        registrationBodies.push(await request.json());
+        return new HttpResponse(JSON.stringify({ success: false, message: "Try later." }), {
+          status: 409,
+        });
+      }),
+    );
+
+    renderPage("/register?token=raw-token-value");
+    const checkbox = await screen.findByRole("checkbox");
+    expect(checkbox).not.toBeChecked();
+    expect(screen.getByRole("link", { name: "Terms of service" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/legal/"),
+    );
+
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "9812345678" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse-1" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), {
+      target: { value: "correct-horse-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create admin account" }));
+    expect(
+      await screen.findByText("Tick the box to accept before you continue."),
+    ).toBeInTheDocument();
+    expect(registrationBodies).toEqual([]);
+
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole("button", { name: "Create admin account" }));
+
+    await waitFor(() =>
+      expect(registrationBodies).toEqual([
+        expect.objectContaining({ acceptedPolicyVersionIds: ["terms-1"] }),
+      ]),
+    );
   });
 });

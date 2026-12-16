@@ -7,6 +7,7 @@ const targetTypeValues = [
   "OUTFIT_BUILD",
   "OUTFIT_BUILD_COMMENT",
   "OUTFIT_PHOTO",
+  "PRODUCT",
 ] satisfies ContentReportTarget[];
 const reasonValues = [
   "SPAM",
@@ -16,6 +17,7 @@ const reasonValues = [
   "VIOLENCE_OR_DANGEROUS_ACTS",
   "SCAM_OR_MISLEADING",
   "INTELLECTUAL_PROPERTY",
+  "COUNTERFEIT",
   "OTHER",
 ] satisfies ContentReportReason[];
 const statusValues = ["OPEN", "ACTIONED", "DISMISSED"] satisfies ContentReportStatus[];
@@ -28,13 +30,14 @@ export type ContentReportStatusValue = z.infer<typeof contentReportStatusSchema>
 export const contentReportTargetPreviewSchema = z.object({
   lookId: z.string().nullable(),
   outfitId: z.string().nullable(),
+  productId: z.string().nullable().default(null),
   imageUrl: z.string().nullable(),
   snippet: z.string(),
   isRemoved: z.boolean(),
   author: z.object({
     id: z.string(),
     name: z.string(),
-    handle: z.string(),
+    handle: z.string().nullable(),
     contentFlagCount: z.number(),
   }),
 });

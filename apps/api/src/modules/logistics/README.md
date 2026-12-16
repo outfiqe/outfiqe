@@ -145,7 +145,9 @@ It is safe to run again and refuses to run in production.
     - `GET /admin/pickup-board?hubId=` — pickup locations with bags marked ready and not yet on an
       active visit, or with brand returns waiting at the hub to go back there, cursor-paged by
       location. Each location lists its `pickups` and its `returns`.
-    - `POST /admin/rider-tasks` — one visit: one active rider at the rider's hub, one pickup
+    - `POST /admin/rider-tasks` — one visit: one active rider at the rider's hub (their sign-in
+      account must be active too: a closed account answers `409 RIDER_ACCOUNT_INACTIVE`, and
+      `GET /admin/riders?status=ACTIVE`, which feeds the rider picker, leaves such riders out), one pickup
       location, and 1–50 stops: waiting bags to collect (`fulfilmentGroupIds`) and brand returns
       to hand back (`brandReturnIds`). Records `RIDER_ASSIGNED` per bag and moves each return
       `AT_HUB` → `ON_ROUND`, refusing the whole visit if any of them moved meanwhile.

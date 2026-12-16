@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { CookieSettingsButton } from "@/features/analytics";
 
 import { FooterAppMenu } from "./FooterAppMenu";
+import { FooterBusinessDetails } from "./FooterBusinessDetails";
 import { FooterLinkColumns } from "./FooterLinkColumns";
 import { Logo } from "./Logo";
 import { FOOTER_COMMISSION_DISCLOSURE, FOOTER_ESSENTIAL_LINKS } from "./siteFooter.constants";
@@ -32,6 +34,9 @@ export const SiteFooter = () => (
           ))}
         </ul>
       </nav>
+      <Suspense fallback={null}>
+        <FooterBusinessDetails />
+      </Suspense>
       <p className="max-w-sm text-xs text-muted-foreground md:max-w-none">
         {FOOTER_COMMISSION_DISCLOSURE}
       </p>

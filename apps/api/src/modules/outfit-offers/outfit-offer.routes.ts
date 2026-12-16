@@ -9,6 +9,8 @@ import { requireFeatureFlag } from "#modules/feature-flags/feature-flags.middlew
 import { outfitIdParamSchema } from "#modules/outfits/outfit.schemas.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
 import { requirePlatformNavItem } from "#modules/platform-nav-access/platform-nav-access.middleware.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import { OFFER_RATE_LIMITS } from "./outfit-offer.constants.js";
 import { outfitOfferController } from "./outfit-offer.controller.js";
@@ -37,6 +39,10 @@ const respondRateLimit = rateLimit({
 });
 
 const offerChain = [...requireActiveAuth, requireFeatureFlag("outfit_builder")];
+const requireBrandAgreements = requireAcceptedPolicies([
+  POLICY_AUDIENCE.USER,
+  POLICY_AUDIENCE.BRAND,
+]);
 
 const requireOfferRead = [
   ...requirePlatformRole("platform:commissions:read", "platform:commissions:manage"),
@@ -77,6 +83,7 @@ outfitOfferRoutes.post(
 outfitOfferRoutes.post(
   "/builds/:id",
   ...offerChain,
+  requireBrandAgreements,
   requireIdempotencyKey,
   sendOfferRateLimit,
   validate({ params: outfitIdParamSchema, body: sendOfferSchema }),
@@ -109,6 +116,7 @@ outfitOfferRoutes.get(
 outfitOfferRoutes.post(
   "/:offerId/payment",
   ...offerChain,
+  requireBrandAgreements,
   sendOfferRateLimit,
   validate({ params: offerIdParamSchema }),
   outfitOfferController.retryPayment,

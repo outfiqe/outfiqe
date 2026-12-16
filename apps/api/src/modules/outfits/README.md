@@ -233,8 +233,9 @@ Who can see and react:
 | Archived | Nobody                                    | Nobody                                        |
 
 Anyone else gets 404. Comments are checked by the same content check. Reports of a build or a
-build comment go into the shared moderation queue (`../content-reports`), and removing one calls
-`outfitSocialService.removeBuild` / `removeComment` here, which audit the removal.
+build comment go into the shared moderation queue (`../content-reports`), and removing one runs
+`outfitSocialService.removeReportedBuild` / `removeReportedComment` here inside the report's
+transaction, and the removal's audit entry is written after it commits.
 
 **Buying from a build**: `POST /:id/cart` with `{ isFullSet, sizes: [{ productId, sizeLabel }] }`,
 shopper accounts only, rate limited.
@@ -272,7 +273,8 @@ as in stock only if one of its buyable sizes is.
    the covers; with no covers the web app shows the first three items. The public view carries
    every photo, with try-on photos only while `outfit_try_on` is on.
 6. Photos on a shared or public build can be reported (`OUTFIT_PHOTO`). A moderator removing one
-   calls `outfitPhotoService.removeReportedPhoto`, which audits it.
+   runs `outfitPhotoService.removeReportedPhoto` inside the report's transaction and audits it
+   after the commit.
 
 ## Non-obvious rationale
 
@@ -406,3 +408,17 @@ as in stock only if one of its buyable sizes is.
   so for them a name can take up to a minute to disappear.
 - **Simultaneous edits are tested below the rate limiter.** Fifty parallel requests from one
   person would trip the 30-a-minute limit, so the concurrency test calls the service directly.
+
+## Hidden accounts
+
+For an account that is not `ACTIVE`:
+
+- on a shared board it stays a member, shown as "Deactivated account" with no handle or avatar,
+  including on the pieces it added;
+- its build photos and cover photos are not returned, and it is left out of contributor and share
+  recipient lists;
+- its chimes are not returned, except as an unavailable placeholder where visible replies need one;
+- a build it owns is not public: it leaves the public feed and saved lists, and its link opens only
+  for members and share recipients.
+
+Nothing stored changes, so everything returns when the account is active again.

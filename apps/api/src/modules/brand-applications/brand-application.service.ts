@@ -14,7 +14,9 @@ import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { sellingHoldService } from "#modules/brand-compliance/selling-hold.service.js";
 import { locationService } from "#modules/locations/location.service.js";
+import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
 import { brandApplicationErrors } from "./brand-application.errors.js";
@@ -24,7 +26,7 @@ import type {
   BrandApplicationPage,
   BrandApplicationRecord,
   BrandInviteDeliveryResult,
-  CreateBrandApplicationInput,
+  SubmitBrandApplicationInput,
 } from "./brand-application.types.js";
 
 const INVITE_TTL_MS = 7 * millisecondsInDay;
@@ -60,7 +62,12 @@ const emailBrandInvite = async (
 };
 
 export const brandApplicationService = {
-  async submit(input: CreateBrandApplicationInput): Promise<BrandApplicationRecord> {
+  async submit({
+    acceptedPolicyVersionIds: offeredVersionIds,
+    ...input
+  }: SubmitBrandApplicationInput): Promise<BrandApplicationRecord> {
+    const acceptedPolicyVersionIds =
+      await policyAcceptanceService.assertUserAgreementsAccepted(offeredVersionIds);
     const location = input.locationId
       ? await locationService.findSelectableLocation(input.locationId)
       : null;
@@ -68,6 +75,8 @@ export const brandApplicationService = {
       ...input,
       locationId: location?.locationId ?? null,
       city: location?.label ?? null,
+      acceptedPolicyVersionIds,
+      acceptedPoliciesAt: acceptedPolicyVersionIds.length > 0 ? new Date() : null,
     });
 
     const { subject, html } = brandApplicationReceivedInternalTemplate({
@@ -101,7 +110,10 @@ export const brandApplicationService = {
     return { applications, nextCursor };
   },
 
-  async approve(applicationId: string, adminUserId: string): Promise<BrandInviteDeliveryResult> {
+  async approve(
+    applicationId: string,
+    adminUserId: string,
+  ): Promise<BrandInviteDeliveryResult & { brandName: string }> {
     const application = await requirePendingApplication(applicationId);
     const { email } = application;
 
@@ -115,16 +127,17 @@ export const brandApplicationService = {
     }
 
     const inviteToken = generateOpaqueToken();
-    await brandApplicationRepository.approve(application, {
+    const { brandId } = await brandApplicationRepository.approve(application, {
       reviewedById: adminUserId,
       tokenHash: hashToken(inviteToken),
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
     });
+    await sellingHoldService.refresh(brandId);
 
     const isInviteDelivered = await emailBrandInvite(application, inviteToken);
 
     logger.info(`Brand application approved: ${applicationId} by admin ${adminUserId}`);
-    return { isInviteDelivered };
+    return { isInviteDelivered, brandName: application.brandName };
   },
 
   async resendInvite(
@@ -155,7 +168,11 @@ export const brandApplicationService = {
     return { isInviteDelivered };
   },
 
-  async reject(applicationId: string, adminUserId: string, reason?: string): Promise<void> {
+  async reject(
+    applicationId: string,
+    adminUserId: string,
+    reason?: string,
+  ): Promise<{ brandName: string }> {
     const application = await requirePendingApplication(applicationId);
 
     await brandApplicationRepository.reject(applicationId, adminUserId);
@@ -171,5 +188,6 @@ export const brandApplicationService = {
     });
 
     logger.info(`Brand application rejected: ${applicationId} by admin ${adminUserId}`);
+    return { brandName };
   },
 };

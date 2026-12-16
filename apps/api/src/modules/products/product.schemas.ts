@@ -14,6 +14,15 @@ import { DiscountType, ProductStatus, ThriftCondition } from "#generated/prisma/
 import { isOpaqueCursor } from "#lib/pagination.utils.js";
 import { MAX_BRAND_DISCOUNT_BASIS_POINTS } from "#modules/discounts/discount.constants.js";
 
+import {
+  PRODUCT_CARE_INSTRUCTIONS_MAX_LENGTH,
+  PRODUCT_COUNTRY_OF_ORIGIN_MAX_LENGTH,
+  PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_MANUFACTURER_NAME_MAX_LENGTH,
+  PRODUCT_MATERIAL_MAX_LENGTH,
+  PRODUCT_WARRANTY_TERMS_MAX_LENGTH,
+} from "./product.constants.js";
+
 const NAME_MIN = 2;
 const NAME_MAX = 150;
 const TYPE_SLUG_MAX = 40;
@@ -70,7 +79,22 @@ const imageAssetIdsMatchImageUrls = (data: {
 }): boolean =>
   data.imageAssetIds === undefined || data.imageAssetIds.length === (data.imageUrls?.length ?? 0);
 
+const disclosureTextSchema = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxLength)
+    .transform((text) => text || null)
+    .nullable()
+    .optional();
+
 const productFieldsSchema = z.object({
+  description: disclosureTextSchema(PRODUCT_DESCRIPTION_MAX_LENGTH),
+  material: disclosureTextSchema(PRODUCT_MATERIAL_MAX_LENGTH),
+  countryOfOrigin: disclosureTextSchema(PRODUCT_COUNTRY_OF_ORIGIN_MAX_LENGTH),
+  careInstructions: disclosureTextSchema(PRODUCT_CARE_INSTRUCTIONS_MAX_LENGTH),
+  warrantyTerms: disclosureTextSchema(PRODUCT_WARRANTY_TERMS_MAX_LENGTH),
+  manufacturerName: disclosureTextSchema(PRODUCT_MANUFACTURER_NAME_MAX_LENGTH),
   name: z.string().min(NAME_MIN).max(NAME_MAX),
   price: z.number().int().min(PRICE_MIN).max(PRICE_MAX),
   type: productTypeSlugSchema,

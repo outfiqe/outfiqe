@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LegalDocument, MarketingShell } from "@/features/marketing";
+import { LegalDocument } from "@/features/marketing";
+import { PolicyPage } from "@/features/policies/components/PolicyPage";
 import { buildPageMetadata } from "@/shared/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -13,8 +14,8 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 const CreatorTermsPage = () => (
-  <MarketingShell
-    width="prose"
+  <PolicyPage
+    documentType="CREATOR_TERMS"
     breadcrumbs={[
       { name: "Home", path: "/" },
       { name: "Legal", path: "/legal/creator-terms" },
@@ -118,7 +119,7 @@ const CreatorTermsPage = () => (
         under the withdrawal rules.
       </p>
     </LegalDocument>
-  </MarketingShell>
+  </PolicyPage>
 );
 
 export default CreatorTermsPage;

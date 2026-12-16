@@ -60,6 +60,13 @@ export const logisticsErrors = {
 
   riderNotFound: () => new AppError("RIDER_NOT_FOUND", "Rider not found.", HTTP_STATUS.NOT_FOUND),
 
+  riderAccountInactive: () =>
+    new AppError(
+      "RIDER_ACCOUNT_INACTIVE",
+      "This rider's account isn't active.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   riderTaskNotFound: () =>
     new AppError("RIDER_TASK_NOT_FOUND", "Visit not found.", HTTP_STATUS.NOT_FOUND),
 

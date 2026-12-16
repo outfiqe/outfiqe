@@ -1,12 +1,14 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { UserRole } from "#generated/prisma/enums.js";
 
 import type { ChatContact } from "./chat.types.js";
+import type { ChatPersonRow } from "./conversations/conversation.utils.js";
 
 type BlockedChatContactRow = {
   blockedId: string;
   createdAt: Date;
-  blocked: ChatContact;
+  blocked: ChatPersonRow;
 };
 
 export const chatRepository = {
@@ -56,7 +58,9 @@ export const chatRepository = {
       select: {
         blockedId: true,
         createdAt: true,
-        blocked: { select: { id: true, name: true, handle: true, avatarUrl: true } },
+        blocked: {
+          select: { id: true, name: true, handle: true, avatarUrl: true, accountStatus: true },
+        },
       },
     });
   },
@@ -65,6 +69,7 @@ export const chatRepository = {
     return prisma.user.findMany({
       where: {
         id: { not: callerId },
+        ...VISIBLE_PERSON_WHERE,
         role: { notIn: [UserRole.ADMIN, UserRole.TENANT_STAFF] },
         OR: [
           { name: { contains: query, mode: "insensitive" } },

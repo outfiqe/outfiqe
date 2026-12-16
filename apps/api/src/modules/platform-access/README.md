@@ -16,7 +16,9 @@ as platform staff, and gives every platform route an explicit permission, so a r
   `COUPON_MANAGEMENT_PERMISSION_KEYS`, `REVIEW_MODERATE_PERMISSION_KEY`,
   `CONTENT_MODERATE_PERMISSION_KEY`). Most sections have a read key and a manage key
   (`platform:catalog:read` / `platform:catalog:manage`, and so on for orders, users, creators,
-  brands, withdrawals, coupons, commissions, gamification, organizations and announcements).
+  brands, withdrawals, coupons, commissions, gamification, organizations, announcements and
+  compliance). `platform:compliance:read` / `platform:compliance:manage` cover agreements, brand
+  verification and account closure requests (`platformGuards.complianceRead` / `complianceManage`).
   Outfit Build adds `platform:builds:read` / `platform:builds:manage` (view builds and metrics /
   unlock and archive) and `platform:jobs:manage` (Jobs & health). The PRD's Support, Moderator,
   Finance and Super admin roles are custom roles built from these: Support holds
@@ -39,7 +41,7 @@ hasFullAccess, permissionKeys }` from the user's active membership in the platfo
   (`catalogRead`, `catalogManage`, `ordersRead`, `ordersManage`, `usersRead`, `usersManage`,
   `userSearch`, `creatorsRead`, `creatorsManage`, `brandsRead`, `brandsManage`,
   `reviewsModerate`, `contentModerate`, `financeRead`, `withdrawRead`, `withdrawManage`,
-  `teamManage`, `analyticsRead`). A read guard accepts the read key or the manage key; a manage guard accepts only
+  `teamManage`, `analyticsRead`, `complianceRead`, `complianceManage`). A read guard accepts the read key or the manage key; a manage guard accepts only
   the manage key.
 - `platform-access.types.ts` — `PlatformPrincipal`, `PlatformAccess`.
 - `platform-access.constants.test.ts` — every key the shared section registry

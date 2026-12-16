@@ -49,7 +49,7 @@ export const followController = {
     const { userId } = validated.params<FollowingUserIdParam>(res);
     const query = validated.query<ListFollowersQuery>(res);
 
-    const page = await followService.listFollowing(userId, query);
+    const page = await followService.listFollowing(userId, getAuthPrincipal(res)?.userId, query);
     sendSuccess(res, page, "Following.");
   },
 };

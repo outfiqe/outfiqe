@@ -15,7 +15,10 @@ import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.co
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
-import { COMMISSION_TIER_AUDIT_TARGET_TYPE } from "./commission.constants.js";
+import {
+  COMMISSION_AUDIT_TARGET_TYPE,
+  COMMISSION_TIER_AUDIT_TARGET_TYPE,
+} from "./commission.constants.js";
 import { commissionRepository } from "./commission.repository.js";
 import type {
   CreateCommissionTierBody,
@@ -282,6 +285,45 @@ export const commissionService = {
       );
     }
     logger.info(`Commission ${id} voided by admin ${adminUserId}: ${reason}`);
+  },
+
+  async hold(id: string, reason: string, adminUserId: string): Promise<void> {
+    const held = await commissionRepository.hold(id, reason);
+    if (!held) {
+      throw new AppError(
+        "INVALID_TRANSITION",
+        "This commission can't be held: it is already held or no longer unpaid.",
+        HTTP_STATUS.CONFLICT,
+      );
+    }
+    await platformAudit.record({
+      actorUserId: adminUserId,
+      action: PLATFORM_AUDIT_ACTION.COMMISSION_HELD,
+      summary: `Held commission ${id}: ${reason}`,
+      targetType: COMMISSION_AUDIT_TARGET_TYPE,
+      targetId: id,
+      metadata: { reason },
+    });
+    logger.info(`Commission ${id} held by admin ${adminUserId}: ${reason}`);
+  },
+
+  async release(id: string, adminUserId: string): Promise<void> {
+    const released = await commissionRepository.release(id);
+    if (!released) {
+      throw new AppError(
+        "INVALID_TRANSITION",
+        "This commission can't be released: it isn't held, or it is held while an account closure is reviewed.",
+        HTTP_STATUS.CONFLICT,
+      );
+    }
+    await platformAudit.record({
+      actorUserId: adminUserId,
+      action: PLATFORM_AUDIT_ACTION.COMMISSION_RELEASED,
+      summary: `Released commission ${id}`,
+      targetType: COMMISSION_AUDIT_TARGET_TYPE,
+      targetId: id,
+    });
+    logger.info(`Commission ${id} released by admin ${adminUserId}`);
   },
 
   async markPaid(id: string, adminUserId: string): Promise<void> {

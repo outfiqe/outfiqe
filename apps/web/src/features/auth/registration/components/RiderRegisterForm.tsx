@@ -17,6 +17,8 @@ import {
 import { useForm } from "react-hook-form";
 
 import { PasswordInput } from "@/components/PasswordInput";
+import { SignupAgreementField } from "@/features/policies/components/SignupAgreementField";
+import { useSignupAgreement } from "@/features/policies/hooks/useSignupAgreement";
 import { useDelayedPending } from "@/shared/hooks/useDelayedPending";
 
 import { getAuthErrorMessage } from "../../utils/authErrors";
@@ -38,6 +40,7 @@ export const RiderRegisterForm = ({
 }: RiderRegisterFormProps) => {
   const riderRegister = useRiderRegister();
   const showPending = useDelayedPending(riderRegister.isPending);
+  const agreement = useSignupAgreement();
 
   const form = useForm<RiderRegisterInput>({
     resolver: zodResolver(riderRegisterSchema),
@@ -46,7 +49,11 @@ export const RiderRegisterForm = ({
   });
 
   const submitRiderRegistration = form.handleSubmit(async (values) => {
-    await riderRegister.mutateAsync(values).catch(() => undefined);
+    if (!agreement.confirmAcceptance()) return;
+    const { acceptedPolicyVersionIds } = agreement;
+    await riderRegister
+      .mutateAsync({ ...values, acceptedPolicyVersionIds })
+      .catch(() => agreement.refreshDocuments());
   });
 
   return (
@@ -122,6 +129,8 @@ export const RiderRegisterForm = ({
               </FormItem>
             )}
           />
+
+          <SignupAgreementField agreement={agreement} />
 
           <Button
             type="submit"

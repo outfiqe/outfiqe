@@ -1,6 +1,7 @@
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { UserRole } from "#generated/prisma/enums.js";
 import { PostLayout, TagReviewStatus } from "#generated/prisma/enums.js";
+import type { AfterCommitEffect } from "#lib/after-commit.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { requireApprovedCreator } from "#lib/creator-guard.utils.js";
 import { extractHashtags } from "#lib/hashtags.utils.js";
@@ -12,6 +13,7 @@ import { platformSettingsService } from "#modules/platform-settings/platform-set
 import { productRepository } from "#modules/products/product.repository.js";
 import { productService } from "#modules/products/product.service.js";
 import type { ProductRecord } from "#modules/products/product.types.js";
+import type { DbClient } from "#types/db.types.js";
 
 import { creatorLookCommentService } from "./comments/comment.service.js";
 import { creatorLookErrors } from "./creator-look.errors.js";
@@ -292,6 +294,31 @@ export const creatorLookService = {
         targetId: lookId,
       });
     }
+  },
+
+  async removeReportedLook(
+    lookId: string,
+    moderatorId: string,
+    tx: DbClient,
+  ): Promise<AfterCommitEffect> {
+    const existing = await creatorLookRepository.findActiveByIdForRemoval(lookId, tx);
+    if (!existing) throw creatorLookErrors.dropNotFound();
+
+    await creatorLookRepository.softDelete(lookId, tx);
+
+    return async () => {
+      await Promise.all(
+        existing.taggedProducts.map((tag) => productService.recountWornBy(tag.productId)),
+      );
+      await platformAudit.record({
+        actorUserId: moderatorId,
+        action: PLATFORM_AUDIT_ACTION.CREATOR_LOOK_REMOVED_BY_ADMIN,
+        summary: `Removed a drop by ${existing.creatorId}`,
+        onBehalfOfUserId: existing.creatorId,
+        targetType: CREATOR_LOOK_AUDIT_TARGET,
+        targetId: lookId,
+      });
+    };
   },
 
   async adminListLooks(query: AdminListLooksQuery): Promise<AdminLookPage> {

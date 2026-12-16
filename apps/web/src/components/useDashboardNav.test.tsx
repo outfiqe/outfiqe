@@ -127,7 +127,7 @@ describe("useDashboardNav", () => {
     expect(result.current.accountLabel).not.toBe("Staff account");
   });
 
-  it("gives riders their own menu: visits, earnings, security and support", () => {
+  it("gives riders their own menu: visits, earnings, security, privacy and support", () => {
     vi.mocked(useFeatureFlag).mockReturnValue(true);
     mockAuth(UserRole.RIDER);
 
@@ -137,6 +137,7 @@ describe("useDashboardNav", () => {
       "/rider",
       "/rider/earnings",
       "/settings/security",
+      "/settings/privacy",
       "/support",
     ]);
     expect(result.current.accountLabel).toBe("Rider account");

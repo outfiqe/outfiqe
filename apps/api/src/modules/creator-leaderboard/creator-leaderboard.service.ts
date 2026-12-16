@@ -1,10 +1,7 @@
 import { DomainEvents, eventBus } from "#events/event-bus.js";
-import {
-  AccountStatus,
-  CreatorLeaderboardCategory,
-  CreatorStatus,
-} from "#generated/prisma/enums.js";
+import { CreatorLeaderboardCategory, CreatorStatus } from "#generated/prisma/enums.js";
 import { currentIsoWeekKey, previousIsoWeekKey } from "#lib/iso-week.utils.js";
+import { isPubliclyVisiblePerson } from "#lib/person-visibility.utils.js";
 import logger from "#lib/winston.utils.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
@@ -35,7 +32,7 @@ const STATS_DERIVED_CATEGORIES: CreatorLeaderboardCategory[] = [
 
 const isEligibleForLeaderboard = (creator: UserRecord | undefined): creator is UserRecord =>
   creator !== undefined &&
-  creator.accountStatus === AccountStatus.ACTIVE &&
+  isPubliclyVisiblePerson(creator) &&
   creator.creatorStatus === CreatorStatus.APPROVED &&
   !creator.hideFromLeaderboards;
 
@@ -114,7 +111,7 @@ const getTop = async (
     : currentTop;
 
   const [creators, previousRanks] = await Promise.all([
-    userRepository.findManyByIds(top.map(({ member }) => member)),
+    userRepository.findVisibleManyByIds(top.map(({ member }) => member)),
     isAwaitingFirstRecompute
       ? Promise.resolve(top.map(() => null))
       : Promise.all(

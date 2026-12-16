@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import {
+  AccountStatus,
   IdentityDocumentType,
   RiderEmploymentType,
   RiderStatus,
@@ -298,5 +299,33 @@ describe("managing riders", () => {
     expect(response.body.data.items).toEqual([
       expect.objectContaining({ id: riderId, hubName: hub.name }),
     ]);
+  });
+
+  it("leaves riders whose account is closed out of the active list used to pick a rider", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:logistics:read");
+    const hub = await createHub();
+    const { riderId: openRiderId } = await createRiderSession({ hubId: hub.id });
+    const { riderId: closedRiderId, userId: closedUserId } = await createRiderSession({
+      hubId: hub.id,
+    });
+    await prisma.user.update({
+      where: { id: closedUserId },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+
+    const activeOnly = await request(testApp)
+      .get(RIDERS_PATH)
+      .query({ hubId: hub.id, status: RiderStatus.ACTIVE })
+      .set("Authorization", authHeader);
+    const everyone = await request(testApp)
+      .get(RIDERS_PATH)
+      .query({ hubId: hub.id })
+      .set("Authorization", authHeader);
+
+    expect(activeOnly.body.data.items.map(({ id }: { id: string }) => id)).toEqual([openRiderId]);
+    expect(everyone.body.data.items.map(({ id }: { id: string }) => id).sort()).toEqual(
+      [openRiderId, closedRiderId].sort(),
+    );
   });
 });

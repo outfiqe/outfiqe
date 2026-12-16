@@ -21,6 +21,7 @@ import type {
   ReturnOrderBody,
 } from "./order.schemas.js";
 import { orderService } from "./order.service.js";
+import { receiptService } from "./receipt/receipt.service.js";
 
 const BUYER_CANCEL_DEFAULT_REASON = "Cancelled by buyer";
 
@@ -48,6 +49,20 @@ export const orderController = {
 
     const order = await orderService.getOrder(userId, orderId);
     sendSuccess(res, order, "Order.");
+  },
+
+  async getReceipt(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const { orderId } = validated.params<OrderIdParam>(res);
+
+    const receipt = await receiptService.getForBuyer(userId, orderId);
+    sendSuccess(res, receipt, "Order receipt.");
+  },
+
+  async getReceiptAdmin(_req: Request, res: Response) {
+    const { orderId } = validated.params<OrderIdParam>(res);
+    const receipt = await receiptService.getForPlatform(orderId);
+    sendSuccess(res, receipt, "Order receipt.");
   },
 
   async list(_req: Request, res: Response) {

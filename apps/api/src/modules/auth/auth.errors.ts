@@ -35,6 +35,9 @@ export const authErrors = {
   invalidCredentials: () =>
     new AppError("INVALID_CREDENTIALS", "Incorrect password.", HTTP_STATUS.UNAUTHORIZED),
 
+  accountClosed: () =>
+    new AppError("ACCOUNT_CLOSED", "This account has been closed.", HTTP_STATUS.FORBIDDEN),
+
   missingToken: () =>
     new AppError("MISSING_TOKEN", "No refresh token provided.", HTTP_STATUS.UNAUTHORIZED),
 

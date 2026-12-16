@@ -75,6 +75,39 @@ export const brandRejectedTemplate = (
   }),
 });
 
+export const brandVerificationApprovedTemplate = (
+  brandName: string,
+  complianceUrl: string,
+): { subject: string; html: string } => ({
+  subject: `The business details for ${brandName} are verified`,
+  html: renderEmailLayout({
+    preheader: "Your business verification is complete.",
+    bodyHtml: `
+      ${emailStatusPill("Verified", "success")}
+      ${emailHeading(`${brandName} is verified`)}
+      ${emailLede("We checked the business details you sent and they are verified.")}
+      ${emailButtonHtml("View your compliance page", complianceUrl)}
+    `,
+  }),
+});
+
+export const brandVerificationRejectedTemplate = (
+  brandName: string,
+  reason: string,
+  complianceUrl: string,
+): { subject: string; html: string } => ({
+  subject: `The business details for ${brandName} need changes`,
+  html: renderEmailLayout({
+    preheader: "Your business verification needs changes.",
+    bodyHtml: `
+      ${emailHeading("Your business details need changes")}
+      ${emailLede(`We couldn't verify the details sent for ${brandName}. Update them and send them again.`)}
+      ${paragraphsHtml(reason)}
+      ${emailButtonHtml("Update your details", complianceUrl)}
+    `,
+  }),
+});
+
 export const productApprovedTemplate = (
   productName: string,
 ): { subject: string; html: string } => ({

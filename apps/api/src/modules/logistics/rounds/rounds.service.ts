@@ -2,6 +2,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import {
+  AccountStatus,
   RiderStatus,
   RiderTaskStatus,
   TrackingEventCode,
@@ -48,6 +49,8 @@ const requireAssignableRider = async (riderId: string) => {
       HTTP_STATUS.CONFLICT,
     );
   }
+  if (rider.user.accountStatus !== AccountStatus.ACTIVE)
+    throw logisticsErrors.riderAccountInactive();
   return rider;
 };
 

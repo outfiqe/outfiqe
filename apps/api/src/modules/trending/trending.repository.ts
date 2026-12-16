@@ -1,5 +1,6 @@
 import { millisecondsInDay, millisecondsInHour } from "date-fns/constants";
 
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { AccountStatus, ProductStatus } from "#generated/prisma/enums.js";
@@ -142,7 +143,7 @@ export const trendingRepository = {
         id: { in: productIds },
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
       },
       select: { id: true, brandId: true, productTypeId: true, createdAt: true },
     });

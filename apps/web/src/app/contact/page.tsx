@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { getBusinessDetailsServer } from "@/features/business-details/api/businessDetailsServer";
+import { BusinessDetailList } from "@/features/business-details/components/BusinessDetailList";
+import { groupBusinessDetails } from "@/features/business-details/utils/groupBusinessDetails";
 import { MarketingHero, MarketingSection, MarketingShell } from "@/features/marketing";
 import { buildPageMetadata, contactEmail, socialProfileUrls } from "@/shared/seo";
 
@@ -30,67 +33,82 @@ const channels = [
   },
 ];
 
-const ContactPage = () => (
-  <MarketingShell
-    width="prose"
-    breadcrumbs={[
-      { name: "Home", path: "/" },
-      { name: "Contact", path: "/contact" },
-    ]}
-  >
-    <MarketingHero
-      eyebrow="Contact"
-      title="Get in touch"
-      lede="Choose the option that fits what you need. For most order questions, the help centre is the quickest way to an answer."
-    />
+const ContactPage = async () => {
+  const { companyRows, grievanceRows } = groupBusinessDetails(await getBusinessDetailsServer());
 
-    <div className="mt-12 space-y-8">
-      {channels.map((channel) => (
-        <div key={channel.heading} className="border-t-2 border-foreground pt-4">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">
-            {channel.heading}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{channel.body}</p>
-          <Link
-            href={channel.action.href}
-            className="mt-3 inline-block text-sm font-medium text-foreground underline underline-offset-2"
-          >
-            {channel.action.label}
-          </Link>
-        </div>
-      ))}
-    </div>
+  return (
+    <MarketingShell
+      width="prose"
+      breadcrumbs={[
+        { name: "Home", path: "/" },
+        { name: "Contact", path: "/contact" },
+      ]}
+    >
+      <MarketingHero
+        eyebrow="Contact"
+        title="Get in touch"
+        lede="Choose the option that fits what you need. For most order questions, the help centre is the quickest way to an answer."
+      />
 
-    {contactEmail || socialProfileUrls.length > 0 ? (
-      <MarketingSection heading="Reach us directly">
-        <ul className="space-y-2 text-sm text-muted-foreground">
-          {contactEmail ? (
-            <li>
-              Email:{" "}
-              <a
-                href={`mailto:${contactEmail}`}
-                className="font-medium text-foreground underline underline-offset-2"
-              >
-                {contactEmail}
-              </a>
-            </li>
-          ) : null}
-          {socialProfileUrls.map((url) => (
-            <li key={url}>
-              <a
-                href={url}
-                rel="me noopener noreferrer"
-                target="_blank"
-                className="font-medium text-foreground underline underline-offset-2"
-              >
-                {url.replace(/^https?:\/\//, "")}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </MarketingSection>
-    ) : null}
-  </MarketingShell>
-);
+      <div className="mt-12 space-y-8">
+        {channels.map((channel) => (
+          <div key={channel.heading} className="border-t-2 border-foreground pt-4">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">
+              {channel.heading}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{channel.body}</p>
+            <Link
+              href={channel.action.href}
+              className="mt-3 inline-block text-sm font-medium text-foreground underline underline-offset-2"
+            >
+              {channel.action.label}
+            </Link>
+          </div>
+        ))}
+      </div>
+
+      {contactEmail || socialProfileUrls.length > 0 ? (
+        <MarketingSection heading="Reach us directly">
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            {contactEmail ? (
+              <li>
+                Email:{" "}
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="font-medium text-foreground underline underline-offset-2"
+                >
+                  {contactEmail}
+                </a>
+              </li>
+            ) : null}
+            {socialProfileUrls.map((url) => (
+              <li key={url}>
+                <a
+                  href={url}
+                  rel="me noopener noreferrer"
+                  target="_blank"
+                  className="font-medium text-foreground underline underline-offset-2"
+                >
+                  {url.replace(/^https?:\/\//, "")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </MarketingSection>
+      ) : null}
+
+      {companyRows.length > 0 && (
+        <MarketingSection heading="Company details">
+          <BusinessDetailList rows={companyRows} />
+        </MarketingSection>
+      )}
+      {grievanceRows.length > 0 && (
+        <MarketingSection heading="Grievance officer">
+          <BusinessDetailList rows={grievanceRows} />
+        </MarketingSection>
+      )}
+    </MarketingShell>
+  );
+};
 
 export default ContactPage;

@@ -1,8 +1,10 @@
+import { DEACTIVATED_PERSON_NAME } from "#constants/person-visibility.constants.js";
 import type { MessageBroadcastPayload } from "#events/event-bus.types.js";
 import { MessageKind } from "#generated/prisma/enums.js";
+import { toShownPerson } from "#lib/person-visibility.utils.js";
 
 import { CHAT_SYSTEM_EVENT } from "../chat.constants.js";
-import type { ConversationParticipantSummary } from "../conversations/conversation.types.js";
+import type { ChatPersonRow } from "../conversations/conversation.utils.js";
 import {
   type ChatMemberReference,
   type ChatSystemEvent,
@@ -65,6 +67,26 @@ export const parseSystemEvent = (storedEvent: unknown): ChatSystemEvent | null =
   return parsed.success ? parsed.data : null;
 };
 
+export const peopleNamedBySystemEvent = (event: ChatSystemEvent | null): string[] => {
+  if (!event) return [];
+  if ("members" in event) return event.members.map(({ id }) => id);
+  if ("member" in event) return [event.member.id];
+  return [];
+};
+
+export const hideSystemEventNames = (
+  event: ChatSystemEvent | null,
+  hiddenPersonIds: ReadonlySet<string>,
+): ChatSystemEvent | null => {
+  const hideName = (member: ChatMemberReference): ChatMemberReference =>
+    hiddenPersonIds.has(member.id) ? { ...member, name: DEACTIVATED_PERSON_NAME } : member;
+
+  if (!event) return null;
+  if ("members" in event) return { ...event, members: event.members.map(hideName) };
+  if ("member" in event) return { ...event, member: hideName(event.member) };
+  return event;
+};
+
 export const usersNotifiedBySystemEvent = (event: ChatSystemEvent | null): string[] =>
   event?.type === CHAT_SYSTEM_EVENT.MEMBERS_ADDED ? event.members.map(({ id }) => id) : [];
 
@@ -72,7 +94,7 @@ type MessageRow = {
   id: string;
   conversationId: string;
   senderId: string;
-  sender: ConversationParticipantSummary;
+  sender: ChatPersonRow;
   kind: MessageKind;
   systemEvent: unknown;
   outfitId: string | null;
@@ -107,13 +129,14 @@ export const toMessageBroadcast = (
   recipientIds: string[],
 ): MessageBroadcastPayload => {
   const { id, conversationId, senderId, sender, kind, body, attachments, createdAt } = message;
+  const shownSender = toShownPerson(sender);
   return {
     id,
     conversationId,
     senderId,
-    senderName: sender.name,
-    senderHandle: sender.handle,
-    senderAvatarUrl: sender.avatarUrl,
+    senderName: shownSender.name,
+    senderHandle: shownSender.handle,
+    senderAvatarUrl: shownSender.avatarUrl,
     kind,
     systemEvent: kind === MessageKind.SYSTEM ? parseSystemEvent(message.systemEvent) : null,
     outfitId: message.outfitId,
@@ -134,6 +157,7 @@ export const toMessageRecord = (
   row: MessageRow,
   callerId: string,
   otherReaders: ReaderCursor | null,
+  hiddenPersonIds: ReadonlySet<string> = new Set(),
 ): MessageRecord => {
   const isMine = row.senderId === callerId;
   const isUserMessage = row.kind === MessageKind.USER;
@@ -144,9 +168,12 @@ export const toMessageRecord = (
     id: row.id,
     conversationId: row.conversationId,
     senderId: row.senderId,
-    sender: row.sender,
+    sender: toShownPerson(row.sender, callerId),
     kind: row.kind,
-    systemEvent: row.kind === MessageKind.SYSTEM ? parseSystemEvent(row.systemEvent) : null,
+    systemEvent:
+      row.kind === MessageKind.SYSTEM
+        ? hideSystemEventNames(parseSystemEvent(row.systemEvent), hiddenPersonIds)
+        : null,
     outfitId: row.outfitId,
     body: row.body,
     attachments: row.attachments,

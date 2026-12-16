@@ -6,6 +6,7 @@ import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { computeViewerEngagementAffinity } from "#lib/creator-engagement-affinity.utils.js";
 import { decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
+import { visiblePersonSql } from "#lib/person-visibility.utils.js";
 import { applyDiversity } from "#lib/trend-scoring.utils.js";
 import logger from "#lib/winston.utils.js";
 import { cacheService } from "#redis/cache.service.js";
@@ -68,6 +69,10 @@ const listRecentFollowedLookIds = async (
       WHERE creator_id IN (${Prisma.join(followedCreatorIds)})
         AND deleted_at IS NULL
         AND created_at >= ${since}
+        AND EXISTS (
+          SELECT 1 FROM users u
+          WHERE u.id = creator_looks.creator_id AND ${visiblePersonSql("u")}
+        )
     ) ranked
     WHERE rank_in_creator <= ${FOR_YOU_MAX_PER_CREATOR}
     ORDER BY created_at DESC

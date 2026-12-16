@@ -1,12 +1,11 @@
 import { AlertTriangle } from "lucide-react";
 
-interface LegalDocumentProps {
+type LegalDocumentProps = {
   title: string;
-  summary: string;
-  lastReviewed: string;
+  summary?: string;
   status: "draft" | "published";
   children: React.ReactNode;
-}
+} & ({ lastReviewed: string; metaLine?: never } | { metaLine: string; lastReviewed?: never });
 
 const proseClasses = [
   "mt-10 space-y-4 text-sm leading-relaxed text-muted-foreground",
@@ -21,6 +20,7 @@ export const LegalDocument = ({
   title,
   summary,
   lastReviewed,
+  metaLine,
   status,
   children,
 }: LegalDocumentProps) => (
@@ -29,9 +29,9 @@ export const LegalDocument = ({
     <h1 className="mt-3 font-display text-2xl font-bold leading-tight text-foreground sm:text-4xl lg:text-5xl">
       {title}
     </h1>
-    <p className="mt-4 max-w-2xl text-sm text-muted-foreground">{summary}</p>
+    {summary && <p className="mt-4 max-w-2xl text-sm text-muted-foreground">{summary}</p>}
     <p className="mt-3 text-xs uppercase tracking-wide text-muted-foreground">
-      Last reviewed: {lastReviewed}
+      {metaLine ?? `Last reviewed: ${lastReviewed}`}
     </p>
 
     {status === "draft" ? (

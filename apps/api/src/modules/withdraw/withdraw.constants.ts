@@ -1,4 +1,8 @@
-import { WithdrawOwnerType, WithdrawWindowType } from "#generated/prisma/enums.js";
+import {
+  WithdrawOwnerType,
+  WithdrawRequestStatus,
+  WithdrawWindowType,
+} from "#generated/prisma/enums.js";
 
 type WithdrawPolicyDefaults = {
   minAmount: number;
@@ -37,3 +41,9 @@ export const DEFAULT_WITHDRAW_POLICY: Record<WithdrawOwnerType, WithdrawPolicyDe
     processingNoteText: "Processed manually, 3-5 business days after approval.",
   },
 };
+
+export const RESERVED_WITHDRAW_STATUSES: WithdrawRequestStatus[] = [
+  WithdrawRequestStatus.PENDING,
+  WithdrawRequestStatus.UNDER_REVIEW,
+  WithdrawRequestStatus.APPROVED,
+];

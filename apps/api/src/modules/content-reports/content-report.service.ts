@@ -1,18 +1,27 @@
+import { env } from "#config/env.config.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import type { UserRole } from "#generated/prisma/enums.js";
 import { ContentReportStatus, ContentReportTarget } from "#generated/prisma/enums.js";
+import { type AfterCommitEffect, NO_AFTER_COMMIT_EFFECT } from "#lib/after-commit.utils.js";
 import { assertCanEngage } from "#lib/engagement-guard.utils.js";
 import { hashToken } from "#lib/opaque-token.utils.js";
 import { isLikelyBotUserAgent } from "#lib/user-agent.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
-import { creatorLookRepository } from "#modules/creator-looks/creator-look.repository.js";
 import { creatorLookService } from "#modules/creator-looks/creator-look.service.js";
+import {
+  computePurgeAfter,
+  toModerationDecision,
+} from "#modules/moderation-records/moderation-record.utils.js";
 import { outfitPhotoService } from "#modules/outfits/photos/photo.service.js";
-import { outfitSocialRepository } from "#modules/outfits/social/social.repository.js";
 import { outfitSocialService } from "#modules/outfits/social/social.service.js";
 import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
 import { platformAccessService } from "#modules/platform-access/platform-access.service.js";
+import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
+import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
+import { productRepository } from "#modules/products/product.repository.js";
 
+import { CONTENT_REPORT_AUDIT_TARGET_TYPE } from "./content-report.constants.js";
 import { contentReportRepository } from "./content-report.repository.js";
 import {
   CONTENT_REPORT_RESOLUTION_ACTION,
@@ -29,32 +38,37 @@ type SubmitReportContext = {
 };
 
 const removeReportedContent = async (
+  tx: Prisma.TransactionClient,
   targetType: ContentReportTarget,
   targetId: string,
-  principal: { userId: string; role: UserRole },
-): Promise<void> => {
+  moderatorId: string,
+): Promise<AfterCommitEffect> => {
   switch (targetType) {
     case ContentReportTarget.CREATOR_LOOK:
-      await creatorLookService.remove(targetId, principal);
-      return;
-    case ContentReportTarget.CREATOR_LOOK_COMMENT: {
-      const comment = await creatorLookRepository.findCommentById(targetId);
-      if (!comment) return;
-      await creatorLookService.removeComment(comment.creatorLookId, targetId, principal);
-      return;
-    }
+      return creatorLookService.removeReportedLook(targetId, moderatorId, tx);
+    case ContentReportTarget.CREATOR_LOOK_COMMENT:
+      return creatorLookService.removeReportedComment(targetId, moderatorId, tx);
     case ContentReportTarget.OUTFIT_BUILD:
-      await outfitSocialService.removeBuild(principal, targetId);
-      return;
-    case ContentReportTarget.OUTFIT_BUILD_COMMENT: {
-      const comment = await outfitSocialRepository.findComment(targetId);
-      if (!comment) return;
-      await outfitSocialService.removeComment(principal, comment.outfitId, targetId);
-      return;
-    }
+      return outfitSocialService.removeReportedBuild(moderatorId, targetId, tx);
+    case ContentReportTarget.OUTFIT_BUILD_COMMENT:
+      return outfitSocialService.removeReportedComment(moderatorId, targetId, tx);
     case ContentReportTarget.OUTFIT_PHOTO:
-      await outfitPhotoService.removeReportedPhoto(principal, targetId);
-      return;
+      return outfitPhotoService.removeReportedPhoto(moderatorId, targetId, tx);
+    case ContentReportTarget.PRODUCT: {
+      const { id } = await productRepository.reject(targetId, moderatorId, tx);
+      return () =>
+        platformAudit.record({
+          actorUserId: moderatorId,
+          action: PLATFORM_AUDIT_ACTION.PRODUCT_REJECTED,
+          summary: "Took a reported product off the storefront",
+          targetType: "product",
+          targetId: id,
+        });
+    }
+    default: {
+      const unhandledTargetType: never = targetType;
+      throw new Error(`Unhandled content report target: ${unhandledTargetType}`);
+    }
   }
 };
 
@@ -122,9 +136,9 @@ export const contentReportService = {
     }
 
     const { targetType, targetId } = report;
+    const isRemovingContent = action === CONTENT_REPORT_RESOLUTION_ACTION.REMOVE_CONTENT;
 
-    let contentRemoved = false;
-    if (action === CONTENT_REPORT_RESOLUTION_ACTION.REMOVE_CONTENT) {
+    if (isRemovingContent) {
       const canModerate = await platformAccessService.principalHasPermission(
         principal,
         CONTENT_MODERATE_PERMISSION_KEY,
@@ -136,24 +150,58 @@ export const contentReportService = {
           HTTP_STATUS.FORBIDDEN,
         );
       }
-
-      const target = await contentReportRepository.findReportableTarget(targetType, targetId);
-      if (target) {
-        await removeReportedContent(targetType, targetId, principal);
-        await contentReportRepository.incrementUserFlagCount(target.authorId);
-        contentRemoved = true;
-      }
     }
 
-    await contentReportRepository.markResolved(reportId, {
-      status:
-        action === CONTENT_REPORT_RESOLUTION_ACTION.REMOVE_CONTENT
-          ? ContentReportStatus.ACTIONED
-          : ContentReportStatus.DISMISSED,
-      resolutionNote: note ?? null,
-      resolvedById: principal.userId,
-    });
+    const target = await contentReportRepository.findReportableTarget(targetType, targetId);
+    const resolvedAt = new Date();
+    const decision = toModerationDecision(action);
 
-    return { contentRemoved };
+    const shouldRemoveContent = isRemovingContent && target !== null;
+
+    const runAfterCommitEffect = await contentReportRepository.resolveWithModerationRecord(
+      {
+        reportId,
+        status: isRemovingContent ? ContentReportStatus.ACTIONED : ContentReportStatus.DISMISSED,
+        resolutionNote: note ?? null,
+        resolvedById: principal.userId,
+        resolvedAt,
+        moderationRecord: {
+          targetType,
+          targetId,
+          reportReason: report.reason,
+          reportNote: report.note,
+          reportedAt: report.createdAt,
+          decision,
+          decisionNote: note ?? null,
+          targetExisted: target !== null,
+          purgeAfter: computePurgeAfter(resolvedAt, env.MODERATION_RECORD_RETENTION_DAYS),
+        },
+      },
+      async (tx) => {
+        if (!shouldRemoveContent) return NO_AFTER_COMMIT_EFFECT;
+        const afterCommitEffect = await removeReportedContent(
+          tx,
+          targetType,
+          targetId,
+          principal.userId,
+        );
+        if (target.authorId) {
+          await contentReportRepository.incrementUserFlagCount(target.authorId, tx);
+        }
+        return afterCommitEffect;
+      },
+    );
+
+    await platformAudit.record({
+      actorUserId: principal.userId,
+      action: PLATFORM_AUDIT_ACTION.CONTENT_REPORT_RESOLVED,
+      summary: `Resolved a content report (${decision})`,
+      targetType: CONTENT_REPORT_AUDIT_TARGET_TYPE,
+      targetId: reportId,
+      metadata: { decision, reportedTargetType: targetType, reportedTargetId: targetId },
+    });
+    await runAfterCommitEffect();
+
+    return { contentRemoved: shouldRemoveContent };
   },
 };

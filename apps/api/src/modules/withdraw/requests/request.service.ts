@@ -5,27 +5,22 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { withdrawRequestReceivedInternalTemplate } from "#email-templates/order.templates.js";
 import { Prisma } from "#generated/prisma/client.js";
-import {
-  BrandPayoutStatus,
-  CommissionStatus,
-  OutfitOfferPayoutStatus,
-  WithdrawRequestStatus,
-} from "#generated/prisma/enums.js";
+import { WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import { lockAccountAndCheckOpen } from "#lib/account-lock.utils.js";
 import { requireBrandId } from "#lib/brand-guard.utils.js";
 import { requireCommissionEarner } from "#lib/creator-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { authErrors } from "#modules/auth/auth.errors.js";
 import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repository.js";
 import { brandBankAccountRepository } from "#modules/brand-bank-accounts/brand-bank-account.repository.js";
-import { brandPayoutRepository } from "#modules/brand-payouts/brand-payout.repository.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
-import { commissionRepository } from "#modules/commissions/commission.repository.js";
 import { logisticsRiderPayRepository } from "#modules/logistics/rider-pay/rider-pay.repository.js";
-import { outfitOfferRepository } from "#modules/outfit-offers/outfit-offer.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
+import { getAvailableLedgerBalance, getPayableBalance } from "../withdraw.balance.js";
 import { withdrawRepository } from "../withdraw.repository.js";
 import type { CreateWithdrawRequestBody, ListWithdrawRequestsQuery } from "../withdraw.schemas.js";
 import type {
@@ -48,37 +43,6 @@ const resolveOwner = async (
   }
   const brandId = await requireBrandId(userId);
   return { ownerType, brandId };
-};
-
-const sumAvailableLedgerRows = async (owner: OwnerContext): Promise<number> => {
-  if (owner.ownerType === "CREATOR") {
-    const [commissionSums, offerPayoutSums, availableRiderEarnings] = await Promise.all([
-      commissionRepository.sumByStatusForCreator(owner.creatorId),
-      outfitOfferRepository.sumPayoutsByStatusForCreator(owner.creatorId),
-      logisticsRiderPayRepository.sumAvailableForUser(owner.creatorId),
-    ]);
-    return (
-      (commissionSums[CommissionStatus.AVAILABLE] ?? 0) +
-      (offerPayoutSums[OutfitOfferPayoutStatus.AVAILABLE] ?? 0) +
-      availableRiderEarnings
-    );
-  }
-  const [payoutSums, buildCommissionSums] = await Promise.all([
-    brandPayoutRepository.sumByStatusForBrand(owner.brandId),
-    commissionRepository.sumByStatusForBrand(owner.brandId),
-  ]);
-  return (
-    (payoutSums[BrandPayoutStatus.AVAILABLE] ?? 0) +
-    (buildCommissionSums[CommissionStatus.AVAILABLE] ?? 0)
-  );
-};
-
-const getAvailableLedgerBalance = async (owner: OwnerContext): Promise<number> => {
-  const [availableRowTotal, unspentClaimedAmount] = await Promise.all([
-    sumAvailableLedgerRows(owner),
-    withdrawRepository.sumUnspentClaimedAmount(owner),
-  ]);
-  return availableRowTotal + unspentClaimedAmount;
 };
 
 const hasVerifiedBankAccount = async (
@@ -199,9 +163,9 @@ const assertAmountCoveredByBalance = async (
   }
 };
 
-const emailOpsAboutWithdrawRequest = async (
+export const emailOpsAboutWithdrawRequest = async (
   owner: WithdrawOwner,
-  { ownerType, amount }: CreateWithdrawRequestBody,
+  { ownerType, amount }: Pick<CreateWithdrawRequestBody, "ownerType" | "amount">,
 ): Promise<void> => {
   const ownerName = await getOwnerDisplayName(owner);
   const { subject, html } = withdrawRequestReceivedInternalTemplate({
@@ -230,9 +194,7 @@ export const withdrawRequestService = {
     const attemptsUsed = await withdrawRepository.countRequestsSince(owner, window.windowStart);
     const attemptsRemaining = Math.max(0, policy.maxAttemptsPerWindow - attemptsUsed);
 
-    const reserved = await withdrawRepository.sumReservedAmount(owner);
-    const ledgerAvailable = await getAvailableLedgerBalance(owner);
-    const availableBalance = Math.max(0, ledgerAvailable - reserved);
+    const availableBalance = await getPayableBalance(owner);
 
     const mostRecentRejection = await withdrawRepository.findMostRecentRejection(owner);
     const cooldownEndsAt =
@@ -278,6 +240,7 @@ export const withdrawRequestService = {
     try {
       const request = await prisma.$transaction(
         async (tx) => {
+          if (!(await lockAccountAndCheckOpen(userId, tx))) throw authErrors.accountClosed();
           const policy = await withdrawRepository.getOrCreateActivePolicy(body.ownerType, tx);
           await assertWindowOpenWithAttemptsLeft(tx, owner, policy);
           await assertNotInRejectionCooldown(tx, owner, policy);

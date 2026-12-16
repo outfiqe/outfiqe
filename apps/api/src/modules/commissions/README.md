@@ -17,7 +17,7 @@ views for people and brands.
   check, overlap list, price test) and writing every tier change to the platform audit log.
 - `commission.repository.ts` — all Prisma access: tiers, commission rows, sums by status for a
   person or a brand, and the claim helpers `withdraw` uses.
-- `commission.lifecycle.ts` — the hourly sweep that approves and voids pending rows.
+- `commission.lifecycle.ts` — the hourly sweep that voids late commissions on closed accounts, approves pending rows and voids cancelled ones.
 - `commission.utils.ts` — mappers, `splitBuildCommission`, `findOverlappingTierIds`,
   `parseCommissionTierRow`.
 - `commission.constants.ts`, `commission.types.ts`, `commission.schemas.ts`.
@@ -87,9 +87,39 @@ The lifecycle is `PENDING → APPROVED → AVAILABLE → PAID/VOIDED`, but the s
 from `PENDING` to `AVAILABLE` once the return window clears, stamping `approvedAt` and
 `availableAt` together. Both timestamps stay in case a real holding period is added later.
 
+## Holding a commission
+
+`heldAt` and `heldReason` mark an unpaid commission (pending, approved or available) as disputed.
+A held commission, whether it is owed to a creator or to a brand for an outfit build, is not
+counted in the available balance, is not picked for a withdrawal and cannot be marked paid. It can still be voided. Staff hold and release it with
+`POST /:id/hold` and `POST /:id/release`; each is written to the platform audit log
+(`commission.held` with the reason, `commission.released`). The earnings dashboards still show the commission under
+its normal status.
+
+## Held for an account closure review
+
+A commission created while its earner has a `PENDING` account closure request is held at checkout
+with `heldForClosureRequestId` set, and `heldReason` naming the review. It is distinguishable from a
+staff hold: `POST /:id/release` refuses it, and `countUnavailableForCreator` skips it so it never
+blocks the closure. The `account-privacy` module releases these rows (clears the three hold fields)
+when the request is cancelled or withdrawn, and voids them when the closure completes. The hourly
+sweep may still move a held `PENDING` row to `AVAILABLE` after the return window, but a held row never
+counts toward the available balance or a withdrawal. A balance given up at closure is voided with
+"Forfeited by the holder at account closure." and shows that reason in the ledger.
+
 ## What voids a commission
 
-The sweep voids `PENDING` rows on cancelled orders and failed payments. An admin cancel and an
+The sweep first voids every `PENDING`, `APPROVED` or `AVAILABLE` person commission whose creator's
+account is closed (`CLOSURE_REQUESTED`, `ERASURE_PENDING`, `ERASED`) with
+`CREATOR_ACCOUNT_CLOSED_LATE_VOID_REASON`, so Outfiqe keeps a commission that settles after a
+closure. Brand rows and creators with an open withdrawal request are skipped, because an open
+request reserves its amount against the available balance. It then voids `PENDING` rows on
+cancelled orders and failed payments. An admin cancel and an
 admin "Returned / returned to origin" (`orders`) void every row that is not yet paid
 (`voidForOrder`). Rows already `PAID` are left as they are and counted, so the return can flag a
 manual clawback.
+
+Checkout also records a commission as `VOIDED` from the start, with
+`CREATOR_ACCOUNT_CLOSED_VOID_REASON`, when its creator's account has closed between attribution
+and settlement. Creators of an order are looked up in one query, and no earning notification is
+sent for a voided row.

@@ -39,6 +39,7 @@ export const PLATFORM_NAV_KEYS = [
   "platform-settings",
   "platform-audit",
   "platform-jobs",
+  "compliance",
 ] as const;
 
 export type PlatformNavKey = (typeof PLATFORM_NAV_KEYS)[number];

@@ -1,7 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SiteFooter } from "./SiteFooter";
+
+vi.mock("./FooterBusinessDetails", () => ({ FooterBusinessDetails: () => null }));
 import { FOOTER_ESSENTIAL_LINKS, FOOTER_LINK_GROUPS } from "./siteFooter.constants";
 
 const ALL_GROUP_LINKS = FOOTER_LINK_GROUPS.flatMap(({ links }) => links);

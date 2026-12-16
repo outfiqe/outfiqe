@@ -3,6 +3,7 @@ import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { FollowTargetType } from "#generated/prisma/enums.js";
 import { assertCanEngage } from "#lib/engagement-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
+import { isPubliclyVisiblePerson } from "#lib/person-visibility.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { leaderboardService } from "#modules/leaderboard/leaderboard.service.js";
@@ -28,14 +29,33 @@ import {
   toPrismaTargetType,
 } from "./follow.utils.js";
 
+const targetNotFoundError = (targetType: FollowTargetType): AppError => {
+  const label = targetType === FollowTargetType.USER ? "User" : "Brand";
+  return new AppError("NOT_FOUND", `${label} not found.`, HTTP_STATUS.NOT_FOUND);
+};
+
 const requireTarget = async (targetType: FollowTargetType, targetId: string): Promise<void> => {
   const exists =
     targetType === FollowTargetType.USER
       ? await userRepository.findById(targetId)
       : await brandRepository.findById(targetId);
-  if (!exists) {
-    const label = targetType === FollowTargetType.USER ? "User" : "Brand";
-    throw new AppError("NOT_FOUND", `${label} not found.`, HTTP_STATUS.NOT_FOUND);
+  if (!exists) throw targetNotFoundError(targetType);
+};
+
+const isHiddenPerson = async (userId: string, viewerId: string | undefined): Promise<boolean> => {
+  if (userId === viewerId) return false;
+  const user = await userRepository.findById(userId);
+  return user !== null && !isPubliclyVisiblePerson(user);
+};
+
+const requireShownTarget = async (
+  targetType: FollowTargetType,
+  targetId: string,
+  viewerId: string | undefined,
+): Promise<void> => {
+  await requireTarget(targetType, targetId);
+  if (targetType === FollowTargetType.USER && (await isHiddenPerson(targetId, viewerId))) {
+    throw targetNotFoundError(targetType);
   }
 };
 
@@ -60,7 +80,7 @@ export const followService = {
       );
     }
 
-    await requireTarget(targetType, targetId);
+    await requireShownTarget(targetType, targetId, followerId);
 
     const { created, followerCount } = await followRepository.follow(
       followerId,
@@ -131,7 +151,7 @@ export const followService = {
     query: ListFollowersQuery,
   ): Promise<FollowersPage> {
     const targetType = toPrismaTargetType(targetTypeParam);
-    await requireTarget(targetType, targetId);
+    await requireShownTarget(targetType, targetId, viewerId);
 
     const rows = await followRepository.listFollowers(targetType, targetId, query);
     const { items: pagedRows, nextCursor } = buildCursorPage(
@@ -154,7 +174,13 @@ export const followService = {
     };
   },
 
-  async listFollowing(userId: string, query: ListFollowersQuery): Promise<FollowingPage> {
+  async listFollowing(
+    userId: string,
+    viewerId: string | undefined,
+    query: ListFollowersQuery,
+  ): Promise<FollowingPage> {
+    if (await isHiddenPerson(userId, viewerId)) return { items: [], nextCursor: null };
+
     const rows = await followRepository.listFollowingRows(userId);
     const userIds = rows
       .filter((row) => row.followingType === FollowTargetType.USER)
@@ -164,7 +190,7 @@ export const followService = {
       .map((row) => row.followingId);
 
     const [followedUsers, followedBrands] = await Promise.all([
-      userRepository.findManyByIds(userIds, query.q),
+      userRepository.findVisibleManyByIds(userIds, query.q),
       brandRepository.findManyByIds(brandIds, query.q),
     ]);
     const usersById = new Map(followedUsers.map((user) => [user.id, user]));

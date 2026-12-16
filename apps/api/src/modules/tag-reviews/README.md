@@ -63,3 +63,8 @@ already exist.
 **The queue signals (`isVerifiedBuyer` / `isTrustedCreator`) are advisory, not gates.** They're the two facts a brand most wants when deciding on a tag — "did they actually buy it" and "have I already vouched for them" — surfaced as badges in the dashboard. They don't change what's in the queue: a tag is only pending because no auto-approval rule caught it, so a "trusted" flag on a pending item just means the brand is on `APPROVAL_REQUIRED`, and a "verified buyer" flag means `autoApproveVerifiedBuyers` is off. `isTrustedCreator` is the explicit `BrandTrustedCreator` row only, not `../creator-looks`'s fuller "trusted" definition (prior approved tag, CreatorLink, attributed sale) — the brand cares whether _they_ trusted this creator, not whether history would have.
 
 **The public "report this tag" endpoint, the counterfeit escalation, and the repeat-infringer counter live in `../tag-reports`, not here.** This module only publishes the reject/revoke events; `tag-reports` consumes `PRODUCT_TAG_REJECTED` / `_REVOKED` and escalates a `COUNTERFEIT_SUSPECTED` reason. The one hook back into this module is `takeDownTagAsPlatform`, called by `tag-reports` when a platform reviewer pulls a reported tag. `PATCH /brands/me` gaining `tagReviewPolicy` / `autoApproveVerifiedBuyers` lives in `../brands`, not here.
+
+## Hidden muses
+
+The brand review queue and its pending count leave out tags on looks of an account that is not
+`ACTIVE`. They come back when the account does.

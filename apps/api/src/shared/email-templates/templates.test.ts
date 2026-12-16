@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   accountBannedTemplate,
+  accountClosedTemplate,
+  accountClosureCodeTemplate,
+  accountClosureRequestDeclinedTemplate,
+  accountClosureRequestReceivedTemplate,
+  accountReopenedTemplate,
   accountRestoredTemplate,
   accountSuspendedTemplate,
   adminInviteTemplate,
@@ -16,6 +21,8 @@ import {
   brandRejectedTemplate,
   brandRestoredTemplate,
   brandSuspendedTemplate,
+  brandVerificationApprovedTemplate,
+  brandVerificationRejectedTemplate,
   productApprovedTemplate,
   productRejectedTemplate,
   staleShipmentReminderTemplate,
@@ -343,5 +350,78 @@ describe("account moderation templates", () => {
 
   it("accountRestoredTemplate returns a fixed subject", () => {
     expect(accountRestoredTemplate().subject).toBe("Your Outfiqe account is active again");
+  });
+
+  it("accountClosedTemplate states the deletion date and links the reopen button", () => {
+    const { subject, html } = accountClosedTemplate(
+      "https://outfiqe.com/reopen-account?token=abc",
+      "23 December 2026",
+    );
+
+    expect(subject).toBe("Your Outfiqe account is scheduled for deletion");
+    expect(html).toContain("permanently deleted on 23 December 2026");
+    expect(html).toContain("https://outfiqe.com/reopen-account?token=abc");
+    expect(html).toContain("Reopen my account");
+  });
+
+  it("accountClosureCodeTemplate shows the code, its lifetime and a warning to keep it private", () => {
+    const { subject, html } = accountClosureCodeTemplate("048213", 10);
+
+    expect(subject).toBe("Your Outfiqe account closure code");
+    expect(html).toContain("048213");
+    expect(html).toContain("It expires in 10 minutes");
+    expect(html).toContain("don&#39;t share this code");
+  });
+
+  it("accountClosureRequestReceivedTemplate explains the review and links the settings", () => {
+    const { subject, html } = accountClosureRequestReceivedTemplate(
+      "https://outfiqe.com/settings/privacy",
+    );
+
+    expect(subject).toBe("We've received your request to close your Outfiqe account");
+    expect(html).toContain("https://outfiqe.com/settings/privacy");
+    expect(html).toContain("withdraw the request from your account settings");
+  });
+
+  it("accountClosureRequestDeclinedTemplate quotes the staff note with markup escaped", () => {
+    const { subject, html } = accountClosureRequestDeclinedTemplate("<b>Open orders</b>");
+
+    expect(subject).toBe("Your Outfiqe account closure request was not completed");
+    expect(html).toContain("Note from our team: &lt;b&gt;Open orders&lt;/b&gt;");
+    expect(html).not.toContain("<b>Open orders</b>");
+  });
+
+  it("accountClosureRequestDeclinedTemplate omits the note line when there is none", () => {
+    const { html } = accountClosureRequestDeclinedTemplate(null);
+
+    expect(html).not.toContain("Note from our team");
+  });
+
+  it("accountReopenedTemplate links sign-in and warns to change the password", () => {
+    const { subject, html } = accountReopenedTemplate("https://outfiqe.com/login");
+
+    expect(subject).toBe("Your Outfiqe account was reopened");
+    expect(html).toContain("https://outfiqe.com/login");
+    expect(html).toContain("If you didn&#39;t do this, change your password now.");
+  });
+});
+
+describe("brand verification templates", () => {
+  it("links the approval to the compliance page", () => {
+    const { subject, html } = brandVerificationApprovedTemplate(
+      "Example Brand",
+      "https://outfiqe.com/compliance",
+    );
+    expect(subject).toContain("Example Brand");
+    expect(html).toContain("https://outfiqe.com/compliance");
+  });
+
+  it("quotes the rejection reason with markup escaped", () => {
+    const { html } = brandVerificationRejectedTemplate(
+      "Example Brand",
+      "<b>Wrong number</b>",
+      "https://outfiqe.com/compliance",
+    );
+    expect(html).toContain("&lt;b&gt;Wrong number&lt;/b&gt;");
   });
 });

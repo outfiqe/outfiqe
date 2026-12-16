@@ -1,0 +1,1 @@
+ALTER TYPE "AccountStatus" ADD VALUE 'CLOSED';

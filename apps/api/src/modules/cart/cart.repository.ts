@@ -80,7 +80,7 @@ export const cartRepository = {
             brandId: true,
             status: true,
             deletedAt: true,
-            brand: { select: { name: true } },
+            brand: { select: { name: true, accountStatus: true, sellingHeldAt: true } },
           },
         },
         size: { select: { label: true, productId: true } },

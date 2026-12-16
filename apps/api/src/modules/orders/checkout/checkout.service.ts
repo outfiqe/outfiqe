@@ -4,8 +4,10 @@ import { PLATFORM_DEFAULT_COUNTRY_CODE } from "#constants/country.constants.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { PaymentMethod, PaymentStatus, PaymentTransactionStatus } from "#generated/prisma/enums.js";
+import { lockAccountAndCheckOpen } from "#lib/account-lock.utils.js";
 import { withIdempotency } from "#lib/idempotency.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { authErrors } from "#modules/auth/auth.errors.js";
 import { cartRepository } from "#modules/cart/cart.repository.js";
 import { couponService } from "#modules/coupons/coupon.service.js";
 import { creatorLinkRepository } from "#modules/creator-links/creator-link.repository.js";
@@ -124,6 +126,7 @@ const checkoutOnce = async (
   const orderId = randomUUID();
 
   const { order, createdCommissions } = await prisma.$transaction(async (tx) => {
+    if (!(await lockAccountAndCheckOpen(userId, tx))) throw authErrors.accountClosed();
     if (isCashOnDelivery) await commitCashOnDeliveryStock(tx, lines, orderId);
 
     const createdOrder = await orderRepository.create(tx, {

@@ -6,6 +6,7 @@ import { prisma } from "#db/prisma.js";
 import { crmOrganizationInviteTemplate } from "#email-templates/crm.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { sendEmail } from "#lib/email.utils.js";
+import { maskEmailAddress } from "#lib/email-mask.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
 import { isUniqueConstraintError, runWithDeadlockRetry } from "#lib/prisma.utils.js";
 import logger from "#lib/winston.utils.js";
@@ -106,7 +107,9 @@ const sendInviteEmail = async ({
       html,
     });
   } catch (error) {
-    logger.error(`CRM invite email to ${email} failed to send: ${describeError(error)}`);
+    logger.error(
+      `CRM invite email to ${maskEmailAddress(email)} failed to send: ${describeError(error)}`,
+    );
   }
 };
 
@@ -162,7 +165,7 @@ export const crmInviteService = {
       inviteeNeedsAccount: !invitedUser,
     });
 
-    logger.info(`CRM invite sent to ${email} by ${invitedById}`);
+    logger.info(`CRM invite sent to ${maskEmailAddress(email)} by ${invitedById}`);
   },
 
   async revokeInvite(organizationId: string, inviteId: string): Promise<void> {

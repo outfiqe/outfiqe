@@ -10,7 +10,7 @@ const availabilitySchema = z.enum(["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"]);
 const personSchema = z.object({
   id: z.string(),
   name: z.string(),
-  handle: z.string(),
+  handle: z.string().nullable(),
   avatarUrl: z.string().nullable(),
 });
 

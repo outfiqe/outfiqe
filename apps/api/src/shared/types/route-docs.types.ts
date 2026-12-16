@@ -22,6 +22,7 @@ export type RouteDocsInfo =
     }
   | { kind: "upload-capacity" }
   | { kind: "idempotency" }
-  | { kind: "feature-flag"; key: string };
+  | { kind: "feature-flag"; key: string }
+  | { kind: "policy-agreement"; audiences: readonly string[] };
 
 export type RouteDocsKind = RouteDocsInfo["kind"];

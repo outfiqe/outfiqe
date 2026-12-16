@@ -22,6 +22,8 @@ export default defineConfig({
         "src/order-notification-copy/index.ts",
         "src/redirect/index.ts",
         "src/platform-commission/index.ts",
+        "src/policy-documents/index.ts",
+        "src/policy-markup/index.ts",
       ],
       thresholds: {
         lines: COVERAGE_THRESHOLD,

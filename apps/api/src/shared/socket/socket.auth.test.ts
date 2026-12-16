@@ -8,6 +8,7 @@ import type { SocketData } from "./socket.types.js";
 const verifyTokenMock = vi.hoisted(() => vi.fn());
 const resolveImpersonationMock = vi.hoisted(() => vi.fn());
 const loggerMock = vi.hoisted(() => ({ error: vi.fn() }));
+const isAccountMarkedClosedMock = vi.hoisted(() => vi.fn());
 
 vi.mock("#config/token.config.js", () => ({ TOKEN: {} }));
 vi.mock("#lib/verify-token.utils.js", async (importOriginal) => ({
@@ -20,6 +21,7 @@ vi.mock("#middlewares/resolve-impersonation.js", () => ({
 vi.mock("#middlewares/error-handler.js", () => ({ AppError: class extends Error {} }));
 vi.mock("#lib/winston.utils.js", () => ({ default: loggerMock }));
 vi.mock("#redis/redis.utils.js", () => ({ describeError: String }));
+vi.mock("#redis/closed-account.js", () => ({ isAccountMarkedClosed: isAccountMarkedClosedMock }));
 
 const { socketAuth } = await import("./socket.auth.js");
 
@@ -54,6 +56,13 @@ describe("socketAuth", () => {
 
     await expect(authenticate("token")).resolves.toEqual({ userId: "user-1", role: "CUSTOMER" });
     expect(resolveImpersonationMock).not.toHaveBeenCalled();
+  });
+
+  it("treats a closed account as a guest", async () => {
+    verifyTokenMock.mockReturnValue({ sub: "user-1", role: "CUSTOMER" });
+    isAccountMarkedClosedMock.mockResolvedValue(true);
+
+    await expect(authenticate("token")).resolves.toBeNull();
   });
 
   it("treats a token carrying a purpose claim as a guest", async () => {
