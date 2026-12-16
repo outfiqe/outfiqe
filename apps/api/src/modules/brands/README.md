@@ -63,3 +63,7 @@ Owner-only forever: bank accounts (all), withdrawals (eligibility, create, list)
 | `outfit_offers:manage`    | send, list, respond to build offers as the brand                                          |
 | `earnings:view`           | brand build earnings, payout summary and ledger                                           |
 | `activity_log:view`       | the brand activity log (`GET /brands/me/activity`)                                        |
+
+## Brand activity log
+
+`PATCH /brands/me` is owner-only through `requireBrandOwnership`, so a staff attempt is refused and logged as a denied entry. The update records the changed profile fields (`BRAND_PROFILE_UPDATED`: contact name, phone, Instagram, avatar and banner URL, tag review policy, auto-approve setting) in the brand activity log (see `../brand-activity/README.md`) in the same transaction as the write, and nothing when the body changes nothing. The email and suspension fields are never recorded.

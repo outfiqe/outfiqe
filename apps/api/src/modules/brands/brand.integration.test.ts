@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
-import { BrandRole, FollowTargetType, ProductStatus, UserRole } from "#generated/prisma/enums.js";
+import {
+  BrandActivityAction,
+  BrandRole,
+  FollowTargetType,
+  ProductStatus,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -225,6 +232,10 @@ describe("GET /api/brands/me", () => {
 });
 
 describe("PATCH /api/brands/me", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("updates the caller's brand profile", async () => {
     const brand = await createBrand("Updatable Brand");
     const owner = await createBrandOwner(brand.id, "Updating Owner", "updating-owner");
@@ -256,6 +267,74 @@ describe("PATCH /api/brands/me", () => {
     expect(response.status).toBe(200);
     expect(response.body.data.brand.bannerUrl).toBe("https://cdn.outfiqe.test/new-banner.jpg");
     expect(response.body.data.brand.contactName).toBe("Contact Person");
+  });
+
+  it("records only the fields that changed, with their old and new values", async () => {
+    const brand = await createBrand("Audited Brand");
+    const owner = await createBrandOwner(brand.id, "Audited Owner", "audited-owner");
+
+    await request(testApp)
+      .patch("/api/brands/me")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ contactName: "New Contact", instagram: brand.instagram });
+
+    const entries = await prisma.brandActivityLog.findMany({
+      where: { brandId: brand.id, action: BrandActivityAction.BRAND_PROFILE_UPDATED },
+    });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      actorUserId: owner.id,
+      targetId: brand.id,
+      changes: { contactName: { from: "Contact Person", to: "New Contact" } },
+    });
+  });
+
+  it("records nothing when the update changes nothing", async () => {
+    const brand = await createBrand("Unchanged Brand");
+    const owner = await createBrandOwner(brand.id, "Unchanged Owner", "unchanged-owner");
+
+    await request(testApp)
+      .patch("/api/brands/me")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ contactName: "Contact Person" });
+
+    expect(await prisma.brandActivityLog.count({ where: { brandId: brand.id } })).toBe(0);
+  });
+
+  it("keeps the profile unchanged when its entry cannot be written", async () => {
+    const brand = await createBrand("Rolled Back Brand");
+    const owner = await createBrandOwner(brand.id, "Rolled Back Owner", "rolled-back-owner");
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await request(testApp)
+      .patch("/api/brands/me")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ contactName: "New Contact" });
+
+    expect(response.status).toBe(500);
+    const stored = await prisma.brand.findUniqueOrThrow({ where: { id: brand.id } });
+    expect(stored.contactName).toBe("Contact Person");
+  });
+
+  it("refuses a staff member and records the refused attempt", async () => {
+    const brand = await createBrand("Staffed Brand");
+    const staff = await createUser("Staff Member", "staff-member", UserRole.BRAND_OWNER);
+    await prisma.brandMembership.create({
+      data: { userId: staff.id, brandId: brand.id, role: BrandRole.STAFF },
+    });
+
+    const response = await request(testApp)
+      .patch("/api/brands/me")
+      .set("Authorization", authHeaderFor(staff.id, UserRole.BRAND_OWNER))
+      .send({ contactName: "Hijacked" });
+
+    expect(response.status).toBe(403);
+    const stored = await prisma.brand.findUniqueOrThrow({ where: { id: brand.id } });
+    expect(stored.contactName).toBe("Contact Person");
+    const denied = await prisma.brandActivityLog.findMany({
+      where: { brandId: brand.id, action: BrandActivityAction.PERMISSION_DENIED },
+    });
+    expect(denied).toHaveLength(1);
   });
 
   it("rejects an invalid phone number", async () => {

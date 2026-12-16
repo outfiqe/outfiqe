@@ -1,6 +1,8 @@
 import { toResponsiveImage } from "#lib/responsive-image.utils.js";
+import type { TrackedValue } from "#modules/brand-activity/brand-activity.types.js";
 
-import type { BrandWithImageAssets, PublicBrandProfile } from "./brand.types.js";
+import type { BRAND_PROFILE_ACTIVITY_FIELDS } from "./brand.constants.js";
+import type { BrandRecord, BrandWithImageAssets, PublicBrandProfile } from "./brand.types.js";
 
 export const toPublicBrandProfile = (
   brand: BrandWithImageAssets,
@@ -20,4 +22,16 @@ export const toPublicBrandProfile = (
   followerCount: brand.followerCount,
   isFollowing,
   contactUserId,
+});
+
+export const toBrandProfileActivityState = (
+  brand: BrandRecord,
+): Record<(typeof BRAND_PROFILE_ACTIVITY_FIELDS)[number], TrackedValue> => ({
+  contactName: brand.contactName,
+  phone: brand.phone,
+  instagram: brand.instagram,
+  avatarUrl: brand.avatarUrl,
+  bannerUrl: brand.bannerUrl,
+  tagReviewPolicy: brand.tagReviewPolicy,
+  autoApproveVerifiedBuyers: brand.autoApproveVerifiedBuyers,
 });

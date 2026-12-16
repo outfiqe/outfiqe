@@ -1,6 +1,7 @@
 import { prisma } from "#db/prisma.js";
 import { type AccountStatus, BrandRole, ProductStatus } from "#generated/prisma/enums.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT } from "#lib/responsive-image.utils.js";
+import type { DbClient } from "#types/db.types.js";
 
 import type {
   BrandProfile,
@@ -32,8 +33,8 @@ export const brandRepository = {
     return { brand: membership.brand, membershipRole: membership.role };
   },
 
-  async findById(id: string): Promise<BrandWithImageAssets | null> {
-    return prisma.brand.findUnique({ where: { id }, include: withImageAssets });
+  async findById(id: string, client: DbClient = prisma): Promise<BrandWithImageAssets | null> {
+    return client.brand.findUnique({ where: { id }, include: withImageAssets });
   },
 
   async findOwnerUserId(brandId: string): Promise<string | null> {
@@ -51,8 +52,8 @@ export const brandRepository = {
     });
   },
 
-  async update(id: string, updates: UpdateBrandInput): Promise<BrandRecord> {
-    return prisma.brand.update({ where: { id }, data: updates });
+  async update(client: DbClient, id: string, updates: UpdateBrandInput): Promise<BrandRecord> {
+    return client.brand.update({ where: { id }, data: updates });
   },
 
   async countApprovedProducts(brandId: string): Promise<number> {
