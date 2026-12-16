@@ -14,7 +14,10 @@ vi.mock("#modules/brands/brand.repository.js", () => ({
 const USER_ID = "user-id";
 const BRAND_ID = "brand-id";
 
-const mockMembership = (membershipRole: BrandRole, accountStatus = AccountStatus.ACTIVE) => {
+const mockMembership = (
+  membershipRole: BrandRole,
+  accountStatus: AccountStatus = AccountStatus.ACTIVE,
+) => {
   findByMemberUserId.mockResolvedValue({
     brand: { id: BRAND_ID, accountStatus },
     membershipRole,
