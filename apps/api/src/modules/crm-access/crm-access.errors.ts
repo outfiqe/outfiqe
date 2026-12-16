@@ -17,6 +17,13 @@ export const crmAccessErrors = {
       HTTP_STATUS.FORBIDDEN,
     ),
 
+  targetOwnerNotEligible: () =>
+    new AppError(
+      "TARGET_OWNER_NOT_ELIGIBLE",
+      "Only a brand owner or staff account can own an organization.",
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    ),
+
   transferInvalid: () =>
     new AppError(
       "TRANSFER_INVALID",

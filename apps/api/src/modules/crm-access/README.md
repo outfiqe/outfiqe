@@ -260,6 +260,10 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   business has no legitimate reason to remain a member afterward — unlike the manual transfer flow,
   where that's a real per-transfer choice (see the ownership-transfer bullet below), it's hardcoded
   here.
+  Before anything is created the target is loaded and must be a brand owner, platform admin or
+  tenant staff account; a shopper, rider or missing account is refused with
+  `TARGET_OWNER_NOT_ELIGIBLE` (422) so a refused hand-off leaves no organization behind. The
+  database trigger on `memberships` is the backstop if the account's role changes in between.
 - **`Organization.linkedBrandId` is the anchor every tenant-scoped commerce query hangs off.**
   Nullable (the platform org and any org not yet tied to a commerce brand have none), `@unique`
   (one `Brand` backs at most one tenant `Organization`), `onDelete: SetNull` (deleting a brand
