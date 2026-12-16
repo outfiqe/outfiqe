@@ -227,6 +227,42 @@ describe("chatService.isChatAvailableBetween for tenant staff", () => {
   });
 });
 
+describe("rider accounts in chat", () => {
+  it("does not list rider accounts as people to chat with", async () => {
+    const caller = await createUser("Rider Search Caller", "rider-search-caller-eta");
+    const rider = await createUser("Rider Eta Courier", "rider-eta-courier", UserRole.RIDER);
+    const match = await createUser("Rider Eta Match", "rider-eta-match");
+
+    const response = await request(testApp)
+      .get("/api/chat/blocks/search")
+      .query({ q: "Rider Eta" })
+      .set("Authorization", authHeaderFor(caller.id, caller.role));
+
+    const resultIds = response.body.data.contacts.map((contact: { id: string }) => contact.id);
+    expect(resultIds).toContain(match.id);
+    expect(resultIds).not.toContain(rider.id);
+  });
+
+  it("is unavailable between a rider and a shopper in either direction", async () => {
+    const shopper = await createUser("Rider Chat Shopper", "rider-chat-shopper");
+    const rider = await createUser("Rider Chat Courier", "rider-chat-courier", UserRole.RIDER);
+
+    expect(await chatService.isChatAvailableBetween(shopper.id, rider.id)).toBe(false);
+    expect(await chatService.isChatAvailableBetween(rider.id, shopper.id)).toBe(false);
+  });
+
+  it("stays available between a rider and platform support", async () => {
+    const admin = await createUser("Rider Chat Admin", "rider-chat-admin", UserRole.ADMIN);
+    const rider = await createUser(
+      "Rider Chat Courier Two",
+      "rider-chat-courier-two",
+      UserRole.RIDER,
+    );
+
+    expect(await chatService.isChatAvailableBetween(admin.id, rider.id)).toBe(true);
+  });
+});
+
 describe("chatService.isChatAvailableBetween", () => {
   it("is false when either side has chat turned off globally", async () => {
     const userA = await createUser("Availability A", "availability-a");
