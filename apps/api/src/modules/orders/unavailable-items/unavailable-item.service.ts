@@ -2,6 +2,7 @@ import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
   BrandIncidentKind,
   BrandUnavailableRequestStatus,
   OrderRefundCause,
@@ -10,6 +11,10 @@ import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { brandIncidentRepository } from "#modules/logistics/reliability/brand-incident.repository.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
@@ -63,10 +68,11 @@ const listUnavailableItemsForMyGroup = async (
 
 export const orderUnavailableItemService = {
   async reportUnavailableItems(
-    userId: string,
+    actor: BrandActor,
     groupId: string,
     { lines, reason }: ReportUnavailableItemsBody,
   ): Promise<UnavailableItemRequestView[]> {
+    const { userId } = actor;
     const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
     const group = await requireBrandGroup(groupId, brandId);
     if (!isGroupStillWithBrand(group)) {
@@ -90,17 +96,26 @@ export const orderUnavailableItemService = {
     }
 
     try {
-      await orderUnavailableItemRepository.createRequests(
-        prisma,
-        lines.map(({ orderItemId, qty }) => ({
-          fulfilmentGroupId: groupId,
-          orderItemId,
+      await prisma.$transaction(async (tx) => {
+        await orderUnavailableItemRepository.createRequests(
+          tx,
+          lines.map(({ orderItemId, qty }) => ({
+            fulfilmentGroupId: groupId,
+            orderItemId,
+            brandId,
+            qty,
+            reason,
+            requestedById: userId,
+          })),
+        );
+        await brandActivityRepository.insert(tx, {
           brandId,
-          qty,
-          reason,
-          requestedById: userId,
-        })),
-      );
+          actor,
+          action: BrandActivityAction.ORDER_ITEMS_REPORTED_UNAVAILABLE,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.FULFILMENT_GROUP, id: groupId },
+          changes: { unavailableItems: toAddedField(lines) },
+        });
+      });
     } catch (error) {
       if (!isUniqueConstraintError(error)) throw error;
       throw new AppError(

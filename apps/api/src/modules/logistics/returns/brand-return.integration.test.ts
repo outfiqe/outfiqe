@@ -1,10 +1,11 @@
 import { subHours } from "date-fns/subHours";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
   BrandReturnStatus,
   ParcelReturnOutcome,
   PaymentMethod,
@@ -13,6 +14,7 @@ import {
   RiderStopDirection,
   RiderTaskStatus,
 } from "#generated/prisma/enums.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSessionWithPlatformPermissions } from "#test/integration/auth-helpers.js";
 import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
@@ -246,5 +248,82 @@ describe("taking returned items back to the brand", () => {
 
     expect(first.status).toBe(HTTP_STATUS.CREATED);
     expect(second.status).toBe(HTTP_STATUS.CONFLICT);
+  });
+});
+
+describe("brand activity for returns", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const setUpDroppedOffReturn = async () => {
+    const setUp = await setUpReturnAtHub();
+    const { brandReturn, staff, rider, pickupLocation } = setUp;
+    const assigned = await assignReturnVisit(staff.authHeader, {
+      riderId: rider.riderId,
+      pickupLocationId: pickupLocation.id,
+      brandReturnId: brandReturn.id,
+    });
+    await request(testApp)
+      .post(`${RIDER_TASKS_PATH}/${requireFixtureId(assigned.body.data.id)}/return-drop-offs`)
+      .set("Authorization", rider.authHeader)
+      .send({ brandReturnId: brandReturn.id });
+    return setUp;
+  };
+
+  const confirmReturn = (authHeader: string, brandReturnId: string) =>
+    request(testApp)
+      .post(`${BRAND_RETURNS_PATH}/${brandReturnId}/confirm`)
+      .set("Authorization", authHeader);
+
+  const findEntries = (brandId: string) =>
+    prisma.brandActivityLog.findMany({
+      where: { brandId, action: BrandActivityAction.RETURN_CONFIRMED },
+    });
+
+  it("records one entry for the confirmation, and none for a repeated confirm", async () => {
+    const { brandReturn, owner } = await setUpDroppedOffReturn();
+
+    await confirmReturn(owner.authHeader, brandReturn.id);
+    const repeated = await confirmReturn(owner.authHeader, brandReturn.id);
+
+    expect(repeated.status).toBe(HTTP_STATUS.CONFLICT);
+    const entries = await findEntries(brandReturn.brandId);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      actorUserId: owner.userId,
+      targetId: brandReturn.id,
+      changes: {
+        status: { from: BrandReturnStatus.DROPPED_OFF, to: BrandReturnStatus.CONFIRMED },
+      },
+    });
+  });
+
+  it("keeps the return unconfirmed and the stock unchanged when the entry cannot be written", async () => {
+    const { brandReturn, owner, size } = await setUpDroppedOffReturn();
+    const stockBefore = (await prisma.productSize.findUniqueOrThrow({ where: { id: size.id } }))
+      .stock;
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await confirmReturn(owner.authHeader, brandReturn.id);
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    expect((await findBrandReturn(brandReturn.id)).status).toBe(BrandReturnStatus.DROPPED_OFF);
+    const stockAfter = (await prisma.productSize.findUniqueOrThrow({ where: { id: size.id } }))
+      .stock;
+    expect(stockAfter).toBe(stockBefore);
+  });
+
+  it("records no brand activity when the system confirms an overdue return", async () => {
+    const { brandReturn } = await setUpDroppedOffReturn();
+    await prisma.brandReturn.update({
+      where: { id: brandReturn.id },
+      data: { droppedOffAt: subHours(new Date(), HOURS_PAST_AUTO_CONFIRM) },
+    });
+
+    await logisticsBrandReturnService.confirmOverdueBrandReturns();
+
+    expect((await findBrandReturn(brandReturn.id)).status).toBe(BrandReturnStatus.CONFIRMED);
+    expect(await findEntries(brandReturn.brandId)).toEqual([]);
   });
 });

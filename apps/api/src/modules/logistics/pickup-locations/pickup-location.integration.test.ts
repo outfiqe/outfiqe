@@ -1,7 +1,9 @@
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
+import { BrandActivityAction } from "#generated/prisma/enums.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { coverLocationsForPickup, createHub } from "#test/integration/hub-fixtures.js";
 import {
@@ -344,5 +346,101 @@ describe("keeping the main pickup address inside a pickup area while products ar
       .set("Authorization", authHeader);
 
     expect(response.status).toBe(200);
+  });
+});
+
+describe("brand activity for pickup locations", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const findEntries = (brandId: string, action: BrandActivityAction) =>
+    prisma.brandActivityLog.findMany({ where: { brandId, action } });
+
+  it("records a new location with its label, address and default flag", async () => {
+    const { authHeader, brandId, userId } = await createBrandOwnerSession();
+
+    const created = await addLocation(authHeader);
+
+    const [entry] = await findEntries(brandId, BrandActivityAction.PICKUP_LOCATION_CREATED);
+    expect(entry).toMatchObject({
+      actorUserId: userId,
+      targetId: created.body.data.id,
+      changes: {
+        label: { from: null, to: "Studio" },
+        city: { from: null, to: LALITPUR_LABEL },
+        address: { from: null, to: "Jhamsikhel Road" },
+        isDefault: { from: null, to: true },
+      },
+    });
+  });
+
+  it("records only the fields an update changed", async () => {
+    const { authHeader, brandId } = await createBrandOwnerSession();
+    const created = await addLocation(authHeader);
+
+    await request(testApp)
+      .put(`${PICKUP_LOCATIONS_PATH}/${created.body.data.id}`)
+      .set("Authorization", authHeader)
+      .send(locationBody({ address: "Pulchowk Road" }));
+
+    const [entry] = await findEntries(brandId, BrandActivityAction.PICKUP_LOCATION_UPDATED);
+    expect(entry?.changes).toEqual({
+      address: { from: "Jhamsikhel Road", to: "Pulchowk Road" },
+    });
+  });
+
+  it("records nothing when an update changes nothing", async () => {
+    const { authHeader, brandId } = await createBrandOwnerSession();
+    const created = await addLocation(authHeader);
+
+    await request(testApp)
+      .put(`${PICKUP_LOCATIONS_PATH}/${created.body.data.id}`)
+      .set("Authorization", authHeader)
+      .send(locationBody());
+
+    expect(await findEntries(brandId, BrandActivityAction.PICKUP_LOCATION_UPDATED)).toEqual([]);
+  });
+
+  it("records making a location the default", async () => {
+    const { authHeader, brandId } = await createBrandOwnerSession();
+    await addLocation(authHeader);
+    const second = await addLocation(authHeader, { label: "Warehouse" });
+
+    await request(testApp)
+      .post(`${PICKUP_LOCATIONS_PATH}/${second.body.data.id}/default`)
+      .set("Authorization", authHeader);
+
+    const [entry] = await findEntries(brandId, BrandActivityAction.PICKUP_LOCATION_MADE_DEFAULT);
+    expect(entry).toMatchObject({
+      targetId: second.body.data.id,
+      changes: { isDefault: { from: false, to: true } },
+    });
+  });
+
+  it("records a removal with the label and the location promoted to default", async () => {
+    const { authHeader, brandId } = await createBrandOwnerSession();
+    const first = await addLocation(authHeader);
+    const second = await addLocation(authHeader, { label: "Warehouse" });
+
+    await request(testApp)
+      .delete(`${PICKUP_LOCATIONS_PATH}/${first.body.data.id}`)
+      .set("Authorization", authHeader);
+
+    const [entry] = await findEntries(brandId, BrandActivityAction.PICKUP_LOCATION_REMOVED);
+    expect(entry?.changes).toEqual({
+      label: { from: "Studio", to: null },
+      replacementDefaultLocationId: { from: null, to: second.body.data.id },
+    });
+  });
+
+  it("leaves no location when its entry cannot be written", async () => {
+    const { authHeader, brandId } = await createBrandOwnerSession();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await addLocation(authHeader);
+
+    expect(response.status).toBe(500);
+    expect(await prisma.brandPickupLocation.count({ where: { brandId } })).toBe(0);
   });
 });

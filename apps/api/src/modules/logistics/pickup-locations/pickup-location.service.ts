@@ -1,27 +1,47 @@
 import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
+import { BrandActivityAction } from "#generated/prisma/enums.js";
 import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { toE164PhoneNumber } from "#lib/phone.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import {
+  diffTrackedFields,
+  hasChanges,
+  toAddedField,
+  toRemovedField,
+} from "#modules/brand-activity/brand-activity.utils.js";
 import { locationService } from "#modules/locations/location.service.js";
 import type { SelectableLocation } from "#modules/locations/location.types.js";
 import { productRepository } from "#modules/products/product.repository.js";
+import type { DbClient } from "#types/db.types.js";
 
 import { logisticsErrors } from "../logistics.errors.js";
 import { logisticsLocationCoverage } from "../logistics.location-coverage.js";
+import { PICKUP_LOCATION_ACTIVITY_FIELDS } from "./pickup-location.constants.js";
 import { logisticsPickupLocationRepository } from "./pickup-location.repository.js";
 import type { PickupLocationBody } from "./pickup-location.schemas.js";
 import type { PickupLocationView } from "./pickup-location.types.js";
-import { toPickupLocationView } from "./pickup-location.utils.js";
+import { toPickupLocationActivityState, toPickupLocationView } from "./pickup-location.utils.js";
 
 const MAX_PICKUP_LOCATIONS_PER_BRAND = 10;
 const NO_LOCATIONS = 0;
 const OLDEST_LOCATION_INDEX = 0;
 
-const requireOwnedLocation = async (brandId: string, locationId: string) => {
-  const location = await logisticsPickupLocationRepository.findActiveForBrand(brandId, locationId);
+const requireOwnedLocation = async (
+  brandId: string,
+  locationId: string,
+  client: DbClient = prisma,
+) => {
+  const location = await logisticsPickupLocationRepository.findActiveForBrand(
+    brandId,
+    locationId,
+    client,
+  );
   if (!location) {
     throw logisticsErrors.pickupLocationNotFound();
   }
@@ -101,22 +121,51 @@ const chooseReplacementDefault = async (
   return remainingLocations[OLDEST_LOCATION_INDEX] ?? null;
 };
 
+const pickupLocationTarget = (locationId: string) => ({
+  type: BRAND_ACTIVITY_TARGET_TYPE.PICKUP_LOCATION,
+  id: locationId,
+});
+
+const createLocationWithEntry = (
+  actor: BrandActor,
+  brandId: string,
+  fields: ReturnType<typeof toLocationWriteFields>,
+  isDefault: boolean,
+) =>
+  prisma.$transaction(async (tx) => {
+    const location = await logisticsPickupLocationRepository.createLocation(
+      tx,
+      brandId,
+      fields,
+      isDefault,
+    );
+    await brandActivityRepository.insert(tx, {
+      brandId,
+      actor,
+      action: BrandActivityAction.PICKUP_LOCATION_CREATED,
+      target: pickupLocationTarget(location.id),
+      changes: {
+        label: toAddedField(location.label),
+        city: toAddedField(location.city),
+        address: toAddedField(location.address),
+        isDefault: toAddedField(location.isDefault),
+      },
+    });
+    return location;
+  });
+
 const createLocationAsDefaultWhenFirst = async (
+  actor: BrandActor,
   brandId: string,
   fields: ReturnType<typeof toLocationWriteFields>,
 ) => {
   const isFirstLocation =
     (await logisticsPickupLocationRepository.countActiveForBrand(brandId)) === NO_LOCATIONS;
   try {
-    return await logisticsPickupLocationRepository.createLocation(
-      prisma,
-      brandId,
-      fields,
-      isFirstLocation,
-    );
+    return await createLocationWithEntry(actor, brandId, fields, isFirstLocation);
   } catch (error) {
     if (!isFirstLocation || !isUniqueConstraintError(error)) throw error;
-    return logisticsPickupLocationRepository.createLocation(prisma, brandId, fields, false);
+    return createLocationWithEntry(actor, brandId, fields, false);
   }
 };
 
@@ -131,10 +180,10 @@ export const logisticsPickupLocationService = {
   },
 
   async createPickupLocation(
-    userId: string,
+    actor: BrandActor,
     body: PickupLocationBody,
   ): Promise<PickupLocationView> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
+    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
     const selectableLocation = await locationService.findSelectableLocation(body.locationId);
     const activeLocationCount =
       await logisticsPickupLocationRepository.countActiveForBrand(brandId);
@@ -146,6 +195,7 @@ export const logisticsPickupLocationService = {
       );
     }
     const location = await createLocationAsDefaultWhenFirst(
+      actor,
       brandId,
       toLocationWriteFields(body, selectableLocation),
     );
@@ -153,34 +203,59 @@ export const logisticsPickupLocationService = {
   },
 
   async updatePickupLocation(
-    userId: string,
+    actor: BrandActor,
     locationId: string,
     body: PickupLocationBody,
   ): Promise<PickupLocationView> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
-    const { isDefault } = await requireOwnedLocation(brandId, locationId);
+    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
     const selectableLocation = await locationService.findSelectableLocation(body.locationId);
     const writeFields = toLocationWriteFields(body, selectableLocation);
-    if (isDefault) await assertCoveredWhileProductsListed(brandId, writeFields);
-    const location = await logisticsPickupLocationRepository.updateLocation(
-      locationId,
-      writeFields,
-    );
+    const location = await prisma.$transaction(async (tx) => {
+      const before = await requireOwnedLocation(brandId, locationId, tx);
+      if (before.isDefault) await assertCoveredWhileProductsListed(brandId, writeFields);
+      const after = await logisticsPickupLocationRepository.updateLocation(
+        tx,
+        locationId,
+        writeFields,
+      );
+      const changes = diffTrackedFields(
+        toPickupLocationActivityState(before),
+        toPickupLocationActivityState(after),
+        PICKUP_LOCATION_ACTIVITY_FIELDS,
+      );
+      if (hasChanges(changes)) {
+        await brandActivityRepository.insert(tx, {
+          brandId,
+          actor,
+          action: BrandActivityAction.PICKUP_LOCATION_UPDATED,
+          target: pickupLocationTarget(locationId),
+          changes,
+        });
+      }
+      return after;
+    });
     return toViewWithCoverage(location);
   },
 
-  async makeDefaultPickupLocation(userId: string, locationId: string): Promise<void> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
+  async makeDefaultPickupLocation(actor: BrandActor, locationId: string): Promise<void> {
+    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
     const location = await requireOwnedLocation(brandId, locationId);
     await assertCoveredWhileProductsListed(brandId, location);
     await prisma.$transaction(async (tx) => {
       await logisticsPickupLocationRepository.clearBrandDefault(tx, brandId);
       await logisticsPickupLocationRepository.markDefault(tx, locationId);
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.PICKUP_LOCATION_MADE_DEFAULT,
+        target: pickupLocationTarget(locationId),
+        changes: { isDefault: { from: location.isDefault, to: true } },
+      });
     });
   },
 
-  async removePickupLocation(userId: string, locationId: string): Promise<void> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
+  async removePickupLocation(actor: BrandActor, locationId: string): Promise<void> {
+    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PICKUP_LOCATIONS_MANAGE);
     const location = await requireOwnedLocation(brandId, locationId);
     const replacement = location.isDefault
       ? await chooseReplacementDefault(brandId, locationId)
@@ -188,6 +263,16 @@ export const logisticsPickupLocationService = {
     await prisma.$transaction(async (tx) => {
       await logisticsPickupLocationRepository.deactivateLocation(tx, locationId);
       if (replacement) await logisticsPickupLocationRepository.markDefault(tx, replacement.id);
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.PICKUP_LOCATION_REMOVED,
+        target: pickupLocationTarget(locationId),
+        changes: {
+          label: toRemovedField(location.label),
+          ...(replacement ? { replacementDefaultLocationId: toAddedField(replacement.id) } : {}),
+        },
+      });
     });
   },
 };

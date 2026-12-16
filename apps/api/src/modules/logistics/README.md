@@ -858,3 +858,7 @@ Everything above ships switched off. The order of a safe launch:
 
 There is no switch to turn Outfiqe delivery off. Every order needs the hub, riders and a
 delivery partner for the customer's area.
+
+## Brand activity log
+
+Brand-side writes here are recorded in the brand activity log (see `../brand-activity/README.md`), in the same transaction as the change. Marking a pickup ready (`ORDER_MARKED_READY_FOR_PICKUP`) joins the tracking event's transaction through `recordEventInTransaction` and records nothing for a duplicate tap; the stage announcement runs after commit. Confirming a return (`RETURN_CONFIRMED`) records the brand's confirmation only: the 48-hour automatic confirmation has no brand actor and writes no entry. Pickup locations record create (label, city, address, default), update (changed fields only, including the contact phone), make default and remove (label, and the location promoted to default). Coordinates are never recorded.
