@@ -18,6 +18,7 @@ import {
 import {
   brandApplicationReceivedInternalTemplate,
   brandApprovedTemplate,
+  brandBankDetailsCodeTemplate,
   brandRejectedTemplate,
   brandRestoredTemplate,
   brandSuspendedTemplate,
@@ -368,6 +369,15 @@ describe("account moderation templates", () => {
     const { subject, html } = accountClosureCodeTemplate("048213", 10);
 
     expect(subject).toBe("Your Outfiqe account closure code");
+    expect(html).toContain("048213");
+    expect(html).toContain("It expires in 10 minutes");
+    expect(html).toContain("don&#39;t share this code");
+  });
+
+  it("brandBankDetailsCodeTemplate shows the code, its lifetime and a warning to keep it private", () => {
+    const { subject, html } = brandBankDetailsCodeTemplate("048213", 10);
+
+    expect(subject).toBe("Your Outfiqe bank details code");
     expect(html).toContain("048213");
     expect(html).toContain("It expires in 10 minutes");
     expect(html).toContain("don&#39;t share this code");

@@ -14,7 +14,7 @@ act on closure requests.
 - `account-closure.service.ts` / `account-closure.repository.ts`: the closure request lifecycle.
 - `account-closure.immediate.ts`: self-service closure.
 - `account-closure.password.ts`: the password confirmation before a closure code is sent.
-- `account-closure.code.ts` / `account-closure.code.utils.ts`: the emailed 6-digit code that confirms a closure (Redis store, attempts, cooldown; HMAC hashing and constant-time comparison).
+- `account-closure.code.ts`: the closure's emailed 6-digit code, a store built with the shared `createEmailedCodeStore` (`#lib/emailed-code-store.utils.js`) for the `ACCOUNT_CLOSURE` purpose and this module's closure errors. The Redis store, attempts, cooldown, HMAC hashing and constant-time comparison live in the shared util, which brand bank details also uses.
 - `account-closure.forfeit.ts`: giving up a balance below the withdrawal minimum inside the closure transaction.
 - `account-closure.cancel.ts`: cancelling a pending request and releasing the earnings held for it, in one transaction.
 - `account-closure.commit.ts`: what every closure shares: the transaction, ending sessions and the
@@ -110,10 +110,11 @@ act on closure requests.
   connected provider has no password and is confirmed by the code alone; the emailed reopen link is
   its second safety net. Code sending is limited per account (5 an hour) and per IP (10 per 15
   minutes); submitting a code uses the closure request limit and the five-attempt burn.
-- The code is stored in Redis as an HMAC of user id and code, keyed with the server secret, for 10
+- The code is stored in Redis as an HMAC of purpose, user id and code, keyed with the server secret, for 10
   minutes. Attempts are counted with an atomic increment before the comparison, so parallel guesses
   cannot exceed five. Redis being down fails closed with a generic error, since the holder cannot
-  confirm without the code.
+  confirm without the code. The purpose is part of both the Redis key and the hash, so a closure code
+  never works for another emailed-code flow, such as brand bank details, and the other way round.
 - Facebook data deletion requests are filed by the provider callback, not the holder, and need no
   code.
 - A wrong password answers 403 rather than 401, because the web client treats 401 as an expired

@@ -3,9 +3,11 @@ import {
   emailDivider,
   emailEyebrow,
   emailHeading,
+  emailInfoPanel,
   emailLede,
   emailMetaTable,
   emailMuted,
+  emailSecurityNote,
   emailStatusPill,
   emailText,
   escapeHtml,
@@ -196,6 +198,23 @@ export const brandRestoredTemplate = (brandName: string): { subject: string; htm
       ${emailStatusPill("Restored", "success")}
       ${emailHeading("Welcome back")}
       ${emailLede(`${escapeHtml(brandName)} is active again. Listings are visible and fulfilment can resume.`)}
+    `,
+  }),
+});
+
+export const brandBankDetailsCodeTemplate = (
+  code: string,
+  validForMinutes: number,
+): { subject: string; html: string } => ({
+  subject: "Your Outfiqe bank details code",
+  html: renderEmailLayout({
+    preheader: `Your bank details code is ${code}.`,
+    bodyHtml: `
+      ${emailEyebrow("Brand")}
+      ${emailHeading("Your bank details code")}
+      ${emailLede(`Enter this code to confirm a change to where your brand's payouts are sent. It expires in ${validForMinutes} minutes.`)}
+      ${emailInfoPanel(emailHeading(code))}
+      ${emailSecurityNote("If you didn't ask to change your bank details, don't share this code. Change your password now and contact support.")}
     `,
   }),
 });

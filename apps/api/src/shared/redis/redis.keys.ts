@@ -1,3 +1,4 @@
+import type { EmailedCodePurpose } from "#constants/enums/emailed-code.enum.js";
 import type { LeaderboardCategory } from "#constants/leaderboard.constants.js";
 import type { CreatorLeaderboardCategory } from "#generated/prisma/enums.js";
 
@@ -9,9 +10,11 @@ export const redisKeys = {
   loginLockout: (email: string) => `auth:login-lockout:${email}`,
   suspendedUser: (userId: string) => `suspension:user:${userId}`,
   closedAccount: (userId: string) => `closure:user:${userId}`,
-  closureCode: (userId: string) => `closure-code:${userId}`,
-  closureCodeAttempts: (userId: string) => `closure-code:attempts:${userId}`,
-  closureCodeCooldown: (userId: string) => `closure-code:cooldown:${userId}`,
+  emailedCode: (purpose: EmailedCodePurpose, userId: string) => `emailed-code:${purpose}:${userId}`,
+  emailedCodeAttempts: (purpose: EmailedCodePurpose, userId: string) =>
+    `emailed-code:attempts:${purpose}:${userId}`,
+  emailedCodeCooldown: (purpose: EmailedCodePurpose, userId: string) =>
+    `emailed-code:cooldown:${purpose}:${userId}`,
   oauthState: (state: string) => `auth:oauth-state:${state}`,
   oauthLinkPending: (linkToken: string) => `auth:oauth-link-pending:${linkToken}`,
   impersonationExchangeCode: (code: string) => `impersonation:exchange:${code}`,

@@ -3,7 +3,6 @@ import type { Request, Response } from "express";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import type {
-  BankAccountBody,
   BankAccountIdParam,
   ListAdminBankAccountsQuery,
 } from "#lib/bank-account-body.schemas.js";
@@ -12,13 +11,24 @@ import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
+import type {
+  CreateBrandBankAccountBody,
+  SetDefaultBrandBankAccountBody,
+} from "./brand-bank-account.schemas.js";
 import { brandBankAccountService } from "./brand-bank-account.service.js";
 
 export const brandBankAccountController = {
+  async sendConfirmationCode(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    await requireBrandOwnership(userId);
+    await brandBankAccountService.sendConfirmationCode(userId);
+    sendSuccess(res, null, "We've emailed you a code.");
+  },
+
   async create(req: Request, res: Response) {
     const actor = buildBrandActor(req, res);
     const brandId = await requireBrandOwnership(actor.userId);
-    const body = validated.body<BankAccountBody>(res);
+    const body = validated.body<CreateBrandBankAccountBody>(res);
     const result = await brandBankAccountService.create(brandId, actor, body);
     sendSuccess(res, result, "Bank account added.", HTTP_STATUS.CREATED);
   },
@@ -34,7 +44,8 @@ export const brandBankAccountController = {
     const actor = buildBrandActor(req, res);
     const brandId = await requireBrandOwnership(actor.userId);
     const { id } = validated.params<BankAccountIdParam>(res);
-    await brandBankAccountService.setDefault(brandId, actor, id);
+    const { code } = validated.body<SetDefaultBrandBankAccountBody>(res);
+    await brandBankAccountService.setDefault(brandId, actor, id, code);
     sendSuccess(res, null, "Default bank account updated.");
   },
 

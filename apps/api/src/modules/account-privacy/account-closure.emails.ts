@@ -3,6 +3,7 @@ import { differenceInSeconds } from "date-fns/differenceInSeconds";
 import { format } from "date-fns/format";
 
 import { env } from "#config/env.config.js";
+import { EMAILED_CODE_TTL_SECONDS } from "#constants/emailed-code.constants.js";
 import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import {
   accountClosedTemplate,
@@ -17,7 +18,6 @@ import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
 
 import {
-  CLOSURE_CODE_TTL_SECONDS,
   CLOSURE_EMAIL_DATE_FORMAT,
   CLOSURE_EMAIL_TIME_ZONE,
   LOGIN_PATH,
@@ -119,7 +119,7 @@ export const sendAccountReopenedEmail = async (email: string, requestId: string)
   });
 };
 
-const CLOSURE_CODE_VALID_MINUTES = CLOSURE_CODE_TTL_SECONDS / SECONDS_PER_MINUTE;
+const CLOSURE_CODE_VALID_MINUTES = EMAILED_CODE_TTL_SECONDS / SECONDS_PER_MINUTE;
 
 export const sendClosureCodeEmail = async (email: string, code: string): Promise<void> => {
   const { subject, html } = accountClosureCodeTemplate(code, CLOSURE_CODE_VALID_MINUTES);

@@ -1,20 +1,8 @@
-import { env } from "#config/env.config.js";
-import { hashClosureCode } from "#modules/account-privacy/account-closure.code.utils.js";
-import { CLOSURE_CODE_TTL_SECONDS } from "#modules/account-privacy/account-privacy.constants.js";
-import { redis } from "#redis/redis.client.js";
-import { redisKeys } from "#redis/redis.keys.js";
+import { EmailedCodePurpose } from "#constants/enums/emailed-code.enum.js";
 
-export const TEST_CLOSURE_CODE = "246810";
+import { seedEmailedCode, TEST_EMAILED_CODE } from "./emailed-code-fixtures.js";
 
-export const seedClosureCode = async (
-  userId: string,
-  code: string = TEST_CLOSURE_CODE,
-): Promise<void> => {
-  await redis.del(redisKeys.closureCodeAttempts(userId), redisKeys.closureCodeCooldown(userId));
-  await redis.set(
-    redisKeys.closureCode(userId),
-    hashClosureCode(userId, code, env.JWT_SECRET),
-    "EX",
-    CLOSURE_CODE_TTL_SECONDS,
-  );
-};
+export const TEST_CLOSURE_CODE = TEST_EMAILED_CODE;
+
+export const seedClosureCode = (userId: string, code: string = TEST_CLOSURE_CODE): Promise<void> =>
+  seedEmailedCode(EmailedCodePurpose.ACCOUNT_CLOSURE, userId, code);
