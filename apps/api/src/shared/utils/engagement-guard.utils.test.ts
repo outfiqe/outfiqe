@@ -38,6 +38,16 @@ describe("assertCanEngage", () => {
     });
   });
 
+  it("blocks riders", async () => {
+    mockAccountWithRole(UserRole.RIDER);
+
+    await expect(assertCanEngage(USER_ID)).rejects.toMatchObject({
+      code: "ADMIN_CANNOT_ENGAGE",
+      status: 403,
+      message: expect.stringContaining("rider"),
+    });
+  });
+
   it("blocks tenant staff", async () => {
     mockAccountWithRole(UserRole.TENANT_STAFF);
 

@@ -86,7 +86,7 @@ so. Same posture `../tag-reports` already documents for tag takedowns.
 `tagCounterfeitFlagCount`'s exact "repeat-offender signal, not an enforcement lever" rationale — it
 doesn't gate anything in v1.
 
-**A logged-in platform admin can't file a public report — they already have direct moderation
+**A logged-in staff or rider account can't file a public report — staff already have direct moderation
 tools.** `submitReport` runs the shared `assertCanEngage` guard (`#lib/engagement-guard.utils.js`)
 against `reporterUserId`, but only when one is present — an anonymous report (`reporterUserId`
 `undefined`) is untouched, since the public/unauthenticated reporting path is intentional and

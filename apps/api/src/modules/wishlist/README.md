@@ -22,7 +22,7 @@ A shopper's saved-for-later product list — save/unsave a product, list what's 
 
 **`save`/`unsave` are wrapped in `prisma.$transaction`, checking `findUnique` before writing, so a duplicate call is a no-op rather than a unique-constraint error.** The `(userId, productId)` pair is a real DB unique constraint; two near-simultaneous requests for the same toggle (a rapid double-tap on the frontend, or a retried request) would otherwise race between the check and the write. `apps/web`'s wishlist buttons now also guard against the common trigger (`disabled` while `useToggleWishlist().isPending`, matching `explore`'s like/save/follow buttons), but the backend stays safe on its own regardless of what any particular client does.
 
-**A platform admin can't save a product.** `save` runs the shared `assertCanEngage` guard
+**A staff or rider account can't save a product.** `save` runs the shared `assertCanEngage` guard
 (`#lib/engagement-guard.utils.js`) before checking the product exists — an admin's wishlist saves
 would otherwise feed straight into `../trending`'s `saves` signal like any real shopper's, which
 isn't a genuine audience-activity signal. `unsave` stays open, matching this codebase's "undo
