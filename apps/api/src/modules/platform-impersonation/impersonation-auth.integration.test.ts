@@ -149,11 +149,11 @@ describe("impersonation auth path", () => {
   });
 
   it("mints the token with the target's real role, not a hardcoded admin role", async () => {
-    const scene = await seedScene(UserRole.CUSTOMER);
+    const scene = await seedScene(UserRole.BRAND_OWNER);
     const { token } = await startSession(scene);
 
     const decoded = jwt.decode(token.replace("Bearer ", ""));
-    expect(decoded).toMatchObject({ sub: scene.target.id, role: UserRole.CUSTOMER });
+    expect(decoded).toMatchObject({ sub: scene.target.id, role: UserRole.BRAND_OWNER });
   });
 
   it("401s every request the moment the session is revoked", async () => {

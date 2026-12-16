@@ -31,6 +31,7 @@ export const creatorLookEngagementService = {
   },
 
   async save(lookId: string, userId: string): Promise<{ saved: boolean; saveCount: number }> {
+    await assertCanEngage(userId);
     const look = await requireActiveLook(lookId);
     const { saveCount } = await creatorLookEngagementRepository.save(lookId, userId);
     await eventBus.publish(DomainEvents.LOOK_SAVED, { lookId, creatorId: look.creatorId, userId });

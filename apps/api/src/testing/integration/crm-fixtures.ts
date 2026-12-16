@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { prisma } from "#db/prisma.js";
+import { UserRole } from "#generated/prisma/enums.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import {
   BUILT_IN_ROLE_NAME,
@@ -75,9 +76,13 @@ export const ensurePlatformOrganizationExists = async (): Promise<OrganizationRe
   }
 };
 
+const makeAccountPlatformStaff = (userId: string) =>
+  prisma.user.update({ where: { id: userId }, data: { role: UserRole.ADMIN } });
+
 export const grantPlatformStaffMembership = async (
   userId: string,
 ): Promise<MembershipRecord | null> => {
+  await makeAccountPlatformStaff(userId);
   const platformOrganization = await ensurePlatformOrganizationExists();
   const adminRole = await prisma.role.findFirstOrThrow({
     where: { organizationId: platformOrganization.id, name: BUILT_IN_ROLE_NAME.ADMIN },
@@ -123,6 +128,7 @@ export const UNRELATED_PLATFORM_PERMISSION_KEY = "platform:audit:read";
 export const grantLimitedPlatformStaffMembership = async (
   userId: string,
 ): Promise<MembershipRecord | null> => {
+  await makeAccountPlatformStaff(userId);
   const platformOrganization = await ensurePlatformOrganizationExists();
   const limitedRole = await crmAccessRepository.createRole({
     organizationId: platformOrganization.id,
