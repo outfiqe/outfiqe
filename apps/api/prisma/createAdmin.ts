@@ -2,6 +2,7 @@ import "../src/config/load-env.js";
 
 import { prisma } from "../src/shared/db/prisma.js";
 import { hashPassword } from "../src/shared/utils/password.utils.js";
+import { assertEmailIsNewOrAdmin } from "./admin-account.js";
 
 const EMAIL = process.env.ADMIN_EMAIL ?? "admin@outfiqe.test";
 const PASSWORD = process.env.ADMIN_PASSWORD ?? "admin-password-123";
@@ -14,6 +15,7 @@ const handleFor = (email: string) =>
     .toLowerCase()}-admin`;
 
 async function main() {
+  await assertEmailIsNewOrAdmin(EMAIL);
   const passwordHash = await hashPassword(PASSWORD);
 
   const admin = await prisma.user.upsert({

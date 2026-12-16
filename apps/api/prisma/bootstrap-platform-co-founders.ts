@@ -3,6 +3,7 @@ import "../src/config/load-env.js";
 import { UserRole } from "../src/generated/prisma/enums.js";
 import { prisma } from "../src/shared/db/prisma.js";
 import { hashPassword } from "../src/shared/utils/password.utils.js";
+import { assertEmailIsNewOrAdmin } from "./admin-account.js";
 import { platformCoFounderEmails, seedPlatformCrm } from "./seed-crm.js";
 
 const coFounderPassword = process.env.PLATFORM_CO_FOUNDER_PASSWORD?.trim();
@@ -46,6 +47,10 @@ async function main() {
   }
 
   const emails = platformCoFounderEmails();
+  for (const email of emails) {
+    await assertEmailIsNewOrAdmin(email);
+  }
+
   const passwordHash = await hashPassword(coFounderPassword);
 
   for (const email of emails) {
