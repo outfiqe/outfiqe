@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
@@ -10,10 +10,12 @@ import {
   BankQrCheckReason,
   BankQrCheckStatus,
   BankType,
+  BrandActivityAction,
   BrandRole,
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import {
   uploadAccountJsonQrImage,
@@ -468,5 +470,89 @@ describe("GET /api/brand-bank-accounts/admin", () => {
       .set("Authorization", authHeaderFor(outsider.id, UserRole.BRAND_OWNER));
 
     expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+  });
+});
+
+describe("brand activity for bank accounts", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const addAccount = async (authHeader: string, bankId: string, accountNumber: string) =>
+    request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeader)
+      .send(await validBody(bankId, { accountNumber, confirmAccountNumber: accountNumber }));
+
+  it("records a new account with the bank and last four digits only", async () => {
+    const brand = await createBrand();
+    const member = await createMember(brand.id);
+    const bank = await createBank();
+
+    const created = await addAccount(
+      authHeaderFor(member.id, UserRole.BRAND_OWNER),
+      bank.id,
+      "1234567890",
+    );
+
+    const [entry] = await prisma.brandActivityLog.findMany({
+      where: { brandId: brand.id, action: BrandActivityAction.BANK_ACCOUNT_ADDED },
+    });
+    expect(entry).toMatchObject({
+      actorUserId: member.id,
+      targetId: created.body.data.bankAccount.id,
+      changes: {
+        bankName: { from: null, to: bank.name },
+        accountNumberLast4: { from: null, to: "7890" },
+        isDefault: { from: null, to: true },
+      },
+    });
+    expect(JSON.stringify(entry)).not.toContain("1234567890");
+    expect(JSON.stringify(entry)).not.toContain("qrCodeImageUrl");
+  });
+
+  it("records making an account the default", async () => {
+    const brand = await createBrand();
+    const member = await createMember(brand.id);
+    const bank = await createBank();
+    const authHeader = authHeaderFor(member.id, UserRole.BRAND_OWNER);
+    await addAccount(authHeader, bank.id, "1111111111");
+    const second = await addAccount(authHeader, bank.id, "2222222222");
+
+    await request(testApp)
+      .patch(`/api/brand-bank-accounts/${second.body.data.bankAccount.id}/default`)
+      .set("Authorization", authHeader);
+
+    const [entry] = await prisma.brandActivityLog.findMany({
+      where: { brandId: brand.id, action: BrandActivityAction.BANK_ACCOUNT_MADE_DEFAULT },
+    });
+    expect(entry).toMatchObject({
+      targetId: second.body.data.bankAccount.id,
+      changes: {
+        accountNumberLast4: { from: null, to: "2222" },
+        isDefault: { from: false, to: true },
+      },
+    });
+  });
+
+  it("stores no account and no default change when the entry cannot be written", async () => {
+    const brand = await createBrand();
+    const member = await createMember(brand.id);
+    const bank = await createBank();
+    const authHeader = authHeaderFor(member.id, UserRole.BRAND_OWNER);
+    const first = await addAccount(authHeader, bank.id, "1111111111");
+    const second = await addAccount(authHeader, bank.id, "2222222222");
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValue(new Error("log unavailable"));
+
+    const addFailure = await addAccount(authHeader, bank.id, "3333333333");
+    const defaultFailure = await request(testApp)
+      .patch(`/api/brand-bank-accounts/${second.body.data.bankAccount.id}/default`)
+      .set("Authorization", authHeader);
+
+    expect(addFailure.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    expect(defaultFailure.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    const accounts = await prisma.brandBankAccount.findMany({ where: { brandId: brand.id } });
+    expect(accounts).toHaveLength(2);
+    expect(accounts.find(({ isDefault }) => isDefault)?.id).toBe(first.body.data.bankAccount.id);
   });
 });
