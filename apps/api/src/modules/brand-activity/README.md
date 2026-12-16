@@ -39,6 +39,19 @@ An append-only record of what happens in a brand's dashboard: who changed what, 
 
 Take a `BrandActor` from the controller, resolve the brand with `requireBrandAccess`, and call `brandActivityRepository.insert(tx, { brandId, actor, action, target, changes })` inside the same transaction as the write. Add the action to `BrandActivityAction` in the Prisma schema (with a migration) and to a group in `BRAND_ACTIVITY_AREAS`.
 
+## What is recorded per area
+
+- **Orders** (`ORDER_ADVANCED`, `ORDER_CANCELLATION_REQUESTED`, `ORDER_ITEMS_REPORTED_UNAVAILABLE`, `ORDER_MARKED_READY_FOR_PICKUP`): target is the fulfilment group; status changes carry old and new status, reported items carry order item ids and quantities. No buyer name, phone, address or free-text reason is stored.
+- **Returns** (`RETURN_CONFIRMED`): the brand's confirmation of a return. The automatic confirmation after 48 hours has no actor and is not recorded.
+- **Pickup locations** (`PICKUP_LOCATION_*`): address fields and contact details of the brand's own pickup place; no coordinates.
+- **Tag reviews** (`TAG_APPROVED`, `TAG_REJECTED`): tag id, status change, rejection reason code, whether the muse was trusted.
+- **Outfit offers** (`OUTFIT_OFFER_SENT`, `OUTFIT_OFFER_CANCELLED`): build, muse and amount. `OUTFIT_OFFER_ACCEPTED` and `OUTFIT_OFFER_DECLINED` were defined before the real actions were known; those are the muse's actions, so they are never written.
+- **Bank accounts** (`BANK_ACCOUNT_ADDED`, `BANK_ACCOUNT_MADE_DEFAULT`): bank name, account name and last four digits only.
+- **Withdrawals** (`WITHDRAWAL_REQUESTED`): amount and the last four digits of the payout account.
+- **Brand profile** (`BRAND_PROFILE_UPDATED`): the changed profile fields.
+- **Not recorded because the brand side has no such write:** order data exports (there is no brand-side export endpoint) and brand payouts (the brand only reads its payout ledger).
+
 ## Follow-ups
 
-- Orders, returns, pickups, pickup locations, tag reviews, outfit offers, staff and role management, bank accounts, withdrawals, brand profile edits and data exports have their actions defined but are not recorded yet.
+- Staff and role management have their actions defined but are not recorded yet, and the brand verification and document uploads (`brand-compliance`) are not recorded.
+- `DATA_EXPORTED` is defined for a future brand-side export; nothing writes it today.
