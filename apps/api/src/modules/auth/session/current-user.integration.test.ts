@@ -178,7 +178,7 @@ describe("GET /api/auth/me", () => {
         handle: `crm-member-${suffix}`,
         phone: uniquePhone(),
         passwordHash: null,
-        role: UserRole.BRAND_OWNER,
+        role: UserRole.TENANT_STAFF,
         emailVerified: true,
       },
     });
@@ -210,7 +210,7 @@ describe("GET /api/auth/me", () => {
         handle: `crm-deactivated-${suffix}`,
         phone: uniquePhone(),
         passwordHash: null,
-        role: UserRole.BRAND_OWNER,
+        role: UserRole.TENANT_STAFF,
         emailVerified: true,
       },
     });

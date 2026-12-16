@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { FeatureFlagRollout } from "#generated/prisma/enums.js";
+import { FeatureFlagRollout, UserRole } from "#generated/prisma/enums.js";
 import { FEATURE_FLAG_KEYS } from "#modules/feature-flags/feature-flags.registry.js";
 import { featureFlagsService } from "#modules/feature-flags/feature-flags.service.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
@@ -71,7 +71,7 @@ describe("Outfit Build launch stages", () => {
   it("moves from held back to team only, beta and everyone, keeping earlier builds", async () => {
     const { authHeader: adminAuth } = await createAdminSession();
     const teamMember = await createOutfitUser("Team");
-    const betaBrandOwner = await createOutfitUser("Brand");
+    const betaBrandOwner = await createOutfitUser("Brand", UserRole.BRAND_OWNER);
     const betaCreator = await createOutfitUser("Creator");
     const shopper = await createOutfitUser("Shopper");
     const betaBrandId = await createBrandFor(betaBrandOwner);
