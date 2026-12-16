@@ -1,3 +1,4 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
@@ -5,7 +6,7 @@ import {
   BrandUnavailableRequestStatus,
   OrderRefundCause,
 } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -54,7 +55,7 @@ const listUnavailableItemsForMyGroup = async (
   userId: string,
   groupId: string,
 ): Promise<UnavailableItemRequestView[]> => {
-  const brandId = await requireBrandId(userId);
+  const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_VIEW);
   await requireBrandGroup(groupId, brandId);
   const requests = await orderUnavailableItemRepository.listForGroup(groupId);
   return requests.map(toUnavailableItemRequestView);
@@ -66,7 +67,7 @@ export const orderUnavailableItemService = {
     groupId: string,
     { lines, reason }: ReportUnavailableItemsBody,
   ): Promise<UnavailableItemRequestView[]> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
     const group = await requireBrandGroup(groupId, brandId);
     if (!isGroupStillWithBrand(group)) {
       throw new AppError(

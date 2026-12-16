@@ -77,6 +77,7 @@ export default defineConfig({
         "src/shared/utils/stored-json.utils.ts",
         "src/shared/utils/country.utils.ts",
         "src/shared/utils/city.utils.ts",
+        "src/shared/utils/brand-guard.utils.ts",
         "src/modules/delivery-zones/**/*.ts",
         "src/modules/locations/**/*.ts",
         "src/modules/logistics/logistics.location-coverage*.ts",

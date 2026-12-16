@@ -1,3 +1,4 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import {
   FulfilmentStatus,
@@ -6,7 +7,7 @@ import {
   TrackingEventCode,
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 
 import { logisticsErrors } from "../logistics.errors.js";
@@ -54,7 +55,7 @@ const toBrandPickupView = (pickup: Awaited<ReturnType<typeof requireBrandHubPick
 
 export const logisticsPickupService = {
   async markReadyForPickup(userId: string, fulfilmentGroupId: string): Promise<BrandPickupView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
     const pickup = await requireBrandHubPickup(fulfilmentGroupId, brandId);
     assertOrderCanBeCollected(pickup);
     if (pickup.pickupStatus === PickupStatus.READY_FOR_PICKUP) return toBrandPickupView(pickup);

@@ -1,10 +1,11 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import {
   type CommissionScope,
   CommissionStatus,
   OutfitOfferPayoutStatus,
 } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { isCommissionEarner, requireCommissionEarner } from "#lib/creator-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isForeignKeyConstraintError } from "#lib/prisma.utils.js";
@@ -146,7 +147,7 @@ export const commissionService = {
   },
 
   async getBrandBuildEarningsSummary(userId: string): Promise<CreatorEarningsSummary> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
     return summarizeEarnings(await commissionRepository.sumByStatusForBrand(brandId));
   },
 
@@ -154,7 +155,7 @@ export const commissionService = {
     userId: string,
     { cursor, limit }: ListEarningsQuery,
   ): Promise<{ items: CreatorCommissionView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
     const rows = await commissionRepository.listForBrand(brandId, { cursor, limit });
     const { items: pagedRows, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);
 

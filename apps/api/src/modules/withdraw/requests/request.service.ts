@@ -7,7 +7,7 @@ import { withdrawRequestReceivedInternalTemplate } from "#email-templates/order.
 import { Prisma } from "#generated/prisma/client.js";
 import { WithdrawRequestStatus } from "#generated/prisma/enums.js";
 import { lockAccountAndCheckOpen } from "#lib/account-lock.utils.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandOwnership } from "#lib/brand-guard.utils.js";
 import { requireCommissionEarner } from "#lib/creator-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
@@ -41,7 +41,7 @@ const resolveOwner = async (
     }
     return { ownerType, creatorId: userId };
   }
-  const brandId = await requireBrandId(userId);
+  const brandId = await requireBrandOwnership(userId);
   return { ownerType, brandId };
 };
 

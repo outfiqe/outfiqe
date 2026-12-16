@@ -1,0 +1,15 @@
+export enum BrandPermission {
+  OVERVIEW_VIEW = "overview:view",
+  PRODUCTS_VIEW = "products:view",
+  PRODUCTS_EDIT = "products:edit",
+  PRICES_MANAGE = "prices:manage",
+  STOCK_MANAGE = "stock:manage",
+  ORDERS_VIEW = "orders:view",
+  ORDERS_HANDLE = "orders:handle",
+  RETURNS_HANDLE = "returns:handle",
+  PICKUP_LOCATIONS_MANAGE = "pickup_locations:manage",
+  TAG_REVIEWS_MANAGE = "tag_reviews:manage",
+  OUTFIT_OFFERS_MANAGE = "outfit_offers:manage",
+  EARNINGS_VIEW = "earnings:view",
+  ACTIVITY_LOG_VIEW = "activity_log:view",
+}
