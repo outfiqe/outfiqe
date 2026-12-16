@@ -14,3 +14,6 @@ export const BANK_ACCOUNT_ADDED_TOASTS = {
   NAME_MISMATCH:
     "The account holder name doesn't match your profile name — this may slow down verification.",
 } as const;
+
+export const BANK_DETAILS_CODE_DESCRIPTION =
+  "We emailed a 6-digit code to your account email. Enter it to confirm. It expires in 10 minutes.";

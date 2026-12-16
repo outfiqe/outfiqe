@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useNepalBanks } from "@/features/nepal-banks";
 
+import type { OwnerTypeValue } from "../api/bankAccountSchemas";
 import { AddBankAccountModal } from "./AddBankAccountModal";
 
 vi.mock("@/features/nepal-banks", () => ({
@@ -54,11 +55,11 @@ const createdAccountResponse = (isVerified: boolean) =>
     },
   });
 
-const renderModal = (onClose = vi.fn()) => {
+const renderModal = (onClose = vi.fn(), ownerType: OwnerTypeValue = "CREATOR") => {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <AddBankAccountModal ownerType="CREATOR" onClose={onClose} />
+      <AddBankAccountModal ownerType={ownerType} onClose={onClose} />
       <Toaster />
     </QueryClientProvider>,
   );
@@ -263,5 +264,169 @@ describe("AddBankAccountModal", () => {
     await user.click(screen.getByRole("button", { name: "Add bank account" }));
 
     expect(await screen.findByText("This bank isn't available for selection.")).toBeInTheDocument();
+  });
+});
+
+describe("AddBankAccountModal for a brand", () => {
+  const BRAND_ACCOUNTS_PATH = "/api/brand-bank-accounts";
+  const EMAILED_CODE = "246810";
+
+  beforeEach(() => {
+    mockBanks();
+    mswServer.use(
+      http.post("/api/uploads", () =>
+        HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: { files: [{ url: "https://cdn.test/bank-qr.png", key: "bank-qr" }] },
+        }),
+      ),
+      http.post("/api/bank-qr-verification/preview", () =>
+        HttpResponse.json({ success: true, message: "Bank QR read.", data: unreadableQrPreview }),
+      ),
+      http.post(`${BRAND_ACCOUNTS_PATH}/confirmation-code`, () =>
+        HttpResponse.json({ success: true, message: "We've emailed you a code.", data: null }),
+      ),
+    );
+  });
+
+  const submitFormForCode = async (user: ReturnType<typeof userEvent.setup>) => {
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: "Add bank account" }));
+    await screen.findByLabelText("6-digit code");
+  };
+
+  it("asks for the emailed code before saving anything, then sends it with the account", async () => {
+    let submittedBody: unknown = null;
+    mswServer.use(
+      http.post(BRAND_ACCOUNTS_PATH, async ({ request }) => {
+        submittedBody = await request.json();
+        return createdAccountResponse(true);
+      }),
+    );
+    const user = userEvent.setup();
+    const { onClose } = renderModal(vi.fn(), "BUSINESS");
+
+    await submitFormForCode(user);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(submittedBody).toBeNull();
+
+    await user.type(screen.getByLabelText("6-digit code"), EMAILED_CODE);
+    await user.click(screen.getByRole("button", { name: "Add bank account" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(submittedBody).toMatchObject({
+      accountNumber: "1234567890",
+      bankId: "bank-1",
+      code: EMAILED_CODE,
+    });
+  });
+
+  it("keeps the code dialog open with the server's message when the code is wrong", async () => {
+    mswServer.use(
+      http.post(BRAND_ACCOUNTS_PATH, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            message:
+              "That code is incorrect or has expired. Check your email or ask for a new code.",
+            code: "BANK_DETAILS_CODE_INVALID",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    const { onClose } = renderModal(vi.fn(), "BUSINESS");
+
+    await submitFormForCode(user);
+    await user.type(screen.getByLabelText("6-digit code"), "000000");
+    await user.click(screen.getByRole("button", { name: "Add bank account" }));
+
+    expect(await screen.findByText(/That code is incorrect or has expired/)).toBeInTheDocument();
+    expect(screen.getByLabelText("6-digit code")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the form with the error when the account itself is refused", async () => {
+    mswServer.use(
+      http.post(BRAND_ACCOUNTS_PATH, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            message: "We couldn't find a QR code in that photo.",
+            code: "BANK_QR_NOT_FOUND",
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderModal(vi.fn(), "BUSINESS");
+
+    await submitFormForCode(user);
+    await user.type(screen.getByLabelText("6-digit code"), EMAILED_CODE);
+    await user.click(screen.getByRole("button", { name: "Add bank account" }));
+
+    expect(
+      await screen.findByText("We couldn't find a QR code in that photo."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("6-digit code")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Account holder name")).toHaveValue("Sabin Shrestha");
+  });
+
+  it("shows the error and stays on the form when the code cannot be sent", async () => {
+    mswServer.use(
+      http.post(`${BRAND_ACCOUNTS_PATH}/confirmation-code`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            message: "We couldn't send your code right now. Please try again shortly.",
+            code: "BANK_DETAILS_CODE_UNAVAILABLE",
+          },
+          { status: 503 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderModal(vi.fn(), "BUSINESS");
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: "Add bank account" }));
+
+    expect(await screen.findByText(/We couldn't send your code right now/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("6-digit code")).not.toBeInTheDocument();
+  });
+
+  it("opens the code dialog when a code was just sent, instead of failing", async () => {
+    mswServer.use(
+      http.post(`${BRAND_ACCOUNTS_PATH}/confirmation-code`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            message: "A code was sent a moment ago. Wait a minute before asking for another.",
+            code: "BANK_DETAILS_CODE_COOLDOWN",
+            details: { retryAfterSeconds: 42 },
+          },
+          { status: 429 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderModal(vi.fn(), "BUSINESS");
+
+    await submitFormForCode(user);
+
+    expect(screen.getByRole("button", { name: "Send a new code in 42s" })).toBeDisabled();
+  });
+
+  it("returns to the form with everything still filled in when the code dialog is cancelled", async () => {
+    const user = userEvent.setup();
+    renderModal(vi.fn(), "BUSINESS");
+
+    await submitFormForCode(user);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByLabelText("Account number")).toHaveValue("1234567890");
   });
 });

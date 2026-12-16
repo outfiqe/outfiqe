@@ -17,6 +17,7 @@ see rationale below.
 - `components/BankAccountsList.tsx` — the section: list, empty state, "Add bank account" button.
 - `components/BankAccountCard.tsx` — one account row: masked number, Verified or Pending
   verification badge, "Set as default" action.
+- `hooks/useBankDetailsCode.ts` / `utils/bankDetailsCode.ts` - a brand's emailed-code step: request the code, the resend cooldown, and which API errors belong to the code.
 - `components/AddBankAccountModal.tsx` — the add form: QR first, then the bank picker from
   `nepal-banks` and account name/number/confirm/branch.
 - `components/BankQrUploadField.tsx` — the QR uploader. It calls the preview right after upload,
@@ -29,6 +30,7 @@ see rationale below.
 
 **User-facing:**
 
+0. A brand owner's add and "Set as default" are each confirmed with a 6-digit code emailed to their own account email: submitting the form (or pressing the button) sends the code and opens the shared `EmailedCodeModal`, and the change is only sent together with the code. A wrong code keeps the dialog open with the error; any other refusal (for example no QR in the photo) returns to the form. Creators are not asked for a code.
 1. Upload a photo or screenshot of the bank QR. The holder name and account number are filled in
    if the QR shows them and the fields are still empty, and a note says what was read, or that no QR code was found.
 2. Pick the bank, check or enter the details, and submit.
@@ -45,6 +47,8 @@ owner-appropriate REST path. Every call in this feature is parameterized by `own
 (`"CREATOR" | "BUSINESS"`), never split into two copies of the same component.
 
 ## Non-obvious rationale
+
+**The emailed code only applies to `BUSINESS`.** Brand payouts are the money a stolen session could redirect, so the API requires the code there (`apps/api/src/modules/brand-bank-accounts`). The creator endpoints are unchanged, so `useBankDetailsCode` is only used when `ownerType` is `BUSINESS`. While the code dialog is open the add form is hidden, not unmounted, so what was typed is still there on cancel or after a non-code error.
 
 **One feature serves both owner types, not a mirrored `brand-bank-accounts` feature.** The
 backend keeps `bank-accounts` and `brand-bank-accounts` as separate modules (different

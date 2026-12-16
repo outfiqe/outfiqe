@@ -7,8 +7,8 @@ and the ways to raise a complaint) and the pages around a closed account.
 
 ## Structure
 
-- `components/ClosureCodeModal.tsx` - the second step of closing: enter the 6-digit code from the email, with a resend button that waits out a cooldown.
-- `hooks/useResendCooldown.ts` and `utils/closureCode.ts` - the resend countdown and the code helpers (digits only, the wait the server asked for, which API errors belong to the code step).
+- The second step of closing is the shared `EmailedCodeModal` (`@/shared/components`): enter the 6-digit code from the email, with a resend button that waits out a cooldown. Its resend countdown (`@/shared/hooks/useResendCooldown`) and code helpers (`@/shared/lib/emailedCode`) are shared with the bank accounts feature.
+- `utils/closureCode.ts` - which API errors belong to the closure code step.
 - `components/ClosureExplanation.tsx` - the plain-language explanation shown above the closure form.
 - `components/DownloadDataButton.tsx` - the data export button, shared by the download section and the closure explanation.
 - `constants/closureExplanation.ts` - all wording of the closure explanation.

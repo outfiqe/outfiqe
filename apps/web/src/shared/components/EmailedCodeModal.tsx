@@ -3,13 +3,14 @@
 import { Button, FormBanner, Input, Label, Modal } from "@outfiqe/design-system";
 import { type ReactNode, useId } from "react";
 
-import { CLOSURE_CODE_LENGTH, keepOnlyCodeDigits } from "../utils/closureCode";
+import { EMAILED_CODE_LENGTH, keepOnlyCodeDigits } from "@/shared/lib/emailedCode";
 
-type ClosureCodeModalProps = {
+type EmailedCodeModalProps = {
   open: boolean;
   title: string;
   description: string;
   confirmLabel: string;
+  isDestructive?: boolean;
   code: string;
   errorMessage: string | null;
   isSubmitting: boolean;
@@ -23,12 +24,14 @@ type ClosureCodeModalProps = {
 };
 
 const NO_WAIT = 0;
+const DESTRUCTIVE_CONFIRM_CLASS_NAME = "bg-destructive text-white hover:bg-destructive/90";
 
-export const ClosureCodeModal = ({
+export const EmailedCodeModal = ({
   open,
   title,
   description,
   confirmLabel,
+  isDestructive = false,
   code,
   errorMessage,
   isSubmitting,
@@ -39,10 +42,10 @@ export const ClosureCodeModal = ({
   onResend,
   onCancel,
   children = null,
-}: ClosureCodeModalProps) => {
+}: EmailedCodeModalProps) => {
   const formId = useId();
   const codeInputId = useId();
-  const canSubmit = code.length === CLOSURE_CODE_LENGTH && !isSubmitting;
+  const canSubmit = code.length === EMAILED_CODE_LENGTH && !isSubmitting;
   const isResendWaiting = resendSecondsLeft > NO_WAIT;
 
   return (
@@ -61,7 +64,7 @@ export const ClosureCodeModal = ({
             form={formId}
             disabled={!canSubmit}
             isLoading={isSubmitting}
-            className="bg-destructive text-white hover:bg-destructive/90"
+            className={isDestructive ? DESTRUCTIVE_CONFIRM_CLASS_NAME : undefined}
           >
             {confirmLabel}
           </Button>
@@ -84,7 +87,7 @@ export const ClosureCodeModal = ({
             id={codeInputId}
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={CLOSURE_CODE_LENGTH}
+            maxLength={EMAILED_CODE_LENGTH}
             value={code}
             aria-invalid={Boolean(errorMessage)}
             onChange={(event) => onCodeChange(keepOnlyCodeDigits(event.target.value))}
