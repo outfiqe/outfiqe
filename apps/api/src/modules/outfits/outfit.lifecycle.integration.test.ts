@@ -9,6 +9,7 @@ import {
   OutfitOfferStatus,
   PaymentMethod,
   ProductStatus,
+  UserRole,
 } from "#generated/prisma/enums.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import { OUTBOX_TOPIC } from "#outbox/outbox.constants.js";
@@ -22,6 +23,7 @@ import {
   readBuild,
   seedOutfitSlotTypes,
   setFeatureFlagRollout,
+  startBuild,
   startBuildOrFail,
   turnOutfitBuilderOn,
   writeToBuild,
@@ -588,5 +590,42 @@ describe("sharing and publishing", () => {
     });
     expect(madePublic.status).toBe(HTTP_STATUS.OK);
     expect((await readBuild(stranger, outfitId)).body.data.kind).toBe("published");
+  });
+});
+
+describe("work accounts and builds", () => {
+  it.each([UserRole.RIDER, UserRole.TENANT_STAFF, UserRole.ADMIN])(
+    "refuses a %s account starting a build",
+    async (workRole) => {
+      const workAccount = await createOutfitUser("Work Account", workRole);
+
+      const response = await startBuild(workAccount);
+
+      expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+    },
+  );
+
+  it("still lets a brand owner start a build", async () => {
+    const brandOwner = await createOutfitUser("Brand Owner", UserRole.BRAND_OWNER);
+
+    const response = await startBuild(brandOwner);
+
+    expect(response.status).toBe(HTTP_STATUS.CREATED);
+  });
+
+  it("refuses a rider changing visibility or inviting editors on a build", async () => {
+    const owner = await createOutfitUser("Build Owner");
+    const rider = await createOutfitUser("Courier", UserRole.RIDER);
+    const outfitId = await startBuildOrFail(owner);
+
+    const visibility = await writeAtCurrentVersion(rider, "put", outfitId, "/visibility", {
+      visibility: "SHARED",
+    });
+    const invite = await writeAtCurrentVersion(rider, "post", outfitId, "/members", {
+      userIds: [owner.id],
+    });
+
+    expect(visibility.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(invite.status).toBe(HTTP_STATUS.FORBIDDEN);
   });
 });
