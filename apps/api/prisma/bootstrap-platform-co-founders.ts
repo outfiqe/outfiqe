@@ -25,7 +25,7 @@ const displayNameFor = (email: string) =>
 async function upsertCoFounderAccount(email: string, passwordHash: string) {
   await prisma.user.upsert({
     where: { email },
-    update: { role: UserRole.ADMIN, emailVerified: true, passwordHash },
+    update: { emailVerified: true, passwordHash },
     create: {
       email,
       name: displayNameFor(email),
