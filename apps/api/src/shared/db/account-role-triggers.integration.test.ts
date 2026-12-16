@@ -14,6 +14,8 @@ import {
 const ROLE_TRIGGER_MESSAGE = {
   brandMembershipNeedsBrandOwner: "only a brand owner account can belong to a brand",
   roleFixedWithMemberships: "cannot change role",
+  organizationMembershipNeedsStaffOrBrandOwner:
+    "only a staff or brand owner account can belong to an organization",
 } as const;
 
 describe("one account, one role database triggers", () => {
@@ -72,6 +74,47 @@ describe("one account, one role database triggers", () => {
     await expect(
       prisma.user.update({ where: { id: staff.id }, data: { role: UserRole.CUSTOMER } }),
     ).rejects.toThrow(ROLE_TRIGGER_MESSAGE.roleFixedWithMemberships);
+  });
+
+  it.each([UserRole.ADMIN, UserRole.TENANT_STAFF, UserRole.BRAND_OWNER])(
+    "lets a %s account join an organization",
+    async (role) => {
+      const { organization, memberRole } = await seedOrganization();
+      const account = await createCustomerUser("Organization Member");
+      await prisma.user.update({ where: { id: account.id }, data: { role } });
+
+      await addMembership(organization.id, account.id, memberRole.id);
+
+      expect(
+        await prisma.membership.count({
+          where: { userId: account.id, organizationId: organization.id },
+        }),
+      ).toBe(1);
+    },
+  );
+
+  it.each([UserRole.CUSTOMER, UserRole.RIDER])(
+    "refuses to put a %s account into an organization",
+    async (role) => {
+      const { organization, memberRole } = await seedOrganization();
+      const account = await createCustomerUser("Refused Organization Member");
+      await prisma.user.update({ where: { id: account.id }, data: { role } });
+
+      await expect(addMembership(organization.id, account.id, memberRole.id)).rejects.toThrow(
+        ROLE_TRIGGER_MESSAGE.organizationMembershipNeedsStaffOrBrandOwner,
+      );
+    },
+  );
+
+  it("refuses to move an organization membership onto a shopper account", async () => {
+    const { organization, memberRole } = await seedOrganization();
+    const staff = await createStaffUser("Membership Giver");
+    const membership = await addMembership(organization.id, staff.id, memberRole.id);
+    const shopper = await createCustomerUser("Membership Receiver");
+
+    await expect(
+      prisma.membership.update({ where: { id: membership.id }, data: { userId: shopper.id } }),
+    ).rejects.toThrow(ROLE_TRIGGER_MESSAGE.organizationMembershipNeedsStaffOrBrandOwner);
   });
 
   it("allows an account without memberships to change role and other fields freely", async () => {

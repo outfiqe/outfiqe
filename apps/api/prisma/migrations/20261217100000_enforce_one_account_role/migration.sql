@@ -27,3 +27,19 @@ CREATE TRIGGER "users_role_is_fixed_once_account_has_memberships"
 BEFORE UPDATE OF "role" ON "users"
 FOR EACH ROW WHEN (OLD."role" IS DISTINCT FROM NEW."role")
 EXECUTE FUNCTION "reject_role_change_for_account_with_memberships"();
+
+CREATE FUNCTION "require_staff_or_brand_owner_for_organization_membership"() RETURNS TRIGGER AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM "users"
+    WHERE "id" = NEW."user_id" AND "role" IN ('ADMIN', 'TENANT_STAFF', 'BRAND_OWNER')
+  ) THEN
+    RAISE EXCEPTION 'only a staff or brand owner account can belong to an organization';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER "memberships_require_staff_or_brand_owner_account"
+BEFORE INSERT OR UPDATE OF "user_id" ON "memberships"
+FOR EACH ROW EXECUTE FUNCTION "require_staff_or_brand_owner_for_organization_membership"();

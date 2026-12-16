@@ -5,7 +5,7 @@ import { userRepository } from "#modules/users/user.repository.js";
 
 const DEFAULT_CODE = "ADMIN_CANNOT_ENGAGE";
 const DEFAULT_MESSAGE =
-  "Staff and rider accounts can't cheriq, chime, or drop � this keeps trending and payouts based on real audience activity.";
+  "Staff and rider accounts can't cheriq, chime, or drop — this keeps trending and payouts based on real audience activity.";
 
 const ENGAGING_ROLES: ReadonlySet<UserRole> = new Set([UserRole.CUSTOMER, UserRole.BRAND_OWNER]);
 
