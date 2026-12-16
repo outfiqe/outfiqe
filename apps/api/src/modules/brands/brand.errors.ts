@@ -10,4 +10,16 @@ export const brandErrors = {
       "You don't have permission to do this for this brand.",
       HTTP_STATUS.FORBIDDEN,
     ),
+  workspaceExists: () =>
+    new AppError(
+      "BRAND_WORKSPACE_EXISTS",
+      "This brand already has a workspace.",
+      HTTP_STATUS.CONFLICT,
+    ),
+  workspaceSubdomainTaken: () =>
+    new AppError(
+      "BRAND_WORKSPACE_SUBDOMAIN_TAKEN",
+      "We couldn't reserve an address for your workspace. Please try again.",
+      HTTP_STATUS.CONFLICT,
+    ),
 };
