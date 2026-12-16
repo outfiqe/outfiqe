@@ -45,6 +45,8 @@ export const BRAND_ACTIVITY_AREAS = {
   ],
   tagReviews: [BrandActivityAction.TAG_APPROVED, BrandActivityAction.TAG_REJECTED],
   outfitOffers: [
+    BrandActivityAction.OUTFIT_OFFER_SENT,
+    BrandActivityAction.OUTFIT_OFFER_CANCELLED,
     BrandActivityAction.OUTFIT_OFFER_ACCEPTED,
     BrandActivityAction.OUTFIT_OFFER_DECLINED,
   ],
@@ -75,6 +77,14 @@ export const BRAND_ACTIVITY_TARGET_TYPE = {
   PRODUCT: "product",
   SIZE_STANDARD: "size_standard",
   BRAND: "brand",
+  FULFILMENT_GROUP: "fulfilment_group",
+  PICKUP_LOCATION: "pickup_location",
+  RETURN: "return",
+  TAG_REVIEW: "tag_review",
+  OUTFIT_OFFER: "outfit_offer",
+  BANK_ACCOUNT: "bank_account",
+  WITHDRAWAL: "withdrawal",
+  DATA_EXPORT: "data_export",
 } as const;
 
 export const OWNER_ONLY_ATTEMPT = "owner_only";
