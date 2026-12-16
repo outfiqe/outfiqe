@@ -6,7 +6,11 @@ import { AppError } from "#middlewares/error-handler.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
-import { BUILT_IN_ROLE_NAME, RESERVED_SUBDOMAINS } from "../crm-access.constants.js";
+import {
+  BUILT_IN_ROLE_NAME,
+  LINKED_BRAND_UNIQUE_TARGET,
+  RESERVED_SUBDOMAINS,
+} from "../crm-access.constants.js";
 import { crmAccessErrors } from "../crm-access.errors.js";
 import { crmAccessRepository } from "../crm-access.repository.js";
 import type {
@@ -20,7 +24,6 @@ import { crmOwnershipTransferService } from "../ownership-transfer/ownership-tra
 import { crmRoleRepository } from "../roles/role.repository.js";
 import { crmOrganizationRepository } from "./organization.repository.js";
 
-const LINKED_BRAND_UNIQUE_TARGET = "linked_brand_id";
 const REMOVE_CREATOR_ON_ACCEPT = true;
 const ORGANIZATION_OWNER_ROLES: ReadonlySet<UserRole> = new Set([
   UserRole.BRAND_OWNER,
@@ -111,6 +114,8 @@ const handOffToTargetOwner = async (
 };
 
 export const crmOrganizationService = {
+  generateUniqueSubdomain,
+
   async createOrganization(input: CreateOrganizationInput): Promise<OrganizationWithBrandName> {
     const { name, subdomain, creatingUserId, targetOwnerUserId, linkedBrandId } = input;
 

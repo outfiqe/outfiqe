@@ -27,8 +27,13 @@ import type {
   OrganizationInviteRecord,
   OrganizationInviteSummary,
   OrganizationRecord,
+  SeatUsage,
 } from "../crm-access.types.js";
-import { buildOrganizationAdminUrl, toInviteSummary } from "../crm-access.utils.js";
+import {
+  buildOrganizationAdminUrl,
+  resolveSeatLimit,
+  toInviteSummary,
+} from "../crm-access.utils.js";
 import { crmOrganizationRepository } from "../organizations/organization.repository.js";
 import { crmRoleRepository } from "../roles/role.repository.js";
 import { crmInviteErrors } from "./invite.errors.js";
@@ -60,19 +65,27 @@ const assertNoPendingInvite = async (
   if (pendingInvite) throw crmInviteErrors.inviteAlreadyPending();
 };
 
-const assertSeatAvailable = async (organizationId: string, tx: DbClient): Promise<void> => {
+const countSeatsInUse = async (organizationId: string, client: DbClient): Promise<number> => {
+  const [activeMemberCount, pendingInviteCount] = await Promise.all([
+    crmBillingRepository.countActiveMemberships(organizationId, client),
+    crmInviteRepository.countPendingInvites(organizationId, client),
+  ]);
+  return activeMemberCount + pendingInviteCount;
+};
+
+const assertSeatAvailable = async (
+  organization: OrganizationRecord,
+  tx: DbClient,
+): Promise<void> => {
   const subscription = await crmBillingRepository.findSubscriptionByOrganizationId(
-    organizationId,
+    organization.id,
     tx,
   );
-  if (!subscription) return;
+  const seatLimit = resolveSeatLimit(organization, subscription);
+  if (seatLimit === null) return;
 
-  const [activeMemberCount, pendingInviteCount] = await Promise.all([
-    crmBillingRepository.countActiveMemberships(organizationId, tx),
-    crmInviteRepository.countPendingInvites(organizationId, tx),
-  ]);
-  const seatsInUse = activeMemberCount + pendingInviteCount;
-  if (seatsInUse >= subscription.seats) throw crmInviteErrors.seatLimitReached();
+  const seatsInUse = await countSeatsInUse(organization.id, tx);
+  if (seatsInUse >= seatLimit) throw crmInviteErrors.seatLimitReached();
 };
 
 const sendInviteEmail = async ({
@@ -114,6 +127,16 @@ const sendInviteEmail = async ({
 };
 
 export const crmInviteService = {
+  async getSeatUsage(organization: OrganizationRecord): Promise<SeatUsage> {
+    const subscription = await crmBillingRepository.findSubscriptionByOrganizationId(
+      organization.id,
+    );
+    return {
+      used: await countSeatsInUse(organization.id, prisma),
+      limit: resolveSeatLimit(organization, subscription),
+    };
+  },
+
   async listInvites(organizationId: string): Promise<OrganizationInviteSummary[]> {
     const invites = await crmInviteRepository.listInvites(organizationId);
     return invites.map(toInviteSummary);
@@ -141,7 +164,7 @@ export const crmInviteService = {
 
         if (invitedUser) await assertInviteeNotMember(invitedUser.id, organization.id, tx);
         await assertNoPendingInvite(organization.id, email, tx);
-        await assertSeatAvailable(organization.id, tx);
+        await assertSeatAvailable(organization, tx);
 
         return crmInviteRepository.createInvite(
           {

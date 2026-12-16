@@ -1,6 +1,10 @@
 import { extractTenantSubdomain } from "@outfiqe/utils";
 
-import { SELECTABLE_ROLE_PERMISSION_KEYS } from "./crm-access.constants.js";
+import {
+  BRAND_WORKSPACE_FREE_STAFF_SEATS,
+  SELECTABLE_ROLE_PERMISSION_KEYS,
+  WORKSPACE_OWNER_SEAT_COUNT,
+} from "./crm-access.constants.js";
 import type {
   ActingPermissionGrant,
   MembershipJoinRow,
@@ -14,6 +18,15 @@ import type {
   OwnershipTransferJoinRow,
   PendingOwnershipTransferSummary,
 } from "./crm-access.types.js";
+
+export const resolveSeatLimit = (
+  { linkedBrandId }: Pick<OrganizationRecord, "linkedBrandId">,
+  subscription: { seats: number } | null,
+): number | null => {
+  if (subscription) return subscription.seats;
+  if (linkedBrandId) return WORKSPACE_OWNER_SEAT_COUNT + BRAND_WORKSPACE_FREE_STAFF_SEATS;
+  return null;
+};
 
 export const toOrganizationWithViewerContext = (
   organization: OrganizationRecord,

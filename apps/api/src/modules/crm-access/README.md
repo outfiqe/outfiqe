@@ -146,7 +146,17 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   invites, so reserving a seat by inviting doesn't let a second invite double-book it before the
   first is even accepted. An organization with no `Subscription` row yet (still on its trial) has
   no seat limit to check — `crm-billing`'s own trial/advanced-feature gate is what limits a trial,
-  not this.
+  not this. **The exception is a brand workspace** (`linkedBrandId` set): with no subscription it is
+  limited to the owner plus `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat, and once a
+  subscription exists its `seats` applies as for any organization. `resolveSeatLimit` in
+  `crm-access.utils.ts` is the one rule both `assertSeatAvailable` and
+  `crmInviteService.getSeatUsage` (used, limit) read; `null` means unlimited.
+- **`createOrganizationWithClient` lets another module create an organization inside its own
+  transaction** (`createOrganization` is the same code wrapped in `prisma.$transaction`, the
+  pattern `acceptInvite`/`acceptInviteWithClient` already use). `startsTrial: false` leaves
+  `trialEndsAt` null, so the advanced features stay locked until a plan is bought. Brand owners get
+  their workspace this way from `POST /brands/me/workspace` (see `../brands/README.md`) — the owner
+  becomes the creating membership with the Admin role, so there is no hand-off.
 - **A failed invite email no longer leaves a phantom "pending" invite behind.** The invite row and
   the email used to happen back to back with nothing catching a `sendEmail` failure; if the email
   provider hiccuped, the caller got a 500 for what looked like a failed invite, but the invite row

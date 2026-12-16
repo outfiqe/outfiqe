@@ -14,6 +14,7 @@ import {
   canDeleteRole,
   extractSubdomain,
   findUnselectablePermissionKeys,
+  resolveSeatLimit,
   resolveTenantHostname,
   toInviteSummary,
   toMembershipSummary,
@@ -345,5 +346,23 @@ describe("toInviteSummary", () => {
     const summary = toInviteSummary(inviteRecord({}));
     expect(summary.status).toBe("PENDING");
     expect(summary.roleName).toBe("Support");
+  });
+});
+
+describe("resolveSeatLimit", () => {
+  const brandWorkspace = { linkedBrandId: "brand-1" };
+  const platformStaffOrganization = { linkedBrandId: null };
+
+  it("uses the subscription's seats whenever one exists", () => {
+    expect(resolveSeatLimit(brandWorkspace, { seats: 5 })).toBe(5);
+    expect(resolveSeatLimit(platformStaffOrganization, { seats: 3 })).toBe(3);
+  });
+
+  it("gives a brand workspace without a subscription the owner plus the free staff seat", () => {
+    expect(resolveSeatLimit(brandWorkspace, null)).toBe(2);
+  });
+
+  it("leaves an organization that is not linked to a brand unlimited without a subscription", () => {
+    expect(resolveSeatLimit(platformStaffOrganization, null)).toBeNull();
   });
 });

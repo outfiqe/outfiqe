@@ -3,6 +3,7 @@ import { addDays } from "date-fns/addDays";
 import { TENANT_ORGANIZATION_SCOPE } from "#constants/organization.constants.js";
 import { prisma } from "#db/prisma.js";
 import { DEFAULT_PIPELINE_STAGES } from "#modules/crm-pipeline/crm-pipeline.constants.js";
+import type { DbClient } from "#types/db.types.js";
 
 import {
   BUILT_IN_ROLE_NAME,
@@ -59,8 +60,11 @@ export const crmOrganizationRepository = {
     return prisma.organization.findFirst({ where: { isPlatformOrg: true } });
   },
 
-  async findOrganizationByLinkedBrandId(brandId: string): Promise<OrganizationRecord | null> {
-    return prisma.organization.findUnique({ where: { linkedBrandId: brandId } });
+  async findOrganizationByLinkedBrandId(
+    brandId: string,
+    client: DbClient = prisma,
+  ): Promise<OrganizationRecord | null> {
+    return client.organization.findUnique({ where: { linkedBrandId: brandId } });
   },
 
   async findOrganizationBySubdomain(subdomain: string): Promise<OrganizationRecord | null> {
@@ -71,59 +75,67 @@ export const crmOrganizationRepository = {
     return prisma.organization.findUnique({ where: { id: organizationId } });
   },
 
+  async createOrganizationWithClient(
+    tx: DbClient,
+    input: CreateOrganizationParams,
+  ): Promise<{ organization: OrganizationRecord; membership: MembershipRecord }> {
+    const organization = await tx.organization.create({
+      data: {
+        name: input.name,
+        subdomain: input.subdomain,
+        linkedBrandId: input.linkedBrandId ?? null,
+        trialEndsAt:
+          input.startsTrial === false ? null : addDays(new Date(), CRM_TRIAL_LENGTH_DAYS),
+      },
+    });
+
+    let adminRoleId: string | undefined;
+    for (const [roleName, permissionKeys] of Object.entries(BUILT_IN_ROLE_PERMISSIONS)) {
+      const role = await tx.role.create({
+        data: {
+          organizationId: organization.id,
+          name: roleName,
+          isBuiltIn: true,
+          permissions: { create: permissionKeys.map((permissionKey) => ({ permissionKey })) },
+        },
+      });
+      if (roleName === BUILT_IN_ROLE_NAME.ADMIN) adminRoleId = role.id;
+    }
+    if (!adminRoleId) throw new Error("built-in Admin role was not created");
+
+    await tx.pipelineStage.createMany({
+      data: DEFAULT_PIPELINE_STAGES.map((stage) => ({
+        organizationId: organization.id,
+        name: stage.name,
+        sortOrder: stage.sortOrder,
+        isWon: stage.isWon,
+        isLost: stage.isLost,
+      })),
+    });
+
+    const membership = await tx.membership.create({
+      data: {
+        userId: input.superAdminUserId,
+        organizationId: organization.id,
+        roleId: adminRoleId,
+        status: "ACTIVE",
+      },
+    });
+
+    const superAdminOrganization = await tx.organization.update({
+      where: { id: organization.id },
+      data: { superAdminMembershipId: membership.id },
+    });
+
+    return { organization: superAdminOrganization, membership };
+  },
+
   async createOrganization(
     input: CreateOrganizationParams,
   ): Promise<{ organization: OrganizationRecord; membership: MembershipRecord }> {
-    return prisma.$transaction(async (tx) => {
-      const organization = await tx.organization.create({
-        data: {
-          name: input.name,
-          subdomain: input.subdomain,
-          linkedBrandId: input.linkedBrandId ?? null,
-          trialEndsAt: addDays(new Date(), CRM_TRIAL_LENGTH_DAYS),
-        },
-      });
-
-      let adminRoleId: string | undefined;
-      for (const [roleName, permissionKeys] of Object.entries(BUILT_IN_ROLE_PERMISSIONS)) {
-        const role = await tx.role.create({
-          data: {
-            organizationId: organization.id,
-            name: roleName,
-            isBuiltIn: true,
-            permissions: { create: permissionKeys.map((permissionKey) => ({ permissionKey })) },
-          },
-        });
-        if (roleName === BUILT_IN_ROLE_NAME.ADMIN) adminRoleId = role.id;
-      }
-      if (!adminRoleId) throw new Error("built-in Admin role was not created");
-
-      await tx.pipelineStage.createMany({
-        data: DEFAULT_PIPELINE_STAGES.map((stage) => ({
-          organizationId: organization.id,
-          name: stage.name,
-          sortOrder: stage.sortOrder,
-          isWon: stage.isWon,
-          isLost: stage.isLost,
-        })),
-      });
-
-      const membership = await tx.membership.create({
-        data: {
-          userId: input.superAdminUserId,
-          organizationId: organization.id,
-          roleId: adminRoleId,
-          status: "ACTIVE",
-        },
-      });
-
-      const superAdminOrganization = await tx.organization.update({
-        where: { id: organization.id },
-        data: { superAdminMembershipId: membership.id },
-      });
-
-      return { organization: superAdminOrganization, membership };
-    });
+    return prisma.$transaction((tx) =>
+      crmOrganizationRepository.createOrganizationWithClient(tx, input),
+    );
   },
 
   async updateOrganizationName(organizationId: string, name: string): Promise<OrganizationRecord> {
