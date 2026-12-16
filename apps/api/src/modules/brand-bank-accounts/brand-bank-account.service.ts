@@ -56,7 +56,7 @@ export const brandBankAccountService = {
     actor: BrandActor,
     { code, ...body }: CreateBrandBankAccountBody,
   ): Promise<CreateBrandBankAccountResult> {
-    await bankDetailsCodeStore.assertValid(actor.userId, code);
+    await bankDetailsCodeStore.claimValid(actor.userId, code);
 
     const bank = await nepalBankService.requireActiveBank(body.bankId);
 
@@ -102,8 +102,6 @@ export const brandBankAccountService = {
       return created;
     });
 
-    await bankDetailsCodeStore.discardUsed(actor.userId);
-
     return {
       bankAccount: toPublicBrandBankAccount(bankAccount),
       nameMismatch: isNameMismatch(body.accountName, brand.contactName),
@@ -116,7 +114,7 @@ export const brandBankAccountService = {
   },
 
   async setDefault(brandId: string, actor: BrandActor, id: string, code: string): Promise<void> {
-    await bankDetailsCodeStore.assertValid(actor.userId, code);
+    await bankDetailsCodeStore.claimValid(actor.userId, code);
 
     await prisma.$transaction(async (tx) => {
       const updated = await brandBankAccountRepository.setDefault(tx, brandId, id);
@@ -135,8 +133,6 @@ export const brandBankAccountService = {
         },
       });
     });
-
-    await bankDetailsCodeStore.discardUsed(actor.userId);
   },
 
   async verify(id: string, adminId: string): Promise<void> {

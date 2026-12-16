@@ -22,6 +22,7 @@ const SET_ONLY_IF_ABSENT = "NX";
 const SECONDS_UNIT = "EX";
 const COOLDOWN_MARKER = "1";
 const MIN_RETRY_AFTER_SECONDS = 1;
+const NOTHING_DELETED = 0;
 
 type EmailedCodeErrors = {
   invalid: () => AppError;
@@ -110,5 +111,14 @@ export const createEmailedCodeStore = (purpose: EmailedCodePurpose, errors: Emai
       throw errors.invalid();
     });
 
-  return { issue, withdrawIssued, assertValid, discardUsed };
+  const claimValid = async (userId: string, submittedCode: string): Promise<void> => {
+    await assertValid(userId, submittedCode);
+    await withCodeStore(async () => {
+      const deletedCount = await redis.del(redisKeys.emailedCode(purpose, userId));
+      if (deletedCount === NOTHING_DELETED) throw errors.invalid();
+      await redis.del(redisKeys.emailedCodeAttempts(purpose, userId));
+    });
+  };
+
+  return { issue, withdrawIssued, assertValid, claimValid, discardUsed };
 };

@@ -25,10 +25,7 @@ const { store, redisMock } = vi.hoisted(() => {
       return "OK";
     }),
     get: vi.fn(async (key: string) => store.get(key) ?? null),
-    del: vi.fn(async (...keys: string[]) => {
-      for (const key of keys) store.delete(key);
-      return keys.length;
-    }),
+    del: vi.fn(async (...keys: string[]) => keys.filter((key) => store.delete(key)).length),
     ttl: vi.fn(async () => 42),
     incrWithExpiry: vi.fn(async (key: string) => {
       const next = Number(store.get(key) ?? 0) + 1;
@@ -194,6 +191,37 @@ describe("assertValid", () => {
     await expect(bankDetailsStore.assertValid(USER_ID, "123456")).rejects.toMatchObject({
       code: "TEST_UNAVAILABLE",
     });
+  });
+});
+
+describe("claimValid", () => {
+  it("accepts the issued code once and refuses it afterwards", async () => {
+    const code = await bankDetailsStore.issue(USER_ID);
+
+    await expect(bankDetailsStore.claimValid(USER_ID, code)).resolves.toBeUndefined();
+    await expect(bankDetailsStore.claimValid(USER_ID, code)).rejects.toMatchObject({
+      code: "TEST_INVALID",
+    });
+  });
+
+  it("lets only one of two simultaneous requests with the same code through", async () => {
+    const code = await bankDetailsStore.issue(USER_ID);
+
+    const outcomes = await Promise.allSettled([
+      bankDetailsStore.claimValid(USER_ID, code),
+      bankDetailsStore.claimValid(USER_ID, code),
+    ]);
+
+    expect(outcomes.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+  });
+
+  it("does not spend the code on a wrong guess", async () => {
+    const code = await bankDetailsStore.issue(USER_ID);
+
+    await expect(bankDetailsStore.claimValid(USER_ID, wrongCodeFor(code))).rejects.toMatchObject({
+      code: "TEST_INVALID",
+    });
+    await expect(bankDetailsStore.claimValid(USER_ID, code)).resolves.toBeUndefined();
   });
 });
 

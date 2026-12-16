@@ -40,7 +40,7 @@ is refused, and anything else waits for an admin.
 **Technical:** `brand-bank-account.routes.ts` → `brand-bank-account.controller.ts` (resolves
 `brandId` via `requireBrandOwnership`) → `brand-bank-account.service.ts` (runs
 `bankQrVerificationService.checkQrForNewBankAccount` before the create transaction) →
-`brand-bank-account.repository.ts` → Postgres. Create and set-default first check the emailed code (`bankDetailsCodeStore.assertValid`) and discard it after the write succeeds; `POST /confirmation-code` issues and emails it.
+`brand-bank-account.repository.ts` → Postgres. Create and set-default first claim the emailed code (`bankDetailsCodeStore.claimValid`), which checks and spends it in one step; `POST /confirmation-code` issues and emails it.
 
 ## Non-obvious rationale
 
@@ -53,7 +53,7 @@ is refused, and anything else waits for an admin.
 - The account-holder-name mismatch check compares against `Brand.contactName`, not any
   individual member's name — the account belongs to the brand as an entity.
 
-- Changing where a brand's money goes needs the owner's emailed code, so a stolen session cannot redirect payouts. The code is sent only to the signed-in owner's own email, is bound to the user and the `BRAND_BANK_DETAILS` purpose (a closure code never works here), lasts 10 minutes, allows five attempts and a 60-second resend cooldown, and fails closed when Redis is down. It is checked before any write and discarded after the write succeeds, so a rejected request (for example a QR refusal) leaves the code usable. Two simultaneous requests carrying the same valid code can both pass the check before it is discarded, the same tradeoff account closure accepts.
+- Changing where a brand's money goes needs the owner's emailed code, so a stolen session cannot redirect payouts. The code is sent only to the signed-in owner's own email, is bound to the user and the `BRAND_BANK_DETAILS` purpose (a closure code never works here), lasts 10 minutes, allows five attempts and a 60-second resend cooldown, and fails closed when Redis is down. It is claimed before any write: the check and the delete happen together, so two simultaneous requests carrying the same code can never both pass. The cost is that a request refused after the claim (for example a QR refusal) spends the code, and the owner asks for a new one.
 
 ## Brand activity log
 
