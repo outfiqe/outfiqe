@@ -63,7 +63,8 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   access resolution and membership updates here, with the four topic services spread in. Business
   rules across the module: one pending invite per email, a seat-limit check
   against the org's `crm-billing` subscription (see Non-obvious rationale), accept requires the
-  invite's email to match the accepting account, the SUPERADMIN membership can't be edited via
+  invite's email to match the accepting account and the account to already be a staff account
+  (`INVITE_NEEDS_STAFF_ACCOUNT`), the SUPERADMIN membership can't be edited via
   `updateMembership` (use ownership transfer instead — see Non-obvious rationale), a member can't
   edit their **own** membership via `updateMembership` (`MEMBERSHIP_SELF_UPDATE_FORBIDDEN` — the
   acting membership id comes from `res.locals.crmMembership` via the controller; stops an admin
@@ -329,7 +330,9 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   platform access despite being flagged a co-founder.
 - **Inviting an existing staff account (`UserRole.ADMIN` or `UserRole.TENANT_STAFF`)** takes the logged-in accept path: `acceptInvite`
   checks the accepting account's email matches the invite's email, so a valid token can't be
-  redeemed by a different logged-in staff member than the one it was addressed to. An email that
+  redeemed by a different logged-in staff member than the one it was addressed to, and refuses any
+  non-staff account (a shopper, creator or brand owner whose email happens to match) with
+  `403 INVITE_NEEDS_STAFF_ACCOUNT` so a CRM membership never lands on a second kind of account. An email that
   already belongs to a **non-staff** account (a storefront shopper/creator) is rejected outright
   (`409 EMAIL_IN_USE`) rather than silently privilege-escalated — linking a consumer login to a
   tenant is a deliberate future step, not an emailed-link side effect.

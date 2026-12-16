@@ -10,6 +10,13 @@ export const crmAccessErrors = {
   memberExists: () =>
     new AppError("MEMBER_EXISTS", "You already have CRM access.", HTTP_STATUS.CONFLICT),
 
+  inviteNeedsStaffAccount: () =>
+    new AppError(
+      "INVITE_NEEDS_STAFF_ACCOUNT",
+      "This invite can only be accepted by a staff account. Ask for the invite to be sent to a different email address.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
   transferInvalid: () =>
     new AppError(
       "TRANSFER_INVALID",

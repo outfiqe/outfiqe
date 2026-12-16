@@ -230,6 +230,10 @@ export const crmInviteService = {
       );
     }
 
+    if (!isStaffUserRole(acceptingUser.role)) {
+      throw crmAccessErrors.inviteNeedsStaffAccount();
+    }
+
     const existingMembership = await crmAccessRepository.findMembershipByUserAndOrg(
       acceptingUserId,
       invite.organizationId,
