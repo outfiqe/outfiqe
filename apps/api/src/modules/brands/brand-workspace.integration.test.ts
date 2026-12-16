@@ -8,10 +8,12 @@ import {
   AccountStatus,
   BrandActivityAction,
   BrandRole,
+  MembershipStatus,
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { BUILT_IN_ROLE_NAME } from "#modules/crm-access/crm-access.constants.js";
+import { crmAccessService } from "#modules/crm-access/crm-access.service.js";
 import { crmInviteService } from "#modules/crm-access/invites/invite.service.js";
 import {
   createBrand,
@@ -274,6 +276,53 @@ describe("brand workspace seat limit", () => {
     expect(await prisma.organizationInvite.count({ where: { organizationId: workspaceId } })).toBe(
       1,
     );
+  });
+
+  it("refuses to reactivate a removed member when the free seat is taken", async () => {
+    const { owner, response: created } = await setUpWorkspace();
+    const workspaceId: string = created.body.data.id;
+    const organization = await prisma.organization.findUniqueOrThrow({
+      where: { id: workspaceId },
+    });
+    const ownerMembership = await prisma.membership.findFirstOrThrow({
+      where: { organizationId: workspaceId, userId: owner.id },
+    });
+    const memberRole = await prisma.role.findFirstOrThrow({
+      where: { organizationId: workspaceId, name: BUILT_IN_ROLE_NAME.MEMBER },
+    });
+    const formerStaff = await prisma.user.create({
+      data: {
+        email: `former-staff-${randomUUID()}@outfiqe.test`,
+        name: "Former Staff",
+        handle: `former-staff-${randomUUID().slice(0, 8)}`,
+        phone: uniquePhone(),
+        passwordHash: "not-used-in-tests",
+        role: UserRole.TENANT_STAFF,
+      },
+    });
+    const removedMembership = await prisma.membership.create({
+      data: {
+        userId: formerStaff.id,
+        organizationId: workspaceId,
+        roleId: memberRole.id,
+        status: MembershipStatus.DEACTIVATED,
+      },
+    });
+    await inviteStaffByEmail(workspaceId, owner.id);
+
+    await expect(
+      crmAccessService.updateMembership(
+        organization,
+        ownerMembership.id,
+        removedMembership.id,
+        { status: MembershipStatus.ACTIVE },
+        OWNER_GRANT,
+      ),
+    ).rejects.toMatchObject({ code: "SEAT_LIMIT_REACHED" });
+    const { status } = await prisma.membership.findUniqueOrThrow({
+      where: { id: removedMembership.id },
+    });
+    expect(status).toBe(MembershipStatus.DEACTIVATED);
   });
 
   it("never oversells the free seat under concurrent invites", async () => {

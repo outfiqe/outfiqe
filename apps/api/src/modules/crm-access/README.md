@@ -144,7 +144,9 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   rolls back, and a second concurrent request for the same organization simply waits for the first
   to finish rather than racing it. Seats in use counts active memberships plus other still-pending
   invites, so reserving a seat by inviting doesn't let a second invite double-book it before the
-  first is even accepted. An organization with no `Subscription` row yet (still on its trial) has
+  first is even accepted. Reactivating a deactivated membership takes the same lock and seat check
+  (`crmInviteService.writeWithinSeatLimit`), so removing someone and bringing them back can't
+  exceed the limit either. An organization with no `Subscription` row yet (still on its trial) has
   no seat limit to check — `crm-billing`'s own trial/advanced-feature gate is what limits a trial,
   not this. **The exception is a brand workspace** (`linkedBrandId` set): with no subscription it is
   limited to the owner plus `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat, and once a

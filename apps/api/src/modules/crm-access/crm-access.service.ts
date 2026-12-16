@@ -86,11 +86,13 @@ export const crmAccessService = {
       assertPermissionKeysWithinActorGrant(role.permissionKeys, actingGrant);
     }
 
-    const updatedMembership = await crmAccessRepository.updateMembership(
-      organization.id,
-      membershipId,
-      data,
-    );
+    const isReactivation =
+      data.status === MembershipStatus.ACTIVE && membership.status !== MembershipStatus.ACTIVE;
+    const updatedMembership = isReactivation
+      ? await crmInviteService.writeWithinSeatLimit(organization, (tx) =>
+          crmAccessRepository.updateMembership(organization.id, membershipId, data, tx),
+        )
+      : await crmAccessRepository.updateMembership(organization.id, membershipId, data);
 
     const hasLostAccess =
       membership.status === MembershipStatus.ACTIVE &&

@@ -127,6 +127,19 @@ const sendInviteEmail = async ({
 };
 
 export const crmInviteService = {
+  async writeWithinSeatLimit<Result>(
+    organization: OrganizationRecord,
+    write: (tx: DbClient) => Promise<Result>,
+  ): Promise<Result> {
+    return runWithDeadlockRetry(() =>
+      prisma.$transaction(async (tx) => {
+        await crmInviteRepository.acquireOrganizationInviteLock(tx, organization.id);
+        await assertSeatAvailable(organization, tx);
+        return write(tx);
+      }),
+    );
+  },
+
   async getSeatUsage(organization: OrganizationRecord): Promise<SeatUsage> {
     const subscription = await crmBillingRepository.findSubscriptionByOrganizationId(
       organization.id,
