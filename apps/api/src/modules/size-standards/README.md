@@ -10,7 +10,7 @@ range the brand sets on each size (see `../products/README.md`, "Size charts").
 ## Structure
 
 - `size-standard.routes.ts` — `GET /` (the brand's active standards), `POST /`, `PATCH /:id`,
-  `DELETE /:id` (archive). Brand owners only; changes are rate-limited per person.
+  `DELETE /:id` (archive). Brand owners only; reads need `products:view`, writes `products:edit` (see `../brands/README.md` "Brand permissions"). Changes are rate-limited per person.
 - `size-standard.controller.ts` — auth principal → service.
 - `size-standard.service.ts` — resolves the caller's brand, refuses standards that aren't theirs
   (404), turns a duplicate name into `409 SIZE_STANDARD_NAME_TAKEN`, and exposes

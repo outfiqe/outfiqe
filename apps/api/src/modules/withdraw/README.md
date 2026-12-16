@@ -62,7 +62,7 @@ and sees it move through their request history with a status badge. Admin review
     sold.
   - Anyone else gets `403` (`NOT_A_CREATOR`) on `GET /eligibility`, `POST /requests` and
     `GET /requests`.
-    The `BUSINESS` side still goes through `requireBrandId`. `GET /policy` is not gated — it
+    The `BUSINESS` side still goes through `requireBrandOwnership` (owner-only). `GET /policy` is not gated — it
     returns only the public fee/window schedule and takes no user context.
 - **A brand's balance includes its Build commission.** When someone on a build is a brand owner,
   that share is a `CreatorCommission` row with `recipientBrandId` (see `../commissions/README.md`).

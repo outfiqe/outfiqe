@@ -10,7 +10,7 @@ products.
 
 - `brand-overview.routes.ts` — `GET /api/brands/me/overview`, `requireAuth`. Mounted as a second
   router on `/api/brands` in `app.ts` (alongside `brandRoutes`).
-- `brand-overview.controller.ts` — resolves the caller's brand via `requireBrandId(userId)` (the
+- `brand-overview.controller.ts` — resolves the caller's brand via `requireBrandAccess(userId, BrandPermission.OVERVIEW_VIEW)` (the
   same guard `brand-payouts` uses), delegates.
 - `brand-overview.service.ts` — `Promise.all` of the reads, then assembles `BrandOverview`.
   Reuses `brandPayoutService.getSummary` for the payout figures and
@@ -37,7 +37,7 @@ with a delta, plus lifetime), available and pending payout, product and low-stoc
 many paid items still need fulfilling, an area chart of revenue per day over 30 days, and their
 five most recent order items — each linking into the full Orders view.
 
-**Technical:** `route → controller (requireAuthPrincipal → requireBrandId) → service (Promise.all
+**Technical:** `route → controller (requireAuthPrincipal → requireBrandAccess) → service (Promise.all
 of brandOverviewRepository + brandPayoutService + orderRepository) → repository ($queryRaw / Prisma
 count) → DB`. Response is `{ success, message, data: BrandOverview }`.
 

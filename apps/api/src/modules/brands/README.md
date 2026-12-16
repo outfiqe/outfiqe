@@ -6,8 +6,8 @@ Public reads for brand profiles — the browse-brands list, a single brand's pub
 
 ## Structure
 
-- `brand.errors.ts` — `brandErrors`, the errors this module raises from more than one place.
-- `brand.routes.ts` — `GET /` (public list, optional auth), `GET /me` / `PATCH /me` (brand owner only), `GET /:id` (public profile), `GET /:id/products` (public).
+- `brand.errors.ts` — `brandErrors`, the errors this module raises from more than one place (including `permissionDenied`, shared with `brand-guard.utils.ts`).
+- `brand.routes.ts` — `GET /` (public list, optional auth), `GET /me` / `PATCH /me` (brand owner only, enforced on the membership role too), `GET /:id` (public profile), `GET /:id/products` (public).
 - `brand.controller.ts` — thin request/response glue.
 - `brand.service.ts` — `listPublic` (paginated browse), `getPublicProfile`, `getMyBrand`/`updateMyBrand`.
 - `brand.repository.ts` — Prisma queries; `listPublic`/`countAll` support an optional case-insensitive `q` name filter, `findManyByIds` is the same filter applied to a known id set.
@@ -35,3 +35,29 @@ where nothing needs it.
 **`GET /:id/products` now takes `optionalAuth` and threads the viewer through to `productService.listPublicByBrand`**, so a signed-in shopper sees real `isSaved` on a brand's product listing instead of it always reading `false` — see `../products/README.md`'s `isSaved` section for the batched, N+1-safe way that's computed.
 
 **`q` on the public list endpoint doubles as the admin gamification sponsor-brand picker's search** (`apps/admin/src/features/gamification/BadgesSection/BrandSponsorField.tsx`, `apps/api/src/modules/badges`) rather than a second, admin-only "search brands" endpoint. The picker only ever needs a small set of public-safe fields (id/name/avatarUrl) to let an admin attach a sponsor to a badge, and this endpoint already returns exactly that, already paginated, already tested — a parallel lite endpoint would just be the same query with less code reuse. `countAll` takes the same `q` so a future caller that reads `.total` against a filtered list gets a consistent number, even though today's only consumers (the browse page, the sponsor picker) don't read it.
+
+## Brand permissions
+
+Every brand dashboard action names the permission it needs. The guards live in `apps/api/src/shared/utils/brand-guard.utils.ts` and the permission keys in `#constants/enums/brand-permission.enum.ts` (`BrandPermission`).
+
+- `requireBrandAccess(userId, permission)` resolves the caller's brand and returns its id. Order of checks: no brand membership is `404 BRAND_NOT_FOUND`, a brand that isn't `ACTIVE` is `403 BRAND_SUSPENDED`, a missing permission is `403 BRAND_PERMISSION_DENIED`. A `BrandRole.OWNER` membership holds every permission; a `BrandRole.STAFF` membership holds none yet (staff grants arrive with the staff-roles work).
+- `requireBrandOwnership(userId)` is the same lookup but only a `BrandRole.OWNER` passes. Use it for actions that must never be delegated.
+- `requireBrandId` no longer exists, so a new brand-scoped action can't skip the decision.
+
+Owner-only forever: bank accounts (all), withdrawals (eligibility, create, list), brand identity edits (`PATCH /brands/me`), business verification documents and seller agreements (own guards in `../brand-compliance` and `../policies`), and closing the account (`../account-privacy`).
+
+| Permission                | Covers                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `overview:view`           | dashboard overview, reliability stats                                                     |
+| `products:view`           | product list, size standards list                                                         |
+| `products:edit`           | create, update, delete products, size charts, size standards writes                       |
+| `prices:manage`           | discount set/update/remove; a product update that changes `price` also needs it           |
+| `stock:manage`            | stock adjustments                                                                         |
+| `orders:view`             | fulfilment groups (list/detail), unavailable-item lists, pickup locations list            |
+| `orders:handle`           | advance fulfilment, request cancellation, mark ready for pickup, report unavailable items |
+| `returns:handle`          | list and confirm brand returns                                                            |
+| `pickup_locations:manage` | create, update, set default, remove pickup locations                                      |
+| `tag_reviews:manage`      | tag review queue, pending count, approve, reject                                          |
+| `outfit_offers:manage`    | send, list, respond to build offers as the brand                                          |
+| `earnings:view`           | brand build earnings, payout summary and ledger                                           |
+| `activity_log:view`       | defined for the upcoming activity log, no endpoint uses it yet                            |
