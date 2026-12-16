@@ -68,3 +68,7 @@ already exist.
 
 The brand review queue and its pending count leave out tags on looks of an account that is not
 `ACTIVE`. They come back when the account does.
+
+## Brand activity log
+
+A brand's approval or rejection is recorded in the brand activity log (`TAG_APPROVED`, `TAG_REJECTED`; see `../brand-activity/README.md`) in the same transaction as the status change. `applyTagApproval` and `applyTagRejection` take an optional `recordActivity` callback that runs inside that transaction only when the transition applied, so the SLA auto-approval job and the platform takedown (no brand actor) write no entry, and a lost approve/reject race writes one entry. Entries hold the tag id, the status change, the rejection reason code and whether the muse was trusted; never the rejection note or any muse detail.
