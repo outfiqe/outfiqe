@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import {
@@ -12,7 +12,10 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
-import { BUILT_IN_ROLE_NAME } from "#modules/crm-access/crm-access.constants.js";
+import {
+  BUILT_IN_ROLE_NAME,
+  PERMISSION_CATALOG,
+} from "#modules/crm-access/crm-access.constants.js";
 import { crmAccessService } from "#modules/crm-access/crm-access.service.js";
 import { crmInviteService } from "#modules/crm-access/invites/invite.service.js";
 import {
@@ -25,6 +28,10 @@ import { uniquePhone } from "#test/integration/unique-values.js";
 
 const WORKSPACE_PATH = "/api/brands/me/workspace";
 const OWNER_GRANT = { isSuperAdmin: true, permissionKeys: [] };
+
+beforeEach(async () => {
+  await prisma.permission.createMany({ data: PERMISSION_CATALOG, skipDuplicates: true });
+});
 
 const brandOwnerAuthHeader = (userId: string) =>
   `Bearer ${generateTokenpair({ sub: userId, role: UserRole.BRAND_OWNER }).accessToken}`;
