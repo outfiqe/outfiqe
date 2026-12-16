@@ -20,7 +20,9 @@ import {
   sumStock,
   toBrandSummary,
   toDiscountView,
+  toProductActivityState,
   toPublicProduct,
+  toStockChanges,
   toSuggestion,
 } from "./product.utils.js";
 
@@ -373,5 +375,84 @@ describe("recommendInStockFitSize", () => {
         { heightCm: 165, weightKg: 60 },
       ),
     ).toBeNull();
+  });
+});
+
+describe("toProductActivityState", () => {
+  const TRACKED_SOURCE = {
+    name: "Jacket",
+    price: 2_000,
+    productTypeId: "type-1",
+    lowStock: false,
+    description: null,
+    material: "Wool",
+    countryOfOrigin: null,
+    careInstructions: null,
+    warrantyTerms: null,
+    manufacturerName: null,
+    sizeStandardId: null,
+    isStretchable: null,
+    isThrift: false,
+    thriftConditionRating: null,
+    thriftConditionNotes: null,
+    categories: [{ slug: "winter" }, { slug: "outerwear" }],
+    images: [{ url: "front.png" }, { url: "back.png" }],
+    sizes: [
+      { label: "S", fitRange: null },
+      {
+        label: "M",
+        fitRange: { minHeightCm: 160, maxHeightCm: 170, minWeightKg: 55, maxWeightKg: 65 },
+      },
+    ],
+  };
+
+  it("keeps the scalar fields and flattens the lists into names", () => {
+    const state = toProductActivityState(TRACKED_SOURCE);
+
+    expect(state).toMatchObject({
+      name: "Jacket",
+      price: 2_000,
+      material: "Wool",
+      categories: ["outerwear", "winter"],
+      images: ["front.png", "back.png"],
+      sizes: ["S", "M"],
+    });
+  });
+
+  it("maps each size label to its fit range", () => {
+    const { sizeFitRanges } = toProductActivityState(TRACKED_SOURCE);
+
+    expect(sizeFitRanges).toEqual({
+      S: null,
+      M: { minHeightCm: 160, maxHeightCm: 170, minWeightKg: 55, maxWeightKg: 65 },
+    });
+  });
+});
+
+describe("toStockChanges", () => {
+  const SIZES_AFTER = [
+    { id: "size-s", label: "S", stock: 8 },
+    { id: "size-m", label: "M", stock: 2 },
+    { id: "size-l", label: "L", stock: 5 },
+  ];
+
+  it("reports the old and new quantity for each adjusted size", () => {
+    const changes = toStockChanges(SIZES_AFTER, [
+      { sizeId: "size-s", delta: 3 },
+      { sizeId: "size-m", delta: -4 },
+    ]);
+
+    expect(changes).toEqual({ S: { from: 5, to: 8 }, M: { from: 6, to: 2 } });
+  });
+
+  it("adds up repeated adjustments of one size and ignores sizes left unchanged", () => {
+    const changes = toStockChanges(SIZES_AFTER, [
+      { sizeId: "size-s", delta: 2 },
+      { sizeId: "size-s", delta: 1 },
+      { sizeId: "size-l", delta: 4 },
+      { sizeId: "size-l", delta: -4 },
+    ]);
+
+    expect(changes).toEqual({ S: { from: 5, to: 8 } });
   });
 });

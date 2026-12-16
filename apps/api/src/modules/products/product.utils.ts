@@ -7,6 +7,7 @@ import {
 } from "@outfiqe/utils";
 
 import { toResponsiveImage } from "#lib/responsive-image.utils.js";
+import type { ActivityChanges } from "#modules/brand-activity/brand-activity.types.js";
 import {
   computeDiscountPercent,
   resolveBrandFundedUnitPrice,
@@ -15,6 +16,10 @@ import {
 
 import { LOW_STOCK_THRESHOLD, NEW_ARRIVAL_WINDOW_MS } from "./product.constants.js";
 import type {
+  BrandProductSize,
+  DiscountActivityState,
+  ProductActivitySource,
+  ProductActivityState,
   ProductBrandSummary,
   ProductDiscountRecord,
   ProductDiscountView,
@@ -24,6 +29,7 @@ import type {
   ProductWithStockAndSizes,
   ProductWithStockSizesAndImages,
   PublicProduct,
+  SizeStockDelta,
   StockLine,
 } from "./product.types.js";
 
@@ -185,4 +191,42 @@ export const recommendInStockFitSize = (
     case FIT_OUTCOME.NO_CHART:
       return null;
   }
+};
+
+export const NO_DISCOUNT_ACTIVITY_STATE: DiscountActivityState = {
+  discountType: null,
+  percentBasisPoints: null,
+  fixedAmount: null,
+  startsAt: null,
+  endsAt: null,
+};
+
+export const toProductActivityState = ({
+  categories,
+  images,
+  sizes,
+  ...scalarFields
+}: ProductActivitySource): ProductActivityState => ({
+  ...scalarFields,
+  categories: categories.map(({ slug }) => slug).sort(),
+  images: images.map(({ url }) => url),
+  sizes: sizes.map(({ label }) => label),
+  sizeFitRanges: Object.fromEntries(sizes.map(({ label, fitRange }) => [label, fitRange])),
+});
+
+export const toStockChanges = (
+  sizesAfter: BrandProductSize[],
+  adjustments: SizeStockDelta[],
+): ActivityChanges => {
+  const netDeltaBySizeId = new Map<string, number>();
+  for (const { sizeId, delta } of adjustments) {
+    netDeltaBySizeId.set(sizeId, (netDeltaBySizeId.get(sizeId) ?? 0) + delta);
+  }
+
+  const changes: ActivityChanges = {};
+  for (const { id, label, stock } of sizesAfter) {
+    const netDelta = netDeltaBySizeId.get(id);
+    if (netDelta) changes[label] = { from: stock - netDelta, to: stock };
+  }
+  return changes;
 };

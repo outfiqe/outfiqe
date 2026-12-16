@@ -5,8 +5,13 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { InventoryMovementKind, InventoryMovementSource } from "#generated/prisma/enums.js";
+import { BrandActivityAction } from "#generated/prisma/enums.js";
 import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { hasChanges } from "#modules/brand-activity/brand-activity.utils.js";
 import { OUTBOX_TOPIC } from "#outbox/outbox.constants.js";
 import { enqueueOutboxEvent } from "#outbox/outbox.service.js";
 
@@ -19,7 +24,7 @@ import type {
   StockLine,
   StockMovement,
 } from "../product.types.js";
-import { mergeStockLinesBySize } from "../product.utils.js";
+import { mergeStockLinesBySize, toStockChanges } from "../product.utils.js";
 import { productInventoryRepository } from "./inventory.repository.js";
 
 const recordStockChanges = async (
@@ -98,11 +103,11 @@ export const productInventoryService = {
   },
 
   async adjustStock(
-    userId: string,
+    actor: BrandActor,
     productId: string,
     { adjustments }: AdjustStockBody,
   ): Promise<BrandProductSize[]> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.STOCK_MANAGE);
+    const brandId = await requireBrandAccess(actor.userId, BrandPermission.STOCK_MANAGE);
     await requireOwnedProduct(productId, brandId);
 
     const sizeIds = adjustments.map((adjustment) => adjustment.sizeId);
@@ -118,7 +123,7 @@ export const productInventoryService = {
       left.sizeId.localeCompare(right.sizeId),
     );
 
-    await prisma.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx) => {
       for (const { sizeId, delta } of sortedAdjustments) {
         if (delta > 0) {
           await productInventoryRepository.restoreStock(tx, sizeId, delta);
@@ -145,8 +150,19 @@ export const productInventoryService = {
         },
         sortedAdjustments,
       );
-    });
 
-    return productInventoryRepository.listSizesForProduct(productId);
+      const sizes = await productInventoryRepository.listSizesForProduct(productId, tx);
+      const changes = toStockChanges(sizes, sortedAdjustments);
+      if (hasChanges(changes)) {
+        await brandActivityRepository.insert(tx, {
+          brandId,
+          actor,
+          action: BrandActivityAction.STOCK_ADJUSTED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.PRODUCT, id: productId },
+          changes,
+        });
+      }
+      return sizes;
+    });
   },
 };

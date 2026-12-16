@@ -4,6 +4,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { getAuthPrincipal, requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 import { getPlatformPrincipal } from "#modules/platform-access/platform-access.middleware.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
@@ -43,72 +44,72 @@ const recordProductReviewAudit = (
   });
 
 export const productController = {
-  async create(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async create(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const body = validated.body<CreateProductBody>(res);
 
-    const product = await productService.create(userId, body);
+    const product = await productService.create(actor, body);
     sendSuccess(res, product, "Product submitted for review.", HTTP_STATUS.CREATED);
   },
 
-  async update(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async update(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<ProductIdParam>(res);
     const body = validated.body<UpdateProductBody>(res);
 
-    const product = await productService.update(userId, id, body);
+    const product = await productService.update(actor, id, body);
     sendSuccess(res, product, "Product updated.");
   },
 
-  async updateSizeChart(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async updateSizeChart(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<ProductIdParam>(res);
     const body = validated.body<UpdateSizeChartBody>(res);
 
-    const product = await productService.updateSizeChart(userId, id, body);
+    const product = await productService.updateSizeChart(actor, id, body);
     sendSuccess(res, product, "Size chart saved.");
   },
 
-  async adjustStock(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async adjustStock(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<ProductIdParam>(res);
     const body = validated.body<AdjustStockBody>(res);
 
-    const sizes = await productService.adjustStock(userId, id, body);
+    const sizes = await productService.adjustStock(actor, id, body);
     sendSuccess(res, sizes, "Stock updated.");
   },
 
-  async delete(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async delete(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<ProductIdParam>(res);
 
-    await productService.delete(userId, id);
+    await productService.delete(actor, id);
     sendSuccess(res, null, "Product deleted.");
   },
 
-  async setDiscount(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async setDiscount(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<ProductIdParam>(res);
     const body = validated.body<SetProductDiscountBody>(res);
 
-    const discount = await productService.setDiscount(userId, id, body);
+    const discount = await productService.setDiscount(actor, id, body);
     sendSuccess(res, discount, "Discount created.", HTTP_STATUS.CREATED);
   },
 
-  async updateDiscount(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async updateDiscount(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<ProductIdParam>(res);
     const body = validated.body<UpdateProductDiscountBody>(res);
 
-    const discount = await productService.updateDiscount(userId, id, body);
+    const discount = await productService.updateDiscount(actor, id, body);
     sendSuccess(res, discount, "Discount updated.");
   },
 
-  async removeDiscount(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async removeDiscount(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<ProductIdParam>(res);
 
-    await productService.removeDiscount(userId, id);
+    await productService.removeDiscount(actor, id);
     sendSuccess(res, null, "Discount removed.");
   },
 

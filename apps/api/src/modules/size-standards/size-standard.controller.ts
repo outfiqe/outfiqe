@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import type {
   CreateSizeStandardBody,
@@ -19,24 +20,24 @@ export const sizeStandardController = {
     sendSuccess(res, await sizeStandardService.listMine(userId), "Your size standards.");
   },
 
-  async create(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async create(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const body = validated.body<CreateSizeStandardBody>(res);
-    const sizeStandard = await sizeStandardService.create(userId, body);
+    const sizeStandard = await sizeStandardService.create(actor, body);
     sendSuccess(res, sizeStandard, "Size standard created.", CREATED_STATUS);
   },
 
-  async update(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async update(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<SizeStandardIdParam>(res);
     const body = validated.body<UpdateSizeStandardBody>(res);
-    sendSuccess(res, await sizeStandardService.update(userId, id, body), "Size standard updated.");
+    sendSuccess(res, await sizeStandardService.update(actor, id, body), "Size standard updated.");
   },
 
-  async archive(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async archive(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<SizeStandardIdParam>(res);
-    await sizeStandardService.archive(userId, id);
+    await sizeStandardService.archive(actor, id);
     sendSuccess(res, null, "Size standard archived.");
   },
 };

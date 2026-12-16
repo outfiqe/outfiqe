@@ -16,7 +16,8 @@ The product catalogue: brands list, edit, discount and restock products; the adm
 - `product.utils.ts`, `product.constants.ts`, `product.types.ts`, `product.schemas.ts` — mappers, named values, shapes and request validation.
 - `product.jobs.ts` — the nightly inventory-ledger reconciliation.
 - `catalog/` — public browsing: `catalog.service.ts` (`productCatalogService`: listing with filters and sort, search, `autocomplete`, the trending/sale/new-arrival rails, brand storefronts, the product page with its size chart, `listFitting` for `GET /products/fits`, batched `isSaved` flags) and `catalog.repository.ts` (`productCatalogRepository`: the public filters including the fit-range condition, the thrift sold-out exclusion, per-page sales stats).
-- `discounts/` — brand-funded discounts: `discount.service.ts` (set/update/remove with the discount ceiling) and `discount.repository.ts`.
+- `discounts/` — brand-funded discounts: `discount.service.ts` (set/update/remove with the discount ceiling, each recorded in the brand activity log in the same transaction) and `discount.repository.ts`.
+- `product.activity.ts` — writes the brand activity entries for create, update (price change is its own entry), delete and size-chart changes, inside the caller's transaction. The discount and stock services write theirs the same way (see `../brand-activity/README.md`).
 - `inventory/` — stock: `inventory.service.ts` (`decrementStockForItems`/`restoreStockForItems` for orders, `adjustStock` for brands, and the ledger writes) and `inventory.repository.ts`.
 - `review/` — admin moderation: `review.service.ts` (`listForReview`, `approve`, `reject`, and the brand notification). The controller writes a platform audit entry for each approval and rejection.
 - `social-proof/` — `social-proof.service.ts` and `social-proof.repository.ts`: the worn-by count, "seen on creators", and the rating summary.
@@ -27,7 +28,7 @@ Topic integration tests sit in their topic folder (`catalog/`, `discounts/`, `in
 
 **User-facing:** a brand adds a product with sizes, images and stock; the admin team approves it; shoppers find it by browsing, searching or filtering, see who has worn it and how many sold, and buy it. The brand can restock, discount, edit or delete it at any time.
 
-**Technical:** `product.routes.ts` → `product.controller.ts` → `productService` (or the topic service it spreads in) → `productRepository` (or a topic repository) → Postgres via Prisma, with Redis and an in-process LRU caching autocomplete. `../orders` calls `decrementStockForItems`/`restoreStockForItems` inside its own checkout and cancellation transactions.
+**Technical:** brand writes (create, update, size chart, stock, delete, discounts) take a `BrandActor` from `buildBrandActor(req, res)` and record who changed what, in the same transaction as the change. `product.routes.ts` → `product.controller.ts` → `productService` (or the topic service it spreads in) → `productRepository` (or a topic repository) → Postgres via Prisma, with Redis and an in-process LRU caching autocomplete. `../orders` calls `decrementStockForItems`/`restoreStockForItems` inside its own checkout and cancellation transactions.
 
 ## A brand adds its business details before it uploads
 

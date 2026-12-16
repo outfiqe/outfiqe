@@ -1,7 +1,7 @@
 import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import { AccountStatus, ProductStatus } from "#generated/prisma/enums.js";
-import { toFitColumns } from "#lib/fit-range.utils.js";
+import { SIZE_FIT_COLUMNS_SELECT, toFitColumns, toFitRange } from "#lib/fit-range.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { productCatalogRepository } from "./catalog/catalog.repository.js";
@@ -15,6 +15,7 @@ import {
 } from "./product.query-helpers.js";
 import type {
   CreateProductInput,
+  ProductActivitySource,
   ProductForReview,
   ProductRecord,
   ProductWithStockSizesAndImages,
@@ -28,6 +29,24 @@ export type { DbClient } from "#types/db.types.js";
 const withImages = {
   images: { orderBy: { sortOrder: "asc" as const }, select: { url: true } },
 };
+
+const ACTIVITY_SCALAR_SELECT = {
+  name: true,
+  price: true,
+  productTypeId: true,
+  lowStock: true,
+  description: true,
+  material: true,
+  countryOfOrigin: true,
+  careInstructions: true,
+  warrantyTerms: true,
+  manufacturerName: true,
+  sizeStandardId: true,
+  isStretchable: true,
+  isThrift: true,
+  thriftConditionRating: true,
+  thriftConditionNotes: true,
+} as const;
 
 export const productRepository = {
   async create(
@@ -137,8 +156,27 @@ export const productRepository = {
     });
   },
 
-  async softDelete(id: string): Promise<void> {
-    await prisma.product.update({ where: { id }, data: { deletedAt: new Date() } });
+  async findActivitySource(client: DbClient, id: string): Promise<ProductActivitySource> {
+    const { sizes, ...product } = await client.product.findUniqueOrThrow({
+      where: { id },
+      select: {
+        ...ACTIVITY_SCALAR_SELECT,
+        categories: { select: { slug: true } },
+        images: { orderBy: { sortOrder: "asc" }, select: { url: true } },
+        sizes: {
+          orderBy: { sortOrder: "asc" },
+          select: { label: true, ...SIZE_FIT_COLUMNS_SELECT },
+        },
+      },
+    });
+    return {
+      ...product,
+      sizes: sizes.map(({ label, ...fitColumns }) => ({ label, fitRange: toFitRange(fitColumns) })),
+    };
+  },
+
+  async softDelete(client: DbClient, id: string): Promise<void> {
+    await client.product.update({ where: { id }, data: { deletedAt: new Date() } });
   },
 
   async hasListedProducts(brandId: string): Promise<boolean> {
