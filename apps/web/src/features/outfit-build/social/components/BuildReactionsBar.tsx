@@ -12,9 +12,17 @@ import { useToggleBuildLike, useToggleBuildSave } from "../hooks/useBuildSocial"
 
 export const BuildReactionsBar = ({ build }: { build: PublicBuildCard }) => {
   const t = useTranslations("outfitBuild.public");
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isWorkAccount } = useAuth();
   const toggleLike = useToggleBuildLike(build.id);
   const toggleSave = useToggleBuildSave(build.id);
+
+  if (isWorkAccount) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("likeCountLabel", { count: build.likeCount })}
+      </p>
+    );
+  }
 
   if (!isAuthenticated) {
     return (

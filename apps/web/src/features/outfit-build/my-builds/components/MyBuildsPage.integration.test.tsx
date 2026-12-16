@@ -7,6 +7,8 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAuth } from "@/features/auth";
+
 import { buildBoard, buildSummary } from "../../testing/outfitFixtures";
 import { MyBuildsPage } from "./MyBuildsPage";
 
@@ -15,13 +17,18 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
+vi.mock("@/features/auth", () => ({ useAuth: vi.fn() }));
+
 const trackEvent = vi.fn();
 
 vi.mock("@/features/analytics/utils/analyticsClient", () => ({
   trackEvent: (...trackedEvent: unknown[]) => trackEvent(...trackedEvent),
 }));
 
-beforeEach(() => window.history.replaceState(null, "", "/builds"));
+beforeEach(() => {
+  window.history.replaceState(null, "", "/builds");
+  vi.mocked(useAuth).mockReturnValue({ isWorkAccount: false } as ReturnType<typeof useAuth>);
+});
 
 const ok = (data: unknown) => HttpResponse.json({ success: true, message: "ok", data });
 
@@ -69,6 +76,16 @@ describe("MyBuildsPage", () => {
       "aria-selected",
       "true",
     );
+  });
+
+  it("hides the new build button from a staff or rider account", async () => {
+    vi.mocked(useAuth).mockReturnValue({ isWorkAccount: true } as ReturnType<typeof useAuth>);
+    serveLists([], []);
+
+    renderPage();
+
+    expect(await screen.findByText(/No builds yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New build" })).not.toBeInTheDocument();
   });
 
   it("starts a new build and opens it", async () => {

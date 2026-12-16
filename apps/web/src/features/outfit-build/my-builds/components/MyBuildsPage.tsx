@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { trackEvent } from "@/features/analytics/utils/analyticsClient";
+import { useAuth } from "@/features/auth";
 import { useTabSearchParam } from "@/shared/hooks/useTabSearchParam";
 import { ApiClientError } from "@/shared/lib/apiClient";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
@@ -97,6 +98,7 @@ const BuildGrid = ({ query, emptyText }: { query: BuildListQuery; emptyText: str
 export const MyBuildsPage = () => {
   const t = useTranslations("outfitBuild.myBuilds");
   const router = useRouter();
+  const { isWorkAccount } = useAuth();
   const { searchText, setSearchText, search } = useDebouncedSearch();
   const myBuilds = useMyBuilds(search);
   const sharedBuilds = useBuildsSharedWithMe(search);
@@ -131,9 +133,11 @@ export const MyBuildsPage = () => {
           <h1 className="font-display text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
-        <Button onClick={() => void startBuild()} isLoading={isStarting}>
-          {t("newBuild")}
-        </Button>
+        {!isWorkAccount && (
+          <Button onClick={() => void startBuild()} isLoading={isStarting}>
+            {t("newBuild")}
+          </Button>
+        )}
       </div>
 
       <SearchInput
