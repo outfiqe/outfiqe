@@ -13,12 +13,12 @@ import { OrderRow } from "./OrderRow";
 
 export const OrdersListBody = () => {
   const router = useRouter();
-  const { isAuthenticated, isAuthResolved, isBrandOwner, isStaff } = useAuth();
+  const { isAuthenticated, isAuthResolved, isShopper } = useAuth();
   const ordersQuery = useInfiniteOrders();
 
   if (!isAuthResolved) return null;
 
-  if (isBrandOwner || isStaff) return <NotAShopperNotice />;
+  if (isAuthenticated && !isShopper) return <NotAShopperNotice />;
 
   if (!isAuthenticated) {
     return (

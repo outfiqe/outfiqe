@@ -56,7 +56,7 @@ export const PostDetailModal = ({
   const {
     isAuthenticated,
     isOwnPost,
-    isStaff,
+    isWorkAccount,
     likeDisabledReason,
     taggedProducts,
     gated,
@@ -129,7 +129,7 @@ export const PostDetailModal = ({
               creatorHandle={creatorHandle}
               creatorName={creatorName}
               isOwnPost={isOwnPost}
-              isStaff={isStaff}
+              isWorkAccount={isWorkAccount}
               isFollowingCreator={isFollowingCreator}
               onFollowToggle={() =>
                 gated(() => toggleFollow({ creatorId, following: isFollowingCreator }))

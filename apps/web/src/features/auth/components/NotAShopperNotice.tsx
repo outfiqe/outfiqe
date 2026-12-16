@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { getDefaultRouteForUser } from "../utils/getDefaultRoute";
 
 export const NotAShopperNotice = () => {
-  const { state, isBrandOwner } = useAuth();
+  const { state, isBrandOwner, isRider } = useAuth();
   const dashboardHref = state.user ? getDefaultRouteForUser(state.user) : "/";
 
   return (
@@ -16,7 +16,9 @@ export const NotAShopperNotice = () => {
       </h2>
       <p className="mt-2 max-w-md text-sm text-muted-foreground">
         The bag, checkout, and order history are for customer accounts. Your{" "}
-        {isBrandOwner ? "brand" : "admin"} account manages products and fulfilment instead.
+        {isRider
+          ? "rider account handles deliveries instead."
+          : `${isBrandOwner ? "brand" : "admin"} account manages products and fulfilment instead.`}
       </p>
       <Button asChild className="mt-4">
         <a href={dashboardHref}>Go to your dashboard</a>

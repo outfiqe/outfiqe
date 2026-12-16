@@ -25,7 +25,7 @@ The shopper's bag: the `/cart` page, and the hooks other features use to add to 
 
 ## Non-obvious rationale
 
-**The cart is only fetched for a shopper.** Brand owners and staff can't buy, so `useCart` is disabled for them and `CartBody` shows `NotAShopperNotice` instead of an empty bag that would suggest they can.
+**The cart is only fetched for a shopper.** Brand owners, staff and riders can't buy, so `useCart` is disabled for them and `CartBody` shows `NotAShopperNotice` instead of an empty bag that would suggest they can.
 
 **With no place, delivery is a range, not a fee.** The API prices a place-less bag with the default zone's rates, but a shopper in the valley pays less at checkout, so showing that fee as fact (and adding it to the total) was wrong. The summary quotes the lowest standard fee across zones as "From Rs. X" and leaves delivery out of the total (the API's delivery fee is subtracted from its total) until a place is chosen.
 

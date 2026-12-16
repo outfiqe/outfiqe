@@ -52,6 +52,7 @@ const mockAuth = (updateUser = vi.fn()) => {
     isCreator: false,
     isShopper: false,
     isRider: false,
+    isWorkAccount: false,
     hasCrmAccess: false,
     state: {
       user: buildUserSession(),

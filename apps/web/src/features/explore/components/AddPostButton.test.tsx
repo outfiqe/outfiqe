@@ -24,8 +24,15 @@ vi.mock("@outfiqe/design-system", () => ({
   Modal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+const WORK_ACCOUNT_ROLES: readonly UserRole[] = [
+  UserRole.ADMIN,
+  UserRole.TENANT_STAFF,
+  UserRole.RIDER,
+];
+
 const mockAuth = (role: UserRole, creatorStatus: CreatorStatus) => {
   vi.mocked(useAuth).mockReturnValue({
+    isWorkAccount: WORK_ACCOUNT_ROLES.includes(role),
     state: {
       status: AuthStatus.AUTHENTICATED,
       user: { id: "u1", role, creatorStatus },
@@ -61,6 +68,14 @@ describe("AddPostButton", () => {
 
     expect(container).toBeEmptyDOMElement();
     expect(screen.queryByRole("button", { name: "Add a drop" })).not.toBeInTheDocument();
+  });
+
+  it("renders nothing for a rider", () => {
+    mockAuth(UserRole.RIDER, CreatorStatus.NONE);
+
+    const { container } = render(<AddPostButton />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("shows the drop button for an approved muse", () => {

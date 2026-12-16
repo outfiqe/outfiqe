@@ -80,13 +80,14 @@ describe("AuthProvider session bootstrap", () => {
   });
 
   it.each([
-    { role: "ADMIN", expectedIsStaff: true },
-    { role: "TENANT_STAFF", expectedIsStaff: true },
-    { role: "BRAND_OWNER", expectedIsStaff: false },
-    { role: "CUSTOMER", expectedIsStaff: false },
+    { role: "ADMIN", expectedIsStaff: true, expectedIsWorkAccount: true },
+    { role: "TENANT_STAFF", expectedIsStaff: true, expectedIsWorkAccount: true },
+    { role: "RIDER", expectedIsStaff: false, expectedIsWorkAccount: true },
+    { role: "BRAND_OWNER", expectedIsStaff: false, expectedIsWorkAccount: false },
+    { role: "CUSTOMER", expectedIsStaff: false, expectedIsWorkAccount: false },
   ])(
-    "reports isStaff as $expectedIsStaff for a $role account",
-    async ({ role, expectedIsStaff }) => {
+    "reports isStaff as $expectedIsStaff and isWorkAccount as $expectedIsWorkAccount for a $role account",
+    async ({ role, expectedIsStaff, expectedIsWorkAccount }) => {
       setHasSessionCookie();
       mswServer.use(
         http.post(SESSION_URL, () =>
@@ -102,6 +103,7 @@ describe("AuthProvider session bootstrap", () => {
 
       await waitFor(() => expect(result.current.state.status).toBe(AuthStatus.AUTHENTICATED));
       expect(result.current.isStaff).toBe(expectedIsStaff);
+      expect(result.current.isWorkAccount).toBe(expectedIsWorkAccount);
     },
   );
 

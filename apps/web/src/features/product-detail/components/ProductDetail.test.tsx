@@ -9,7 +9,7 @@ import { ProductDetail } from "./ProductDetail";
 
 const addToCart = vi.fn();
 const trackEvent = vi.fn();
-const authState = { isAuthenticated: true, isBrandOwner: false, isStaff: false };
+const authState = { isAuthenticated: true, isShopper: true, isWorkAccount: false };
 
 vi.mock("@/features/analytics/utils/analyticsClient", () => ({
   trackEvent: (...trackedEvent: unknown[]) => trackEvent(...trackedEvent),
@@ -27,7 +27,7 @@ const wishlistMutationState = { isPending: false };
 
 vi.mock("@/features/wishlist", () => ({
   useToggleWishlist: () => ({ mutate: vi.fn(), isPending: wishlistMutationState.isPending }),
-  STAFF_CANNOT_SAVE_PRODUCT_MESSAGE: "Staff accounts can't save products.",
+  WORK_ACCOUNT_CANNOT_SAVE_PRODUCT_MESSAGE: "Staff and rider accounts can't save products.",
 }));
 
 vi.mock("@/features/checkout", () => ({
@@ -350,12 +350,13 @@ describe("ProductDetail thrift purchase consent", () => {
 
 describe("ProductDetail buy controls by account type", () => {
   beforeEach(() => {
-    authState.isBrandOwner = false;
-    authState.isStaff = false;
+    authState.isAuthenticated = true;
+    authState.isShopper = true;
+    authState.isWorkAccount = false;
   });
 
   it("hides Add to bag and Buy now from a brand owner and explains why", () => {
-    authState.isBrandOwner = true;
+    authState.isShopper = false;
     render(<ProductDetail product={buildProduct([{ id: "m", label: "M", inStock: true }])} />);
 
     expect(screen.queryByRole("button", { name: /add to bag/i })).not.toBeInTheDocument();
@@ -365,7 +366,7 @@ describe("ProductDetail buy controls by account type", () => {
   });
 
   it("shows a brand owner the sizes but lets them pick neither a size nor a quantity", () => {
-    authState.isBrandOwner = true;
+    authState.isShopper = false;
     render(<ProductDetail product={buildProduct([{ id: "m", label: "M", inStock: true }])} />);
 
     expect(screen.getByRole("button", { name: "M" })).toBeDisabled();
@@ -380,8 +381,9 @@ describe("ProductDetail buy controls by account type", () => {
     expect(screen.getByRole("button", { name: "Increase quantity" })).toBeEnabled();
   });
 
-  it("hides the buy controls from an admin too, and disables saving", () => {
-    authState.isStaff = true;
+  it("hides the buy controls from a staff or rider account too, and disables saving", () => {
+    authState.isShopper = false;
+    authState.isWorkAccount = true;
     render(<ProductDetail product={buildProduct([{ id: "m", label: "M", inStock: true }])} />);
 
     expect(screen.queryByRole("button", { name: /add to bag/i })).not.toBeInTheDocument();
@@ -389,6 +391,15 @@ describe("ProductDetail buy controls by account type", () => {
     expect(screen.getByRole("button", { name: "Stash" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "M" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Increase quantity" })).toBeDisabled();
+  });
+
+  it("keeps the buy controls for a signed-out visitor, who is sent to sign in on click", () => {
+    authState.isAuthenticated = false;
+    authState.isShopper = false;
+    render(<ProductDetail product={buildProduct([{ id: "m", label: "M", inStock: true }])} />);
+
+    expect(screen.getByRole("button", { name: /add to bag/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /buy now/i })).toBeInTheDocument();
   });
 
   it("keeps the buy controls for a shopper", () => {

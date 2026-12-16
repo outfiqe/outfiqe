@@ -55,7 +55,7 @@ export const PostCommentsSection = ({
   className,
   composerClassName,
 }: PostCommentsSectionProps) => {
-  const { state, isStaff } = useAuth();
+  const { state, isWorkAccount } = useAuth();
   const currentUser = state.user;
 
   return (
@@ -80,7 +80,7 @@ export const PostCommentsSection = ({
         ))}
       </ul>
 
-      {!isStaff && (
+      {!isWorkAccount && (
         <form
           onSubmit={(event) => {
             event.preventDefault();

@@ -14,8 +14,8 @@ export const SAVED_TABS: { value: SavedTabValue; label: string }[] = [
   { value: SAVED_TAB.POSTS, label: "Drops" },
 ];
 
-export const STAFF_CANNOT_SAVE_PRODUCT_MESSAGE =
-  "Staff accounts can't stash products — this keeps trending based on real audience activity.";
+export const WORK_ACCOUNT_CANNOT_SAVE_PRODUCT_MESSAGE =
+  "Staff and rider accounts can't stash products — this keeps trending based on real audience activity.";
 
 export const STASH_STATE_PRODUCT_QUERY_ROOTS = [
   "products",

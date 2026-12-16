@@ -10,7 +10,7 @@ seeing each refund, and telling us where to send a refund that can't go back aut
 ## Structure
 
 - `components/OrdersListBody.tsx` — the `/orders` page body: auth gate (plus a `<NotAShopperNotice>`
-  bounce for `BRAND_OWNER`/`ADMIN` — buyer order history is `CUSTOMER`-only, matching the
+  bounce for every signed-in non-`CUSTOMER` account — buyer order history is `CUSTOMER`-only, matching the
   `GET /orders` server gate), loading/empty states, and an infinite list of `OrderRow`s. When the
   first page fails it shows `LoadErrorNotice` ("We couldn't load your orders" + Try again), never
   the empty state, so a buyer is not told they have no orders; a later page failing keeps the

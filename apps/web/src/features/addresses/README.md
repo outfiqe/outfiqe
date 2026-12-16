@@ -19,8 +19,8 @@ Addresses, and pick one at checkout instead of retyping. Backed by the API `addr
   only for a shopper account, so a brand-owner viewing the page never fires the 403 request). `hooks/useCreateAddress.ts` / `useUpdateAddress.ts` / `useDeleteAddress.ts` /
   `useSetDefaultAddress.ts` — the mutations, each invalidating `ADDRESSES_QUERY_KEY`.
 - `components/AddressList.tsx` — the settings section: heading, "Add address", loading / error /
-  empty states, the list. Renders `<NotAShopperNotice>` instead for a brand-owner / admin
-  account (the address book is shopper-only, matching the `/addresses` API's `requireShopper`
+  empty states, the list. Renders `<NotAShopperNotice>` instead for any signed-in
+  non-shopper account (brand owner, staff or rider) (the address book is shopper-only, matching the `/addresses` API's `requireShopper`
   gate); `useDashboardNav` also drops the Addresses item from the brand sidebar, so this is the
   URL-typed fallback.
 - `components/AddressCard.tsx` — one saved address: label, recipient, address line, default

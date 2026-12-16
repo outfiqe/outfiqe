@@ -172,16 +172,17 @@ const mockAuth = (
   userId: string | null,
   isAuthenticated = true,
   isAuthResolved = true,
-  isStaff = false,
+  isWorkAccount = false,
 ) => {
   vi.mocked(useAuth).mockReturnValue({
     isAuthenticated,
     isAuthResolved,
     isBrandOwner: false,
-    isStaff,
+    isStaff: false,
     isCreator: false,
     isShopper: true,
     isRider: false,
+    isWorkAccount,
     hasCrmAccess: false,
     state: {
       user: userId ? buildUserSession(userId) : null,
@@ -297,7 +298,7 @@ describe("CreatorProfile own vs visitor view", () => {
     expect(screen.queryByRole("button", { name: "Add drop" })).not.toBeInTheDocument();
   });
 
-  it("hides the Follow button for a platform admin viewer, keeping Message", () => {
+  it("hides the Follow button for a staff or rider viewer, keeping Message", () => {
     mockAuth("admin-1", true, true, true);
     renderProfile(buildCreator());
 
@@ -747,6 +748,7 @@ describe("CreatorProfile edit flow — username change", () => {
       isCreator: false,
       isShopper: true,
       isRider: false,
+      isWorkAccount: false,
       hasCrmAccess: false,
       state: {
         user: buildUserSession("creator-9"),

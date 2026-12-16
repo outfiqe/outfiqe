@@ -47,7 +47,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
 
   const {
     isOwnPost,
-    isStaff,
+    isWorkAccount,
     likeDisabledReason,
     taggedProducts,
     gated,
@@ -81,7 +81,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
         creatorHandle={creatorHandle}
         creatorName={creatorName}
         isOwnPost={isOwnPost}
-        isStaff={isStaff}
+        isWorkAccount={isWorkAccount}
         isFollowingCreator={isFollowingCreator}
         onFollowToggle={() =>
           gated(() => toggleFollow({ creatorId, following: isFollowingCreator }))
@@ -136,7 +136,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
           isLiking={isLiking}
           likeDisabledReason={likeDisabledReason}
           commentCount={commentCount}
-          onCommentClick={isStaff ? undefined : onOpenComments}
+          onCommentClick={isWorkAccount ? undefined : onOpenComments}
           isSaved={isSaved}
           onSave={() => gated(() => toggleSave({ lookId: id, saved: isSaved }))}
           isSaving={isSaving}

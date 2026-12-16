@@ -48,6 +48,7 @@ type AuthContextValue = {
   isCreator: boolean;
   isShopper: boolean;
   isRider: boolean;
+  isWorkAccount: boolean;
   hasCrmAccess: boolean;
   logout: () => Promise<void>;
   updateUser: (patch: Partial<UserSession>) => void;
@@ -142,6 +143,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isCreator: state.user?.isCreator === true,
     isShopper: state.user?.role === UserRole.CUSTOMER,
     isRider: state.user?.role === UserRole.RIDER,
+    isWorkAccount: isStaffUserRole(state.user?.role) || state.user?.role === UserRole.RIDER,
     hasCrmAccess: state.user?.hasCrmAccess === true,
     logout,
     updateUser,

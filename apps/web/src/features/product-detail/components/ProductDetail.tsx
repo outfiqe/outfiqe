@@ -15,7 +15,7 @@ import { saveBuyNowPayload } from "@/features/checkout";
 import { ReviewsSection } from "@/features/product-reviews";
 import { shareOrCopyLink } from "@/features/pwa";
 import { ProductFitSection } from "@/features/size-fit";
-import { STAFF_CANNOT_SAVE_PRODUCT_MESSAGE, useToggleWishlist } from "@/features/wishlist";
+import { useToggleWishlist, WORK_ACCOUNT_CANNOT_SAVE_PRODUCT_MESSAGE } from "@/features/wishlist";
 import { AppImage } from "@/shared/components/AppImage";
 import { useFeatureFlag } from "@/shared/hooks/useFeatureFlag";
 import { cn } from "@/shared/lib/cn";
@@ -42,8 +42,8 @@ type ProductDetailProps = {
 
 export const ProductDetail = ({ product }: ProductDetailProps) => {
   const router = useRouter();
-  const { isAuthenticated, isBrandOwner, isStaff } = useAuth();
-  const canShop = !isBrandOwner && !isStaff;
+  const { isAuthenticated, isShopper, isWorkAccount } = useAuth();
+  const canShop = !isAuthenticated || isShopper;
   const wishlistMutation = useToggleWishlist();
   const addToCartMutation = useAddToCart();
   const isSizeFitOn = useFeatureFlag("size_fit");
@@ -310,8 +310,8 @@ export const ProductDetail = ({ product }: ProductDetailProps) => {
               </div>
             )}
             <div className="flex shrink-0 gap-2.5">
-              {isStaff ? (
-                <Tooltip content={STAFF_CANNOT_SAVE_PRODUCT_MESSAGE}>
+              {isWorkAccount ? (
+                <Tooltip content={WORK_ACCOUNT_CANNOT_SAVE_PRODUCT_MESSAGE}>
                   <Button
                     variant="outline"
                     size="icon"

@@ -21,10 +21,10 @@ vi.mock("@/features/auth/context/AuthContext", () => ({
 
 const push = vi.fn();
 
-const mockAuth = (isAuthenticated: boolean, isStaff = false) => {
+const mockAuth = (isAuthenticated: boolean, isWorkAccount = false) => {
   vi.mocked(useAuth).mockReturnValue({
     isAuthenticated,
-    isStaff,
+    isWorkAccount,
   } as ReturnType<typeof useAuth>);
 };
 
@@ -199,7 +199,7 @@ describe("BrandCard follow toggle", () => {
     expect(screen.getByText("10")).toBeInTheDocument();
   });
 
-  it("hides the Follow button for a platform admin viewer", () => {
+  it("hides the Follow button for a staff or rider viewer", () => {
     mockAuth(true, true);
     renderCard(buildBrand({ isFollowing: false, followerCount: 10 }));
 

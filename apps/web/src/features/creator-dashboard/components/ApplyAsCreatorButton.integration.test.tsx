@@ -54,6 +54,7 @@ beforeEach(() => {
     isCreator: false,
     isShopper: true,
     isRider: false,
+    isWorkAccount: false,
     hasCrmAccess: false,
     logout: vi.fn(),
     updateUser,

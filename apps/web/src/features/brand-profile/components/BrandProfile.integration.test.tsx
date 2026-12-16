@@ -88,11 +88,11 @@ const buildProduct = () => ({
   reviewCount: 0,
 });
 
-const mockAuth = (isAuthenticated: boolean, isStaff = false) => {
+const mockAuth = (isAuthenticated: boolean, isWorkAccount = false) => {
   vi.mocked(useAuth).mockReturnValue({
     isAuthenticated,
     isAuthResolved: true,
-    isStaff,
+    isWorkAccount,
     state: { user: isAuthenticated ? { id: "viewer-1" } : null },
   } as ReturnType<typeof useAuth>);
 };
@@ -227,7 +227,7 @@ describe("BrandProfile follow toggle", () => {
     expect(screen.getByRole("button", { name: "Following" })).toBeInTheDocument();
   });
 
-  it("hides the Follow brand button for a platform admin viewer", () => {
+  it("hides the Follow brand button for a staff or rider viewer", () => {
     mockAuth(true, true);
     renderBrandProfile(buildBrand({ isFollowing: false }));
 
