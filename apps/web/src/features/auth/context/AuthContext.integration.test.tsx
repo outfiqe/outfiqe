@@ -11,6 +11,7 @@ import { ADDRESSES_QUERY_KEY } from "@/features/addresses/hooks/useAddresses";
 import { apiClient } from "@/shared/lib/apiClient";
 
 import { AuthStatus } from "../types";
+import { WORK_ACCOUNT_VIEWER_HINT_KEY } from "../utils/workAccountViewerHint";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { createAuthQueryClientWrapper, dispatchAuthSuccess } from "./authTestWrapper";
 
@@ -20,6 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 beforeEach(() => {
+  localStorage.clear();
   mockNextRouter();
 });
 
@@ -104,6 +106,9 @@ describe("AuthProvider session bootstrap", () => {
       await waitFor(() => expect(result.current.state.status).toBe(AuthStatus.AUTHENTICATED));
       expect(result.current.isStaff).toBe(expectedIsStaff);
       expect(result.current.isWorkAccount).toBe(expectedIsWorkAccount);
+      expect(localStorage.getItem(WORK_ACCOUNT_VIEWER_HINT_KEY) !== null).toBe(
+        expectedIsWorkAccount,
+      );
     },
   );
 

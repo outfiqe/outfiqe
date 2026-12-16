@@ -174,6 +174,10 @@ describe("PostDetailModal for a staff or rider viewer", () => {
     expect(screen.queryByRole("button", { name: "Follow" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Drop options" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "5" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Stash drop" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.queryByRole("button", { name: "Drop" })).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Add a chime…")).not.toBeInTheDocument();
   });

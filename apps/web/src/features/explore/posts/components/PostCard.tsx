@@ -49,6 +49,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
     isOwnPost,
     isWorkAccount,
     likeDisabledReason,
+    saveDisabledReason,
     taggedProducts,
     gated,
     likeMutation,
@@ -140,6 +141,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
           isSaved={isSaved}
           onSave={() => gated(() => toggleSave({ lookId: id, saved: isSaved }))}
           isSaving={isSaving}
+          saveDisabledReason={saveDisabledReason}
           onShare={() => void shareLook()}
           className={hasCaptionContent ? "mt-2.5 border-t border-border pt-2.5" : undefined}
         />

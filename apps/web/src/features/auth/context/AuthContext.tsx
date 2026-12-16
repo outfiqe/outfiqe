@@ -31,7 +31,7 @@ import {
   UserRole,
   type UserSession,
 } from "../types";
-import { rememberViewerIsStaff } from "../utils/staffViewerHint";
+import { rememberViewerIsWorkAccount } from "../utils/workAccountViewerHint";
 import { authReducer, initialAuthState } from "./authReducer";
 
 // Mirrors the non-httpOnly companion cookie the API sets/clears alongside
@@ -60,6 +60,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(authReducer, initialAuthState);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const isWorkAccount = isStaffUserRole(state.user?.role) || state.user?.role === UserRole.RIDER;
 
   useEffect(() => {
     setAccessToken(state.accessToken);
@@ -67,10 +68,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (state.status === AuthStatus.AUTHENTICATED) {
-      rememberViewerIsStaff(isStaffUserRole(state.user?.role));
+      rememberViewerIsWorkAccount(isWorkAccount);
     }
-    if (state.status === AuthStatus.UNAUTHENTICATED) rememberViewerIsStaff(false);
-  }, [state.status, state.user?.role]);
+    if (state.status === AuthStatus.UNAUTHENTICATED) rememberViewerIsWorkAccount(false);
+  }, [state.status, isWorkAccount]);
 
   useLayoutEffect(() => {
     setUnauthorizedHandler(() => {
@@ -143,7 +144,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isCreator: state.user?.isCreator === true,
     isShopper: state.user?.role === UserRole.CUSTOMER,
     isRider: state.user?.role === UserRole.RIDER,
-    isWorkAccount: isStaffUserRole(state.user?.role) || state.user?.role === UserRole.RIDER,
+    isWorkAccount,
     hasCrmAccess: state.user?.hasCrmAccess === true,
     logout,
     updateUser,

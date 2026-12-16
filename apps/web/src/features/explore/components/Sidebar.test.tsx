@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { STAFF_VIEWER_HINT_KEY } from "@/features/auth/utils/staffViewerHint";
+import { WORK_ACCOUNT_VIEWER_HINT_KEY } from "@/features/auth/utils/workAccountViewerHint";
 
 import { useTrendingTags } from "../feed/hooks/useTrendingTags";
 import { useExploreAuthGate } from "../hooks/useExploreAuthGate";
@@ -114,7 +114,7 @@ const buildPendingMutationResult = () => ({
 });
 
 beforeEach(() => {
-  vi.mocked(useAuth).mockReturnValue({ isStaff: false } as ReturnType<typeof useAuth>);
+  vi.mocked(useAuth).mockReturnValue({ isWorkAccount: false } as ReturnType<typeof useAuth>);
   vi.mocked(useSuggestedCreators).mockReturnValue(
     buildQuerySuccessResult([]) as ReturnType<typeof useSuggestedCreators>,
   );
@@ -127,7 +127,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  localStorage.removeItem(STAFF_VIEWER_HINT_KEY);
+  localStorage.removeItem(WORK_ACCOUNT_VIEWER_HINT_KEY);
 });
 
 describe("Sidebar", () => {
@@ -185,9 +185,9 @@ describe("Sidebar", () => {
     expect(screen.getByRole("button", { name: "Follow" })).toBeDisabled();
   });
 
-  it("hides the entire creators-to-follow widget for a platform admin viewer", () => {
+  it("hides the entire creators-to-follow widget for a staff or rider viewer", () => {
     mockAuthGate(true);
-    vi.mocked(useAuth).mockReturnValue({ isStaff: true } as ReturnType<typeof useAuth>);
+    vi.mocked(useAuth).mockReturnValue({ isWorkAccount: true } as ReturnType<typeof useAuth>);
     vi.mocked(useSuggestedCreators).mockReturnValue(
       buildQuerySuccessResult([
         {
@@ -207,19 +207,19 @@ describe("Sidebar", () => {
     expect(screen.queryByRole("button", { name: "Find more" })).not.toBeInTheDocument();
   });
 
-  it("hides the widget immediately for a returning admin, before auth has resolved", () => {
-    localStorage.setItem(STAFF_VIEWER_HINT_KEY, "1");
+  it("hides the widget immediately for a returning staff or rider account, before auth has resolved", () => {
+    localStorage.setItem(WORK_ACCOUNT_VIEWER_HINT_KEY, "1");
     mockAuthGate(false, false);
-    vi.mocked(useAuth).mockReturnValue({ isStaff: false } as ReturnType<typeof useAuth>);
+    vi.mocked(useAuth).mockReturnValue({ isWorkAccount: false } as ReturnType<typeof useAuth>);
 
     render(<Sidebar activeTag="" onTagClick={vi.fn()} />);
 
     expect(screen.queryByText("Muses to follow")).not.toBeInTheDocument();
   });
 
-  it("still shows the loading skeleton for a non-admin while auth is resolving", () => {
+  it("still shows the loading skeleton for a shopper while auth is resolving", () => {
     mockAuthGate(false, false);
-    vi.mocked(useAuth).mockReturnValue({ isStaff: false } as ReturnType<typeof useAuth>);
+    vi.mocked(useAuth).mockReturnValue({ isWorkAccount: false } as ReturnType<typeof useAuth>);
 
     render(<Sidebar activeTag="" onTagClick={vi.fn()} />);
 

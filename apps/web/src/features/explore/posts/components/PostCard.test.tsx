@@ -153,6 +153,10 @@ describe("PostCard for a staff or rider viewer", () => {
 
     const likeButton = screen.getByRole("button", { name: "5" });
     expect(likeButton).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Stash drop" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     expect(screen.queryByRole("button", { name: "3" })).not.toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();

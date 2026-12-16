@@ -17,6 +17,7 @@ export default defineConfig({
       include: [
         "src/features/auth/utils/safeRedirect.ts",
         "src/features/auth/utils/getDefaultRoute.ts",
+        "src/features/auth/utils/workAccountViewerHint.ts",
         "src/features/auth/registration/hooks/useRiderRegister.ts",
         "src/features/auth/registration/components/RegisterSuccess.tsx",
         "src/features/brand-dashboard/components/ProfileDetail.tsx",

@@ -15,7 +15,7 @@ vi.mock("../../feed/api/exploreFeedApi", () => ({
 const mockAuth = (overrides: {
   isAuthenticated: boolean;
   isAuthResolved: boolean;
-  isStaff: boolean;
+  isWorkAccount: boolean;
 }) => {
   vi.mocked(useAuth).mockReturnValue(overrides as ReturnType<typeof useAuth>);
 };
@@ -26,16 +26,16 @@ beforeEach(() => {
 });
 
 describe("useSuggestedCreators", () => {
-  it("fetches suggestions for an authenticated non-admin viewer", async () => {
-    mockAuth({ isAuthenticated: true, isAuthResolved: true, isStaff: false });
+  it("fetches suggestions for an authenticated shopper viewer", async () => {
+    mockAuth({ isAuthenticated: true, isAuthResolved: true, isWorkAccount: false });
 
     renderHook(() => useSuggestedCreators(), { wrapper: createQueryClientWrapper() });
 
     await waitFor(() => expect(exploreFeedApi.suggestedCreators).toHaveBeenCalled());
   });
 
-  it("never fetches suggestions for an admin viewer", async () => {
-    mockAuth({ isAuthenticated: true, isAuthResolved: true, isStaff: true });
+  it("never fetches suggestions for a staff or rider viewer", async () => {
+    mockAuth({ isAuthenticated: true, isAuthResolved: true, isWorkAccount: true });
 
     renderHook(() => useSuggestedCreators(), { wrapper: createQueryClientWrapper() });
 
@@ -44,7 +44,7 @@ describe("useSuggestedCreators", () => {
   });
 
   it("does not fetch before auth has resolved", async () => {
-    mockAuth({ isAuthenticated: false, isAuthResolved: false, isStaff: false });
+    mockAuth({ isAuthenticated: false, isAuthResolved: false, isWorkAccount: false });
 
     renderHook(() => useSuggestedCreators(), { wrapper: createQueryClientWrapper() });
 
@@ -53,7 +53,7 @@ describe("useSuggestedCreators", () => {
   });
 
   it("does not fetch for a signed-out visitor", async () => {
-    mockAuth({ isAuthenticated: false, isAuthResolved: true, isStaff: false });
+    mockAuth({ isAuthenticated: false, isAuthResolved: true, isWorkAccount: false });
 
     renderHook(() => useSuggestedCreators(), { wrapper: createQueryClientWrapper() });
 
