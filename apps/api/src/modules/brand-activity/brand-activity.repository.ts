@@ -27,7 +27,6 @@ const ACTIVITY_ROW_SELECT = {
   targetType: true,
   targetId: true,
   changes: true,
-  ipAddress: true,
   createdAt: true,
 } as const;
 

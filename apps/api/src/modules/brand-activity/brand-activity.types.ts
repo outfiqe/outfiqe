@@ -59,7 +59,6 @@ export type BrandActivityRecord = {
   targetType: string;
   targetId: string | null;
   changes: ActivityChanges;
-  ipAddress: string | null;
   createdAt: Date;
 };
 

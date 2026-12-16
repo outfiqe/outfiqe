@@ -32,6 +32,7 @@ An append-only record of what happens in a brand's dashboard: who changed what, 
 - **Changes hold only what changed.** `changes` maps each changed field to its old and new value. Secrets are never recorded: writers pass an explicit list of tracked fields.
 - **A price change is its own entry** (`PRODUCT_PRICE_CHANGED`) because it needs a separate permission (`prices:manage`) and owners filter on it. If the same update also changes other fields, a second `PRODUCT_UPDATED` entry carries those.
 - **Denied entries carry no IP address.** The permission guard does not see the request; the denial is recorded with the user, the brand and the permission that was refused (`owner_only` for owner-only actions).
+- **IP addresses are stored but never shown to the brand.** They exist for Outfiqe's own investigations; returning them would show the owner's and colleagues' addresses to every staff member allowed to read the log.
 - **The brand foreign key is `RESTRICT`.** Brands are never deleted in the app; if one ever is, its log must be dealt with deliberately.
 
 ## Recording from a new area
