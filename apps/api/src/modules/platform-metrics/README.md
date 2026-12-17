@@ -55,6 +55,9 @@ trend is a `GROUP BY day` over `org_activity_rollups` (the snapshot table), not 
   not a tenant. Without the filter it shows up in the tenant list, the tenant count, the plan
   breakdown, `totalMembers`, and the nightly rollup; a `GET /metrics/tenants/:id` for the platform
   org now 404s. The same constant scopes the CRM organizations list in `crm-access`.
+- **The tenant detail carries the free-trial state** (`trialEndsAt`, `trialStaffSeats`, `trialGrantedAt`, `trialEndedEarlyAt`)
+  next to the plan and subscription, so the admin can decide whether to offer "Give free trial" or
+  "End trial" without a second request. Giving and ending the trial are `crm-access` routes.
 - **No `GROUP BY` over the CRM tables on any request path.** The counter columns on `Organization`
   exist precisely so the dashboard is a select over `organizations`, not a cross-tenant scan of
   `contacts` / `deals` / `crm_tickets` / `crm_activities`. The only per-request CRM-table query is

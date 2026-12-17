@@ -7,6 +7,9 @@ export type OrganizationRecord = {
   isPlatformOrg: boolean;
   plan: string;
   trialEndsAt: Date | null;
+  trialStaffSeats: number | null;
+  trialGrantedAt: Date | null;
+  trialEndedEarlyAt: Date | null;
   superAdminMembershipId: string | null;
   linkedBrandId: string | null;
   createdAt: Date;
@@ -205,6 +208,18 @@ export type CreateOrganizationParams = {
   superAdminUserId: string;
   linkedBrandId?: string | null;
   startsTrial?: boolean;
+};
+
+export type GrantWorkspaceTrialInput = {
+  endsAt: Date;
+  staffSeats: number;
+  grantedById: string;
+  grantedAt: Date;
+};
+
+export type TrimmedWorkspaceSeats = {
+  pausedMembers: { id: string; name: string }[];
+  revokedInviteCount: number;
 };
 
 export type CreateRoleInput = {

@@ -37,6 +37,11 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   you hold" check used by role, membership and invite writes.
 - `organizations/` — `organization.service.ts` (create, suggest-from-brand with a unique subdomain,
   list, rename) and `organization.repository.ts`.
+- `organizations/organization-trial.*` — the free trial an admin gives a brand workspace:
+  `organization-trial.service.ts` (grant, end early, and trim a workspace back to the free tier,
+  plus the owner emails), `organization-trial.repository.ts` (the conditional updates and the seat
+  trim transaction), `organization-trial.jobs.ts` (`runCrmTrialExpirySweep`) and
+  `organization-trial.errors.ts`.
 - `roles/` — `role.service.ts` (custom roles: create/update/delete and the permission catalog) and
   `role.repository.ts`. `GET /crm/permissions` lists only `SELECTABLE_ROLE_PERMISSION_KEYS`, filtered
   in the query: the `permissions` table also holds the platform catalog (`seed-crm.ts` writes both),
@@ -153,6 +158,39 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   subscription exists its `seats` applies as for any organization. `resolveSeatLimit` in
   `crm-access.utils.ts` is the one rule both `assertSeatAvailable` and
   `crmInviteService.getSeatUsage` (used, limit) read; `null` means unlimited.
+- **Free trials are given by a platform admin, never claimed by the brand.** Outfiqe onboards brands
+  personally and picks who gets premium features, so there is no brand-facing "start trial" route.
+  `POST /crm/organizations/:organizationId/trial` (`days` 1–365, `staffSeats` 1–50, default 1, bounds
+  in `WORKSPACE_TRIAL_LIMITS` from `@outfiqe/utils` so the admin form shares them) and
+  `DELETE /crm/organizations/:organizationId/trial` both need `platform:organizations:manage`, are
+  rate limited per admin, and are recorded in the platform audit log (`workspace-trial.granted` /
+  `.ended`, old and new values in the metadata). They are not written to the brand activity log,
+  whose insert requires the actor to hold a brand membership and an Outfiqe admin does not.
+  Only brand workspaces (`linkedBrandId` set, not the platform organization) can be given a trial.
+- **One trial per workspace, enforced by a conditional update rather than a read then a write.**
+  The grant is `updateMany where trialEndsAt IS NULL AND no subscription`, so two admins clicking at
+  once cannot both win: one gets 200, the other a 409 (`TRIAL_ALREADY_GIVEN`, or
+  `WORKSPACE_HAS_SUBSCRIPTION`). `trialEndsAt` being set at all, even in the past, counts as having
+  had a trial, which is why an admin-created organization (it gets the automatic 60-day trial at
+  creation) cannot be given a second one. A subscription created in the instant between the update
+  and a concurrent checkout is not guarded: `resolveSeatLimit` already prefers the subscription, so
+  the only effect is a trial row that never matters.
+- **Seat limit during a trial.** `resolveSeatLimit` gives a brand workspace on a running trial the
+  owner plus `trialStaffSeats`; a subscription still wins, and a trial whose `trialStaffSeats` is
+  null (the automatic trial) keeps the free staff seat. Ending the trial early sets `trialEndsAt` to
+  now, so the limit drops immediately.
+- **When a trial ends the workspace returns to the free tier without deleting anyone.** Both end
+  paths (the admin ending it early, and `runCrmTrialExpirySweep` hourly, 50 workspaces per run) call
+  `trimToFreeTierSeats`: under the same advisory lock the invite and reactivation paths use, it sets
+  the most recently joined active non-owner memberships beyond the free staff seat to `DEACTIVATED`,
+  revokes the newest pending invites that no longer fit, and stamps `trialSeatsTrimmedAt`. That stamp
+  is what makes the sweep idempotent (a second run finds nothing); the sweep only considers
+  workspaces whose trial granted more than the free seat, with no subscription. Paused members get
+  `CRM_MEMBERSHIP_ENDED` like any removed member, and the brand owner gets one email naming who was
+  paused. The owner can reactivate anyone later, which goes through the normal seat check. Granting
+  a trial clears the stamp. No email goes out when a trial ends early or expires with nobody paused.
+  Emails go to the brand's owner account (not the organization's SUPERADMIN, who is the onboarding
+  admin until the ownership hand-off is accepted) and a failed send is logged, never thrown.
 - **`createOrganizationWithClient` lets another module create an organization inside its own
   transaction** (`createOrganization` is the same code wrapped in `prisma.$transaction`, the
   pattern `acceptInvite`/`acceptInviteWithClient` already use). `startsTrial: false` leaves

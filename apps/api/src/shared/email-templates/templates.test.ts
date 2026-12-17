@@ -32,6 +32,8 @@ import {
   crmOrganizationInviteTemplate,
   crmOwnershipTransferRequestTemplate,
   crmSubscriptionRenewalDueTemplate,
+  crmTrialGrantedTemplate,
+  crmTrialStaffPausedTemplate,
 } from "./crm.templates.js";
 import {
   brandCancellationDecidedTemplate,
@@ -236,6 +238,53 @@ describe("withdrawal, admin and crm templates", () => {
       crmOwnershipTransferRequestTemplate(XSS_PAYLOAD, "https://meridian.admin.outfiqe.com", false)
         .html,
     ).not.toContain(XSS_PAYLOAD);
+  });
+
+  it("crmTrialGrantedTemplate states the length, end date and seats and escapes the name", () => {
+    const { subject, html } = crmTrialGrantedTemplate({
+      organizationName: XSS_PAYLOAD,
+      trialDays: 30,
+      endsOnLabel: "16 January 2027",
+      staffSeats: 3,
+      crmUrl: "https://aamo.outfiqe.com/admin/crm",
+    });
+    expect(subject).toContain("30-day");
+    expect(html).not.toContain(XSS_PAYLOAD);
+    expect(html).toContain("16 January 2027");
+    expect(html).toContain("30 days");
+  });
+
+  it("crmTrialGrantedTemplate says day in the singular for a one-day trial", () => {
+    const { html } = crmTrialGrantedTemplate({
+      organizationName: "Aamo",
+      trialDays: 1,
+      endsOnLabel: "18 December 2026",
+      staffSeats: 1,
+      crmUrl: "https://aamo.outfiqe.com/admin/crm",
+    });
+    expect(html).toContain("1 day<");
+  });
+
+  it("crmTrialStaffPausedTemplate lists who was paused and escapes names", () => {
+    const { html } = crmTrialStaffPausedTemplate({
+      organizationName: "Aamo",
+      pausedMemberNames: ["Sita Rai", XSS_PAYLOAD],
+      revokedInviteCount: 2,
+      billingUrl: "https://aamo.outfiqe.com/admin/crm/billing",
+    });
+    expect(html).not.toContain(XSS_PAYLOAD);
+    expect(html).toContain("Sita Rai");
+    expect(html).toContain("Invites cancelled");
+  });
+
+  it("crmTrialStaffPausedTemplate omits the invites row when none were cancelled", () => {
+    const { html } = crmTrialStaffPausedTemplate({
+      organizationName: "Aamo",
+      pausedMemberNames: ["Sita Rai"],
+      revokedInviteCount: 0,
+      billingUrl: "https://aamo.outfiqe.com/admin/crm/billing",
+    });
+    expect(html).not.toContain("Invites cancelled");
   });
 
   it("crmOwnershipTransferRequestTemplate tells a new brand its CRM is ready", () => {

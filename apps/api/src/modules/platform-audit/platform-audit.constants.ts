@@ -89,6 +89,8 @@ export const PLATFORM_AUDIT_ACTION = {
   CLOSED_ACCOUNT_CONTACT_USED: "closed-account-contact.used",
   CONTENT_REPORT_RESOLVED: "content-report.resolved",
   MODERATION_RECORD_VIEWED: "moderation-record.viewed",
+  WORKSPACE_TRIAL_GRANTED: "workspace-trial.granted",
+  WORKSPACE_TRIAL_ENDED: "workspace-trial.ended",
 } as const;
 export const PLATFORM_AUDIT_SYSTEM_ACTOR_USER_ID = "00000000-0000-0000-0000-000000000000";
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

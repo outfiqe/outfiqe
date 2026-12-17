@@ -71,6 +71,9 @@ export type PlatformActivityTrendPoint = {
 export type TenantAccount = {
   ownerEmail: string | null;
   trialEndsAt: Date | null;
+  trialStaffSeats: number | null;
+  trialGrantedAt: Date | null;
+  trialEndedEarlyAt: Date | null;
   seats: number | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;

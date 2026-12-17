@@ -4,6 +4,7 @@ import {
   emailHeading,
   emailLede,
   emailMetaTable,
+  emailMuted,
   emailStatusPill,
   renderEmailLayout,
 } from "./layout.js";
@@ -66,6 +67,69 @@ export const crmSubscriptionRenewalDueTemplate = (
         { label: "Amount due", value: `Rs. ${amount.toLocaleString()}` },
       ])}
       ${emailButtonHtml("Review billing", billingUrl)}
+    `,
+  }),
+});
+
+export const crmTrialGrantedTemplate = ({
+  organizationName,
+  trialDays,
+  endsOnLabel,
+  staffSeats,
+  crmUrl,
+}: {
+  organizationName: string;
+  trialDays: number;
+  endsOnLabel: string;
+  staffSeats: number;
+  crmUrl: string;
+}): { subject: string; html: string } => ({
+  subject: `${organizationName} has a free ${trialDays}-day trial of Outfiqe CRM premium`,
+  html: renderEmailLayout({
+    preheader: `Your free trial of the Outfiqe CRM premium features ends on ${endsOnLabel}.`,
+    bodyHtml: `
+      ${emailStatusPill("Free trial", "success")}
+      ${emailHeading("Your free trial has started")}
+      ${emailLede("Outfiqe has given your brand a free trial of the CRM premium features: pipeline, deals, tickets and reporting.")}
+      ${emailMetaTable([
+        { label: "Workspace", value: organizationName },
+        { label: "Trial length", value: `${trialDays} ${trialDays === 1 ? "day" : "days"}` },
+        { label: "Ends on", value: endsOnLabel },
+        { label: "Staff seats", value: staffSeats.toLocaleString() },
+      ])}
+      ${emailMuted("When the trial ends your workspace goes back to the free tier: you plus one staff member. Staff beyond that are paused, never deleted, and you can choose who to bring back.")}
+      ${emailButtonHtml("Open your CRM", crmUrl)}
+    `,
+  }),
+});
+
+export const crmTrialStaffPausedTemplate = ({
+  organizationName,
+  pausedMemberNames,
+  revokedInviteCount,
+  billingUrl,
+}: {
+  organizationName: string;
+  pausedMemberNames: string[];
+  revokedInviteCount: number;
+  billingUrl: string;
+}): { subject: string; html: string } => ({
+  subject: `Your ${organizationName} free trial has ended`,
+  html: renderEmailLayout({
+    preheader: `Some staff on ${organizationName} were paused when the free trial ended.`,
+    bodyHtml: `
+      ${emailStatusPill("Trial ended", "neutral")}
+      ${emailHeading("Your free trial has ended")}
+      ${emailLede("Your workspace is back on the free tier: you plus one staff member. These staff were paused. Nothing was deleted, and you can bring back anyone from the members page.")}
+      ${emailMetaTable([
+        { label: "Workspace", value: organizationName },
+        { label: "Paused staff", value: pausedMemberNames.join(", ") },
+        ...(revokedInviteCount > 0
+          ? [{ label: "Invites cancelled", value: revokedInviteCount.toLocaleString() }]
+          : []),
+      ])}
+      ${emailMuted("To keep your whole team and the premium features, choose a plan.")}
+      ${emailButtonHtml("Choose a plan", billingUrl)}
     `,
   }),
 });

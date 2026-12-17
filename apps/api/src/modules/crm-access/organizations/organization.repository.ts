@@ -2,6 +2,7 @@ import { addDays } from "date-fns/addDays";
 
 import { TENANT_ORGANIZATION_SCOPE } from "#constants/organization.constants.js";
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import { DEFAULT_PIPELINE_STAGES } from "#modules/crm-pipeline/crm-pipeline.constants.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -17,6 +18,36 @@ import type {
   OrganizationRecord,
 } from "../crm-access.types.js";
 
+const organizationListInclude = {
+  linkedBrand: { select: { name: true } },
+  subscription: { select: { status: true } },
+  _count: { select: { memberships: true } },
+} as const;
+
+const toOrganizationListItems = async (
+  organizations: Prisma.OrganizationGetPayload<{ include: typeof organizationListInclude }>[],
+): Promise<OrganizationListItem[]> => {
+  const ownerMemberships = await prisma.membership.findMany({
+    where: {
+      id: {
+        in: organizations.flatMap(({ superAdminMembershipId }) =>
+          superAdminMembershipId ? [superAdminMembershipId] : [],
+        ),
+      },
+    },
+    select: { id: true, user: { select: { name: true } } },
+  });
+  const ownerNameByMembershipId = new Map(ownerMemberships.map(({ id, user }) => [id, user.name]));
+
+  return organizations.map(({ linkedBrand, subscription, _count, ...organization }) => ({
+    ...organization,
+    linkedBrandName: linkedBrand?.name ?? null,
+    subscriptionStatus: subscription?.status ?? null,
+    memberCount: _count.memberships,
+    ownerName: ownerNameByMembershipId.get(organization.superAdminMembershipId ?? "") ?? null,
+  }));
+};
+
 export const crmOrganizationRepository = {
   async listOrganizations(params: {
     cursor?: string;
@@ -27,33 +58,20 @@ export const crmOrganizationRepository = {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: params.limit + 1,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
-      include: {
-        linkedBrand: { select: { name: true } },
-        subscription: { select: { status: true } },
-        _count: { select: { memberships: true } },
-      },
+      include: organizationListInclude,
     });
-    const ownerMemberships = await prisma.membership.findMany({
-      where: {
-        id: {
-          in: organizations.flatMap(({ superAdminMembershipId }) =>
-            superAdminMembershipId ? [superAdminMembershipId] : [],
-          ),
-        },
-      },
-      select: { id: true, user: { select: { name: true } } },
-    });
-    const ownerNameByMembershipId = new Map(
-      ownerMemberships.map(({ id, user }) => [id, user.name]),
-    );
+    return toOrganizationListItems(organizations);
+  },
 
-    return organizations.map(({ linkedBrand, subscription, _count, ...organization }) => ({
-      ...organization,
-      linkedBrandName: linkedBrand?.name ?? null,
-      subscriptionStatus: subscription?.status ?? null,
-      memberCount: _count.memberships,
-      ownerName: ownerNameByMembershipId.get(organization.superAdminMembershipId ?? "") ?? null,
-    }));
+  async findOrganizationListItem(organizationId: string): Promise<OrganizationListItem | null> {
+    const organization = await prisma.organization.findFirst({
+      where: { id: organizationId, ...TENANT_ORGANIZATION_SCOPE },
+      include: organizationListInclude,
+    });
+    if (!organization) return null;
+
+    const [organizationListItem] = await toOrganizationListItems([organization]);
+    return organizationListItem ?? null;
   },
 
   async findPlatformOrganization(): Promise<OrganizationRecord | null> {

@@ -16,6 +16,8 @@ import {
   CRM_OWNERSHIP_TRANSFER_RATE_LIMIT_WINDOW_MS,
   CRM_ROLE_RATE_LIMIT_MAX_REQUESTS,
   CRM_ROLE_RATE_LIMIT_WINDOW_MS,
+  CRM_TRIAL_RATE_LIMIT_MAX_REQUESTS,
+  CRM_TRIAL_RATE_LIMIT_WINDOW_MS,
 } from "./crm-access.constants.js";
 import { crmAccessController } from "./crm-access.controller.js";
 import { requirePermission, resolveTenant } from "./crm-access.middleware.js";
@@ -25,9 +27,11 @@ import {
   createOrganizationSchema,
   createOwnershipTransferSchema,
   createRoleSchema,
+  grantOrganizationTrialSchema,
   inviteIdParamsSchema,
   listOrganizationsQuerySchema,
   membershipIdParamsSchema,
+  organizationIdParamsSchema,
   ownershipTransferIdParamsSchema,
   roleIdParamsSchema,
   suggestOrganizationQuerySchema,
@@ -68,6 +72,14 @@ const crmRoleRateLimit = rateLimit({
   message: "Too many role changes. Please try again later.",
 });
 
+const crmTrialRateLimit = rateLimit({
+  namespace: "crm-workspace-trial",
+  windowMs: CRM_TRIAL_RATE_LIMIT_WINDOW_MS,
+  max: CRM_TRIAL_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+  message: "Too many free trial changes. Please try again later.",
+});
+
 export const crmAccessRoutes = Router();
 
 const requireOrganizationsRead = [
@@ -97,6 +109,20 @@ crmAccessRoutes.post(
   crmOrganizationRateLimit,
   validate({ body: createOrganizationSchema }),
   crmAccessController.createOrganization,
+);
+crmAccessRoutes.post(
+  "/organizations/:organizationId/trial",
+  ...requireOrganizationsMutationAdmin,
+  crmTrialRateLimit,
+  validate({ params: organizationIdParamsSchema, body: grantOrganizationTrialSchema }),
+  crmAccessController.grantOrganizationTrial,
+);
+crmAccessRoutes.delete(
+  "/organizations/:organizationId/trial",
+  ...requireOrganizationsMutationAdmin,
+  crmTrialRateLimit,
+  validate({ params: organizationIdParamsSchema }),
+  crmAccessController.endOrganizationTrial,
 );
 
 crmAccessRoutes.use(resolveTenant, requireAuth);
