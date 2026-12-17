@@ -4,6 +4,7 @@ import { addDays } from "date-fns/addDays";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { eventBus } from "#events/event-bus.js";
 import {
@@ -234,7 +235,9 @@ describe("POST /api/crm/organizations/:organizationId/trial", () => {
       grantTrial(organization.id, admin.id, { days: 1.5 }),
     ]);
 
-    expect(responses.map(({ status }) => status)).toEqual([400, 400, 400, 400, 400]);
+    expect(responses.map(({ status }) => status)).toEqual(
+      responses.map(() => HTTP_STATUS.UNPROCESSABLE_ENTITY),
+    );
     const stored = await prisma.organization.findUniqueOrThrow({ where: { id: organization.id } });
     expect(stored.trialEndsAt).toBeNull();
   });
@@ -265,7 +268,7 @@ describe("POST /api/crm/organizations/:organizationId/trial", () => {
 
     const refusedOnFreeTier = await inviteFromOwner(invitee.email);
     expect(refusedOnFreeTier.status).toBe(409);
-    expect(refusedOnFreeTier.body.error.code).toBe("SEAT_LIMIT_REACHED");
+    expect(refusedOnFreeTier.body.code).toBe("SEAT_LIMIT_REACHED");
 
     await grantTrial(organization.id, admin.id);
     const allowedOnTrial = await inviteFromOwner(invitee.email);
