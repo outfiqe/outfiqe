@@ -9,6 +9,7 @@ import {
 import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 
 import {
+  hasBrandPermission,
   refuseSelfDealing,
   requireBrandAccess,
   requireBrandMembership,
@@ -325,6 +326,40 @@ describe("requireBrandMembership", () => {
     mockMembership(BrandRole.OWNER);
 
     await expect(requireBrandMembership(MAIN_SITE_ACTOR)).resolves.toBe(BRAND_ID);
+  });
+});
+
+describe("hasBrandPermission", () => {
+  beforeEach(() => {
+    findByMemberUserId.mockReset();
+    findWorkspaceAccess.mockReset();
+    findAccountStatus.mockReset();
+    findOwnerUserId.mockReset();
+    recordDeniedAccess.mockReset();
+  });
+
+  it("answers for a staff member's role without recording anything", async () => {
+    mockWorkspaceAccess({ permissionKeys: [BrandPermission.OVERVIEW_VIEW] });
+
+    await expect(hasBrandPermission(WORKSPACE_ACTOR, BrandPermission.OVERVIEW_VIEW)).resolves.toBe(
+      true,
+    );
+    await expect(hasBrandPermission(WORKSPACE_ACTOR, BrandPermission.EARNINGS_VIEW)).resolves.toBe(
+      false,
+    );
+    expect(recordDeniedAccess).not.toHaveBeenCalled();
+  });
+
+  it("answers yes for the owner and no for an inactive member", async () => {
+    mockWorkspaceAccess({ ownerUserId: USER_ID });
+    await expect(hasBrandPermission(WORKSPACE_ACTOR, BrandPermission.EARNINGS_VIEW)).resolves.toBe(
+      true,
+    );
+
+    mockWorkspaceAccess({ isActiveMember: false, permissionKeys: [BrandPermission.EARNINGS_VIEW] });
+    await expect(hasBrandPermission(WORKSPACE_ACTOR, BrandPermission.EARNINGS_VIEW)).resolves.toBe(
+      false,
+    );
   });
 });
 

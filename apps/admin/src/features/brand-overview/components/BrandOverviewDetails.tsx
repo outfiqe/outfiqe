@@ -21,6 +21,8 @@ export const BrandOverviewDetails = ({
   canViewOrders,
 }: BrandOverviewDetailsProps) => {
   const { topProducts, lowStockProducts, kpis, recentOrders } = overview;
+  const { pendingPayout, availablePayout } = kpis;
+  const hasPayoutFigures = canViewEarnings && pendingPayout !== null && availablePayout !== null;
 
   return (
     <div className="space-y-6">
@@ -54,7 +56,7 @@ export const BrandOverviewDetails = ({
         </MetricSection>
       </div>
 
-      {canViewEarnings && (
+      {hasPayoutFigures && (
         <MetricSection
           title="Your money"
           description="Money from a sale starts as pending, then becomes yours to withdraw once the order clears."
@@ -62,12 +64,12 @@ export const BrandOverviewDetails = ({
           <MetricRow
             label="Pending"
             detail="From recent sales."
-            value={formatRupees(kpis.pendingPayout)}
+            value={formatRupees(pendingPayout)}
           />
           <MetricRow
             label="Ready to withdraw"
             detail="Cleared and yours to take out."
-            value={formatRupees(kpis.availablePayout)}
+            value={formatRupees(availablePayout)}
           />
         </MetricSection>
       )}
