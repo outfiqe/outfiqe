@@ -27,8 +27,8 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   `BILLING_MANAGEMENT_PERMISSION_KEYS` name the tenant permissions the notification rules use.
 - `crm-access.repository.ts` — `crmAccessRepository`: membership reads and writes and the access
   checks, plus every topic repository spread in. Every query is scoped by `organizationId` where
-  applicable. `invites/invite.repository.ts`'s `acceptInvite` wraps the Membership-create +
-  invite-accept pair in a transaction, as does `ownership-transfer/ownership-transfer.repository.ts`'s
+  applicable. `crmInviteService.attachMembershipForInvite` runs `invites/invite.repository.ts`'s
+  `acceptInviteWithClient` (the Membership-create + invite-accept pair) inside a transaction, as does `ownership-transfer/ownership-transfer.repository.ts`'s
   `acceptOwnershipTransfer` (moves `Organization.superAdminMembershipId` + marks the request
   accepted).
 - `crm-access.query-helpers.ts` — `roleWithPermissionsInclude`/`toRoleWithPermissions`, shared by
@@ -69,7 +69,8 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   rules across the module: one pending invite per email, a seat-limit check
   against the org's `crm-billing` subscription (see Non-obvious rationale), accept requires the
   invite's email to match the accepting account and the account to already be a staff account
-  (`INVITE_NEEDS_STAFF_ACCOUNT`), the SUPERADMIN membership can't be edited via
+  (`INVITE_NEEDS_STAFF_ACCOUNT`) — or, for a brand workspace, a shopper account
+  (`INVITE_NEEDS_SHOPPER_ACCOUNT`), the SUPERADMIN membership can't be edited via
   `updateMembership` (use ownership transfer instead — see Non-obvious rationale), a member can't
   edit their **own** membership via `updateMembership` (`MEMBERSHIP_SELF_UPDATE_FORBIDDEN` — the
   acting membership id comes from `res.locals.crmMembership` via the controller; stops an admin
@@ -533,12 +534,54 @@ transfers to Membership B`. Rather than guessing, the person initiating the tran
   `(userId, organizationId)` is the only thing that can adjudicate this correctly, because it is
   evaluated inside the database at commit time, not read-then-write in application code — the loser
   always gets a real `P2002`, which `crm-access.service.ts`'s `acceptInvite` already catches and
-  turns into `409 MEMBER_EXISTS`. Calling `crmAccessRepository.acceptInvite` again for an invite it
-  has already granted (whether that is a genuine second race entrant or a direct repeat call) is
+  turns into `409 MEMBER_EXISTS`. Calling `crmAccessRepository.acceptInviteWithClient` again for an
+  invite it has already granted (whether that is a genuine second race entrant or a direct repeat call) is
   expected to throw that same `P2002` rather than quietly succeed a second time — the service layer
   is what owns deciding what a caller-facing retry should see, via its own pre-check
   (`findAcceptableInvite` rejects an already-accepted invite outright) before ever reaching the
   repository.
+
+**Brand workspaces: who is on the team and what they may do.** A workspace with `linkedBrandId` is a
+brand's own CRM workspace, and its active `Membership` rows are the brand's staff — the single source
+of truth, so `brand_memberships` stays owner-only. A person's account (`User.role`) is separate from
+who they work for (the membership) and what they may do there (the membership's role).
+
+- **Who can join.** Migration `20261217150000_allow_shoppers_as_brand_staff` rewrites the membership
+  trigger: a platform organization still takes only `ADMIN`, `TENANT_STAFF` and `BRAND_OWNER`
+  accounts; a brand workspace takes `CUSTOMER` (staff keep their shopper account and can work for
+  several brands), `ADMIN` (onboarding before hand-off) and the brand's own owner (an `OWNER` row in
+  `brand_memberships` for that brand). `TENANT_STAFF` and `RIDER` accounts, and another brand's
+  owner, are refused. The rows it reads are locked `FOR SHARE`, so a concurrent change can't slip
+  past. The existing rule that an account's role can't change while it has any membership still
+  covers a shopper who is staff. The trigger only runs on insert or on moving a membership to another
+  user, so existing memberships (for example `TENANT_STAFF` members of a brand workspace) are left
+  alone; it does not re-check when `linked_brand_id` is set later.
+- **Invites.** `canAccountRoleJoinByInvite` decides per workspace type: platform workspaces keep
+  `isStaffUserRole`; brand workspaces take only `CUSTOMER` accounts (`409 EMAIL_NOT_ELIGIBLE` when
+  inviting, `403 INVITE_NEEDS_SHOPPER_ACCOUNT` when accepting). An invite to an email with no account
+  registers a normal shopper account (`auth` → `registerFromCrmInvite`); the invite token proves the
+  email. Invites stay email-bound, single-use, hashed and valid for 7 days.
+- **Owner-only management.** `requireBrandOwnerInBrandWorkspace` (after `requirePermission`) guards
+  inviting, revoking, creating/updating/deleting roles and changing or removing members: in a brand
+  workspace only the brand's owner (`brandRepository.findOwnerUserId`) may do these, even if a staff
+  role holds `members:invite`, `members:manage` or `roles:manage`. Everyone else gets
+  `403 BRAND_OWNER_ONLY` and a denied entry (`owner_only`) in the brand activity log. Platform
+  workspaces are unaffected.
+- **Brand permissions.** The staff-grantable keys from `BrandPermission` live in
+  `BRAND_PERMISSION_CATALOG` (group "Brand workspace") and are seeded by the migration. They are
+  selectable in a brand workspace only (`BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS`); owner-only
+  actions (bank details, withdrawals, staff and roles, verification, closing) are not keys at all.
+- **Ready-made roles.** `createOrganizationWithClient` creates Manager, Order handler, Catalogue
+  editor and Viewer (`BRAND_WORKSPACE_ROLE_PERMISSIONS`) next to Admin and Member whenever the
+  workspace is linked to a brand, which covers both the owner's self-setup and the admin path. They
+  are `isBuiltIn`, so they can't be edited or deleted: that needed no schema change and keeps the
+  shipped permission sets predictable; the owner builds a custom role for anything else.
+- **Removal and activity.** Permissions are read from the membership on every request, so setting a
+  membership to `DEACTIVATED` ends access immediately, and `CRM_MEMBERSHIP_ENDED` is published. Staff
+  invited, invite revoked, joined, role changed, removed, reactivated and role created/updated/deleted
+  are written to the brand activity log in the same transaction as the change
+  (`recordBrandStaffActivity`; it fails loudly if a brand-workspace change has no actor). Invited
+  emails are stored masked.
 
 **Creating an organization returns the same shape as the organization list.** `createOrganization` now returns the linked business name (`linkedBrandName`, or `null`) as well as the stored row. The admin Organizations page validates the create response against the list-row shape, so when the field was missing the check failed after the organization had already been saved and the form showed "Something went wrong" until the page was refreshed.
 
