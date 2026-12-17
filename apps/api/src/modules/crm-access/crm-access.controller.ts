@@ -121,6 +121,12 @@ export const crmAccessController = {
     sendSuccess(res, page, "Organizations.");
   },
 
+  async listMyWorkspaces(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const workspaces = await crmAccessService.listMyWorkspaces(userId);
+    sendSuccess(res, workspaces, "Your workspaces.");
+  },
+
   async getOrganization(_req: Request, res: Response) {
     const organization = getResolvedOrganization(res);
     const membership = getCrmMembership(res);

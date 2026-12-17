@@ -7,6 +7,7 @@ import type {
   MembershipJoinRow,
   MembershipRecord,
   MembershipWithRole,
+  MyWorkspaceJoinRow,
   OrganizationRecord,
   UpdateMembershipInput,
 } from "./crm-access.types.js";
@@ -49,6 +50,17 @@ export const crmAccessRepository = {
       select: { organization: { select: { subdomain: true } } },
     });
     return membership?.organization.subdomain ?? null;
+  },
+
+  async listActiveWorkspaces(userId: string, limit: number): Promise<MyWorkspaceJoinRow[]> {
+    return prisma.membership.findMany({
+      where: { userId, status: "ACTIVE", organization: { isPlatformOrg: false } },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+      select: {
+        organization: { select: { id: true, name: true, subdomain: true, linkedBrandId: true } },
+      },
+    });
   },
 
   async hasActiveMembership(userId: string): Promise<boolean> {

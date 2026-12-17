@@ -129,6 +129,8 @@ crmAccessRoutes.delete(
   crmAccessController.endOrganizationTrial,
 );
 
+crmAccessRoutes.get("/my-workspaces", requireAuth, crmAccessController.listMyWorkspaces);
+
 crmAccessRoutes.use(resolveTenant, requireAuth);
 
 crmAccessRoutes.get(

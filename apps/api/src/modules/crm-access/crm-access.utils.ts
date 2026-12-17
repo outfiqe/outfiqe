@@ -14,6 +14,8 @@ import type {
   MembershipJoinRow,
   MembershipSummary,
   MembershipWithRole,
+  MyWorkspaceJoinRow,
+  MyWorkspaceSummary,
   OrganizationInviteRecord,
   OrganizationInviteStatus,
   OrganizationInviteSummary,
@@ -71,6 +73,15 @@ export const toPendingOwnershipTransferSummary = (
   fromUserName: request.fromMembership.user.name,
   removeSenderMembershipOnAccept: request.removeSenderMembershipOnAccept,
   expiresAt: request.expiresAt,
+});
+
+export const toMyWorkspaceSummary = ({
+  organization: { id, name, subdomain, linkedBrandId },
+}: MyWorkspaceJoinRow): MyWorkspaceSummary => ({
+  id,
+  name,
+  subdomain,
+  isBrandWorkspace: linkedBrandId !== null,
 });
 
 export const toMembershipSummary = (
