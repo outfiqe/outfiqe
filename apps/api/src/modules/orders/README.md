@@ -400,10 +400,10 @@ cancelling its shipment on a two-brand order must not hold the order back from `
 
 **Brand endpoints** — `GET /orders/brand/fulfilment-groups`, `GET
 /orders/brand/fulfilment-groups/:groupId`, `PATCH /orders/brand/fulfilment-groups/:groupId`, `POST
-/orders/brand/fulfilment-groups/:groupId/request-cancellation`. All `requireAuth`+`BRAND_OWNER`,
-resolve the caller's brand via the shared `requireBrandAccess` (`orders:view` for reads, `orders:handle` for state changes), and scope every query to that brand —
+/orders/brand/fulfilment-groups/:groupId/request-cancellation`. All `requireAuth`+`requireBrandWorker` (the brand owner, or an active member on the brand's tenant host),
+resolve the caller's brand via the shared `requireBrandAccess(actor, ...)` (`orders:view` for reads, `orders:handle` for state changes), and scope every query to that brand —
 another brand's group is a `404`, never a `403` (same "don't reveal it exists" reasoning as buyer
-order access). The `PATCH`/`POST` writes carry `brandFulfilmentRateLimit`.
+order access). The `PATCH`/`POST` writes carry `brandFulfilmentRateLimit`. Advancing a shipment, requesting its cancellation and reporting items unavailable are refused with `403 BRAND_SELF_DEALING` (and a denied activity entry) when the person acting is the buyer of the order, whether they work for the brand as owner or as workspace staff.
 
 The **brand-safe detail** returns this brand's line items with their full price/discount breakdown,
 the buyer ship-to **name, phone and address** (a brand hands the parcel to a courier — the phone is

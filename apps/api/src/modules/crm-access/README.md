@@ -567,6 +567,19 @@ who they work for (the membership) and what they may do there (the membership's 
   role holds `members:invite`, `members:manage` or `roles:manage`. Everyone else gets
   `403 BRAND_OWNER_ONLY` and a denied entry (`owner_only`) in the brand activity log. Platform
   workspaces are unaffected.
+- **Brand work inside the workspace.** `resolveBrandWorkspace` (`crm-access.middleware.ts`) is how
+  a shopper who works for a brand reaches the brand dashboard routes (`/api/brands/me/...`,
+  products, size standards, orders, logistics, tag reviews, outfit offers, overview, earnings,
+  activity) without a second URL space: on a brand tenant host it requires an `ACTIVE` membership
+  in that organization and marks the request with `res.locals.brandWorkspace`, which
+  `buildBrandActor` copies into `actor.workspace`. `requireBrandWorker` is the owner-role routes'
+  version: on the main site it is still `requireRole(BRAND_OWNER)`, on a brand tenant host it is
+  `resolveBrandWorkspace`. A workspace that isn't linked to a brand (a platform or partner
+  workspace) is `403`, an unknown subdomain `404`. The middleware only admits members; every
+  permission decision is made per action by `requireBrandAccess` in
+  `shared/utils/brand-guard.utils.ts` (see `../brands/README.md`), which re-reads the membership,
+  so a member removed mid-request is refused. Bank accounts, withdrawals, brand profile edits and
+  compliance routes don't use these middlewares and stay owner-only on the main site.
 - **Brand permissions.** The staff-grantable keys from `BrandPermission` live in
   `BRAND_PERMISSION_CATALOG` (group "Brand workspace") and are seeded by the migration. They are
   selectable in a brand workspace only (`BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS`); owner-only
