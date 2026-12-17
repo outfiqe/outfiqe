@@ -7,6 +7,7 @@ import { DEFAULT_PIPELINE_STAGES } from "#modules/crm-pipeline/crm-pipeline.cons
 import type { DbClient } from "#types/db.types.js";
 
 import {
+  BRAND_WORKSPACE_ROLE_PERMISSIONS,
   BUILT_IN_ROLE_NAME,
   BUILT_IN_ROLE_PERMISSIONS,
   CRM_TRIAL_LENGTH_DAYS,
@@ -89,8 +90,11 @@ export const crmOrganizationRepository = {
     return prisma.organization.findUnique({ where: { subdomain } });
   },
 
-  async findOrganizationById(organizationId: string): Promise<OrganizationRecord | null> {
-    return prisma.organization.findUnique({ where: { id: organizationId } });
+  async findOrganizationById(
+    organizationId: string,
+    client: DbClient = prisma,
+  ): Promise<OrganizationRecord | null> {
+    return client.organization.findUnique({ where: { id: organizationId } });
   },
 
   async createOrganizationWithClient(
@@ -107,8 +111,13 @@ export const crmOrganizationRepository = {
       },
     });
 
+    const roleDefinitions = [
+      ...Object.entries(BUILT_IN_ROLE_PERMISSIONS),
+      ...(input.linkedBrandId ? Object.entries(BRAND_WORKSPACE_ROLE_PERMISSIONS) : []),
+    ];
+
     let adminRoleId: string | undefined;
-    for (const [roleName, permissionKeys] of Object.entries(BUILT_IN_ROLE_PERMISSIONS)) {
+    for (const [roleName, permissionKeys] of roleDefinitions) {
       const role = await tx.role.create({
         data: {
           organizationId: organization.id,

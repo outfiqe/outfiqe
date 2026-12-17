@@ -22,6 +22,7 @@ import { ensurePlatformOrganizationExists } from "#test/integration/crm-fixtures
 import { testApp } from "#test/integration/test-app.js";
 
 import {
+  BRAND_WORKSPACE_ROLE_PERMISSIONS,
   BUILT_IN_ROLE_NAME,
   CRM_TRIAL_LENGTH_DAYS,
   PERMISSION_CATALOG,
@@ -247,6 +248,59 @@ describe("POST /api/crm/organizations", () => {
       where: { id: response.body.data.id },
     });
     expect(organization.linkedBrandId).toBe(brand.id);
+  });
+
+  it("creates the ready-made brand roles for a linked brand and nothing extra otherwise", async () => {
+    await prisma.permission.createMany({ data: PERMISSION_CATALOG, skipDuplicates: true });
+    const staff = await createPlatformStaffUser("Ready Made Roles Onboarder");
+    const brand = await createBrand("Ready Made Roles Co");
+    const owner = await createBrandOwner(brand.id);
+
+    const response = await request(testApp)
+      .post("/api/crm/organizations")
+      .set("Authorization", authHeaderFor(staff.id))
+      .send({
+        name: brand.name,
+        subdomain: `ready-${randomUUID().slice(0, 8)}`,
+        targetOwnerUserId: owner.id,
+        linkedBrandId: brand.id,
+      });
+
+    expect(response.status).toBe(201);
+    const roles = await prisma.role.findMany({
+      where: { organizationId: response.body.data.id },
+      include: { permissions: true },
+    });
+    const keysByRoleName = Object.fromEntries(
+      roles.map(({ name, permissions }) => [name, permissions.map((p) => p.permissionKey).sort()]),
+    );
+    for (const [roleName, permissionKeys] of Object.entries(BRAND_WORKSPACE_ROLE_PERMISSIONS)) {
+      expect(keysByRoleName[roleName]).toEqual([...permissionKeys].sort());
+    }
+    expect(roles.every(({ isBuiltIn }) => isBuiltIn)).toBe(true);
+  });
+
+  it("refuses another brand's owner as the hand-off target of a linked workspace", async () => {
+    await prisma.permission.createMany({ data: PERMISSION_CATALOG, skipDuplicates: true });
+    const staff = await createPlatformStaffUser("Wrong Owner Onboarder");
+    const brand = await createBrand("Right Brand Co");
+    const otherBrand = await createBrand("Other Brand Co");
+    const otherOwner = await createBrandOwner(otherBrand.id);
+    const subdomain = `wrong-${randomUUID().slice(0, 8)}`;
+
+    const response = await request(testApp)
+      .post("/api/crm/organizations")
+      .set("Authorization", authHeaderFor(staff.id))
+      .send({
+        name: brand.name,
+        subdomain,
+        targetOwnerUserId: otherOwner.id,
+        linkedBrandId: brand.id,
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("TARGET_OWNER_NOT_ELIGIBLE");
+    expect(await prisma.organization.findUnique({ where: { subdomain } })).toBeNull();
   });
 
   it("rejects linking a brand that already backs another organization", async () => {

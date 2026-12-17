@@ -82,9 +82,18 @@ const rethrowAsOrganizationCreateError = (err: unknown): never => {
   throw err;
 };
 
-const assertCanOwnOrganization = async (targetOwnerUserId: string): Promise<void> => {
+const assertCanOwnOrganization = async (
+  targetOwnerUserId: string,
+  linkedBrandId: string | undefined,
+): Promise<void> => {
   const targetOwner = await userRepository.findById(targetOwnerUserId);
   if (!targetOwner || !ORGANIZATION_OWNER_ROLES.has(targetOwner.role)) {
+    throw crmAccessErrors.targetOwnerNotEligible();
+  }
+  if (
+    linkedBrandId &&
+    (await brandRepository.findOwnerUserId(linkedBrandId)) !== targetOwnerUserId
+  ) {
     throw crmAccessErrors.targetOwnerNotEligible();
   }
 };
@@ -129,7 +138,7 @@ export const crmOrganizationService = {
 
     const isHandingOffToSomeoneElse =
       targetOwnerUserId !== undefined && targetOwnerUserId !== creatingUserId;
-    if (isHandingOffToSomeoneElse) await assertCanOwnOrganization(targetOwnerUserId);
+    if (isHandingOffToSomeoneElse) await assertCanOwnOrganization(targetOwnerUserId, linkedBrandId);
 
     let organization: OrganizationRecord;
     let creatorMembershipId: string;

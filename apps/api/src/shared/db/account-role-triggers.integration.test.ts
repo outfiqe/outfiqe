@@ -16,6 +16,9 @@ const ROLE_TRIGGER_MESSAGE = {
   roleFixedWithMemberships: "cannot change role",
   organizationMembershipNeedsStaffOrBrandOwner:
     "only a staff or brand owner account can belong to an organization",
+  brandWorkspaceRefusesAccountType: "this account type cannot belong to a brand workspace",
+  brandOwnerOnlyInOwnBrandWorkspace:
+    "a brand owner can only belong to the workspace of the brand they own",
 } as const;
 
 describe("one account, one role database triggers", () => {
@@ -105,6 +108,96 @@ describe("one account, one role database triggers", () => {
       );
     },
   );
+
+  describe("brand workspaces", () => {
+    it("lets a shopper account join as brand staff", async () => {
+      const brand = await createBrand("Shopper Staff Brand");
+      const { organization, memberRole } = await seedOrganization({ linkedBrandId: brand.id });
+      const shopper = await createCustomerUser("Shopper Staff");
+
+      await addMembership(organization.id, shopper.id, memberRole.id);
+
+      expect(
+        await prisma.membership.count({
+          where: { userId: shopper.id, organizationId: organization.id },
+        }),
+      ).toBe(1);
+    });
+
+    it("lets an admin account join to onboard the brand", async () => {
+      const brand = await createBrand("Onboarding Admin Brand");
+      const { organization, memberRole } = await seedOrganization({ linkedBrandId: brand.id });
+      const admin = await createStaffUser("Onboarding Admin");
+
+      await addMembership(organization.id, admin.id, memberRole.id);
+
+      expect(
+        await prisma.membership.count({
+          where: { userId: admin.id, organizationId: organization.id },
+        }),
+      ).toBe(1);
+    });
+
+    it("lets the brand's own owner join its workspace", async () => {
+      const brand = await createBrand("Own Owner Brand");
+      const { organization, memberRole } = await seedOrganization({ linkedBrandId: brand.id });
+      const owner = await createBrandOwner(brand.id);
+
+      await addMembership(organization.id, owner.id, memberRole.id);
+
+      expect(
+        await prisma.membership.count({
+          where: { userId: owner.id, organizationId: organization.id },
+        }),
+      ).toBe(1);
+    });
+
+    it("refuses another brand's owner", async () => {
+      const brand = await createBrand("Host Brand");
+      const otherBrand = await createBrand("Other Brand");
+      const { organization, memberRole } = await seedOrganization({ linkedBrandId: brand.id });
+      const otherOwner = await createBrandOwner(otherBrand.id);
+
+      await expect(addMembership(organization.id, otherOwner.id, memberRole.id)).rejects.toThrow(
+        ROLE_TRIGGER_MESSAGE.brandOwnerOnlyInOwnBrandWorkspace,
+      );
+    });
+
+    it.each([UserRole.TENANT_STAFF, UserRole.RIDER])("refuses a %s account", async (role) => {
+      const brand = await createBrand("Refusing Workspace Brand");
+      const { organization, memberRole } = await seedOrganization({ linkedBrandId: brand.id });
+      const account = await createCustomerUser("Refused Workspace Member");
+      await prisma.user.update({ where: { id: account.id }, data: { role } });
+
+      await expect(addMembership(organization.id, account.id, memberRole.id)).rejects.toThrow(
+        ROLE_TRIGGER_MESSAGE.brandWorkspaceRefusesAccountType,
+      );
+    });
+
+    it("refuses to move a workspace membership onto a rider account", async () => {
+      const brand = await createBrand("Moved Workspace Brand");
+      const { organization, memberRole } = await seedOrganization({ linkedBrandId: brand.id });
+      const shopper = await createCustomerUser("Workspace Shopper");
+      const membership = await addMembership(organization.id, shopper.id, memberRole.id);
+      const rider = await createCustomerUser("Workspace Rider");
+      await prisma.user.update({ where: { id: rider.id }, data: { role: UserRole.RIDER } });
+
+      await expect(
+        prisma.membership.update({ where: { id: membership.id }, data: { userId: rider.id } }),
+      ).rejects.toThrow(ROLE_TRIGGER_MESSAGE.brandWorkspaceRefusesAccountType);
+    });
+
+    it("refuses to change the role of a shopper while they are brand staff", async () => {
+      const brand = await createBrand("Role Locked Workspace Brand");
+      const { organization, memberRole } = await seedOrganization({ linkedBrandId: brand.id });
+      const shopper = await createCustomerUser("Role Locked Shopper");
+      await addMembership(organization.id, shopper.id, memberRole.id);
+
+      await expect(
+        prisma.user.update({ where: { id: shopper.id }, data: { role: UserRole.RIDER } }),
+      ).rejects.toThrow(ROLE_TRIGGER_MESSAGE.roleFixedWithMemberships);
+    });
+  });
 
   it("refuses to move an organization membership onto a shopper account", async () => {
     const { organization, memberRole } = await seedOrganization();
