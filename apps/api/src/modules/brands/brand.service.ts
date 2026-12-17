@@ -1,5 +1,5 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
-import { AccountStatus, FollowTargetType } from "#generated/prisma/enums.js";
+import { AccountStatus, BrandRole, FollowTargetType } from "#generated/prisma/enums.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { followRepository } from "#modules/follows/follow.repository.js";
@@ -46,6 +46,10 @@ export const brandService = {
     }
 
     await brandService.assertActive(profile.brand.id);
+
+    if (profile.membershipRole !== BrandRole.OWNER) {
+      throw brandErrors.permissionDenied();
+    }
 
     const linkedAssetIds = [input.bannerImageAssetId, input.avatarImageAssetId].filter(
       (assetId): assetId is string => Boolean(assetId),

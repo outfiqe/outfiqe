@@ -51,12 +51,13 @@ lifts it or a temporary suspension expires on its own. The admin UI to drive any
   cross-cutting Express middleware, not suspension-specific logic) but is this module's other half:
   `requireActiveAccount` checks the Redis flag this module writes/clears, and `requireActiveAuth`
   (`[requireAuth, requireActiveAccount]`) is the composed chain routes opt into.
-- `apps/api/src/shared/utils/brand-guard.utils.ts` — `requireBrandId(userId)` is the single choke
-  point nearly every brand-scoped write already resolved its brand through; it now also throws
+- `apps/api/src/shared/utils/brand-guard.utils.ts` — `requireBrandAccess(userId, permission)` and
+  `requireBrandOwnership(userId)` are the single choke point nearly every brand-scoped write resolves
+  its brand through; they also throw
   `403 BRAND_SUSPENDED` when that brand isn't `ACTIVE`, which is what makes the withdraw/order/
   product-management freezes below work without touching each of those modules individually.
   `brandService.assertActive(brandId)` covers the one write path that doesn't go through
-  `requireBrandId` (`brandService.updateMyBrand`).
+  `requireBrandAccess` (`brandService.updateMyBrand`).
 
 ## Funnel
 
@@ -80,7 +81,7 @@ fire-and-forget — a suspension write must never fail because a side-channel hi
 `auth.service.ts#login` reads `user.accountStatus` directly (no dependency on this module) right
 where `EMAIL_NOT_VERIFIED` is already checked. Every request to a route composed with
 `requireActiveAuth` re-checks the Redis flag via `requireActiveAccount` after `requireAuth`
-verifies the JWT. Every brand-scoped write that resolves its brand via `requireBrandId` re-checks
+verifies the JWT. Every brand-scoped write that resolves its brand via `requireBrandAccess` / `requireBrandOwnership` re-checks
 `Brand.accountStatus` on every call, no caching. `computeChatAvailability`
 (`apps/api/src/modules/chat/chat.service.ts`) checks both chat participants' `accountStatus` at the
 same point it already checks blocks and chat-enabled settings. Product/creator-look public queries
@@ -118,7 +119,7 @@ Everything else authenticated is still open mid-session to a suspended user — 
   for every admin action; the columns on `User`/`Brand` are just "current state," the same
   relationship `creatorStatus` already has to its own history.
 - **A suspended brand's fulfilment/withdraw/profile reads are blocked too, not just writes.**
-  `requireBrandId` throws for any caller once the brand isn't `ACTIVE`, including the read paths
+  `requireBrandAccess` / `requireBrandOwnership` throw for any caller once the brand isn't `ACTIVE`, including the read paths
   that happen to resolve their brand through it (e.g. listing your own fulfilment groups). This was
   a deliberate simplicity choice — matching how `requireActiveAuth` treats a suspended `User` the
   same way — rather than splitting every brand-scoped function into a read/write-aware variant.
@@ -134,7 +135,7 @@ Everything else authenticated is still open mid-session to a suspended user — 
 - **Finish the `requireActiveAuth` rollout.** Currently wired into `orders`, `cart`, `products`,
   `withdraw`, `chat`/`conversation`, and `brands`' `/me` routes (see Funnel above). Still open:
   `creator-looks` writes (posting, liking, commenting), `brand-bank-accounts`/`brand-payouts` (they
-  already inherit the `Brand`-level freeze via `requireBrandId`, but not the `User`-level one).
+  already inherit the `Brand`-level freeze via `requireBrandOwnership`, but not the `User`-level one).
 - **Admin UI.** No `/users` or brand-management list/detail page exists in `apps/admin` yet to drive
   any of this — today these endpoints can only be called directly.
 - **Web UI.** `apps/web` has no `ACCOUNT_SUSPENDED` handling yet — no dedicated suspended-account

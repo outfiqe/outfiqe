@@ -1,6 +1,7 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isForeignKeyConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -165,7 +166,7 @@ export const productService = {
       manufacturerName,
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_EDIT);
     if (await sellingHoldService.isEnforced()) await assertBusinessDetailsProvided(brandId);
     if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
       throw logisticsErrors.pickupAddressRequired();
@@ -236,8 +237,11 @@ export const productService = {
       manufacturerName,
     }: UpdateProductBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_EDIT);
     const product = await requireOwnedProduct(productId, brandId);
+    if (price !== undefined && price !== product.price) {
+      await requireBrandAccess(userId, BrandPermission.PRICES_MANAGE);
+    }
     if (imageAssetIds?.length) {
       await imageProcessingService.assertAssetsOwnedBy(imageAssetIds, userId);
     }
@@ -296,7 +300,7 @@ export const productService = {
   },
 
   async delete(userId: string, productId: string): Promise<void> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_EDIT);
     await requireOwnedProduct(productId, brandId);
     await productRepository.softDelete(productId);
   },
@@ -306,7 +310,7 @@ export const productService = {
     productId: string,
     { isStretchable, sizes: sizeChartEntries }: UpdateSizeChartBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_EDIT);
     const product = await requireOwnedProduct(productId, brandId);
     const productType = await productTypeService.getById(product.productTypeId);
     if (!productType.supportsFitRanges) {
@@ -332,7 +336,7 @@ export const productService = {
     userId: string,
     { search, cursor, limit }: ListMineProductsQuery,
   ): Promise<ProductBrandSummaryPage> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_VIEW);
     const rows = await productRepository.listByBrandId(brandId, { search, cursor, limit });
 
     const { items: pagedProducts, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);

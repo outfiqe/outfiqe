@@ -1,4 +1,5 @@
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 
@@ -34,7 +35,7 @@ const requireOwnedStandard = async (
 
 export const sizeStandardService = {
   async listMine(userId: string): Promise<SizeStandardView[]> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_VIEW);
     return sizeStandardRepository.listActiveForBrand(brandId);
   },
 
@@ -42,7 +43,7 @@ export const sizeStandardService = {
     userId: string,
     { name, labels }: CreateSizeStandardBody,
   ): Promise<SizeStandardView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_EDIT);
     return sizeStandardRepository.create(brandId, name, labels).catch(rethrowNameTaken);
   },
 
@@ -51,13 +52,13 @@ export const sizeStandardService = {
     standardId: string,
     changes: UpdateSizeStandardBody,
   ): Promise<SizeStandardView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_EDIT);
     await requireOwnedStandard(brandId, standardId);
     return sizeStandardRepository.update(standardId, changes).catch(rethrowNameTaken);
   },
 
   async archive(userId: string, standardId: string): Promise<void> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_EDIT);
     await requireOwnedStandard(brandId, standardId);
     await sizeStandardRepository.archive(standardId);
   },

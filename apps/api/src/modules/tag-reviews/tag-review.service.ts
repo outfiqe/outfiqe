@@ -1,6 +1,8 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { TagRejectionReason } from "#generated/prisma/enums.js";
 import { TagApprovalSource, TagReviewStatus } from "#generated/prisma/enums.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { canTransitionTagReview } from "#lib/tag-review.utils.js";
 import { productService } from "#modules/products/product.service.js";
 
@@ -23,6 +25,7 @@ import type {
 type TagRejection = { reason: TagRejectionReason; note: string | null };
 
 const requireReviewableTag = async (userId: string, tagId: string): Promise<ReviewableTag> => {
+  await requireBrandAccess(userId, BrandPermission.TAG_REVIEWS_MANAGE);
   const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
   const tag = await tagReviewRepository.findReviewableTag(tagId, brandIds);
   if (!tag) throw tagReviewErrors.notFound();
@@ -116,11 +119,13 @@ export const applyTagApproval = async (
 
 export const tagReviewService = {
   async listQueue(userId: string, query: ListTagReviewsQuery): Promise<TagReviewQueuePage> {
+    await requireBrandAccess(userId, BrandPermission.TAG_REVIEWS_MANAGE);
     const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
     return tagReviewRepository.listQueue(brandIds, query);
   },
 
   async countPending(userId: string): Promise<{ pendingCount: number }> {
+    await requireBrandAccess(userId, BrandPermission.TAG_REVIEWS_MANAGE);
     const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
     return { pendingCount: await tagReviewRepository.countPending(brandIds) };
   },

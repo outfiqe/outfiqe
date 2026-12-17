@@ -1,10 +1,11 @@
 import { env } from "#config/env.config.js";
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { brandCancellationRequestedInternalTemplate } from "#email-templates/order.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { FulfilmentMode } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -42,7 +43,7 @@ export const orderFulfilmentGroupService = {
     userId: string,
     { status, search, cursor, limit }: ListBrandFulfilmentGroupsQuery,
   ): Promise<{ items: BrandFulfilmentGroupSummaryView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_VIEW);
     const rows = await orderFulfilmentGroupRepository.listFulfilmentGroupsForBrand(brandId, {
       status,
       search,
@@ -58,7 +59,7 @@ export const orderFulfilmentGroupService = {
     userId: string,
     groupId: string,
   ): Promise<BrandFulfilmentGroupDetailView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_VIEW);
     const group = await orderFulfilmentGroupRepository.findFulfilmentGroupForBrand(
       groupId,
       brandId,
@@ -72,7 +73,7 @@ export const orderFulfilmentGroupService = {
     groupId: string,
     { status, carrier, trackingNumber }: AdvanceBrandFulfilmentGroupBody,
   ): Promise<BrandFulfilmentGroupDetailView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
     const existing = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
       groupId,
       brandId,
@@ -126,7 +127,7 @@ export const orderFulfilmentGroupService = {
     groupId: string,
     reason: string,
   ): Promise<void> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
     const existing = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
       groupId,
       brandId,

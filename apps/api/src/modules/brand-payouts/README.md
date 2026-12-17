@@ -17,7 +17,7 @@ payable snapshot (`BrandPayout`) that a brand's withdrawable balance is summed f
 /gateway-fee-rates`, `POST /exemptions`, `PATCH /exemptions/:id/revoke` additionally need
   `platform:commissions:manage` (`requirePlatformRole`, see `platform-access/README.md` and
   `commissions/README.md`).
-- `brand-payout.controller.ts` — resolves the caller's brand via `requireBrandId`, reads validated
+- `brand-payout.controller.ts` — resolves the caller's brand via `requireBrandAccess` (`earnings:view`), reads validated
   input, calls the service.
 - `brand-payout.service.ts` — summary/ledger listing for a brand; creates a new active commission
   rule (percent input converted to basis points per tier), gateway fee rate versions, and brand

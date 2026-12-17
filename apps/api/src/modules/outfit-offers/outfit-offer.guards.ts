@@ -1,5 +1,6 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { prisma } from "#db/prisma.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 
 import { OFFER_VIEWER_SIDE } from "./outfit-offer.constants.js";
 import { offerErrors } from "./outfit-offer.errors.js";
@@ -18,7 +19,7 @@ const sideFor = (
 
 export const findViewerBrandId = async (userId: string): Promise<string | null> => {
   try {
-    return await requireBrandId(userId);
+    return await requireBrandAccess(userId, BrandPermission.OUTFIT_OFFERS_MANAGE);
   } catch {
     return null;
   }

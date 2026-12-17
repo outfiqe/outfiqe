@@ -401,7 +401,7 @@ cancelling its shipment on a two-brand order must not hold the order back from `
 **Brand endpoints** — `GET /orders/brand/fulfilment-groups`, `GET
 /orders/brand/fulfilment-groups/:groupId`, `PATCH /orders/brand/fulfilment-groups/:groupId`, `POST
 /orders/brand/fulfilment-groups/:groupId/request-cancellation`. All `requireAuth`+`BRAND_OWNER`,
-resolve the caller's brand via the shared `requireBrandId`, and scope every query to that brand —
+resolve the caller's brand via the shared `requireBrandAccess` (`orders:view` for reads, `orders:handle` for state changes), and scope every query to that brand —
 another brand's group is a `404`, never a `403` (same "don't reveal it exists" reasoning as buyer
 order access). The `PATCH`/`POST` writes carry `brandFulfilmentRateLimit`.
 

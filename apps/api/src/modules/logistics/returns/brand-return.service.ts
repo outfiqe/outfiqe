@@ -1,5 +1,6 @@
 import { subHours } from "date-fns/subHours";
 
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
@@ -10,7 +11,7 @@ import {
   TrackingEventCode,
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -123,7 +124,7 @@ export const logisticsBrandReturnService = {
     userId: string,
     { status, cursor, limit }: ListBrandReturnsQuery,
   ): Promise<{ items: BrandReturnView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.RETURNS_HANDLE);
     const brandReturns = await logisticsBrandReturnRepository.listForBrand({
       brandId,
       ...(status ? { status } : {}),
@@ -135,7 +136,7 @@ export const logisticsBrandReturnService = {
   },
 
   async confirmMyBrandReturn(userId: string, brandReturnId: string): Promise<BrandReturnView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.RETURNS_HANDLE);
     const brandReturn = await logisticsBrandReturnRepository.findToConfirm(prisma, brandReturnId);
     if (brandReturn?.brandId !== brandId) throw brandReturnNotFoundError();
     await confirmBrandReturn(brandReturn, { confirmedById: userId, isAutoConfirmed: false });

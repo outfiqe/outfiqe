@@ -1,6 +1,7 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { prisma } from "#db/prisma.js";
 import { OutfitOfferStatus } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { outfitErrors } from "#modules/outfits/outfit.errors.js";
 import { outfitRepository } from "#modules/outfits/outfit.repository.js";
 
@@ -28,7 +29,7 @@ export const outfitOfferService = {
   },
 
   async listSent(userId: string, page: ListOffersQuery): Promise<OfferPage> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.OUTFIT_OFFERS_MANAGE);
     const rows = await outfitOfferRepository.listForBrand(brandId, page);
     return pageOf(rows, page.limit, () => OFFER_VIEWER_SIDE.BRAND);
   },

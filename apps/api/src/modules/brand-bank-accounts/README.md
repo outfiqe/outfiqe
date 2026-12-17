@@ -14,7 +14,7 @@ keyed by `brandId`, not a reuse of the creator-scoped `BankAccount.userId` table
   caller's brand); `GET /admin`, `PATCH /:id/verify`, `GET /:id/reveal` (admin-only). `GET /admin`
   is the cursor-paginated queue the admin `bank-accounts` feature reads, filterable by
   `?verified=`.
-- `brand-bank-account.controller.ts` — resolves the caller's brand via `requireBrandId`
+- `brand-bank-account.controller.ts` — resolves the caller's brand via `requireBrandOwnership`
   (`#lib/brand-guard.utils.js`), reads validated input, calls the service.
 - `brand-bank-account.service.ts` — same rules as `bank-accounts`' service, checked against the
   brand instead of a user, including the same QR check through `bank-qr-verification`.
@@ -37,7 +37,7 @@ the same holder name and account number verifies the account straight away, a ph
 is refused, and anything else waits for an admin.
 
 **Technical:** `brand-bank-account.routes.ts` → `brand-bank-account.controller.ts` (resolves
-`brandId` via `requireBrandId`) → `brand-bank-account.service.ts` (runs
+`brandId` via `requireBrandOwnership`) → `brand-bank-account.service.ts` (runs
 `bankQrVerificationService.checkQrForNewBankAccount` before the create transaction) →
 `brand-bank-account.repository.ts` → Postgres.
 

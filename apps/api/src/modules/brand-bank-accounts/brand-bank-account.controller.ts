@@ -7,7 +7,7 @@ import type {
   BankAccountIdParam,
   ListAdminBankAccountsQuery,
 } from "#lib/bank-account-body.schemas.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandOwnership } from "#lib/brand-guard.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 
@@ -16,7 +16,7 @@ import { brandBankAccountService } from "./brand-bank-account.service.js";
 export const brandBankAccountController = {
   async create(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandOwnership(userId);
     const body = validated.body<BankAccountBody>(res);
     const result = await brandBankAccountService.create(brandId, body);
     sendSuccess(res, result, "Bank account added.", HTTP_STATUS.CREATED);
@@ -24,14 +24,14 @@ export const brandBankAccountController = {
 
   async list(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandOwnership(userId);
     const bankAccounts = await brandBankAccountService.listForBrand(brandId);
     sendSuccess(res, bankAccounts, "Bank accounts.");
   },
 
   async setDefault(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandOwnership(userId);
     const { id } = validated.params<BankAccountIdParam>(res);
     await brandBankAccountService.setDefault(brandId, id);
     sendSuccess(res, null, "Default bank account updated.");

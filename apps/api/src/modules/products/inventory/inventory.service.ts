@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { InventoryMovementKind, InventoryMovementSource } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { OUTBOX_TOPIC } from "#outbox/outbox.constants.js";
 import { enqueueOutboxEvent } from "#outbox/outbox.service.js";
@@ -101,7 +102,7 @@ export const productInventoryService = {
     productId: string,
     { adjustments }: AdjustStockBody,
   ): Promise<BrandProductSize[]> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.STOCK_MANAGE);
     await requireOwnedProduct(productId, brandId);
 
     const sizeIds = adjustments.map((adjustment) => adjustment.sizeId);

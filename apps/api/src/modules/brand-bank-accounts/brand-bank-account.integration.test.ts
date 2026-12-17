@@ -100,7 +100,7 @@ const validBody = async (bankId: string, overrides: Partial<Record<string, strin
 describe("POST /api/brand-bank-accounts", () => {
   it("creates a brand bank account, masks the number, and defaults the first account", async () => {
     const brand = await createBrand();
-    const member = await createMember(brand.id, BrandRole.STAFF);
+    const member = await createMember(brand.id);
     const bank = await createBank();
 
     const response = await request(testApp)
@@ -129,6 +129,21 @@ describe("POST /api/brand-bank-accounts", () => {
 
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data.nameMismatch).toBe(true);
+  });
+
+  it("refuses a brand member who isn't the owner", async () => {
+    const brand = await createBrand();
+    const staff = await createMember(brand.id, BrandRole.STAFF);
+    const bank = await createBank();
+
+    const response = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeaderFor(staff.id, UserRole.BRAND_OWNER))
+      .send(await validBody(bank.id));
+
+    expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(response.body.code).toBe("BRAND_PERMISSION_DENIED");
+    expect(await prisma.brandBankAccount.count({ where: { brandId: brand.id } })).toBe(0);
   });
 
   it("404s a user with no brand membership", async () => {
@@ -252,7 +267,7 @@ describe("POST /api/brand-bank-accounts with a bank account JSON QR", () => {
 });
 
 describe("GET /api/brand-bank-accounts", () => {
-  it("lists accounts scoped to the caller's brand regardless of which member created them", async () => {
+  it("lists the owner's accounts and refuses other brand members", async () => {
     const brand = await createBrand();
     const owner = await createMember(brand.id, BrandRole.OWNER);
     const staff = await createMember(brand.id, BrandRole.STAFF);
@@ -263,12 +278,16 @@ describe("GET /api/brand-bank-accounts", () => {
       .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
       .send(await validBody(bank.id));
 
-    const response = await request(testApp)
+    const ownerResponse = await request(testApp)
+      .get("/api/brand-bank-accounts")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER));
+    const staffResponse = await request(testApp)
       .get("/api/brand-bank-accounts")
       .set("Authorization", authHeaderFor(staff.id, UserRole.BRAND_OWNER));
 
-    expect(response.status).toBe(HTTP_STATUS.OK);
-    expect(response.body.data).toHaveLength(1);
+    expect(ownerResponse.status).toBe(HTTP_STATUS.OK);
+    expect(ownerResponse.body.data).toHaveLength(1);
+    expect(staffResponse.status).toBe(HTTP_STATUS.FORBIDDEN);
   });
 });
 

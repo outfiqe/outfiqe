@@ -1,8 +1,9 @@
 import type { Request, Response } from "express";
 
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 
@@ -19,14 +20,14 @@ import { brandPayoutService } from "./brand-payout.service.js";
 export const brandPayoutController = {
   async getMySummary(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
     const summary = await brandPayoutService.getSummary(brandId);
     sendSuccess(res, summary, "Brand payout summary.");
   },
 
   async listMine(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
     const query = validated.query<ListBrandPayoutsQuery>(res);
     const page = await brandPayoutService.listForBrand(brandId, query);
     sendSuccess(res, page, "Brand payout ledger.");

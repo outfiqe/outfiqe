@@ -1,9 +1,10 @@
 import { isPast } from "date-fns/isPast";
 
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { BASIS_POINTS_PER_PERCENT } from "#constants/money.constants.js";
 import { DiscountType } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { MAX_BRAND_DISCOUNT_BASIS_POINTS } from "#modules/discounts/discount.constants.js";
 import type { ActiveBrandDiscount } from "#modules/discounts/discount.types.js";
@@ -72,7 +73,7 @@ export const productDiscountService = {
     productId: string,
     input: SetProductDiscountBody,
   ): Promise<ProductDiscountView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRICES_MANAGE);
     const product = await requireOwnedProduct(productId, brandId);
 
     const discount: ActiveBrandDiscount = {
@@ -105,7 +106,7 @@ export const productDiscountService = {
     productId: string,
     input: UpdateProductDiscountBody,
   ): Promise<ProductDiscountView> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRICES_MANAGE);
     const product = await requireOwnedProduct(productId, brandId);
 
     const existing = await productDiscountRepository.findActiveDiscount(productId);
@@ -155,7 +156,7 @@ export const productDiscountService = {
   },
 
   async removeDiscount(userId: string, productId: string): Promise<void> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(userId, BrandPermission.PRICES_MANAGE);
     await requireOwnedProduct(productId, brandId);
 
     const existing = await productDiscountRepository.findActiveDiscount(productId);

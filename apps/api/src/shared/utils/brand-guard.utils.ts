@@ -1,9 +1,11 @@
+import type { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
-import { AccountStatus } from "#generated/prisma/enums.js";
+import { AccountStatus, BrandRole } from "#generated/prisma/enums.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { brandErrors } from "#modules/brands/brand.errors.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 
-export const requireBrandId = async (userId: string): Promise<string> => {
+const resolveActiveBrandMembership = async (userId: string) => {
   const profile = await brandRepository.findByMemberUserId(userId);
   if (!profile) {
     throw new AppError(
@@ -19,5 +21,25 @@ export const requireBrandId = async (userId: string): Promise<string> => {
       HTTP_STATUS.FORBIDDEN,
     );
   }
-  return profile.brand.id;
+  return profile;
+};
+
+export const requireBrandOwnership = async (userId: string): Promise<string> => {
+  const { brand, membershipRole } = await resolveActiveBrandMembership(userId);
+  if (membershipRole !== BrandRole.OWNER) throw brandErrors.permissionDenied();
+  return brand.id;
+};
+
+const PERMISSIONS_GRANTED_TO_STAFF: ReadonlySet<BrandPermission> = new Set();
+
+const isPermissionGranted = (membershipRole: BrandRole, permission: BrandPermission): boolean =>
+  membershipRole === BrandRole.OWNER || PERMISSIONS_GRANTED_TO_STAFF.has(permission);
+
+export const requireBrandAccess = async (
+  userId: string,
+  permission: BrandPermission,
+): Promise<string> => {
+  const { brand, membershipRole } = await resolveActiveBrandMembership(userId);
+  if (!isPermissionGranted(membershipRole, permission)) throw brandErrors.permissionDenied();
+  return brand.id;
 };
