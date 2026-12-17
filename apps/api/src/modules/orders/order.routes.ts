@@ -7,6 +7,7 @@ import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { getAuthPrincipal } from "#middlewares/require-auth.js";
 import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
 import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
@@ -86,7 +87,7 @@ const brandFulfilmentRateLimit = rateLimit({
   message: "Too many shipment updates. Please wait a moment and try again.",
 });
 
-const requireBrandOwner = [...requireActiveAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireBrandOwner = [...requireActiveAuth, requireBrandWorker];
 const requireShopper = [...requireActiveAuth, requireRole(UserRole.CUSTOMER)];
 
 export const orderRoutes = Router();

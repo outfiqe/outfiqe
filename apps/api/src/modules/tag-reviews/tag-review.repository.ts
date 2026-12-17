@@ -89,14 +89,6 @@ export const tagReviewRepository = {
     });
   },
 
-  async listMemberBrandIds(userId: string): Promise<string[]> {
-    const memberships = await prisma.brandMembership.findMany({
-      where: { userId },
-      select: { brandId: true },
-    });
-    return memberships.map((membership) => membership.brandId);
-  },
-
   async listSlaEligibleTags(submittedBefore: Date): Promise<SlaEligibleTag[]> {
     const rows = await prisma.creatorLookProduct.findMany({
       where: {

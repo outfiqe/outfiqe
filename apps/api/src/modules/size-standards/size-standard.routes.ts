@@ -1,12 +1,11 @@
 import { millisecondsInMinute } from "date-fns/constants";
 import { Router } from "express";
 
-import { UserRole } from "#generated/prisma/enums.js";
 import { rateLimit } from "#middlewares/rate-limit.js";
 import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { getAuthPrincipal } from "#middlewares/require-auth.js";
-import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 
 import { sizeStandardController } from "./size-standard.controller.js";
 import {
@@ -18,7 +17,7 @@ import {
 const MUTATION_RATE_LIMIT_WINDOW_MS = millisecondsInMinute;
 const MUTATION_RATE_LIMIT_MAX_REQUESTS = 30;
 
-const requireBrandOwner = [...requireActiveAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireBrandOwner = [...requireActiveAuth, requireBrandWorker];
 
 const mutationRateLimit = rateLimit({
   namespace: "size-standards-mutation",

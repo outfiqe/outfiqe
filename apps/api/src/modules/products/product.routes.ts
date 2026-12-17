@@ -1,12 +1,11 @@
 import { millisecondsInMinute } from "date-fns/constants";
 import { Router } from "express";
 
-import { UserRole } from "#generated/prisma/enums.js";
 import { optionalAuth } from "#middlewares/optional-auth.js";
 import { rateLimit } from "#middlewares/rate-limit.js";
 import { requireActiveAuth } from "#middlewares/require-active-account.js";
-import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 import { requireFeatureFlag } from "#modules/feature-flags/feature-flags.middleware.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
@@ -28,7 +27,7 @@ import {
   updateSizeChartSchema,
 } from "./product.schemas.js";
 
-const requireBrandOwner = [...requireActiveAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireBrandOwner = [...requireActiveAuth, requireBrandWorker];
 const requireSellerAgreements = requireAcceptedPolicies([
   POLICY_AUDIENCE.USER,
   POLICY_AUDIENCE.BRAND,

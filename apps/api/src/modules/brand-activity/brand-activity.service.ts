@@ -8,18 +8,19 @@ import type {
   BrandActivityFilterOptions,
   BrandActivityListParams,
   BrandActivityPage,
+  BrandActor,
 } from "./brand-activity.types.js";
 
 export const brandActivityService = {
-  async list(userId: string, params: BrandActivityListParams): Promise<BrandActivityPage> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.ACTIVITY_LOG_VIEW);
+  async list(actor: BrandActor, params: BrandActivityListParams): Promise<BrandActivityPage> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.ACTIVITY_LOG_VIEW);
     const rows = await brandActivityRepository.list(brandId, params);
     const { items: entries, nextCursor } = buildCursorPage(rows, params.limit, ({ id }) => id);
     return { entries, nextCursor };
   },
 
-  async listFilterOptions(userId: string): Promise<BrandActivityFilterOptions> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.ACTIVITY_LOG_VIEW);
+  async listFilterOptions(actor: BrandActor): Promise<BrandActivityFilterOptions> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.ACTIVITY_LOG_VIEW);
     const actors = await brandActivityRepository.listFilterOptions(brandId);
     return { areas: Object.keys(BRAND_ACTIVITY_AREAS) as BrandActivityArea[], actors };
   },

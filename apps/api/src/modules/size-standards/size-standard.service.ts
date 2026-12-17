@@ -49,8 +49,8 @@ const requireOwnedStandard = async (
 };
 
 export const sizeStandardService = {
-  async listMine(userId: string): Promise<SizeStandardView[]> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_VIEW);
+  async listMine(actor: BrandActor): Promise<SizeStandardView[]> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_VIEW);
     return sizeStandardRepository.listActiveForBrand(brandId);
   },
 
@@ -58,7 +58,7 @@ export const sizeStandardService = {
     actor: BrandActor,
     { name, labels }: CreateSizeStandardBody,
   ): Promise<SizeStandardView> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
     return prisma
       .$transaction(async (tx) => {
         const created = await sizeStandardRepository.create(tx, brandId, name, labels);
@@ -82,7 +82,7 @@ export const sizeStandardService = {
     standardId: string,
     changes: UpdateSizeStandardBody,
   ): Promise<SizeStandardView> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
     return prisma
       .$transaction(async (tx) => {
         const before = await requireOwnedStandard(brandId, standardId, tx);
@@ -107,7 +107,7 @@ export const sizeStandardService = {
   },
 
   async archive(actor: BrandActor, standardId: string): Promise<void> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
     await prisma.$transaction(async (tx) => {
       const { name } = await requireOwnedStandard(brandId, standardId, tx);
       await sizeStandardRepository.archive(tx, standardId);

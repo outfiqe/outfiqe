@@ -9,7 +9,7 @@ import {
   TrackingEventCode,
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
-import { requireBrandAccess } from "#lib/brand-guard.utils.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
 import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
@@ -60,8 +60,9 @@ const toBrandPickupView = (pickup: Awaited<ReturnType<typeof requireBrandHubPick
 
 export const logisticsPickupService = {
   async markReadyForPickup(actor: BrandActor, fulfilmentGroupId: string): Promise<BrandPickupView> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.ORDERS_HANDLE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_HANDLE);
     const pickup = await requireBrandHubPickup(fulfilmentGroupId, brandId);
+    if (pickup.order.userId === actor.userId) return refuseSelfDealing(actor, brandId);
     assertOrderCanBeCollected(pickup);
     if (pickup.pickupStatus === PickupStatus.READY_FOR_PICKUP) return toBrandPickupView(pickup);
     if (pickup.pickupStatus !== PickupStatus.AWAITING_BRAND) {

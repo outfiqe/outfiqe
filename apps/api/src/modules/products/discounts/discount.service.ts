@@ -113,7 +113,7 @@ export const productDiscountService = {
     productId: string,
     input: SetProductDiscountBody,
   ): Promise<ProductDiscountView> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRICES_MANAGE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRICES_MANAGE);
     const product = await requireOwnedProduct(productId, brandId);
 
     const discount: ActiveBrandDiscount = {
@@ -158,7 +158,7 @@ export const productDiscountService = {
     productId: string,
     input: UpdateProductDiscountBody,
   ): Promise<ProductDiscountView> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRICES_MANAGE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRICES_MANAGE);
     const product = await requireOwnedProduct(productId, brandId);
 
     const existing = await productDiscountRepository.findActiveDiscount(productId);
@@ -219,7 +219,7 @@ export const productDiscountService = {
   },
 
   async removeDiscount(actor: BrandActor, productId: string): Promise<void> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRICES_MANAGE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRICES_MANAGE);
     await requireOwnedProduct(productId, brandId);
 
     const existing = await productDiscountRepository.findActiveDiscount(productId);

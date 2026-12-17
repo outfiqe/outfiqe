@@ -3,6 +3,7 @@ import { subDays } from "date-fns/subDays";
 import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 
 import { brandIncidentRepository } from "./brand-incident.repository.js";
 import {
@@ -50,10 +51,10 @@ const summarizeReliability = (
 
 export const logisticsReliabilityService = {
   async getMyBrandReliability(
-    userId: string,
+    actor: BrandActor,
     { cursor, limit }: ListBrandIncidentsQuery,
   ): Promise<BrandReliabilityView> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.OVERVIEW_VIEW);
+    const brandId = await requireBrandAccess(actor, BrandPermission.OVERVIEW_VIEW);
     const now = new Date();
     const since = subDays(now, RELIABILITY_WINDOW_DAYS);
     const [incidentCount, incidents, pickupHistoryByBrand] = await Promise.all([

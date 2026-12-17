@@ -26,10 +26,10 @@ export const withdrawController = {
     sendSuccess(res, policy, "Withdraw policy.");
   },
 
-  async getEligibility(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async getEligibility(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { ownerType } = validated.query<OwnerTypeQuery>(res);
-    const eligibility = await withdrawService.getEligibility(userId, ownerType);
+    const eligibility = await withdrawService.getEligibility(actor, ownerType);
     sendSuccess(res, eligibility, "Withdraw eligibility.");
   },
 
@@ -40,10 +40,10 @@ export const withdrawController = {
     sendSuccess(res, request, "Withdrawal request submitted.", HTTP_STATUS.CREATED);
   },
 
-  async listMine(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listMine(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const query = validated.query<ListWithdrawRequestsQuery>(res);
-    const page = await withdrawService.listMine(userId, query);
+    const page = await withdrawService.listMine(actor, query);
     sendSuccess(res, page, "Withdrawal requests.");
   },
 

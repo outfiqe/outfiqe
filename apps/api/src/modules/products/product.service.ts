@@ -175,7 +175,7 @@ export const productService = {
       manufacturerName,
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
     if (await sellingHoldService.isEnforced()) await assertBusinessDetailsProvided(brandId);
     if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
       throw logisticsErrors.pickupAddressRequired();
@@ -253,10 +253,10 @@ export const productService = {
       manufacturerName,
     }: UpdateProductBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
     const product = await requireOwnedProduct(productId, brandId);
     if (price !== undefined && price !== product.price) {
-      await requireBrandAccess(actor.userId, BrandPermission.PRICES_MANAGE);
+      await requireBrandAccess(actor, BrandPermission.PRICES_MANAGE);
     }
     if (imageAssetIds?.length) {
       await imageProcessingService.assertAssetsOwnedBy(imageAssetIds, actor.userId);
@@ -316,7 +316,7 @@ export const productService = {
   },
 
   async delete(actor: BrandActor, productId: string): Promise<void> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
     const { name } = await requireOwnedProduct(productId, brandId);
     await prisma.$transaction(async (tx) => {
       await productRepository.softDelete(tx, productId);
@@ -329,7 +329,7 @@ export const productService = {
     productId: string,
     { isStretchable, sizes: sizeChartEntries }: UpdateSizeChartBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
     const product = await requireOwnedProduct(productId, brandId);
     const productType = await productTypeService.getById(product.productTypeId);
     if (!productType.supportsFitRanges) {
@@ -354,10 +354,10 @@ export const productService = {
   },
 
   async listMine(
-    userId: string,
+    actor: BrandActor,
     { search, cursor, limit }: ListMineProductsQuery,
   ): Promise<ProductBrandSummaryPage> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.PRODUCTS_VIEW);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_VIEW);
     const rows = await productRepository.listByBrandId(brandId, { search, cursor, limit });
 
     const { items: pagedProducts, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);

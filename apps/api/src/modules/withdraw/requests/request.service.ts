@@ -36,16 +36,17 @@ import { toWithdrawRequestView } from "../withdraw.utils.js";
 import { computeWithdrawWindow } from "../withdraw.window.utils.js";
 
 const resolveOwner = async (
-  userId: string,
+  actor: BrandActor,
   ownerType: OwnerContext["ownerType"],
 ): Promise<OwnerContext> => {
+  const { userId } = actor;
   if (ownerType === "CREATOR") {
     if (!(await logisticsRiderPayRepository.isContractorRider(userId))) {
       await requireCommissionEarner(userId, "You don't have any commission earnings to withdraw.");
     }
     return { ownerType, creatorId: userId };
   }
-  const brandId = await requireBrandOwnership(userId);
+  const brandId = await requireBrandOwnership(actor);
   return { ownerType, brandId };
 };
 
@@ -191,10 +192,10 @@ export const emailOpsAboutWithdrawRequest = async (
 
 export const withdrawRequestService = {
   async getEligibility(
-    userId: string,
+    actor: BrandActor,
     ownerType: OwnerContext["ownerType"],
   ): Promise<WithdrawEligibilityView> {
-    const owner = await resolveOwner(userId, ownerType);
+    const owner = await resolveOwner(actor, ownerType);
     const policy = await withdrawRepository.getOrCreateActivePolicy(ownerType);
     const window = computeWithdrawWindow(policy);
 
@@ -232,7 +233,7 @@ export const withdrawRequestService = {
     body: CreateWithdrawRequestBody,
   ): Promise<WithdrawRequestView> {
     const { userId } = actor;
-    const owner = await resolveOwner(userId, body.ownerType);
+    const owner = await resolveOwner(actor, body.ownerType);
 
     const bankAccountLast4 = await findVerifiedBankAccountLast4(owner, body.bankAccountId);
     if (bankAccountLast4 === null) {
@@ -301,10 +302,10 @@ export const withdrawRequestService = {
   },
 
   async listMine(
-    userId: string,
+    actor: BrandActor,
     query: ListWithdrawRequestsQuery,
   ): Promise<{ items: WithdrawRequestView[]; nextCursor: string | null }> {
-    const owner = await resolveOwner(userId, query.ownerType);
+    const owner = await resolveOwner(actor, query.ownerType);
     const rows = await withdrawRepository.listForOwner(owner, query);
     const { items: pagedRows, nextCursor } = buildCursorPage(rows, query.limit, (row) => row.id);
 

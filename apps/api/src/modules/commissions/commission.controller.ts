@@ -4,6 +4,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import type {
   CommissionIdParam,
@@ -41,17 +42,17 @@ export const commissionController = {
     sendSuccess(res, page, "Your earnings ledger.");
   },
 
-  async getBrandBuildSummary(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const summary = await commissionService.getBrandBuildEarningsSummary(userId);
+  async getBrandBuildSummary(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const summary = await commissionService.getBrandBuildEarningsSummary(actor);
     sendSuccess(res, summary, "Your brand's build earnings.");
   },
 
-  async listBrandBuildEarnings(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listBrandBuildEarnings(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const query = validated.query<ListEarningsQuery>(res);
 
-    const page = await commissionService.listBrandBuildEarnings(userId, query);
+    const page = await commissionService.listBrandBuildEarnings(actor, query);
     sendSuccess(res, page, "Your brand's build earnings ledger.");
   },
 

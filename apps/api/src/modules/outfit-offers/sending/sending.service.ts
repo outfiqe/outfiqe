@@ -5,6 +5,7 @@ import {
   OutfitOfferStatus,
   OutfitStatus,
 } from "#generated/prisma/enums.js";
+import { refuseSelfDealing } from "#lib/brand-guard.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { withIdempotency } from "#lib/idempotency.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
@@ -83,9 +84,10 @@ export const verifyPendingPayment = async (offer: LoadedOffer): Promise<string> 
   return status;
 };
 
-const requireOfferableBuild = async (userId: string, outfitId: string) => {
+const requireOfferableBuild = async (actor: BrandActor, outfitId: string) => {
+  const { userId } = actor;
   const [brandId, memberRole, outfit] = await Promise.all([
-    findViewerBrandId(userId),
+    findViewerBrandId(actor),
     outfitRepository.findMemberRole(prisma, outfitId, userId),
     outfitRepository.findAccess(prisma, outfitId),
   ]);
@@ -114,8 +116,8 @@ const sendOnce = async (
 ): Promise<SentOfferResult> => {
   const { userId } = actor;
   await assertGatewayAvailable(paymentMethod, userId);
-  const { brandId, lockedVersion } = await requireOfferableBuild(userId, outfitId);
-  if (creatorId === userId) throw offerErrors.creatorNotOnBuild();
+  const { brandId, lockedVersion } = await requireOfferableBuild(actor, outfitId);
+  if (creatorId === userId) return refuseSelfDealing(actor, brandId);
   const isCreatorOnBuild = await outfitOfferRepository.isApprovedCreatorMember(
     prisma,
     outfitId,
@@ -195,12 +197,12 @@ export const outfitOfferSendingService = {
     );
   },
 
-  async retryPayment(userId: string, offerId: string): Promise<SentOfferResult> {
-    const offer = await requireBrandSide(offerId, userId);
+  async retryPayment(actor: BrandActor, offerId: string): Promise<SentOfferResult> {
+    const offer = await requireBrandSide(offerId, actor);
     if (offer.status !== OutfitOfferStatus.PAYMENT_PENDING) {
       throw offerErrors.invalidTransition("This offer is no longer waiting for payment.");
     }
-    await assertGatewayAvailable(offer.paymentMethod, userId);
+    await assertGatewayAvailable(offer.paymentMethod, actor.userId);
     const priorStatus = await verifyPendingPayment(offer);
     if (priorStatus === PaymentVerifyStatus.COMPLETE) {
       throw offerErrors.invalidTransition("This offer has already been paid.");
@@ -222,8 +224,8 @@ export const outfitOfferSendingService = {
     return { offer: toOfferView(offer, OFFER_VIEWER_SIDE.BRAND), payment };
   },
 
-  async verifyPayment(userId: string, offerId: string): Promise<OfferPaymentCheck> {
-    const offer = await requireBrandSide(offerId, userId);
+  async verifyPayment(actor: BrandActor, offerId: string): Promise<OfferPaymentCheck> {
+    const offer = await requireBrandSide(offerId, actor);
     const status =
       offer.status === OutfitOfferStatus.PAYMENT_PENDING ? await verifyPendingPayment(offer) : null;
     const view = await reloadView(offerId, OFFER_VIEWER_SIDE.BRAND);

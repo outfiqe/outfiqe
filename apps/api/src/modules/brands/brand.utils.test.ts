@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { AccountStatus } from "#generated/prisma/enums.js";
 
 import type { BrandWithImageAssets } from "./brand.types.js";
-import { toBrandProfileActivityState, toPublicBrandProfile } from "./brand.utils.js";
+import {
+  toBrandProfileActivityState,
+  toPublicBrandProfile,
+  toWorkspaceBrandSummary,
+} from "./brand.utils.js";
 
 const baseBrand: BrandWithImageAssets = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -94,6 +98,18 @@ describe("toBrandProfileActivityState", () => {
       bannerUrl: "https://cdn.outfiqe.test/banner.jpg",
       tagReviewPolicy: "TRUSTED_ONLY",
       autoApproveVerifiedBuyers: true,
+    });
+  });
+});
+
+describe("toWorkspaceBrandSummary", () => {
+  it("exposes only the basic fields and none of the private ones", () => {
+    expect(toWorkspaceBrandSummary(baseBrand)).toEqual({
+      id: baseBrand.id,
+      name: "Studio Nine",
+      contactName: "Contact Person",
+      avatarUrl: "https://cdn.outfiqe.test/avatar.jpg",
+      bannerUrl: "https://cdn.outfiqe.test/banner.jpg",
     });
   });
 });

@@ -6,7 +6,7 @@ import {
   BrandRole,
   FollowTargetType,
 } from "#generated/prisma/enums.js";
-import { requireBrandOwnership } from "#lib/brand-guard.utils.js";
+import { requireBrandMembership, requireBrandOwnership } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
@@ -20,8 +20,17 @@ import { BRAND_PROFILE_ACTIVITY_FIELDS } from "./brand.constants.js";
 import { brandErrors } from "./brand.errors.js";
 import { brandRepository } from "./brand.repository.js";
 import type { ListBrandsQuery, UpdateBrandProfileBody } from "./brand.schemas.js";
-import type { BrandProfile, PublicBrandPage, PublicBrandProfile } from "./brand.types.js";
-import { toBrandProfileActivityState, toPublicBrandProfile } from "./brand.utils.js";
+import type {
+  BrandProfile,
+  PublicBrandPage,
+  PublicBrandProfile,
+  WorkspaceBrandSummary,
+} from "./brand.types.js";
+import {
+  toBrandProfileActivityState,
+  toPublicBrandProfile,
+  toWorkspaceBrandSummary,
+} from "./brand.utils.js";
 
 export const brandService = {
   async assertActive(brandId: string): Promise<void> {
@@ -50,9 +59,16 @@ export const brandService = {
     return profile;
   },
 
+  async getWorkspaceBrand(actor: BrandActor): Promise<WorkspaceBrandSummary> {
+    const brandId = await requireBrandMembership(actor);
+    const brand = await brandRepository.findById(brandId);
+    if (!brand) throw brandErrors.brandNotFound();
+    return toWorkspaceBrandSummary(brand);
+  },
+
   async updateMyBrand(actor: BrandActor, input: UpdateBrandProfileBody): Promise<BrandProfile> {
     const { userId } = actor;
-    const brandId = await requireBrandOwnership(userId);
+    const brandId = await requireBrandOwnership(actor);
 
     const linkedAssetIds = [input.bannerImageAssetId, input.avatarImageAssetId].filter(
       (assetId): assetId is string => Boolean(assetId),

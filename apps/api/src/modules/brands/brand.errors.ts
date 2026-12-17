@@ -10,6 +10,12 @@ export const brandErrors = {
       "You don't have permission to do this for this brand.",
       HTTP_STATUS.FORBIDDEN,
     ),
+  selfDealing: () =>
+    new AppError(
+      "BRAND_SELF_DEALING",
+      "You can't act on your own order, tag or offer through a brand.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
   workspaceExists: () =>
     new AppError(
       "BRAND_WORKSPACE_EXISTS",

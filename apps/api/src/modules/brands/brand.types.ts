@@ -35,6 +35,20 @@ export type BrandWithImageAssets = BrandRecord & {
   avatarImageAsset: ImageAssetForResponsiveImage | null;
 };
 
+export type BrandWorkspaceAccess = {
+  brandId: string;
+  isActiveMember: boolean;
+  permissionKeys: string[];
+};
+
+export type WorkspaceBrandSummary = {
+  id: string;
+  name: string;
+  contactName: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+};
+
 export type BrandProfile = {
   brand: BrandRecord;
   membershipRole: BrandRole;

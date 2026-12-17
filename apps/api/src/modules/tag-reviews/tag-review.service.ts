@@ -7,7 +7,7 @@ import {
   TagApprovalSource,
   TagReviewStatus,
 } from "#generated/prisma/enums.js";
-import { requireBrandAccess } from "#lib/brand-guard.utils.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { canTransitionTagReview } from "#lib/tag-review.utils.js";
 import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
 import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
@@ -36,11 +36,11 @@ type TagRejection = { reason: TagRejectionReason; note: string | null };
 
 type RecordTagActivity = (tx: DbClient) => Promise<void>;
 
-const requireReviewableTag = async (userId: string, tagId: string): Promise<ReviewableTag> => {
-  await requireBrandAccess(userId, BrandPermission.TAG_REVIEWS_MANAGE);
-  const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
-  const tag = await tagReviewRepository.findReviewableTag(tagId, brandIds);
+const requireReviewableTag = async (actor: BrandActor, tagId: string): Promise<ReviewableTag> => {
+  const brandId = await requireBrandAccess(actor, BrandPermission.TAG_REVIEWS_MANAGE);
+  const tag = await tagReviewRepository.findReviewableTag(tagId, [brandId]);
   if (!tag) throw tagReviewErrors.notFound();
+  if (tag.creatorId === actor.userId) return refuseSelfDealing(actor, brandId);
   return tag;
 };
 
@@ -150,16 +150,14 @@ export const applyTagApproval = async (
 };
 
 export const tagReviewService = {
-  async listQueue(userId: string, query: ListTagReviewsQuery): Promise<TagReviewQueuePage> {
-    await requireBrandAccess(userId, BrandPermission.TAG_REVIEWS_MANAGE);
-    const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
-    return tagReviewRepository.listQueue(brandIds, query);
+  async listQueue(actor: BrandActor, query: ListTagReviewsQuery): Promise<TagReviewQueuePage> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.TAG_REVIEWS_MANAGE);
+    return tagReviewRepository.listQueue([brandId], query);
   },
 
-  async countPending(userId: string): Promise<{ pendingCount: number }> {
-    await requireBrandAccess(userId, BrandPermission.TAG_REVIEWS_MANAGE);
-    const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
-    return { pendingCount: await tagReviewRepository.countPending(brandIds) };
+  async countPending(actor: BrandActor): Promise<{ pendingCount: number }> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.TAG_REVIEWS_MANAGE);
+    return { pendingCount: await tagReviewRepository.countPending([brandId]) };
   },
 
   getMetrics(): Promise<TagReviewMetrics> {
@@ -176,7 +174,7 @@ export const tagReviewService = {
     { trustCreator }: ApproveTagBody,
   ): Promise<void> {
     const { userId } = actor;
-    const tag = await requireReviewableTag(userId, tagId);
+    const tag = await requireReviewableTag(actor, tagId);
     requireTransition(tag.reviewStatus, TagReviewStatus.APPROVED);
 
     if (trustCreator) {
@@ -207,7 +205,7 @@ export const tagReviewService = {
     { reason, note }: RejectTagBody,
   ): Promise<void> {
     const { userId } = actor;
-    const tag = await requireReviewableTag(userId, tagId);
+    const tag = await requireReviewableTag(actor, tagId);
     requireTransition(tag.reviewStatus, TagReviewStatus.REJECTED);
 
     const applied = await applyTagRejection(
