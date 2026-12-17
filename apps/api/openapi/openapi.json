@@ -21978,7 +21978,7 @@
       "get": {
         "operationId": "get-api-brand-payouts-me",
         "summary": "List mine",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/brand-payouts/brand-payout.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Runs inside one CRM organization, picked from the request's host.\n\nDefined in `apps/api/src/modules/brand-payouts/brand-payout.routes.ts`.",
         "tags": [
           "Brand payouts"
         ],
@@ -22007,6 +22007,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -22145,6 +22154,14 @@
                       "message": "No brand is linked to this account.",
                       "code": "BRAND_NOT_FOUND"
                     }
+                  },
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
                   }
                 }
               }
@@ -22187,7 +22204,7 @@
       "get": {
         "operationId": "get-api-brand-payouts-me-summary",
         "summary": "Get my summary",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/brand-payouts/brand-payout.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Runs inside one CRM organization, picked from the request's host.\n\nDefined in `apps/api/src/modules/brand-payouts/brand-payout.routes.ts`.",
         "tags": [
           "Brand payouts"
         ],
@@ -22196,7 +22213,17 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -22287,6 +22314,14 @@
                       "success": false,
                       "message": "No brand is linked to this account.",
                       "code": "BRAND_NOT_FOUND"
+                    }
+                  },
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
                     }
                   }
                 }
@@ -23800,7 +23835,7 @@
       "get": {
         "operationId": "get-api-brands-me-overview",
         "summary": "Get mine",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/brand-overview/brand-overview.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Runs inside one CRM organization, picked from the request's host.\n\nDefined in `apps/api/src/modules/brand-overview/brand-overview.routes.ts`.",
         "tags": [
           "Brand overview"
         ],
@@ -23817,6 +23852,15 @@
             "schema": {
               "default": 30,
               "type": "number"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -24138,6 +24182,14 @@
                       "success": false,
                       "message": "No brand is linked to this account.",
                       "code": "BRAND_NOT_FOUND"
+                    }
+                  },
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
                     }
                   }
                 }
@@ -31882,7 +31934,7 @@
       "get": {
         "operationId": "get-api-commissions-brand",
         "summary": "List brand build earnings",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/commissions/commission.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Runs inside one CRM organization, picked from the request's host.\n\nDefined in `apps/api/src/modules/commissions/commission.routes.ts`.",
         "tags": [
           "Commissions"
         ],
@@ -31911,6 +31963,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -31956,6 +32017,26 @@
                       "success": false,
                       "message": "Authentication required.",
                       "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
                     }
                   }
                 }
@@ -31999,7 +32080,7 @@
       "get": {
         "operationId": "get-api-commissions-brand-summary",
         "summary": "Get brand build summary",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/commissions/commission.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Runs inside one CRM organization, picked from the request's host.\n\nDefined in `apps/api/src/modules/commissions/commission.routes.ts`.",
         "tags": [
           "Commissions"
         ],
@@ -32008,7 +32089,17 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -32051,6 +32142,26 @@
                       "success": false,
                       "message": "Authentication required.",
                       "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
                     }
                   }
                 }
@@ -98139,7 +98250,7 @@
       "get": {
         "operationId": "get-api-outfit-offers-offerId",
         "summary": "Get outfit offer",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -98157,6 +98268,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -98236,6 +98356,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -98285,7 +98413,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-offerId-accept",
         "summary": "Accept",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -98303,6 +98431,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -98515,6 +98652,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -98584,7 +98729,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-offerId-cancel",
         "summary": "Cancel",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -98602,6 +98747,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -98813,6 +98967,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -98902,7 +99064,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-offerId-decline",
         "summary": "Decline",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -98920,6 +99082,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -99132,6 +99303,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -99221,7 +99400,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-offerId-payment",
         "summary": "Retry payment",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -99239,6 +99418,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -99326,6 +99514,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -99395,7 +99591,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-offerId-payment-verify",
         "summary": "Verify payment",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Rate limit: 20 requests per 1 minute.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -99413,6 +99609,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -99639,6 +99844,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -100606,7 +100819,7 @@
       "get": {
         "operationId": "get-api-outfit-offers-builds-id",
         "summary": "List for build",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -100624,6 +100837,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -100703,6 +100925,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -100750,7 +100980,7 @@
       "post": {
         "operationId": "post-api-outfit-offers-builds-id",
         "summary": "Send build",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n- Accounts must have accepted the current published agreements for: `USER`, `BRAND`.\n- Needs an `Idempotency-Key` header.\n- Rate limit: 20 requests per 1 hour.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -100768,6 +100998,15 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -101109,6 +101348,14 @@
                       "code": "OUTFIT_NOT_FOUND"
                     }
                   },
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
@@ -101206,7 +101453,7 @@
       "get": {
         "operationId": "get-api-outfit-offers-received",
         "summary": "List received",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -101235,6 +101482,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -101469,6 +101725,14 @@
                       "message": "Not found.",
                       "code": "FEATURE_NOT_AVAILABLE"
                     }
+                  },
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
                   }
                 }
               }
@@ -101511,7 +101775,7 @@
       "get": {
         "operationId": "get-api-outfit-offers-sent",
         "summary": "List sent",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- The account must not be suspended.\n- Runs inside one CRM organization, picked from the request's host.\n- Only works while the `outfit_builder` feature switch is on for the caller.\n\nDefined in `apps/api/src/modules/outfit-offers/outfit-offer.routes.ts`.",
         "tags": [
           "Outfit offers"
         ],
@@ -101540,6 +101804,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            }
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -101619,6 +101892,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  },
                   "FEATURE_NOT_AVAILABLE": {
                     "summary": "Not found.",
                     "value": {
