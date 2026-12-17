@@ -126,8 +126,10 @@ export const BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS = [
   ...BRAND_PERMISSION_KEYS,
 ];
 
+const WORKSPACE_READ_PERMISSION_KEY = "org:read";
+
 const MEMBER_PERMISSION_KEYS = [
-  "org:read",
+  WORKSPACE_READ_PERMISSION_KEY,
   "billing:read",
   "accounts:read",
   "accounts:write",
@@ -172,6 +174,7 @@ type BrandWorkspaceRoleName =
 export const BRAND_WORKSPACE_ROLE_PERMISSIONS: Record<BrandWorkspaceRoleName, string[]> = {
   [BRAND_WORKSPACE_ROLE_NAME.MANAGER]: [...BRAND_PERMISSION_KEYS, ...MEMBER_PERMISSION_KEYS],
   [BRAND_WORKSPACE_ROLE_NAME.ORDER_HANDLER]: [
+    WORKSPACE_READ_PERMISSION_KEY,
     BrandPermission.OVERVIEW_VIEW,
     BrandPermission.ORDERS_VIEW,
     BrandPermission.ORDERS_HANDLE,
@@ -179,12 +182,14 @@ export const BRAND_WORKSPACE_ROLE_PERMISSIONS: Record<BrandWorkspaceRoleName, st
     BrandPermission.PICKUP_LOCATIONS_MANAGE,
   ],
   [BRAND_WORKSPACE_ROLE_NAME.CATALOGUE_EDITOR]: [
+    WORKSPACE_READ_PERMISSION_KEY,
     BrandPermission.OVERVIEW_VIEW,
     BrandPermission.PRODUCTS_VIEW,
     BrandPermission.PRODUCTS_EDIT,
     BrandPermission.STOCK_MANAGE,
   ],
   [BRAND_WORKSPACE_ROLE_NAME.VIEWER]: [
+    WORKSPACE_READ_PERMISSION_KEY,
     BrandPermission.OVERVIEW_VIEW,
     BrandPermission.PRODUCTS_VIEW,
     BrandPermission.ORDERS_VIEW,
