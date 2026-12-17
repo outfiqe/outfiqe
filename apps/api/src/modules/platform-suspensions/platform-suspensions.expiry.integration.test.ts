@@ -96,7 +96,7 @@ describe("runSuspensionExpirySweep", () => {
       const owner = await createSuspendedUser(null);
       await prisma.user.update({
         where: { id: owner.id },
-        data: { accountStatus: ownerAccountStatus },
+        data: { accountStatus: ownerAccountStatus, role: "BRAND_OWNER" },
       });
       await prisma.brandMembership.create({
         data: { userId: owner.id, brandId: brand.id, role: "OWNER" },

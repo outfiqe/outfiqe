@@ -30,16 +30,19 @@ const mocks = vi.hoisted(() => {
   return state;
 });
 
+const authState = vi.hoisted(() => ({ isShopper: true }));
+
 vi.mock("@/features/auth/context/AuthContext", () => ({
   useAuth: () => ({
     isAuthenticated: true,
     isAuthResolved: true,
-    isBrandOwner: false,
-    isStaff: false,
+    isShopper: authState.isShopper,
   }),
 }));
 
-vi.mock("@/features/auth", () => ({ NotAShopperNotice: () => null }));
+vi.mock("@/features/auth", () => ({
+  NotAShopperNotice: () => <p>Not available on this account</p>,
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -57,7 +60,18 @@ vi.mock("./OrderRow", () => ({
 }));
 
 beforeEach(() => {
+  authState.isShopper = true;
   mocks.ordersResult = buildOrdersResult();
+});
+
+describe("OrdersListBody account kinds", () => {
+  it("shows the not-a-shopper notice to a signed-in account that is not a shopper, such as a rider", () => {
+    authState.isShopper = false;
+    render(<OrdersListBody />);
+
+    expect(screen.getByText("Not available on this account")).toBeInTheDocument();
+    expect(screen.queryByText(/when you buy something/i)).not.toBeInTheDocument();
+  });
 });
 
 describe("OrdersListBody load failure", () => {

@@ -43,7 +43,7 @@ const CREATOR_POST_GRID_BREAKPOINT_COLUMNS = { default: 3, 639: 2 };
 
 export const CreatorProfile = ({ creator }: CreatorProfileProps) => {
   const router = useRouter();
-  const { isAuthenticated, isAuthResolved, isStaff, state } = useAuth();
+  const { isAuthenticated, isAuthResolved, isWorkAccount, state } = useAuth();
   const { openConversationWith, isStartingConversation } = useChatPanel();
   const deleteLook = useDeleteLook();
   const { userId, creatorStatus, taggedPiecesCount, followingCount, featuredBadges, titleBadge } =
@@ -194,7 +194,7 @@ export const CreatorProfile = ({ creator }: CreatorProfileProps) => {
 
         <CreatorProfileActions
           isOwnProfile={isOwnProfile}
-          isStaff={isStaff}
+          isWorkAccount={isWorkAccount}
           isFollowing={isFollowing}
           isStartingConversation={isStartingConversation}
           openEdit={openEdit}

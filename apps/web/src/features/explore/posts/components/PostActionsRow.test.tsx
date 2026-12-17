@@ -56,6 +56,27 @@ describe("PostActionsRow", () => {
     );
   });
 
+  it("keeps the stash button visible and inert, and explains why on focus, when a disabled reason is given", async () => {
+    const onSave = vi.fn();
+    render(
+      <PostActionsRow
+        {...baseProps}
+        onSave={onSave}
+        saveDisabledReason="Staff and rider accounts can't stash drops."
+      />,
+    );
+
+    const stashButton = screen.getByRole("button", { name: /stash drop/i });
+    expect(stashButton).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(stashButton);
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.focus(stashButton);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Staff and rider accounts can't stash drops.",
+    );
+  });
+
   it("renders the comment count as read-only text when no click handler is given", () => {
     render(<PostActionsRow {...baseProps} onCommentClick={undefined} />);
 

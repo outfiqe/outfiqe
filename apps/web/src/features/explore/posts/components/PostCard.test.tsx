@@ -5,9 +5,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FeedPost } from "../../feed/api/exploreFeedSchemas";
 import { PostCard } from "./PostCard";
 
-const { authState } = vi.hoisted(() => ({ authState: { isStaff: false } }));
+const { authState } = vi.hoisted(() => ({ authState: { isWorkAccount: false } }));
 vi.mock("@/features/auth/context/AuthContext", () => ({
-  useAuth: () => ({ state: { user: { id: "viewer-1" } }, isStaff: authState.isStaff }),
+  useAuth: () => ({ state: { user: { id: "viewer-1" } }, isWorkAccount: authState.isWorkAccount }),
 }));
 vi.mock("@/features/pwa", () => ({ shareOrCopyLink: vi.fn() }));
 vi.mock("../../hooks/useExploreAuthGate", () => ({
@@ -94,7 +94,7 @@ beforeAll(() => {
 
 afterEach(() => {
   followMutationState.isPending = false;
-  authState.isStaff = false;
+  authState.isWorkAccount = false;
 });
 
 describe("PostCard caption spacing", () => {
@@ -134,7 +134,7 @@ describe("PostCard follow button", () => {
   });
 });
 
-describe("PostCard for a platform admin viewer", () => {
+describe("PostCard for a staff or rider viewer", () => {
   it("opens the post when the comment button is pressed", () => {
     const openComments = vi.fn();
     render(<PostCard post={aPost({ commentCount: 3 })} onOpenComments={openComments} />);
@@ -145,7 +145,7 @@ describe("PostCard for a platform admin viewer", () => {
   });
 
   it("hides follow and report, disables like, and hides the comment trigger", () => {
-    authState.isStaff = true;
+    authState.isWorkAccount = true;
     render(<PostCard post={aPost({ likeCount: 5, commentCount: 3 })} onOpenComments={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: "Follow" })).not.toBeInTheDocument();
@@ -153,6 +153,10 @@ describe("PostCard for a platform admin viewer", () => {
 
     const likeButton = screen.getByRole("button", { name: "5" });
     expect(likeButton).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Stash drop" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     expect(screen.queryByRole("button", { name: "3" })).not.toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();

@@ -765,7 +765,7 @@ describe("account closure requests handled by the platform", () => {
 
   it("refuses to close the owner of a shop that is still open", async () => {
     const admin = await createAdminSession();
-    const owner = await createSignedInUser();
+    const owner = await createSignedInUser(UserRole.BRAND_OWNER);
     const brand = await prisma.brand.create({
       data: {
         name: "Open Shop",

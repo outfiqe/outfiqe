@@ -12,11 +12,11 @@ vi.mock("@/features/analytics/utils/analyticsClient", () => ({
   trackEvent: (...trackedEvent: unknown[]) => trackEvent(...trackedEvent),
 }));
 
-const { authState } = vi.hoisted(() => ({ authState: { isStaff: false } }));
+const { authState } = vi.hoisted(() => ({ authState: { isWorkAccount: false } }));
 vi.mock("@/features/auth/context/AuthContext", () => ({
   useAuth: () => ({
     state: { user: { id: "viewer-1", name: "Viewer" } },
-    isStaff: authState.isStaff,
+    isWorkAccount: authState.isWorkAccount,
   }),
 }));
 vi.mock("@/features/pwa", () => ({ shareOrCopyLink: vi.fn() }));
@@ -93,7 +93,7 @@ const aPost = (overrides: Partial<FeedPost> = {}): FeedPost =>
   }) as FeedPost;
 
 afterEach(() => {
-  authState.isStaff = false;
+  authState.isWorkAccount = false;
 });
 
 describe("PostDetailModal analytics", () => {
@@ -166,14 +166,18 @@ describe("PostDetailModal caption spacing", () => {
   });
 });
 
-describe("PostDetailModal for a platform admin viewer", () => {
+describe("PostDetailModal for a staff or rider viewer", () => {
   it("hides follow, report, and the comment compose form, and disables like", () => {
-    authState.isStaff = true;
+    authState.isWorkAccount = true;
     render(<PostDetailModal post={aPost({ likeCount: 5 })} onClose={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: "Follow" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Drop options" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "5" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Stash drop" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.queryByRole("button", { name: "Drop" })).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Add a chime…")).not.toBeInTheDocument();
   });

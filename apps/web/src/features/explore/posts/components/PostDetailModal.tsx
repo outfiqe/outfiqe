@@ -56,8 +56,9 @@ export const PostDetailModal = ({
   const {
     isAuthenticated,
     isOwnPost,
-    isStaff,
+    isWorkAccount,
     likeDisabledReason,
+    saveDisabledReason,
     taggedProducts,
     gated,
     likeMutation,
@@ -129,7 +130,7 @@ export const PostDetailModal = ({
               creatorHandle={creatorHandle}
               creatorName={creatorName}
               isOwnPost={isOwnPost}
-              isStaff={isStaff}
+              isWorkAccount={isWorkAccount}
               isFollowingCreator={isFollowingCreator}
               onFollowToggle={() =>
                 gated(() => toggleFollow({ creatorId, following: isFollowingCreator }))
@@ -167,6 +168,7 @@ export const PostDetailModal = ({
               isSaved={isSaved}
               onSave={() => gated(() => toggleSave({ lookId: id, saved: isSaved }))}
               isSaving={isSaving}
+              saveDisabledReason={saveDisabledReason}
               onShare={() => void shareLook()}
               className={hasCaptionContent ? "mt-2.5 border-t border-border pt-2.5" : undefined}
             />

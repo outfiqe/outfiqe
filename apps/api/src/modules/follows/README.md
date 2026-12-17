@@ -50,7 +50,7 @@ suggestion snapshot (see below).
 **`follow()` rejects an `ADMIN`-role account with a 403 before touching the follow edge at
 all.** An admin follow would inflate `followerCount`/`followingCount` and the brand leaderboard's
 most-loved ranking with activity that isn't a real audience signal — the same integrity concern
-`../creator-looks` already enforces for likes/comments/posts. Uses the shared
+`../creator-looks` already enforces for likes/comments/posts. Staff and rider accounts are refused. Uses the shared
 `assertCanEngage` guard (`#lib/engagement-guard.utils.js`, promoted out of `../creator-looks`
 once this module needed the identical check) with a follow-specific message. `unfollow()` stays
 open to admins, matching this codebase's existing "undo actions stay open" rule. The web app hides

@@ -68,7 +68,7 @@ export const followService = {
     await assertCanEngage(followerId, {
       code: "ADMIN_CANNOT_FOLLOW",
       message:
-        "Staff accounts can't follow — this keeps follower counts and the leaderboard based on real audience activity.",
+        "Staff and rider accounts can't follow — this keeps follower counts and the leaderboard based on real audience activity.",
     });
 
     const targetType = toPrismaTargetType(targetTypeParam);

@@ -32,12 +32,12 @@ const EmptyBag = ({ message }: { message: string }) => (
 
 export const CartBody = () => {
   const router = useRouter();
-  const { isAuthenticated, isAuthResolved, isBrandOwner, isStaff } = useAuth();
+  const { isAuthenticated, isAuthResolved, isShopper } = useAuth();
   const cartQuery = useCart();
 
   if (!isAuthResolved) return null;
 
-  if (isBrandOwner || isStaff) return <NotAShopperNotice />;
+  if (isAuthenticated && !isShopper) return <NotAShopperNotice />;
 
   if (!isAuthenticated) {
     return (

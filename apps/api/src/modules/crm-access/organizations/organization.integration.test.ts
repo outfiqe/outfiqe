@@ -197,6 +197,33 @@ describe("POST /api/crm/organizations", () => {
     expect(remainingStaffMembership).toBeNull();
   });
 
+  it.each([UserRole.CUSTOMER, UserRole.RIDER])(
+    "refuses to hand an organization to a %s account and creates nothing",
+    async (ineligibleRole) => {
+      const staff = await createPlatformStaffUser("Concierge Refuser");
+      const ineligibleTarget = await prisma.user.create({
+        data: {
+          email: `ineligible-${randomUUID()}@outfiqe.test`,
+          name: "Ineligible Target",
+          handle: `ineligible-${randomUUID().slice(0, 8)}`,
+          passwordHash: "not-used-in-tests",
+          role: ineligibleRole,
+        },
+      });
+      const subdomain = `refused-${randomUUID().slice(0, 8)}`;
+
+      const response = await request(testApp)
+        .post("/api/crm/organizations")
+        .set("Authorization", authHeaderFor(staff.id))
+        .send({ name: "Refused Hand Off", subdomain, targetOwnerUserId: ineligibleTarget.id });
+
+      expect(response.status).toBe(422);
+      expect(response.body.code).toBe("TARGET_OWNER_NOT_ELIGIBLE");
+      expect(await prisma.organization.findUnique({ where: { subdomain } })).toBeNull();
+      expect(await prisma.membership.count({ where: { userId: ineligibleTarget.id } })).toBe(0);
+    },
+  );
+
   it("persists and returns the linked brand when one is provided", async () => {
     const staff = await createPlatformStaffUser("Linked Brand Onboarder");
     const brand = await createBrand("Linked Brand Co");

@@ -11,7 +11,8 @@ notifications. The web board and the rest of the feature are added on top (see
 ## Structure
 
 - `outfit.routes.ts` — `/api/outfits`. Every route needs a signed-in, active account and the
-  `outfit_builder` flag. Every write also needs an `Idempotency-Key` header and is rate limited
+  `outfit_builder` flag. Starting a build, changing who can see it and inviting editors are limited
+  to shopper and brand accounts; staff and rider accounts get 403. Every write also needs an `Idempotency-Key` header and is rate limited
   per person (30 board edits a minute, 20 new builds an hour).
 
   | Route                                                                                                    | What it does                                                       |
@@ -226,7 +227,7 @@ Who can see and react:
 
 | Build is | Can see it and its comments               | Can like, save and comment                    |
 | -------- | ----------------------------------------- | --------------------------------------------- |
-| Public   | Anyone, while `outfit_public_feed` is on  | Any signed-in person who isn't staff          |
+| Public   | Anyone, while `outfit_public_feed` is on  | Any signed-in shopper or brand account        |
 | Shared   | Its members and the people it was sent to | The same people, while `outfit_builder` is on |
 | Private  | Nobody here (members use the board)       | Nobody                                        |
 | Removed  | Nobody                                    | Nobody                                        |

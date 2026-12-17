@@ -4,7 +4,7 @@ import { Skeleton } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { useStaffViewerHint } from "@/features/auth/utils/staffViewerHint";
+import { useWorkAccountViewerHint } from "@/features/auth/utils/workAccountViewerHint";
 import { TRENDING_RANKS, TrendingRankChip } from "@/shared/components/TrendingRankBadge";
 import { cn } from "@/shared/lib/cn";
 
@@ -34,14 +34,14 @@ export const Sidebar = ({ activeTag, onTagClick }: SidebarProps) => {
 
 const SuggestedCreators = () => {
   const { isAuthenticated, isAuthResolved, goToSignIn } = useExploreAuthGate();
-  const { isStaff } = useAuth();
-  const isLastViewerStaff = useStaffViewerHint();
-  const isStaffViewer = isAuthResolved ? isStaff : isLastViewerStaff;
+  const { isWorkAccount } = useAuth();
+  const wasLastViewerWorkAccount = useWorkAccountViewerHint();
+  const isWorkAccountViewer = isAuthResolved ? isWorkAccount : wasLastViewerWorkAccount;
   const { data: creators, isLoading } = useSuggestedCreators();
   const followMutation = useFollowCreator();
   const [isFindMoreOpen, setIsFindMoreOpen] = useState(false);
 
-  if (isStaffViewer) return null;
+  if (isWorkAccountViewer) return null;
 
   return (
     <div className="rounded-xl border border-border p-4">

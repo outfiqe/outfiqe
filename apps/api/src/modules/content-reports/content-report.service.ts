@@ -83,7 +83,7 @@ export const contentReportService = {
       await assertCanEngage(reporterUserId, {
         code: "ADMIN_CANNOT_REPORT",
         message:
-          "Staff accounts can't file public reports — use the moderation tools directly instead.",
+          "Staff and rider accounts can't file public reports — use the moderation tools directly instead.",
       });
     }
 

@@ -6,7 +6,7 @@ import { type ExploreProduct, ProductCard } from "./ProductCard";
 
 const push = vi.fn();
 const mutate = vi.fn();
-const useAuthMock = vi.fn((): { isAuthenticated: boolean; isStaff?: boolean } => ({
+const useAuthMock = vi.fn((): { isAuthenticated: boolean; isWorkAccount?: boolean } => ({
   isAuthenticated: false,
 }));
 const wishlistMutationState = { isPending: false };
@@ -20,7 +20,7 @@ vi.mock("@/features/auth/context/AuthContext", () => ({
 }));
 vi.mock("@/features/wishlist", () => ({
   useToggleWishlist: () => ({ mutate, isPending: wishlistMutationState.isPending }),
-  STAFF_CANNOT_SAVE_PRODUCT_MESSAGE: "Staff accounts can't save products.",
+  WORK_ACCOUNT_CANNOT_SAVE_PRODUCT_MESSAGE: "Staff and rider accounts can't save products.",
 }));
 vi.mock("next/link", () => ({
   __esModule: true,
@@ -142,8 +142,8 @@ describe("ProductCard save button", () => {
     );
   });
 
-  it("disables the save button for a platform admin viewer, without calling the mutation", async () => {
-    useAuthMock.mockReturnValue({ isAuthenticated: true, isStaff: true });
+  it("disables the save button for a staff or rider viewer, without calling the mutation", async () => {
+    useAuthMock.mockReturnValue({ isAuthenticated: true, isWorkAccount: true });
     render(<ProductCard product={buildProduct()} />);
 
     const button = screen.getByRole("button", { name: "Stash it" });

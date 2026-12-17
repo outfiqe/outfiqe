@@ -82,7 +82,7 @@ const CommentRow = ({
 }) => {
   const t = useTranslations("outfitBuild.public");
   const locale = useLocale();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isWorkAccount } = useAuth();
   const [isShowingReplies, setIsShowingReplies] = useState(false);
   const [isReplying, setIsReplying] = useState(false);
   const [isReporting, setIsReporting] = useState(false);
@@ -121,7 +121,7 @@ const CommentRow = ({
                 {t("deleteComment")}
               </button>
             )}
-            {isAuthenticated && !comment.isMine && !comment.isUnavailable && (
+            {isAuthenticated && !isWorkAccount && !comment.isMine && !comment.isUnavailable && (
               <button
                 type="button"
                 className="cursor-pointer font-medium hover:text-foreground"
@@ -189,6 +189,8 @@ export const BuildComments = ({
   canComment: boolean;
 }) => {
   const t = useTranslations("outfitBuild.public");
+  const { isWorkAccount } = useAuth();
+  const canPostComments = canComment && !isWorkAccount;
   const { data, isPending, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useBuildComments(outfitId);
   const comments = data?.pages.flatMap((page) => page.items) ?? [];
@@ -198,7 +200,7 @@ export const BuildComments = ({
       <h2 id={`build-comments-${outfitId}`} className="text-sm font-semibold text-foreground">
         {t("commentsTitle")}
       </h2>
-      {canComment && <CommentComposer outfitId={outfitId} />}
+      {canPostComments && <CommentComposer outfitId={outfitId} />}
       <div aria-live="polite" aria-busy={isPending}>
         {isPending &&
           Array.from({ length: SKELETON_COMMENT_COUNT }, (_, index) => (
@@ -214,7 +216,7 @@ export const BuildComments = ({
               key={comment.id}
               outfitId={outfitId}
               comment={comment}
-              canReply={canComment}
+              canReply={canPostComments}
             />
           ))}
         </ul>

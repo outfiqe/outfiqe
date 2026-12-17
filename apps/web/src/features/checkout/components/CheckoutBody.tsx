@@ -19,14 +19,14 @@ export const CheckoutBody = () => {
   const searchParams = useSearchParams();
   const isBuyNow = searchParams.get("buyNow") === "1";
 
-  const { isAuthenticated, isAuthResolved, isBrandOwner, isStaff } = useAuth();
+  const { isAuthenticated, isAuthResolved, isShopper } = useAuth();
   const cartQuery = useCart();
   const buyNow = useBuyNowPayload(isBuyNow);
   const [buyNowCoupon, setBuyNowCoupon] = useState<BuyNowCouponPreview | null>(null);
 
   if (!isAuthResolved) return null;
 
-  if (isBrandOwner || isStaff) return <NotAShopperNotice />;
+  if (isAuthenticated && !isShopper) return <NotAShopperNotice />;
 
   if (!isAuthenticated) {
     return (

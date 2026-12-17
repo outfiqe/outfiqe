@@ -70,7 +70,7 @@ export const chatRepository = {
       where: {
         id: { not: callerId },
         ...VISIBLE_PERSON_WHERE,
-        role: { notIn: [UserRole.ADMIN, UserRole.TENANT_STAFF] },
+        role: { notIn: [UserRole.ADMIN, UserRole.TENANT_STAFF, UserRole.RIDER] },
         OR: [
           { name: { contains: query, mode: "insensitive" } },
           { handle: { contains: query, mode: "insensitive" } },

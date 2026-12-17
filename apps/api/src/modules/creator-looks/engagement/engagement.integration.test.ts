@@ -204,20 +204,42 @@ describe("POST /api/creator-looks/:lookId/save and unsave", () => {
     expect(response.status).toBe(401);
   });
 
-  it("allows a platform admin to save and unsave a drop, unlike/comment/like", async () => {
-    const creator = await createCreator("Admin Save Target Muse", "admin-save-target-creator");
-    const admin = await createUserWithRole("Saving Admin", "saving-admin", UserRole.ADMIN);
-    const look = await createLook(creator.id, "Admins can still bookmark this");
+  it.each([UserRole.ADMIN, UserRole.TENANT_STAFF, UserRole.RIDER])(
+    "rejects a %s account saving a drop",
+    async (workRole) => {
+      const creator = await createCreator("Work Save Target Muse", `work-save-${workRole}`);
+      const workAccount = await createUserWithRole("Saving Worker", `saving-${workRole}`, workRole);
+      const look = await createLook(creator.id, "Off-limits to work accounts");
+
+      const response = await request(testApp)
+        .post(`/api/creator-looks/${look.id}/save`)
+        .set("Authorization", authHeaderFor(workAccount.id, workRole));
+
+      expect(response.status).toBe(403);
+      expect(response.body.code).toBe("ADMIN_CANNOT_ENGAGE");
+      const stored = await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } });
+      expect(stored.saveCount).toBe(0);
+    },
+  );
+
+  it("lets a brand owner save and unsave a drop", async () => {
+    const creator = await createCreator("Brand Save Target Muse", "brand-save-target-creator");
+    const brandOwner = await createUserWithRole(
+      "Saving Brand Owner",
+      "saving-brand-owner",
+      UserRole.BRAND_OWNER,
+    );
+    const look = await createLook(creator.id, "Brand owners can bookmark this");
 
     const saveResponse = await request(testApp)
       .post(`/api/creator-looks/${look.id}/save`)
-      .set("Authorization", authHeaderFor(admin.id, UserRole.ADMIN));
+      .set("Authorization", authHeaderFor(brandOwner.id, UserRole.BRAND_OWNER));
     expect(saveResponse.status).toBe(200);
     expect(saveResponse.body.data).toEqual({ saved: true, saveCount: 1 });
 
     const unsaveResponse = await request(testApp)
       .delete(`/api/creator-looks/${look.id}/save`)
-      .set("Authorization", authHeaderFor(admin.id, UserRole.ADMIN));
+      .set("Authorization", authHeaderFor(brandOwner.id, UserRole.BRAND_OWNER));
     expect(unsaveResponse.status).toBe(200);
     expect(unsaveResponse.body.data).toEqual({ saved: false, saveCount: 0 });
   });

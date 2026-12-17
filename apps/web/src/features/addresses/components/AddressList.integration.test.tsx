@@ -85,8 +85,6 @@ beforeEach(() => {
     isAuthenticated: true,
     isAuthResolved: true,
     isShopper: true,
-    isBrandOwner: false,
-    isStaff: false,
   } as ReturnType<typeof useAuth>);
 });
 
@@ -97,7 +95,20 @@ describe("AddressList", () => {
       isAuthResolved: true,
       isShopper: false,
       isBrandOwner: true,
-      isStaff: false,
+    } as ReturnType<typeof useAuth>);
+
+    renderList();
+
+    expect(screen.getByText("Not available on this account")).toBeInTheDocument();
+    expect(screen.queryByText("Delivery addresses")).not.toBeInTheDocument();
+  });
+
+  it("shows the not-a-shopper notice for a rider account", () => {
+    vi.mocked(useAuth).mockReturnValue({
+      isAuthenticated: true,
+      isAuthResolved: true,
+      isShopper: false,
+      isRider: true,
     } as ReturnType<typeof useAuth>);
 
     renderList();
