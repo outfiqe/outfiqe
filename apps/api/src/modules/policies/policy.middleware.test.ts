@@ -25,13 +25,12 @@ const USER_AUDIENCES = [POLICY_AUDIENCE.USER];
 
 const request = {} as Request;
 
-const buildWorkspaceResponse = (linkedBrandId: string | null) =>
-  ({
-    locals: {
-      brandWorkspace: { organizationId: "organization-id" },
-      crmOrganization: { id: "organization-id", linkedBrandId },
-    },
-  }) as Response;
+const buildWorkspaceResponse = (linkedBrandId: string | null) => {
+  const res = { locals: {} } as Response;
+  res.locals.brandWorkspace = { organizationId: "organization-id" };
+  res.locals.crmOrganization = { id: "organization-id", linkedBrandId };
+  return res;
+};
 
 const mainSiteResponse = () => ({ locals: {} }) as Response;
 
