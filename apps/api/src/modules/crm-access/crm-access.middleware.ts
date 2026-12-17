@@ -6,8 +6,12 @@ import { UserRole } from "#generated/prisma/enums.js";
 import { describeRouteHandler } from "#lib/route-docs.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
+import { OWNER_ONLY_ATTEMPT } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRecorder } from "#modules/brand-activity/brand-activity.recorder.js";
+import { brandRepository } from "#modules/brands/brand.repository.js";
 import { platformAccessService } from "#modules/platform-access/platform-access.service.js";
 
+import { crmAccessErrors } from "./crm-access.errors.js";
 import { crmAccessRepository } from "./crm-access.repository.js";
 import { crmAccessService } from "./crm-access.service.js";
 import type { MembershipWithRole, OrganizationRecord } from "./crm-access.types.js";
@@ -102,6 +106,26 @@ export const requireAnyPermission = (permissionKeys: string[]) => {
     kind: "crm-permission",
     acceptedKeys: permissionKeys,
   });
+};
+
+export const requireBrandOwnerInBrandWorkspace = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const { linkedBrandId } = getResolvedOrganization(res);
+  if (!linkedBrandId) return next();
+
+  const { userId } = requireAuthPrincipal(res);
+  const brandOwnerUserId = await brandRepository.findOwnerUserId(linkedBrandId);
+  if (brandOwnerUserId === userId) return next();
+
+  await brandActivityRecorder.recordDeniedAccess({
+    brandId: linkedBrandId,
+    userId,
+    attemptedPermission: OWNER_ONLY_ATTEMPT,
+  });
+  next(crmAccessErrors.brandOwnerOnly());
 };
 
 export const requirePlatformAccess = async (_req: Request, res: Response, next: NextFunction) => {

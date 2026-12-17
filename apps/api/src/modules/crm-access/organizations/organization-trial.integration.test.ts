@@ -12,6 +12,7 @@ import {
   authHeaderFor,
   createBrand,
   createBrandOwner,
+  createCustomerUser,
   createPlatformStaffUser,
   createStaffUser,
   makeSuperAdmin,
@@ -258,7 +259,7 @@ describe("POST /api/crm/organizations/:organizationId/trial", () => {
     const admin = await createPlatformStaffUser("Seats Admin");
     const { organization, memberRole, brandOwner } = await seedBrandWorkspace();
     await addStaffMemberJoinedDaysAgo(organization.id, memberRole.id, "Existing Staff", 5);
-    const invitee = await createStaffUser("Invited During Trial");
+    const invitee = await createCustomerUser("Invited During Trial");
     const inviteFromOwner = (email: string) =>
       request(testApp)
         .post("/api/crm/invites")

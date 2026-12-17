@@ -1,8 +1,11 @@
-import { extractTenantSubdomain } from "@outfiqe/utils";
+import { extractTenantSubdomain, isStaffUserRole } from "@outfiqe/utils";
 import { isFuture } from "date-fns/isFuture";
+
+import { UserRole } from "#generated/prisma/enums.js";
 
 import {
   BRAND_WORKSPACE_FREE_SEAT_LIMIT,
+  BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS,
   SELECTABLE_ROLE_PERMISSION_KEYS,
   WORKSPACE_OWNER_SEAT_COUNT,
 } from "./crm-access.constants.js";
@@ -124,9 +127,22 @@ export const buildOrganizationAdminUrl = (
 };
 
 const selectableRolePermissionKeys = new Set(SELECTABLE_ROLE_PERMISSION_KEYS);
+const brandWorkspaceSelectablePermissionKeys = new Set(BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS);
 
-export const findUnselectablePermissionKeys = (permissionKeys: string[]): string[] =>
-  permissionKeys.filter((key) => !selectableRolePermissionKeys.has(key));
+export const findUnselectablePermissionKeys = (
+  permissionKeys: string[],
+  { linkedBrandId }: Pick<OrganizationRecord, "linkedBrandId">,
+): string[] => {
+  const selectableKeys = linkedBrandId
+    ? brandWorkspaceSelectablePermissionKeys
+    : selectableRolePermissionKeys;
+  return permissionKeys.filter((key) => !selectableKeys.has(key));
+};
+
+export const canAccountRoleJoinByInvite = (
+  { linkedBrandId }: Pick<OrganizationRecord, "linkedBrandId">,
+  accountRole: UserRole,
+): boolean => (linkedBrandId ? accountRole === UserRole.CUSTOMER : isStaffUserRole(accountRole));
 
 export const canDeleteRole = (role: { isBuiltIn: boolean }, memberCount: number): boolean =>
   !role.isBuiltIn && memberCount === 0;

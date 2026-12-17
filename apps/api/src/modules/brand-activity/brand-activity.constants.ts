@@ -53,7 +53,9 @@ export const BRAND_ACTIVITY_AREAS = {
   staff: [
     BrandActivityAction.STAFF_INVITED,
     BrandActivityAction.STAFF_INVITE_REVOKED,
+    BrandActivityAction.STAFF_JOINED,
     BrandActivityAction.STAFF_REMOVED,
+    BrandActivityAction.STAFF_REACTIVATED,
     BrandActivityAction.STAFF_ROLE_CHANGED,
   ],
   roles: [
@@ -87,6 +89,9 @@ export const BRAND_ACTIVITY_TARGET_TYPE = {
   WITHDRAWAL: "withdrawal",
   DATA_EXPORT: "data_export",
   WORKSPACE: "workspace",
+  STAFF_MEMBER: "staff_member",
+  STAFF_INVITE: "staff_invite",
+  STAFF_ROLE: "staff_role",
 } as const;
 
 export const OWNER_ONLY_ATTEMPT = "owner_only";
