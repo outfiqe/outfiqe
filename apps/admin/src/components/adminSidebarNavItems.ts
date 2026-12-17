@@ -69,6 +69,8 @@ import {
   Zap,
 } from "lucide-react";
 
+import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
+
 import { type PlatformNavGroupKey, type PlatformNavItem } from "./AdminSidebar.utils";
 
 type CrmSubItem = SidebarNavItem & { permissionKey: string | null; requiresLinkedBrand?: boolean };
@@ -146,6 +148,41 @@ export const CRM_SUB_ITEMS: CrmSubItem[] = [
     label: "Billing",
     icon: CreditCard,
     permissionKey: "billing:read",
+    requiresLinkedBrand: true,
+  },
+];
+
+export const BRAND_SUB_ITEMS: CrmSubItem[] = [
+  {
+    id: "brand-overview",
+    href: "/brand",
+    label: "Overview",
+    icon: Store,
+    permissionKey: BRAND_PERMISSION.OVERVIEW_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-products",
+    href: "/brand/products",
+    label: "Products",
+    icon: Shirt,
+    permissionKey: BRAND_PERMISSION.PRODUCTS_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-orders",
+    href: "/brand/orders",
+    label: "Orders",
+    icon: ShoppingBag,
+    permissionKey: BRAND_PERMISSION.ORDERS_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-activity",
+    href: "/brand/activity",
+    label: "Activity",
+    icon: Activity,
+    permissionKey: BRAND_PERMISSION.ACTIVITY_LOG_VIEW,
     requiresLinkedBrand: true,
   },
 ];

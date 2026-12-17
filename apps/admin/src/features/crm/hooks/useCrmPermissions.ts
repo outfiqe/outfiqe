@@ -3,7 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { crmApi } from "../api/crmApi";
 
 export const useCrmPermissions = () => {
-  const { data: organization } = useQuery({
+  const {
+    data: organization,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["crm-organization"],
     queryFn: crmApi.getOrganization,
   });
@@ -14,5 +18,5 @@ export const useCrmPermissions = () => {
       organization?.viewerPermissionKeys.includes(permissionKey),
     );
 
-  return { organization, hasPermission };
+  return { organization, hasPermission, isLoading, isError };
 };

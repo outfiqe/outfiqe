@@ -19,6 +19,11 @@ describe("resolvePageSkeletonKind", () => {
     ["/orders/unavailable-items", PAGE_SKELETON_KIND.LIST],
     ["/gamification/badges", PAGE_SKELETON_KIND.LIST],
     ["/crm/customers", PAGE_SKELETON_KIND.LIST],
+    ["/brand", PAGE_SKELETON_KIND.DASHBOARD],
+    ["/brand/products", PAGE_SKELETON_KIND.LIST],
+    ["/brand/orders", PAGE_SKELETON_KIND.LIST],
+    ["/brand/orders/9c1d", PAGE_SKELETON_KIND.DETAIL_FORM],
+    ["/brand/activity", PAGE_SKELETON_KIND.LIST],
     ["/team", PAGE_SKELETON_KIND.GENERIC],
     ["/somewhere-new", PAGE_SKELETON_KIND.GENERIC],
   ])("maps %s to the %s skeleton", (pathname, expectedKind) => {

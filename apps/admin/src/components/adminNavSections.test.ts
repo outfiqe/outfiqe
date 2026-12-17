@@ -1,9 +1,57 @@
 import { describe, expect, it } from "vitest";
 
+import type { Organization } from "@/features/crm/api/crmSchemas";
+
 import { buildAdminNavSections } from "./adminNavSections";
+
+const organization = (overrides: Partial<Organization>): Organization => ({
+  id: "org-1",
+  name: "Meridian",
+  plan: "trial",
+  trialEndsAt: null,
+  linkedBrandId: "brand-1",
+  superAdminMembershipId: null,
+  viewerIsSuperAdmin: false,
+  viewerPermissionKeys: [],
+  pendingOwnershipTransfer: null,
+  advancedFeaturesEnabled: false,
+  ...overrides,
+});
+
+const brandItemLabels = (crmOrganization: Organization): string[] | undefined =>
+  buildAdminNavSections(null, crmOrganization)
+    .find(({ id }) => id === "brand")
+    ?.items.map(({ label }) => label);
 
 describe("buildAdminNavSections", () => {
   it("shows no sections for a viewer with no platform access and no CRM organization", () => {
     expect(buildAdminNavSections(null, undefined)).toEqual([]);
+  });
+
+  it("adds a Brand section with only the pages the member's role allows", () => {
+    expect(
+      brandItemLabels(organization({ viewerPermissionKeys: ["products:view", "orders:view"] })),
+    ).toEqual(["Products", "Orders"]);
+  });
+
+  it("gives the workspace owner every Brand page", () => {
+    expect(brandItemLabels(organization({ viewerIsSuperAdmin: true }))).toEqual([
+      "Overview",
+      "Products",
+      "Orders",
+      "Activity",
+    ]);
+  });
+
+  it("leaves the Brand section out when the role holds no brand permission", () => {
+    expect(
+      brandItemLabels(organization({ viewerPermissionKeys: ["contacts:read"] })),
+    ).toBeUndefined();
+  });
+
+  it("leaves the Brand section out of a workspace that is not linked to a brand", () => {
+    expect(
+      brandItemLabels(organization({ linkedBrandId: null, viewerIsSuperAdmin: true })),
+    ).toBeUndefined();
   });
 });
