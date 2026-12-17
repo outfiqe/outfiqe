@@ -2,12 +2,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
-import { buildTenantOrigin, isOnTenantHost } from "@/lib/tenantHost";
+import { buildTenantWorkspaceUrl, isOnTenantHost } from "@/lib/tenantHost";
 
 import { resolveAdminLanding } from "./adminLanding";
 import { NoSectionAccess } from "./NoSectionAccess";
-
-const TENANT_CRM_PATH = "/admin/crm";
 
 export const AdminHomeRedirect = () => {
   const { state } = useAuth();
@@ -23,7 +21,7 @@ export const AdminHomeRedirect = () => {
 
   useEffect(() => {
     if (!tenantSubdomain) return;
-    window.location.replace(`${buildTenantOrigin(tenantSubdomain)}${TENANT_CRM_PATH}`);
+    window.location.replace(buildTenantWorkspaceUrl(tenantSubdomain));
   }, [tenantSubdomain]);
 
   if (!landing) return null;
