@@ -53,6 +53,8 @@ export default defineConfig({
         "src/features/brand-products/**/*.{ts,tsx}",
         "src/features/brand-orders/**/*.{ts,tsx}",
         "src/features/brand-activity/**/*.{ts,tsx}",
+        "src/features/brand-returns/**/*.{ts,tsx}",
+        "src/features/brand-pickup-locations/**/*.{ts,tsx}",
         "src/features/workspace-switcher/**/*.{ts,tsx}",
         "src/features/product-tour/**/*.{ts,tsx}",
         "src/features/organizations/**/*.{ts,tsx}",

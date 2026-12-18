@@ -6,6 +6,8 @@ export const BRAND_PERMISSION = {
   STOCK_MANAGE: "stock:manage",
   ORDERS_VIEW: "orders:view",
   ORDERS_HANDLE: "orders:handle",
+  RETURNS_HANDLE: "returns:handle",
+  PICKUP_LOCATIONS_MANAGE: "pickup_locations:manage",
   EARNINGS_VIEW: "earnings:view",
   ACTIVITY_LOG_VIEW: "activity_log:view",
 } as const;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canRequestCancellation,
   describeShipmentStatus,
   formatShortOrderId,
   nextShipmentStatus,
@@ -59,6 +60,16 @@ describe("nextShipmentStatus", () => {
   it("has no next step once a shipment is finished", () => {
     expect(nextShipmentStatus("DELIVERED")).toBeNull();
     expect(nextShipmentStatus("CANCELLED")).toBeNull();
+  });
+});
+
+describe("canRequestCancellation", () => {
+  it("allows a request until the shipment is delivered or closed", () => {
+    expect(canRequestCancellation("PLACED")).toBe(true);
+    expect(canRequestCancellation("PACKED")).toBe(true);
+    expect(canRequestCancellation("SHIPPED")).toBe(true);
+    expect(canRequestCancellation("DELIVERED")).toBe(false);
+    expect(canRequestCancellation("CANCELLED")).toBe(false);
   });
 });
 

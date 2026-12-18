@@ -23,6 +23,8 @@ describe("resolvePageSkeletonKind", () => {
     ["/brand/products", PAGE_SKELETON_KIND.LIST],
     ["/brand/orders", PAGE_SKELETON_KIND.LIST],
     ["/brand/orders/9c1d", PAGE_SKELETON_KIND.DETAIL_FORM],
+    ["/brand/returns", PAGE_SKELETON_KIND.LIST],
+    ["/brand/pickup-locations", PAGE_SKELETON_KIND.LIST],
     ["/brand/activity", PAGE_SKELETON_KIND.LIST],
     ["/team", PAGE_SKELETON_KIND.GENERIC],
     ["/somewhere-new", PAGE_SKELETON_KIND.GENERIC],

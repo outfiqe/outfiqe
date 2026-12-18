@@ -178,6 +178,22 @@ export const BRAND_SUB_ITEMS: CrmSubItem[] = [
     requiresLinkedBrand: true,
   },
   {
+    id: "brand-returns",
+    href: "/brand/returns",
+    label: "Returns",
+    icon: Undo2,
+    permissionKey: BRAND_PERMISSION.RETURNS_HANDLE,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-pickup-locations",
+    href: "/brand/pickup-locations",
+    label: "Pickup locations",
+    icon: MapPin,
+    permissionKey: BRAND_PERMISSION.PICKUP_LOCATIONS_MANAGE,
+    requiresLinkedBrand: true,
+  },
+  {
     id: "brand-activity",
     href: "/brand/activity",
     label: "Activity",

@@ -284,4 +284,71 @@ describe("BrandOrderDetailPage", () => {
     expect(await screen.findByText(/Cancellation requested: Out of stock/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark ready for pickup" })).not.toBeInTheDocument();
   });
+
+  it("requests a cancellation with a reason", async () => {
+    mockBrandWorkspace({ permissionKeys: HANDLER });
+    serveDetail();
+    const requests: unknown[] = [];
+    mswServer.use(
+      http.post(`${GROUP_URL}/request-cancellation`, async ({ request }) => {
+        requests.push(await request.json());
+        return respondWithData({});
+      }),
+    );
+    renderDetail();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Request cancellation" }));
+    expect(screen.getByRole("button", { name: "Send request" })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Reason"), "Sold out in store");
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    await waitFor(() => expect(requests).toEqual([{ reason: "Sold out in store" }]));
+  });
+
+  it("explains when the person asking to cancel is the buyer", async () => {
+    mockBrandWorkspace({ permissionKeys: HANDLER });
+    serveDetail();
+    mswServer.use(
+      http.post(`${GROUP_URL}/request-cancellation`, () =>
+        respondWithError("BRAND_SELF_DEALING", "You can't act on your own order."),
+      ),
+    );
+    renderDetail();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Request cancellation" }));
+    await userEvent.type(screen.getByLabelText("Reason"), "Sold out in store");
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    expect(await screen.findByText("You can't handle your own order.")).toBeInTheDocument();
+  });
+
+  it("offers no cancellation request once the shipment is delivered", async () => {
+    mockBrandWorkspace({ permissionKeys: HANDLER });
+    serveDetail({ status: "DELIVERED", canReportUnavailable: false });
+    renderDetail();
+
+    await screen.findByRole("heading", { name: "Order 11111111" });
+
+    expect(screen.queryByRole("button", { name: "Request cancellation" })).not.toBeInTheDocument();
+  });
+
+  it("hides the cancellation request from a role that can only view orders", async () => {
+    mockBrandWorkspace({ permissionKeys: ["orders:view"] });
+    serveDetail();
+    renderDetail();
+
+    await screen.findByRole("heading", { name: "Order 11111111" });
+
+    expect(screen.queryByRole("button", { name: "Request cancellation" })).not.toBeInTheDocument();
+  });
+
+  it("tells the brand there is nothing more to do once a rider has collected the order", async () => {
+    mockBrandWorkspace({ permissionKeys: HANDLER });
+    serveDetail({ pickupStatus: "PICKED_UP" });
+    renderDetail();
+
+    expect(
+      await screen.findByText("An Outfiqe rider has collected this order. Nothing more to do."),
+    ).toBeInTheDocument();
+  });
 });

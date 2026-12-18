@@ -39,7 +39,20 @@ describe("buildAdminNavSections", () => {
       "Overview",
       "Products",
       "Orders",
+      "Returns",
+      "Pickup locations",
       "Activity",
+    ]);
+  });
+
+  it("shows the returns and pickup location pages only to roles that hold their permission", () => {
+    expect(
+      brandItemLabels(
+        organization({ viewerPermissionKeys: ["returns:handle", "pickup_locations:manage"] }),
+      ),
+    ).toEqual(["Returns", "Pickup locations"]);
+    expect(brandItemLabels(organization({ viewerPermissionKeys: ["orders:view"] }))).toEqual([
+      "Orders",
     ]);
   });
 

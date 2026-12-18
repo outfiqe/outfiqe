@@ -25,4 +25,4 @@ Technical flow: page route -> `BrandPermissionGate` -> `useBrandWorkspaceAccess`
 
 ## Follow-ups
 
-Pages for the next slice: returns, pickups, pickup locations, tag reviews, outfit offers, earnings, discounts, size standards, product creation and the order cancellation request.
+Pages for the next slice: tag reviews, outfit offers, earnings, discounts, size standards and product creation.

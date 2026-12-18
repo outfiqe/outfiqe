@@ -18,6 +18,7 @@ import {
 import { useBrandShipment } from "../hooks/useBrandShipment";
 import { useShipmentActions } from "../hooks/useShipmentActions";
 import {
+  canRequestCancellation,
   describeShipmentStatus,
   formatShortOrderId,
   nextShipmentStatus,
@@ -26,7 +27,9 @@ import {
   unitsStillToSend,
 } from "../utils/shipmentStatus.utils";
 import { MarkShippedModal } from "./MarkShippedModal";
+import { PickupHandoverCard } from "./PickupHandoverCard";
 import { ReportUnavailableModal } from "./ReportUnavailableModal";
+import { RequestCancellationModal } from "./RequestCancellationModal";
 import { UnavailableReportsList } from "./UnavailableReportsList";
 
 const NONE_REFUNDED = 0;
@@ -117,17 +120,23 @@ const PayoutCard = ({ payout }: { payout: BrandShipmentDetail["payout"] }) => (
 const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
   const { data: shipment, isLoading, error } = useBrandShipment(groupId);
   const { can } = useBrandWorkspaceAccess();
-  const { advance, markReadyForPickup, reportUnavailable, actionErrorMessage } =
-    useShipmentActions(groupId);
+  const {
+    advance,
+    markReadyForPickup,
+    reportUnavailable,
+    requestCancellation,
+    actionErrorMessage,
+  } = useShipmentActions(groupId);
   const [isShippedModalOpen, setIsShippedModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const closeShippedModal = () => setIsShippedModalOpen(false);
+  const [isCancellationModalOpen, setIsCancellationModalOpen] = useState(false);
   const closeReportModal = () => setIsReportModalOpen(false);
+  const closeCancellationModal = () => setIsCancellationModalOpen(false);
 
   const renderActions = (currentShipment: BrandShipmentDetail) => {
-    const { status, fulfilmentMode, pickupStatus, pickupCode, cancellationRequestedAt } =
-      currentShipment;
+    const { status, fulfilmentMode, pickupStatus, cancellationRequestedAt } = currentShipment;
     if (cancellationRequestedAt) {
       return (
         <FormBanner>
@@ -154,11 +163,6 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
             Mark ready for pickup
           </Button>
         )}
-        {isOutfiqeCollecting && pickupCode && (
-          <p className="text-sm text-muted-foreground">
-            Pickup code <span className="font-semibold text-foreground">{pickupCode}</span>
-          </p>
-        )}
         {canAdvance && nextStatus === "SHIPPED" && (
           <Button onClick={() => setIsShippedModalOpen(true)}>{NEXT_ACTION_LABEL.SHIPPED}</Button>
         )}
@@ -173,6 +177,11 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
         {currentShipment.canReportUnavailable && (
           <Button variant="outline" onClick={() => setIsReportModalOpen(true)}>
             Can&apos;t supply an item
+          </Button>
+        )}
+        {canRequestCancellation(status) && (
+          <Button variant="outline" onClick={() => setIsCancellationModalOpen(true)}>
+            Request cancellation
           </Button>
         )}
       </div>
@@ -211,6 +220,12 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
             </p>
           )}
           {renderActions(shipment)}
+          {shipment.fulfilmentMode === FULFILMENT_MODE.OUTFIQE_LOGISTICS && (
+            <PickupHandoverCard
+              pickupStatus={shipment.pickupStatus}
+              pickupCode={shipment.pickupCode}
+            />
+          )}
 
           {shipment.shipTo && <ShipToCard shipTo={shipment.shipTo} />}
           <ItemsCard items={shipment.items} />
@@ -226,6 +241,15 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
                   { status: "SHIPPED", ...shippingDetails },
                   { onSettled: closeShippedModal },
                 )
+              }
+            />
+          )}
+          {isCancellationModalOpen && (
+            <RequestCancellationModal
+              isPending={requestCancellation.isPending}
+              onClose={closeCancellationModal}
+              onSubmit={(reason) =>
+                requestCancellation.mutate(reason, { onSettled: closeCancellationModal })
               }
             />
           )}
