@@ -66,6 +66,10 @@ build and tests for a docs-only PR (see "Docs-only PRs" below):
   the merge commit would be the same change a second time. The trade-off (accepted): the deploy
   trusts the promotion PR's green run rather than re-verifying the exact merge commit. Use
   `workflow_dispatch` on `deploy.yml` to redeploy without a new push.
+- `validate-branch.yml` reads the pull request's current base from the API instead of
+  `github.base_ref`. A pull request added to a GitHub stack reports the stack trunk (`main`) as
+  `base_ref`, which failed every stacked feature PR with "Only 'dev' can PR into 'main'". It falls
+  back to `base_ref` if the lookup fails.
 - `coverage.yml` runs on `pull_request` into `main` only. `validate-branch.yml` guarantees that
   is always the `dev -> main` promotion PR, so coverage gates the release without adding a
   skipped job to every feature PR's CI run. It stays non-blocking here, same as before.
