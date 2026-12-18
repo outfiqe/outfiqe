@@ -88,3 +88,7 @@ export const addBankAccountSchema = bankAccountFieldsSchema.refine(
   ACCOUNT_NUMBERS_MATCH_ISSUE,
 );
 export type AddBankAccountInput = z.infer<typeof addBankAccountSchema>;
+
+export type NewBankAccountSubmission = AddBankAccountInput & { code?: string };
+
+export type SetDefaultBankAccountInput = { id: string; code?: string };

@@ -6,13 +6,11 @@ import {
   encryptAccountNumber,
   lastFourDigits,
 } from "#lib/account-number-encryption.utils.js";
-import type {
-  BankAccountBody,
-  ListAdminBankAccountsQuery,
-} from "#lib/bank-account-body.schemas.js";
+import type { ListAdminBankAccountsQuery } from "#lib/bank-account-body.schemas.js";
 import { isNameMismatch } from "#lib/name-mismatch.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { authErrors } from "#modules/auth/auth.errors.js";
 import { bankQrVerificationService } from "#modules/bank-qr-verification/bank-qr-verification.service.js";
 import { toBankAccountQrCheckFields } from "#modules/bank-qr-verification/bank-qr-verification.utils.js";
 import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
@@ -21,9 +19,13 @@ import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js
 import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { nepalBankService } from "#modules/nepal-banks/nepal-bank.service.js";
+import { userRepository } from "#modules/users/user.repository.js";
 
+import { bankDetailsCodeStore } from "./brand-bank-account.code.js";
+import { sendBankDetailsCodeEmail } from "./brand-bank-account.emails.js";
 import { brandBankAccountErrors } from "./brand-bank-account.errors.js";
 import { brandBankAccountRepository } from "./brand-bank-account.repository.js";
+import type { CreateBrandBankAccountBody } from "./brand-bank-account.schemas.js";
 import type {
   AdminBrandBankAccountView,
   CreateBrandBankAccountResult,
@@ -36,11 +38,26 @@ import {
 } from "./brand-bank-account.utils.js";
 
 export const brandBankAccountService = {
+  async sendConfirmationCode(userId: string): Promise<void> {
+    const owner = await userRepository.findById(userId);
+    if (!owner) throw authErrors.invalidToken();
+
+    const code = await bankDetailsCodeStore.issue(userId);
+    try {
+      await sendBankDetailsCodeEmail(owner.email, code);
+    } catch (error) {
+      await bankDetailsCodeStore.withdrawIssued(userId);
+      throw error;
+    }
+  },
+
   async create(
     brandId: string,
     actor: BrandActor,
-    body: BankAccountBody,
+    { code, ...body }: CreateBrandBankAccountBody,
   ): Promise<CreateBrandBankAccountResult> {
+    await bankDetailsCodeStore.claimValid(actor.userId, code);
+
     const bank = await nepalBankService.requireActiveBank(body.bankId);
 
     const brand = await brandRepository.findById(brandId);
@@ -96,7 +113,9 @@ export const brandBankAccountService = {
     return bankAccounts.map(toPublicBrandBankAccount);
   },
 
-  async setDefault(brandId: string, actor: BrandActor, id: string): Promise<void> {
+  async setDefault(brandId: string, actor: BrandActor, id: string, code: string): Promise<void> {
+    await bankDetailsCodeStore.claimValid(actor.userId, code);
+
     await prisma.$transaction(async (tx) => {
       const updated = await brandBankAccountRepository.setDefault(tx, brandId, id);
       if (!updated) {

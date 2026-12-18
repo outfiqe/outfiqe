@@ -7,21 +7,17 @@ import { useId, useState } from "react";
 
 import { PasswordInput } from "@/components/PasswordInput";
 import { useAuth } from "@/features/auth";
+import { EmailedCodeModal } from "@/shared/components/EmailedCodeModal";
 import { LoadErrorNotice } from "@/shared/components/LoadErrorNotice";
+import { useResendCooldown } from "@/shared/hooks/useResendCooldown";
+import { EMAILED_CODE_COOLDOWN_SECONDS, readRetryAfterSeconds } from "@/shared/lib/emailedCode";
 import { formatRupees } from "@/shared/lib/formatRupees";
 import { formatNepalDate } from "@/shared/lib/nepalFormatting";
 
 import { useClosureRequest } from "../hooks/useClosureRequest";
-import { useResendCooldown } from "../hooks/useResendCooldown";
 import { CLOSURE_BLOCKED_CODE, readClosureBlockers } from "../utils/closureBlockers";
-import {
-  CLOSURE_CODE_COOLDOWN_ERROR,
-  CLOSURE_CODE_COOLDOWN_SECONDS,
-  isClosureCodeErrorCode,
-  readRetryAfterSeconds,
-} from "../utils/closureCode";
+import { CLOSURE_CODE_COOLDOWN_ERROR, isClosureCodeErrorCode } from "../utils/closureCode";
 import { ClosureBlockedNotice } from "./ClosureBlockedNotice";
-import { ClosureCodeModal } from "./ClosureCodeModal";
 import { ClosureExplanation } from "./ClosureExplanation";
 import { PrivacySection } from "./PrivacySection";
 
@@ -118,7 +114,7 @@ export const AccountClosureSection = () => {
       { password: password || undefined },
       {
         onSuccess: () => {
-          startCooldown(CLOSURE_CODE_COOLDOWN_SECONDS);
+          startCooldown(EMAILED_CODE_COOLDOWN_SECONDS);
           onSent?.();
         },
         onError: ({ code: errorCode, details }) => {
@@ -255,7 +251,8 @@ export const AccountClosureSection = () => {
         </>
       )}
 
-      <ClosureCodeModal
+      <EmailedCodeModal
+        isDestructive
         open={isEnteringCode}
         title={copy.confirmTitle}
         description={CODE_EMAILED_DESCRIPTION}
@@ -284,7 +281,7 @@ export const AccountClosureSection = () => {
         ) : (
           <p className="text-sm text-muted-foreground">{REQUESTED_CLOSURE_MODAL_NOTE}</p>
         )}
-      </ClosureCodeModal>
+      </EmailedCodeModal>
     </PrivacySection>
   );
 };

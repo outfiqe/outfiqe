@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EMAILED_CODE_MAX_ATTEMPTS } from "#constants/emailed-code.constants.js";
+import { EmailedCodePurpose } from "#constants/enums/emailed-code.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
@@ -17,6 +19,7 @@ import {
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
+import { redisKeys } from "#redis/redis.keys.js";
 import {
   uploadAccountJsonQrImage,
   uploadBankQrImage,
@@ -24,11 +27,21 @@ import {
   uploadQrImageWithText,
 } from "#test/integration/bank-qr-fixtures.js";
 import { grantPlatformStaffMembership } from "#test/integration/crm-fixtures.js";
+import { seedEmailedCode, TEST_EMAILED_CODE } from "#test/integration/emailed-code-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
+const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
+
+const BANK_DETAILS_PURPOSE = EmailedCodePurpose.BRAND_BANK_DETAILS;
+const WRONG_CODE = "000000";
+
+vi.mock("#lib/email.utils.js", () => ({ sendEmail: sendEmailMock }));
+
 beforeEach(async () => {
   await redis.flushdb();
+  sendEmailMock.mockReset();
+  sendEmailMock.mockResolvedValue(true);
 });
 
 const authHeaderFor = (userId: string, role: UserRole) => {
@@ -38,7 +51,7 @@ const authHeaderFor = (userId: string, role: UserRole) => {
 
 const createUser = async (overrides: Partial<{ role: UserRole }> = {}) => {
   const suffix = randomUUID().slice(0, 8);
-  return prisma.user.create({
+  const user = await prisma.user.create({
     data: {
       email: `brand-bank-tester-${suffix}@outfiqe.test`,
       name: "Brand Tester",
@@ -48,6 +61,8 @@ const createUser = async (overrides: Partial<{ role: UserRole }> = {}) => {
       role: overrides.role ?? UserRole.BRAND_OWNER,
     },
   });
+  await seedEmailedCode(BANK_DETAILS_PURPOSE, user.id);
+  return user;
 };
 
 const createAdmin = async () => {
@@ -96,6 +111,7 @@ const validBody = async (bankId: string, overrides: Partial<Record<string, strin
   confirmAccountNumber: "1234567890",
   branchName: "Kamaladi",
   qrCodeImageUrl: overrides.qrCodeImageUrl ?? (await uploadQrImageWithText(NOT_A_PAYMENT_QR_TEXT)),
+  code: TEST_EMAILED_CODE,
   ...overrides,
 });
 
@@ -309,6 +325,7 @@ describe("PATCH /api/brand-bank-accounts/:id/default", () => {
           confirmAccountNumber: "1111111111",
         }),
       );
+    await seedEmailedCode(BANK_DETAILS_PURPOSE, member.id);
     const second = await request(testApp)
       .post("/api/brand-bank-accounts")
       .set("Authorization", authHeader)
@@ -320,9 +337,11 @@ describe("PATCH /api/brand-bank-accounts/:id/default", () => {
       );
 
     const secondId = second.body.data.bankAccount.id;
+    await seedEmailedCode(BANK_DETAILS_PURPOSE, member.id);
     await request(testApp)
       .patch(`/api/brand-bank-accounts/${secondId}/default`)
-      .set("Authorization", authHeader);
+      .set("Authorization", authHeader)
+      .send({ code: TEST_EMAILED_CODE });
 
     const accounts = await prisma.brandBankAccount.findMany({ where: { brandId: brand.id } });
     const byId = new Map(accounts.map((account) => [account.id, account.isDefault]));
@@ -344,7 +363,8 @@ describe("PATCH /api/brand-bank-accounts/:id/default", () => {
 
     const response = await request(testApp)
       .patch(`/api/brand-bank-accounts/${created.body.data.bankAccount.id}/default`)
-      .set("Authorization", authHeaderFor(otherMember.id, UserRole.BRAND_OWNER));
+      .set("Authorization", authHeaderFor(otherMember.id, UserRole.BRAND_OWNER))
+      .send({ code: TEST_EMAILED_CODE });
 
     expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
   });
@@ -478,11 +498,26 @@ describe("brand activity for bank accounts", () => {
     vi.restoreAllMocks();
   });
 
-  const addAccount = async (authHeader: string, bankId: string, accountNumber: string) =>
-    request(testApp)
+  const addAccount = async (
+    ownerId: string,
+    authHeader: string,
+    bankId: string,
+    accountNumber: string,
+  ) => {
+    await seedEmailedCode(BANK_DETAILS_PURPOSE, ownerId);
+    return request(testApp)
       .post("/api/brand-bank-accounts")
       .set("Authorization", authHeader)
       .send(await validBody(bankId, { accountNumber, confirmAccountNumber: accountNumber }));
+  };
+
+  const makeDefault = async (ownerId: string, authHeader: string, accountId: string) => {
+    await seedEmailedCode(BANK_DETAILS_PURPOSE, ownerId);
+    return request(testApp)
+      .patch(`/api/brand-bank-accounts/${accountId}/default`)
+      .set("Authorization", authHeader)
+      .send({ code: TEST_EMAILED_CODE });
+  };
 
   it("records a new account with the bank and last four digits only", async () => {
     const brand = await createBrand();
@@ -490,6 +525,7 @@ describe("brand activity for bank accounts", () => {
     const bank = await createBank();
 
     const created = await addAccount(
+      member.id,
       authHeaderFor(member.id, UserRole.BRAND_OWNER),
       bank.id,
       "1234567890",
@@ -516,12 +552,10 @@ describe("brand activity for bank accounts", () => {
     const member = await createMember(brand.id);
     const bank = await createBank();
     const authHeader = authHeaderFor(member.id, UserRole.BRAND_OWNER);
-    await addAccount(authHeader, bank.id, "1111111111");
-    const second = await addAccount(authHeader, bank.id, "2222222222");
+    await addAccount(member.id, authHeader, bank.id, "1111111111");
+    const second = await addAccount(member.id, authHeader, bank.id, "2222222222");
 
-    await request(testApp)
-      .patch(`/api/brand-bank-accounts/${second.body.data.bankAccount.id}/default`)
-      .set("Authorization", authHeader);
+    await makeDefault(member.id, authHeader, second.body.data.bankAccount.id);
 
     const [entry] = await prisma.brandActivityLog.findMany({
       where: { brandId: brand.id, action: BrandActivityAction.BANK_ACCOUNT_MADE_DEFAULT },
@@ -540,19 +574,274 @@ describe("brand activity for bank accounts", () => {
     const member = await createMember(brand.id);
     const bank = await createBank();
     const authHeader = authHeaderFor(member.id, UserRole.BRAND_OWNER);
-    const first = await addAccount(authHeader, bank.id, "1111111111");
-    const second = await addAccount(authHeader, bank.id, "2222222222");
+    const first = await addAccount(member.id, authHeader, bank.id, "1111111111");
+    const second = await addAccount(member.id, authHeader, bank.id, "2222222222");
     vi.spyOn(brandActivityRepository, "insert").mockRejectedValue(new Error("log unavailable"));
 
-    const addFailure = await addAccount(authHeader, bank.id, "3333333333");
-    const defaultFailure = await request(testApp)
-      .patch(`/api/brand-bank-accounts/${second.body.data.bankAccount.id}/default`)
-      .set("Authorization", authHeader);
+    const addFailure = await addAccount(member.id, authHeader, bank.id, "3333333333");
+    const defaultFailure = await makeDefault(
+      member.id,
+      authHeader,
+      second.body.data.bankAccount.id,
+    );
 
     expect(addFailure.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
     expect(defaultFailure.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
     const accounts = await prisma.brandBankAccount.findMany({ where: { brandId: brand.id } });
     expect(accounts).toHaveLength(2);
     expect(accounts.find(({ isDefault }) => isDefault)?.id).toBe(first.body.data.bankAccount.id);
+  });
+});
+
+describe("POST /api/brand-bank-accounts/confirmation-code", () => {
+  const askForCode = (userId: string) =>
+    request(testApp)
+      .post("/api/brand-bank-accounts/confirmation-code")
+      .set("Authorization", authHeaderFor(userId, UserRole.BRAND_OWNER));
+
+  it("emails a six-digit code to the owner's own account email", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    await redis.flushdb();
+
+    const response = await askForCode(owner.id);
+
+    expect(response.status).toBe(HTTP_STATUS.OK);
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(sendEmailMock.mock.calls[0]?.[0]).toMatchObject({
+      to: owner.email,
+      subject: "Your Outfiqe bank details code",
+    });
+    expect(sendEmailMock.mock.calls[0]?.[0].body).toMatch(/\b\d{6}\b/);
+  });
+
+  it("lets the emailed code add an account", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+    await redis.flushdb();
+
+    await askForCode(owner.id);
+    const emailedCode = /\b(\d{6})\b/.exec(sendEmailMock.mock.lastCall?.[0].body ?? "")?.[1];
+    const created = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send(await validBody(bank.id, { code: emailedCode ?? "" }));
+
+    expect(created.status).toBe(HTTP_STATUS.CREATED);
+    expect(await redis.get(redisKeys.emailedCode(BANK_DETAILS_PURPOSE, owner.id))).toBeNull();
+  });
+
+  it("makes the owner wait before asking for another code", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    await redis.flushdb();
+
+    await askForCode(owner.id);
+    const second = await askForCode(owner.id);
+
+    expect(second.status).toBe(HTTP_STATUS.TOO_MANY_REQUESTS);
+    expect(second.body.code).toBe("BANK_DETAILS_CODE_COOLDOWN");
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses staff and strangers and sends nothing", async () => {
+    const brand = await createBrand();
+    const staff = await createMember(brand.id, BrandRole.STAFF);
+    const outsider = await createUser();
+    await redis.flushdb();
+
+    const staffResponse = await askForCode(staff.id);
+    const outsiderResponse = await askForCode(outsider.id);
+
+    expect(staffResponse.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(outsiderResponse.status).toBe(HTTP_STATUS.NOT_FOUND);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("withdraws the code and reports failure when the email cannot be delivered", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    await redis.flushdb();
+    sendEmailMock.mockResolvedValue(false);
+
+    const response = await askForCode(owner.id);
+
+    expect(response.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+    expect(response.body.code).toBe("BANK_DETAILS_CODE_UNAVAILABLE");
+    expect(await redis.get(redisKeys.emailedCode(BANK_DETAILS_PURPOSE, owner.id))).toBeNull();
+  });
+});
+
+describe("the bank details confirmation code", () => {
+  const setUpOwnerWithTwoAccounts = async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+    const authHeader = authHeaderFor(owner.id, UserRole.BRAND_OWNER);
+    const first = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeader)
+      .send(await validBody(bank.id));
+    await seedEmailedCode(BANK_DETAILS_PURPOSE, owner.id);
+    const second = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeader)
+      .send(
+        await validBody(bank.id, {
+          accountNumber: "2222222222",
+          confirmAccountNumber: "2222222222",
+        }),
+      );
+    await seedEmailedCode(BANK_DETAILS_PURPOSE, owner.id);
+    return { brand, owner, bank, authHeader, first, second };
+  };
+
+  it("is required to add an account", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+
+    const response = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ ...(await validBody(bank.id)), code: undefined });
+
+    expect(response.status).toBe(VALIDATION_ERROR_STATUS);
+    expect(await prisma.brandBankAccount.count({ where: { brandId: brand.id } })).toBe(0);
+  });
+
+  it("is required to make an account the default", async () => {
+    const { brand, authHeader, first, second } = await setUpOwnerWithTwoAccounts();
+
+    const response = await request(testApp)
+      .patch(`/api/brand-bank-accounts/${second.body.data.bankAccount.id}/default`)
+      .set("Authorization", authHeader)
+      .send({});
+
+    expect(response.status).toBe(VALIDATION_ERROR_STATUS);
+    const defaults = await prisma.brandBankAccount.findMany({
+      where: { brandId: brand.id, isDefault: true },
+    });
+    expect(defaults.map(({ id }) => id)).toEqual([first.body.data.bankAccount.id]);
+  });
+
+  it("rejects a wrong code when adding an account and saves nothing", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+
+    const response = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send(await validBody(bank.id, { code: WRONG_CODE }));
+
+    expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    expect(response.body.code).toBe("BANK_DETAILS_CODE_INVALID");
+    expect(await prisma.brandBankAccount.count({ where: { brandId: brand.id } })).toBe(0);
+    expect(
+      await prisma.brandActivityLog.count({
+        where: { brandId: brand.id, action: BrandActivityAction.BANK_ACCOUNT_ADDED },
+      }),
+    ).toBe(0);
+  });
+
+  it("rejects a wrong or expired code when changing the default and changes nothing", async () => {
+    const { brand, owner, authHeader, first, second } = await setUpOwnerWithTwoAccounts();
+    const makeDefaultWith = (code: string) =>
+      request(testApp)
+        .patch(`/api/brand-bank-accounts/${second.body.data.bankAccount.id}/default`)
+        .set("Authorization", authHeader)
+        .send({ code });
+
+    const wrong = await makeDefaultWith(WRONG_CODE);
+    await redis.del(redisKeys.emailedCode(BANK_DETAILS_PURPOSE, owner.id));
+    const expired = await makeDefaultWith(TEST_EMAILED_CODE);
+
+    expect(wrong.body.code).toBe("BANK_DETAILS_CODE_INVALID");
+    expect(expired.body.code).toBe("BANK_DETAILS_CODE_INVALID");
+    const defaults = await prisma.brandBankAccount.findMany({
+      where: { brandId: brand.id, isDefault: true },
+    });
+    expect(defaults.map(({ id }) => id)).toEqual([first.body.data.bankAccount.id]);
+  });
+
+  it("cannot be used twice", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+    const authHeader = authHeaderFor(owner.id, UserRole.BRAND_OWNER);
+
+    const first = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeader)
+      .send(await validBody(bank.id));
+    const reused = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeader)
+      .send(
+        await validBody(bank.id, {
+          accountNumber: "9999999999",
+          confirmAccountNumber: "9999999999",
+        }),
+      );
+
+    expect(first.status).toBe(HTTP_STATUS.CREATED);
+    expect(reused.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    expect(await prisma.brandBankAccount.count({ where: { brandId: brand.id } })).toBe(1);
+  });
+
+  it("locks after five wrong attempts, even if the right code follows", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+    const submitCode = async (code: string) =>
+      request(testApp)
+        .post("/api/brand-bank-accounts")
+        .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+        .send(await validBody(bank.id, { code }));
+
+    for (let attempt = 1; attempt < EMAILED_CODE_MAX_ATTEMPTS; attempt += 1) {
+      expect((await submitCode(WRONG_CODE)).body.code).toBe("BANK_DETAILS_CODE_INVALID");
+    }
+    const burning = await submitCode(WRONG_CODE);
+    const afterBurn = await submitCode(TEST_EMAILED_CODE);
+
+    expect(burning.body.code).toBe("BANK_DETAILS_CODE_TOO_MANY_ATTEMPTS");
+    expect(afterBurn.status).toBe(HTTP_STATUS.TOO_MANY_REQUESTS);
+    expect(await prisma.brandBankAccount.count({ where: { brandId: brand.id } })).toBe(0);
+  });
+
+  it("is bound to the purpose, so a closure code does not unlock bank changes", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+    await redis.flushdb();
+    await seedEmailedCode(EmailedCodePurpose.ACCOUNT_CLOSURE, owner.id);
+
+    const response = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send(await validBody(bank.id));
+
+    expect(response.body.code).toBe("BANK_DETAILS_CODE_INVALID");
+    expect(await prisma.brandBankAccount.count({ where: { brandId: brand.id } })).toBe(0);
+  });
+
+  it("is bound to the user, so another user's code does not unlock the owner's brand", async () => {
+    const brand = await createBrand();
+    const owner = await createMember(brand.id);
+    const bank = await createBank();
+    await redis.flushdb();
+    const otherUser = await createUser();
+    await seedEmailedCode(BANK_DETAILS_PURPOSE, otherUser.id);
+
+    const response = await request(testApp)
+      .post("/api/brand-bank-accounts")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send(await validBody(bank.id));
+
+    expect(response.body.code).toBe("BANK_DETAILS_CODE_INVALID");
+    expect(await prisma.brandBankAccount.count({ where: { brandId: brand.id } })).toBe(0);
   });
 });

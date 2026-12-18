@@ -2,7 +2,9 @@ import { subDays } from "date-fns/subDays";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EMAILED_CODE_MAX_ATTEMPTS } from "#constants/emailed-code.constants.js";
 import { TokenPurpose } from "#constants/enums/auth.enum.js";
+import { EmailedCodePurpose } from "#constants/enums/emailed-code.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
@@ -30,7 +32,6 @@ import { createSignedInUser } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
 import { formatReopenDate } from "./account-closure.emails.js";
-import { CLOSURE_CODE_MAX_ATTEMPTS } from "./account-privacy.constants.js";
 
 const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
 
@@ -311,7 +312,9 @@ describe("self-service account closure", () => {
     expect(response.status).toBe(status);
     expect(response.body.code).toBe(code);
     expect(sendEmailMock).not.toHaveBeenCalled();
-    expect(await redis.get(redisKeys.closureCode(holder.userId))).toBeNull();
+    expect(
+      await redis.get(redisKeys.emailedCode(EmailedCodePurpose.ACCOUNT_CLOSURE, holder.userId)),
+    ).toBeNull();
   });
 
   it("emails a six-digit code after the password is confirmed, and closes with that code", async () => {
@@ -331,7 +334,9 @@ describe("self-service account closure", () => {
     });
     expect(closed.status).toBe(HTTP_STATUS.CREATED);
     expect(await findAccountStatus(holder.userId)).toBe(AccountStatus.CLOSURE_REQUESTED);
-    expect(await redis.get(redisKeys.closureCode(holder.userId))).toBeNull();
+    expect(
+      await redis.get(redisKeys.emailedCode(EmailedCodePurpose.ACCOUNT_CLOSURE, holder.userId)),
+    ).toBeNull();
   });
 
   it("makes the account holder wait before asking for another code", async () => {
@@ -377,7 +382,7 @@ describe("self-service account closure", () => {
       .post("/api/account/closure-request")
       .set("Authorization", holder.authHeader)
       .send({ code: "000000" });
-    await redis.del(redisKeys.closureCode(holder.userId));
+    await redis.del(redisKeys.emailedCode(EmailedCodePurpose.ACCOUNT_CLOSURE, holder.userId));
     const expired = await request(testApp)
       .post("/api/account/closure-request")
       .set("Authorization", holder.authHeader)
@@ -397,7 +402,7 @@ describe("self-service account closure", () => {
         .set("Authorization", holder.authHeader)
         .send({ code });
 
-    for (let attempt = 1; attempt < CLOSURE_CODE_MAX_ATTEMPTS; attempt += 1) {
+    for (let attempt = 1; attempt < EMAILED_CODE_MAX_ATTEMPTS; attempt += 1) {
       expect((await submitCode("000000")).body.code).toBe("CLOSURE_CODE_INVALID");
     }
     const burning = await submitCode("000000");

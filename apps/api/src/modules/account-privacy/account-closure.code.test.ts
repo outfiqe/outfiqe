@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  EMAILED_CODE_MAX_ATTEMPTS,
+  EMAILED_CODE_RESEND_COOLDOWN_SECONDS,
+  EMAILED_CODE_TTL_SECONDS,
+} from "#constants/emailed-code.constants.js";
+
+import {
   assertClosureCodeValid,
   discardUsedClosureCode,
   issueClosureCode,
   withdrawIssuedClosureCode,
 } from "./account-closure.code.js";
-import {
-  CLOSURE_CODE_MAX_ATTEMPTS,
-  CLOSURE_CODE_RESEND_COOLDOWN_SECONDS,
-  CLOSURE_CODE_TTL_SECONDS,
-} from "./account-privacy.constants.js";
 
 const USER_ID = "user-1";
 const COOLDOWN_SECONDS_LEFT = 42;
@@ -56,10 +57,10 @@ describe("issueClosureCode", () => {
     const storedValues = [...store.values()];
     expect(storedValues).not.toContain(code);
     expect(redisMock.set).toHaveBeenCalledWith(
-      expect.stringContaining("closure-code:"),
+      expect.stringContaining("emailed-code:account-closure:"),
       expect.any(String),
       "EX",
-      CLOSURE_CODE_TTL_SECONDS,
+      EMAILED_CODE_TTL_SECONDS,
     );
   });
 
@@ -74,7 +75,7 @@ describe("issueClosureCode", () => {
       expect.stringContaining("cooldown"),
       "1",
       "EX",
-      CLOSURE_CODE_RESEND_COOLDOWN_SECONDS,
+      EMAILED_CODE_RESEND_COOLDOWN_SECONDS,
       "NX",
     );
   });
@@ -112,7 +113,7 @@ describe("assertClosureCodeValid", () => {
     const code = await issueClosureCode(USER_ID);
     const wrongCode = code === "000000" ? "000001" : "000000";
 
-    for (let attempt = 1; attempt < CLOSURE_CODE_MAX_ATTEMPTS; attempt += 1) {
+    for (let attempt = 1; attempt < EMAILED_CODE_MAX_ATTEMPTS; attempt += 1) {
       await expect(assertClosureCodeValid(USER_ID, wrongCode)).rejects.toMatchObject({
         code: "CLOSURE_CODE_INVALID",
       });
