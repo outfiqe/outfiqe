@@ -10,7 +10,7 @@ is the release branch and the only thing that deploys to production.
 | File                       | Trigger                                                                        | What it owns                                                                                                                                                                                                                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ci.yml`                   | `pull_request` (any base)                                                      | The core gate: lint & format, typecheck, build, unit tests, browser (Playwright) tests, integration tests, an API start-up check, Lighthouse. A first `changes` job skips all of them for a docs-only PR. A final `CI` job fans in on the required subset and is the status check the `outfiqe` ruleset requires. |
-| `commit-messages.yml`      | `pull_request` (any base)                                                      | commitlint over the PR's `base..head` range.                                                                                                                                                                                                                                                                      |
+| `commit-messages.yml`      | `pull_request` (any base)                                                      | commitlint over the PR's `base..head` range. Skipped for the `dev -> main` release PR.                                                                                                                                                                                                                            |
 | `coverage.yml`             | `pull_request` -> `main`, excluding docs-only diffs                            | Full `pnpm test:coverage` run with the 80% v8 thresholds. Non-blocking (`continue-on-error`).                                                                                                                                                                                                                     |
 | `validate-branch.yml`      | `pull_request` (any base)                                                      | Branch-name convention + "only `dev` may PR into `main`".                                                                                                                                                                                                                                                         |
 | `deploy.yml`               | `push` -> `main` touching backend paths, `workflow_dispatch`                   | Build the API image, push to GHCR, migrate and roll the droplet, wait for `/ready`.                                                                                                                                                                                                                               |
@@ -66,13 +66,24 @@ build and tests for a docs-only PR (see "Docs-only PRs" below):
   the merge commit would be the same change a second time. The trade-off (accepted): the deploy
   trusts the promotion PR's green run rather than re-verifying the exact merge commit. Use
   `workflow_dispatch` on `deploy.yml` to redeploy without a new push.
+- `validate-branch.yml` reads the pull request's current base from the API instead of
+  `github.base_ref`. A pull request added to a GitHub stack reports the stack trunk (`main`) as
+  `base_ref`, which failed every stacked feature PR with "Only 'dev' can PR into 'main'". It falls
+  back to `base_ref` if the lookup fails.
 - `coverage.yml` runs on `pull_request` into `main` only. `validate-branch.yml` guarantees that
   is always the `dev -> main` promotion PR, so coverage gates the release without adding a
   skipped job to every feature PR's CI run. It stays non-blocking here, same as before.
-  Its time limit is 50 minutes. It runs every test with coverage one package at a time
-  (`--concurrency=1`), which took 28 minutes in October 2026 and grows with the suite. A run
-  that hits the limit is cancelled with no coverage report, so raise the limit before it gets
-  close rather than after a release goes out unmeasured.
+  Run sequentially in one job it grew past its 50-minute limit (the API suite alone took 24 to
+  40 minutes depending on the runner) and was cancelled with no coverage report. It is now a
+  `coverage-run` matrix (API in 4 shards, web, admin, packages) so each leg finishes well inside
+  30 minutes. The API shards write vitest blob reports; the final `Coverage gate` job merges them
+  (`vitest --merge-reports --coverage`) and enforces the 80% thresholds on the merged result, so
+  the thresholds and `coverage.include` are unchanged. Per-shard thresholds are zeroed on the CLI
+  because a single shard only sees a quarter of the suite. `Coverage gate` stays `continue-on-error`
+  and fails if any leg did not succeed.
+- `commit-messages.yml` is skipped for the `dev -> main` release PR. Every commit on `dev` was
+  already linted when its own PR merged, and a squash commit already on `dev` cannot be reworded
+  without rewriting `dev`. A skipped job still reports a status, so nothing waits on it.
 - `commit-messages.yml` and `coverage.yml` are separate files rather than `if:`-gated jobs inside
   `ci.yml` precisely so they never show up as permanently-"skipped" jobs on runs where they
   don't apply.
