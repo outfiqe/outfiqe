@@ -7,6 +7,7 @@ import {
   type BrandTagReview,
   type RejectTagInput,
   TAG_REJECTION_REASON,
+  type TagRejectionReason,
   tagRejectionReasonSchema,
 } from "../api/brandTagReviewsSchemas";
 import {
@@ -34,7 +35,7 @@ export const RejectBrandTagModal = ({
   onSubmit,
   onClose,
 }: RejectBrandTagModalProps) => {
-  const [reason, setReason] = useState(TAG_REJECTION_REASON.NOT_OUR_PRODUCT);
+  const [reason, setReason] = useState<TagRejectionReason>(TAG_REJECTION_REASON.NOT_OUR_PRODUCT);
   const [note, setNote] = useState("");
   const reasonInputId = useId();
   const noteInputId = useId();
