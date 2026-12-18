@@ -109,6 +109,12 @@ export const RESERVED_SUBDOMAINS = RESERVED_TENANT_SUBDOMAINS;
 
 export const CRM_TRIAL_LENGTH_DAYS = 60;
 
+export const BRAND_WORKSPACE_FREE_STAFF_SEATS = 1;
+
+export const WORKSPACE_OWNER_SEAT_COUNT = 1;
+
+export const LINKED_BRAND_UNIQUE_TARGET = "linked_brand_id";
+
 export const ORGANIZATION_INVITE_TTL_MS = 7 * millisecondsInDay;
 
 export const OWNERSHIP_TRANSFER_REQUEST_TTL_MS = 7 * millisecondsInDay;

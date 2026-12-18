@@ -7,8 +7,9 @@ Public reads for brand profiles — the browse-brands list, a single brand's pub
 ## Structure
 
 - `brand.errors.ts` — `brandErrors`, the errors this module raises from more than one place (including `permissionDenied`, shared with `brand-guard.utils.ts`).
-- `brand.routes.ts` — `GET /` (public list, optional auth), `GET /me` / `PATCH /me` (brand owner only, enforced on the membership role too), `GET /:id` (public profile), `GET /:id/products` (public).
+- `brand.routes.ts` — `GET /` (public list, optional auth), `GET /me` / `PATCH /me` (brand owner only, enforced on the membership role too), `GET`/`POST /me/workspace` (brand owner only), `GET /:id` (public profile), `GET /:id/products` (public).
 - `brand.controller.ts` — thin request/response glue.
+- `brand-workspace.service.ts` — `getMyWorkspace` / `createMyWorkspace`, the brand's CRM workspace (see Brand workspace below).
 - `brand.service.ts` — `listPublic` (paginated browse), `getPublicProfile`, `getMyBrand`/`updateMyBrand`.
 - `brand.repository.ts` — Prisma queries; `listPublic`/`countAll` support an optional case-insensitive `q` name filter, `findManyByIds` is the same filter applied to a known id set.
 - `brand.utils.ts` — `toPublicBrandProfile`, the one mapper from a full `Brand` row (+ derived product/follow/contact-user info) to the public-safe shape (id/name/avatarUrl/bannerUrl/madeInNepal/rating/productCount/followerCount/isFollowing/contactUserId) — never the row's contact email/phone/instagram.
@@ -63,6 +64,13 @@ Owner-only forever: bank accounts (all), withdrawals (eligibility, create, list)
 | `outfit_offers:manage`    | send, list, respond to build offers as the brand                                          |
 | `earnings:view`           | brand build earnings, payout summary and ledger                                           |
 | `activity_log:view`       | the brand activity log (`GET /brands/me/activity`)                                        |
+
+## Brand workspace
+
+A brand owner sets up the brand's CRM workspace (an `Organization` with `linkedBrandId` = the brand) themselves, before inviting anyone. Both routes are owner-only through `requireBrandOwnership` (staff are refused and logged; a suspended brand gets `BRAND_SUSPENDED`).
+
+- `POST /brands/me/workspace` (`brand-workspace.service.ts`, rate limited per user) creates the workspace named after the brand, with a subdomain from `crmOrganizationService.generateUniqueSubdomain` (reserved names skipped, a numeric suffix on a clash), the owner as the creating membership with the built-in Admin role, and `WORKSPACE_CREATED` written to the brand activity log in the same transaction. It does not start the 60-day trial (`startsTrial: false`); the owner opts in through `crm-billing`. A second call returns `409 BRAND_WORKSPACE_EXISTS`; the unique index on `linked_brand_id` is the guard, so two simultaneous calls create one workspace and one gets the 409. If the subdomain is taken by a request that raced the check, the call returns `409 BRAND_WORKSPACE_SUBDOMAIN_TAKEN` and a retry picks a fresh one.
+- `GET /brands/me/workspace` returns `null` before setup, otherwise `{ id, name, subdomain, seats: { used, limit }, advancedFeaturesEnabled }`. Seats in use are active members plus pending invites; the free tier is the owner plus one staff seat (`limit: 2`).
 
 ## Brand activity log
 

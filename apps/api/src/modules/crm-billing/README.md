@@ -103,6 +103,11 @@ after a grace window, `CANCELED` — at which point advanced CRM features are ga
   param, never a search param. `successUrl` and `failureUrl` are the same URL here (no
   failed-redirect UX like the storefront's `/failed`).
 - **`GET /billing/invoices` leaves voided invoices out unless `includeVoided=true`.** A checkout whose provider call fails ends up `VOID` (the gateway was unreachable, the charge failed, or the 60-minute expiry passed). Those rows are an audit trail, not something a customer needs in their history, so the default list shows only open and paid invoices. The admin billing page has a "Show voided invoices" checkbox that sends the flag. The unpaid-invoice banner only looks at open invoices, so it is unaffected.
+- **A brand workspace starts with no trial and one free staff seat.** `POST /brands/me/workspace`
+  creates it with `trialEndsAt` null, so the advanced features stay locked until the owner picks a
+  plan here. Until a `Subscription` exists, `crm-access` limits the workspace to the owner plus
+  `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat; once one exists, `subscription.seats` applies
+  as for every tenant. Checkout still never sells fewer seats than the active members.
 - **A subscription can only ever have one `OPEN` invoice at a time**, enforced by a partial unique
   index (`subscription_invoices_one_open_per_subscription_key` on `subscription_id WHERE status =
 'OPEN'`, hand-written into its migration since Prisma's schema DSL can't express a partial

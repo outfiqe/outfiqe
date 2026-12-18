@@ -137,8 +137,9 @@ export const crmAccessRepository = {
     organizationId: string,
     membershipId: string,
     data: UpdateMembershipInput,
+    client: DbClient = prisma,
   ): Promise<MembershipRecord> {
-    return prisma.membership.update({ where: { id: membershipId, organizationId }, data });
+    return client.membership.update({ where: { id: membershipId, organizationId }, data });
   },
 
   ...crmOrganizationRepository,

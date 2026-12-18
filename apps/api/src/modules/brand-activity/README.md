@@ -49,6 +49,7 @@ Take a `BrandActor` from the controller, resolve the brand with `requireBrandAcc
 - **Bank accounts** (`BANK_ACCOUNT_ADDED`, `BANK_ACCOUNT_MADE_DEFAULT`): bank name, account name and last four digits only.
 - **Withdrawals** (`WITHDRAWAL_REQUESTED`): amount and the last four digits of the payout account.
 - **Brand profile** (`BRAND_PROFILE_UPDATED`): the changed profile fields.
+- **Workspace** (`WORKSPACE_CREATED`): the owner setting up the brand's CRM workspace; the target is the workspace (`workspace`) and there are no field changes.
 - **Not recorded because the brand side has no such write:** order data exports (there is no brand-side export endpoint) and brand payouts (the brand only reads its payout ledger).
 
 ## Follow-ups

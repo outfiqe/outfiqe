@@ -186,6 +186,11 @@ export type OrganizationCreationSuggestion = {
   existingOrganizationForBrand: LinkedOrganizationRef | null;
 };
 
+export type SeatUsage = {
+  used: number;
+  limit: number | null;
+};
+
 export type CreateOrganizationInput = {
   name: string;
   subdomain: string;
@@ -199,6 +204,7 @@ export type CreateOrganizationParams = {
   subdomain: string;
   superAdminUserId: string;
   linkedBrandId?: string | null;
+  startsTrial?: boolean;
 };
 
 export type CreateRoleInput = {

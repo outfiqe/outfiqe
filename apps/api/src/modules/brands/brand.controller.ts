@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 
+import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { getAuthPrincipal, requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
@@ -9,6 +10,7 @@ import { productService } from "#modules/products/product.service.js";
 
 import type { BrandIdParam, ListBrandsQuery, UpdateBrandProfileBody } from "./brand.schemas.js";
 import { brandService } from "./brand.service.js";
+import { brandWorkspaceService } from "./brand-workspace.service.js";
 
 export const brandController = {
   async listPublic(_req: Request, res: Response) {
@@ -32,6 +34,20 @@ export const brandController = {
     const body = validated.body<UpdateBrandProfileBody>(res);
     const profile = await brandService.updateMyBrand(actor, body);
     sendSuccess(res, profile, "Brand profile updated.");
+  },
+
+  async getMyWorkspace(_req: Request, res: Response) {
+    const principal = requireAuthPrincipal(res);
+
+    const workspace = await brandWorkspaceService.getMyWorkspace(principal.userId);
+    sendSuccess(res, workspace, "Your workspace.");
+  },
+
+  async createMyWorkspace(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+
+    const workspace = await brandWorkspaceService.createMyWorkspace(actor);
+    sendSuccess(res, workspace, "Workspace created.", HTTP_STATUS.CREATED);
   },
 
   async getPublicById(_req: Request, res: Response) {

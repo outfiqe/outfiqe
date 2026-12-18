@@ -67,6 +67,7 @@ export const BRAND_ACTIVITY_AREAS = {
   ],
   withdrawals: [BrandActivityAction.WITHDRAWAL_REQUESTED],
   brandProfile: [BrandActivityAction.BRAND_PROFILE_UPDATED],
+  workspace: [BrandActivityAction.WORKSPACE_CREATED],
   exports: [BrandActivityAction.DATA_EXPORTED],
   access: [BrandActivityAction.PERMISSION_DENIED],
 } as const;
@@ -85,6 +86,7 @@ export const BRAND_ACTIVITY_TARGET_TYPE = {
   BANK_ACCOUNT: "bank_account",
   WITHDRAWAL: "withdrawal",
   DATA_EXPORT: "data_export",
+  WORKSPACE: "workspace",
 } as const;
 
 export const OWNER_ONLY_ATTEMPT = "owner_only";
