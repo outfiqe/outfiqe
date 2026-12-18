@@ -51,10 +51,13 @@ const DETAIL_FORM_PATH_PATTERNS = [
 
 const LIST_PATHS = new Set([
   "/brand/activity",
+  "/brand/earnings",
   "/brand/orders",
+  "/brand/outfit-offers",
   "/brand/pickup-locations",
   "/brand/products",
   "/brand/returns",
+  "/brand/tag-reviews",
   "/announcements",
   "/categories",
   "/collections",
