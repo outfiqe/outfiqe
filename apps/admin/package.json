@@ -21,7 +21,7 @@
     "db:generate": "echo 'no database in admin app'"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.7.1",
+    "@hookform/resolvers": "^7.0.20",
     "@outfiqe/client": "workspace:*",
     "@outfiqe/components": "workspace:*",
     "@outfiqe/design-system": "workspace:*",
