@@ -95,3 +95,4 @@ export const BRAND_ACTIVITY_TARGET_TYPE = {
 } as const;
 
 export const OWNER_ONLY_ATTEMPT = "owner_only";
+export const SELF_DEALING_ATTEMPT = "self_dealing";

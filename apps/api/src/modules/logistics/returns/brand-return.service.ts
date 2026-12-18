@@ -13,7 +13,7 @@ import {
   TrackingEventCode,
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
-import { requireBrandAccess } from "#lib/brand-guard.utils.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -139,10 +139,10 @@ const confirmBrandReturn = async (
 
 export const logisticsBrandReturnService = {
   async listMyBrandReturns(
-    userId: string,
+    actor: BrandActor,
     { status, cursor, limit }: ListBrandReturnsQuery,
   ): Promise<{ items: BrandReturnView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.RETURNS_HANDLE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.RETURNS_HANDLE);
     const brandReturns = await logisticsBrandReturnRepository.listForBrand({
       brandId,
       ...(status ? { status } : {}),
@@ -154,9 +154,12 @@ export const logisticsBrandReturnService = {
   },
 
   async confirmMyBrandReturn(actor: BrandActor, brandReturnId: string): Promise<BrandReturnView> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.RETURNS_HANDLE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.RETURNS_HANDLE);
     const brandReturn = await logisticsBrandReturnRepository.findToConfirm(prisma, brandReturnId);
     if (brandReturn?.brandId !== brandId) throw brandReturnNotFoundError();
+    if (brandReturn.fulfilmentGroup.order.userId === actor.userId) {
+      return refuseSelfDealing(actor, brandId);
+    }
     await confirmBrandReturn(
       brandReturn,
       { confirmedById: actor.userId, isAutoConfirmed: false },

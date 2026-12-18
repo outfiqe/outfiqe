@@ -1,9 +1,8 @@
 import { Router } from "express";
 
-import { UserRole } from "#generated/prisma/enums.js";
 import { requireActiveAuth } from "#middlewares/require-active-account.js";
-import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 
 import { brandActivityController } from "./brand-activity.controller.js";
 import { listBrandActivityQuerySchema } from "./brand-activity.schemas.js";
@@ -13,14 +12,14 @@ export const brandActivityRoutes = Router();
 brandActivityRoutes.get(
   "/me/activity/filters",
   ...requireActiveAuth,
-  requireRole(UserRole.BRAND_OWNER),
+  requireBrandWorker,
   brandActivityController.listFilterOptions,
 );
 
 brandActivityRoutes.get(
   "/me/activity",
   ...requireActiveAuth,
-  requireRole(UserRole.BRAND_OWNER),
+  requireBrandWorker,
   validate({ query: listBrandActivityQuerySchema }),
   brandActivityController.list,
 );

@@ -27,10 +27,10 @@ export const orderUnavailableItemController = {
     sendSuccess(res, { requests }, "Sent to Outfiqe for review.", HTTP_STATUS.CREATED);
   },
 
-  async listMine(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listMine(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
-    const requests = await orderUnavailableItemService.listForMyGroup(userId, groupId);
+    const requests = await orderUnavailableItemService.listForMyGroup(actor, groupId);
     sendSuccess(res, { requests }, "Unavailable item reports.");
   },
 

@@ -107,7 +107,7 @@ export const productInventoryService = {
     productId: string,
     { adjustments }: AdjustStockBody,
   ): Promise<BrandProductSize[]> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.STOCK_MANAGE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.STOCK_MANAGE);
     await requireOwnedProduct(productId, brandId);
 
     const sizeIds = adjustments.map((adjustment) => adjustment.sizeId);

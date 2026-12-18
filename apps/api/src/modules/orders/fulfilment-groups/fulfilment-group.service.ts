@@ -5,7 +5,7 @@ import { prisma } from "#db/prisma.js";
 import { brandCancellationRequestedInternalTemplate } from "#email-templates/order.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { BrandActivityAction, FulfilmentMode } from "#generated/prisma/enums.js";
-import { requireBrandAccess } from "#lib/brand-guard.utils.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -43,10 +43,10 @@ const recalculateOrderRollup = (orderId: string) =>
 
 export const orderFulfilmentGroupService = {
   async listBrandFulfilmentGroups(
-    userId: string,
+    actor: BrandActor,
     { status, search, cursor, limit }: ListBrandFulfilmentGroupsQuery,
   ): Promise<{ items: BrandFulfilmentGroupSummaryView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_VIEW);
+    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_VIEW);
     const rows = await orderFulfilmentGroupRepository.listFulfilmentGroupsForBrand(brandId, {
       status,
       search,
@@ -59,10 +59,10 @@ export const orderFulfilmentGroupService = {
   },
 
   async getBrandFulfilmentGroup(
-    userId: string,
+    actor: BrandActor,
     groupId: string,
   ): Promise<BrandFulfilmentGroupDetailView> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_VIEW);
+    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_VIEW);
     const group = await orderFulfilmentGroupRepository.findFulfilmentGroupForBrand(
       groupId,
       brandId,
@@ -76,7 +76,7 @@ export const orderFulfilmentGroupService = {
     groupId: string,
     { status, carrier, trackingNumber }: AdvanceBrandFulfilmentGroupBody,
   ): Promise<BrandFulfilmentGroupDetailView> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.ORDERS_HANDLE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_HANDLE);
     const { existing, advanced } = await prisma.$transaction(async (tx) => {
       const found = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
         groupId,
@@ -84,6 +84,7 @@ export const orderFulfilmentGroupService = {
         tx,
       );
       if (!found) throw orderErrors.notFound();
+      if (found.order.userId === actor.userId) return refuseSelfDealing(actor, brandId);
       if (found.fulfilmentMode === FulfilmentMode.OUTFIQE_LOGISTICS) {
         throw new AppError(
           "DELIVERED_BY_OUTFIQE",
@@ -142,7 +143,7 @@ export const orderFulfilmentGroupService = {
     groupId: string,
     reason: string,
   ): Promise<void> {
-    const brandId = await requireBrandAccess(actor.userId, BrandPermission.ORDERS_HANDLE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_HANDLE);
     const existing = await prisma.$transaction(async (tx) => {
       const found = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
         groupId,
@@ -150,6 +151,7 @@ export const orderFulfilmentGroupService = {
         tx,
       );
       if (!found) throw orderErrors.notFound();
+      if (found.order.userId === actor.userId) return refuseSelfDealing(actor, brandId);
 
       const flagged = await orderFulfilmentGroupRepository.flagFulfilmentGroupCancellationRequest(
         tx,

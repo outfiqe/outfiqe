@@ -6,6 +6,7 @@ import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import type {
   CreateBrandCommissionExemptionBody,
@@ -18,16 +19,16 @@ import type {
 import { brandPayoutService } from "./brand-payout.service.js";
 
 export const brandPayoutController = {
-  async getMySummary(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
+  async getMySummary(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const brandId = await requireBrandAccess(actor, BrandPermission.EARNINGS_VIEW);
     const summary = await brandPayoutService.getSummary(brandId);
     sendSuccess(res, summary, "Brand payout summary.");
   },
 
-  async listMine(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
+  async listMine(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const brandId = await requireBrandAccess(actor, BrandPermission.EARNINGS_VIEW);
     const query = validated.query<ListBrandPayoutsQuery>(res);
     const page = await brandPayoutService.listForBrand(brandId, query);
     sendSuccess(res, page, "Brand payout ledger.");

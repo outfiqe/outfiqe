@@ -7,7 +7,7 @@ import {
   BrandUnavailableRequestStatus,
   OrderRefundCause,
 } from "#generated/prisma/enums.js";
-import { requireBrandAccess } from "#lib/brand-guard.utils.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -57,10 +57,10 @@ const requireRequest = async (requestId: string) => {
 };
 
 const listUnavailableItemsForMyGroup = async (
-  userId: string,
+  actor: BrandActor,
   groupId: string,
 ): Promise<UnavailableItemRequestView[]> => {
-  const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_VIEW);
+  const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_VIEW);
   await requireBrandGroup(groupId, brandId);
   const requests = await orderUnavailableItemRepository.listForGroup(groupId);
   return requests.map(toUnavailableItemRequestView);
@@ -73,8 +73,9 @@ export const orderUnavailableItemService = {
     { lines, reason }: ReportUnavailableItemsBody,
   ): Promise<UnavailableItemRequestView[]> {
     const { userId } = actor;
-    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
+    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_HANDLE);
     const group = await requireBrandGroup(groupId, brandId);
+    if (group.order.userId === userId) return refuseSelfDealing(actor, brandId);
     if (!isGroupStillWithBrand(group)) {
       throw new AppError(
         "ITEM_ALREADY_ON_ITS_WAY",
@@ -124,7 +125,7 @@ export const orderUnavailableItemService = {
         HTTP_STATUS.CONFLICT,
       );
     }
-    return listUnavailableItemsForMyGroup(userId, groupId);
+    return listUnavailableItemsForMyGroup(actor, groupId);
   },
 
   listForMyGroup: listUnavailableItemsForMyGroup,

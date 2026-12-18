@@ -36,59 +36,59 @@ export const outfitOfferController = {
     );
   },
 
-  async listForBuild(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listForBuild(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<OutfitIdParam>(res);
-    const offers = await outfitOfferService.listForBuild(userId, id);
+    const offers = await outfitOfferService.listForBuild(actor, id);
     sendSuccess(res, offers, "Offers on this build.");
   },
 
-  async listSent(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listSent(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const query = validated.query<ListOffersQuery>(res);
-    const page = await outfitOfferService.listSent(userId, query);
+    const page = await outfitOfferService.listSent(actor, query);
     sendSuccess(res, page, "Offers you sent.");
   },
 
-  async listReceived(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listReceived(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const query = validated.query<ListOffersQuery>(res);
-    const page = await outfitOfferService.listReceived(userId, query);
+    const page = await outfitOfferService.listReceived(actor.userId, query);
     sendSuccess(res, page, "Offers you received.");
   },
 
-  async get(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async get(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { offerId } = validated.params<OfferIdParam>(res);
-    const offer = await outfitOfferService.get(userId, offerId);
+    const offer = await outfitOfferService.get(actor, offerId);
     sendSuccess(res, offer, "Offer.");
   },
 
-  async retryPayment(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async retryPayment(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { offerId } = validated.params<OfferIdParam>(res);
-    const sentOffer = await outfitOfferService.retryPayment(userId, offerId);
+    const sentOffer = await outfitOfferService.retryPayment(actor, offerId);
     sendSuccess(res, sentOffer, "Payment started.");
   },
 
-  async verifyPayment(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async verifyPayment(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { offerId } = validated.params<OfferIdParam>(res);
-    const paymentCheck = await outfitOfferService.verifyPayment(userId, offerId);
+    const paymentCheck = await outfitOfferService.verifyPayment(actor, offerId);
     sendSuccess(res, paymentCheck, "Payment checked.");
   },
 
-  async accept(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async accept(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { offerId } = validated.params<OfferIdParam>(res);
-    const offer = await outfitOfferService.accept(userId, offerId);
+    const offer = await outfitOfferService.accept(actor, offerId);
     sendSuccess(res, offer, "Offer accepted.");
   },
 
-  async decline(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async decline(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { offerId } = validated.params<OfferIdParam>(res);
-    const offer = await outfitOfferService.decline(userId, offerId);
+    const offer = await outfitOfferService.decline(actor, offerId);
     sendSuccess(res, offer, "Offer declined. The brand is being refunded.");
   },
 

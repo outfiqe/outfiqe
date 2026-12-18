@@ -7,15 +7,20 @@ import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import type {
   ActivityChanges,
   BrandActor,
+  BrandWorkspaceContext,
   ChangeValue,
   FieldChange,
   TrackedValue,
 } from "./brand-activity.types.js";
 
-export const buildBrandActor = (req: Request, res: Response): BrandActor => ({
-  userId: requireAuthPrincipal(res).userId,
-  ipAddress: req.ip ?? null,
-});
+export const buildBrandActor = (req: Request, res: Response): BrandActor => {
+  const workspace = res.locals.brandWorkspace as BrandWorkspaceContext | undefined;
+  return {
+    userId: requireAuthPrincipal(res).userId,
+    ipAddress: req.ip ?? null,
+    ...(workspace ? { workspace } : {}),
+  };
+};
 
 const toChangeValue = (value: TrackedValue): ChangeValue => {
   if (value === undefined) return null;

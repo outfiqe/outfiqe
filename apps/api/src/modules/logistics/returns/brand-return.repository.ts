@@ -37,6 +37,7 @@ const brandReturnToConfirmSelect = {
   source: true,
   status: true,
   fulfilmentGroupId: true,
+  fulfilmentGroup: { select: { order: { select: { userId: true } } } },
   lines: { select: { resellableQty: true, orderItem: { select: { sizeId: true } } } },
 } satisfies Prisma.BrandReturnSelect;
 

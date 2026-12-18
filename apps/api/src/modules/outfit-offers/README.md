@@ -28,7 +28,10 @@ creator's earnings and can be withdrawn. In every other ending the brand is refu
 - `admin/admin.service.ts` — the admin dispute list and the release, refund and mark-refunded
   actions.
 - `outfit-offer.guards.ts` — which side of an offer the viewer is on, and the brand/creator-side
-  checks every action uses.
+  checks every action uses. They take the `BrandActor`, so on a brand's tenant host (the routes run
+  `resolveBrandWorkspace`) a workspace member with `outfit_offers:manage` acts as the brand. Sending
+  an offer to yourself or cancelling or retrying payment on an offer addressed to you is refused
+  with `403 BRAND_SELF_DEALING` and a denied activity entry.
 - `outfit-offer.settlement.ts` — the refund flow (`refundOffer`, `closeWithRefund`, the manual-refund
   alert) and `releaseToCreator`, shared by responses and admin.
 - `outfit-offer.views.ts` — reloading an offer as the viewer sees it, and paging offer lists.

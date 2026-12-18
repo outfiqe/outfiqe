@@ -20,9 +20,10 @@ An append-only record of what happens in a brand's dashboard: who changed what, 
 
 **Technical:**
 
-- Read: `GET /api/brands/me/activity` → `requireActiveAuth` + `requireRole(BRAND_OWNER)` → controller → `brandActivityService.list` (`requireBrandAccess(userId, ACTIVITY_LOG_VIEW)` resolves the brand, so the query is always scoped to the caller's own brand) → `brandActivityRepository.list` → Postgres. `GET /api/brands/me/activity/filters` returns the people who appear in the log and the area names.
+- Read: `GET /api/brands/me/activity` → `requireActiveAuth` + `requireRole(BRAND_OWNER)` → controller → `brandActivityService.list` (`requireBrandAccess(actor, ACTIVITY_LOG_VIEW)` resolves the brand, so the query is always scoped to the caller's own brand) → `brandActivityRepository.list` → Postgres. `GET /api/brands/me/activity/filters` returns the people who appear in the log and the area names.
 - Write, success: a controller builds the actor with `buildBrandActor(req, res)` and passes it to the service. The service performs the change and calls `brandActivityRepository.insert(tx, ...)` inside the same `prisma.$transaction`, so the change and its entry commit together or not at all.
-- Write, refused: `requireBrandAccess` / `requireBrandOwnership` in `src/shared/utils/brand-guard.utils.ts` call `brandActivityRecorder.recordDeniedAccess` when a staff member is refused, then raise the usual 403.
+- Write, refused: `requireBrandAccess` / `requireBrandOwnership` in `src/shared/utils/brand-guard.utils.ts` call `brandActivityRecorder.recordDeniedAccess` when a staff member is refused, then raise the usual 403. `refuseSelfDealing` does the same with the `self_dealing` marker when someone tries to act on their own order, tag or offer through the brand.
+- Workspace actor: `buildBrandActor` adds `workspace: { organizationId }` when `resolveBrandWorkspace` marked the request as made inside a brand workspace. The guard uses it to pick the workspace path; `brandActivityRepository.insert` stores the actor as `OWNER` when they own the brand and `STAFF` when they only hold a workspace membership.
 
 ## Non-obvious rationale
 

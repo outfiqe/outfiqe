@@ -2,7 +2,12 @@ import { toResponsiveImage } from "#lib/responsive-image.utils.js";
 import type { TrackedValue } from "#modules/brand-activity/brand-activity.types.js";
 
 import type { BRAND_PROFILE_ACTIVITY_FIELDS } from "./brand.constants.js";
-import type { BrandRecord, BrandWithImageAssets, PublicBrandProfile } from "./brand.types.js";
+import type {
+  BrandRecord,
+  BrandWithImageAssets,
+  PublicBrandProfile,
+  WorkspaceBrandSummary,
+} from "./brand.types.js";
 
 export const toPublicBrandProfile = (
   brand: BrandWithImageAssets,
@@ -23,6 +28,14 @@ export const toPublicBrandProfile = (
   isFollowing,
   contactUserId,
 });
+
+export const toWorkspaceBrandSummary = ({
+  id,
+  name,
+  contactName,
+  avatarUrl,
+  bannerUrl,
+}: BrandRecord): WorkspaceBrandSummary => ({ id, name, contactName, avatarUrl, bannerUrl });
 
 export const toBrandProfileActivityState = (
   brand: BrandRecord,

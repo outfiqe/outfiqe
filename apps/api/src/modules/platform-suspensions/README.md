@@ -51,8 +51,8 @@ lifts it or a temporary suspension expires on its own. The admin UI to drive any
   cross-cutting Express middleware, not suspension-specific logic) but is this module's other half:
   `requireActiveAccount` checks the Redis flag this module writes/clears, and `requireActiveAuth`
   (`[requireAuth, requireActiveAccount]`) is the composed chain routes opt into.
-- `apps/api/src/shared/utils/brand-guard.utils.ts` — `requireBrandAccess(userId, permission)` and
-  `requireBrandOwnership(userId)` are the single choke point nearly every brand-scoped write resolves
+- `apps/api/src/shared/utils/brand-guard.utils.ts` — `requireBrandAccess(actor, permission)` and
+  `requireBrandOwnership(actor)` are the single choke point nearly every brand-scoped write resolves
   its brand through; they also throw
   `403 BRAND_SUSPENDED` when that brand isn't `ACTIVE`, which is what makes the withdraw/order/
   product-management freezes below work without touching each of those modules individually.

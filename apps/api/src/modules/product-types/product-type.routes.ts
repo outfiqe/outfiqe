@@ -1,12 +1,11 @@
 import { WEB_REVALIDATE_TAGS } from "@outfiqe/utils";
 import { Router } from "express";
 
-import { UserRole } from "#generated/prisma/enums.js";
 import { cache, refreshCacheOnWrite } from "#middlewares/cache.js";
 import { requireAuth } from "#middlewares/require-auth.js";
-import { requireRole } from "#middlewares/require-role.js";
 import { revalidateWebCacheOnWrite } from "#middlewares/revalidate-web-cache.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 import { CACHE_TTL } from "#redis/redis.keys.js";
 
@@ -19,7 +18,7 @@ import {
 } from "./product-type.schemas.js";
 import { productTypeService } from "./product-type.service.js";
 
-const requireBrandOwner = [requireAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireBrandOwner = [requireAuth, requireBrandWorker];
 
 const CACHE_NAMESPACE = "product-types";
 

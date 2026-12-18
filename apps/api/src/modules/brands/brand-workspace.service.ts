@@ -34,8 +34,8 @@ const rethrowAsWorkspaceCreateError = (err: unknown): never => {
 };
 
 export const brandWorkspaceService = {
-  async getMyWorkspace(userId: string): Promise<BrandWorkspace | null> {
-    const brandId = await requireBrandOwnership(userId);
+  async getMyWorkspace(actor: BrandActor): Promise<BrandWorkspace | null> {
+    const brandId = await requireBrandOwnership(actor);
 
     const organization = await crmOrganizationRepository.findOrganizationByLinkedBrandId(brandId);
     return organization ? toBrandWorkspace(organization) : null;
@@ -43,7 +43,7 @@ export const brandWorkspaceService = {
 
   async createMyWorkspace(actor: BrandActor): Promise<BrandWorkspace> {
     const { userId } = actor;
-    const brandId = await requireBrandOwnership(userId);
+    const brandId = await requireBrandOwnership(actor);
 
     const existingWorkspace =
       await crmOrganizationRepository.findOrganizationByLinkedBrandId(brandId);

@@ -21,6 +21,12 @@ export const policyErrors = {
       "This document version can't be accepted. Refresh and review the latest one.",
       HTTP_STATUS.BAD_REQUEST,
     ),
+  brandAgreementPending: () =>
+    new AppError(
+      "BRAND_AGREEMENT_PENDING",
+      "The brand owner needs to accept the latest seller agreement before this can be done.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
   brandOwnerRequired: () =>
     new AppError(
       "BRAND_OWNER_REQUIRED",

@@ -11,6 +11,7 @@ import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isForeignKeyConstraintError } from "#lib/prisma.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 import { outfitOfferRepository } from "#modules/outfit-offers/outfit-offer.repository.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
@@ -146,16 +147,16 @@ export const commissionService = {
     return { items: pagedRows.map(toCreatorCommissionView), nextCursor };
   },
 
-  async getBrandBuildEarningsSummary(userId: string): Promise<CreatorEarningsSummary> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
+  async getBrandBuildEarningsSummary(actor: BrandActor): Promise<CreatorEarningsSummary> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.EARNINGS_VIEW);
     return summarizeEarnings(await commissionRepository.sumByStatusForBrand(brandId));
   },
 
   async listBrandBuildEarnings(
-    userId: string,
+    actor: BrandActor,
     { cursor, limit }: ListEarningsQuery,
   ): Promise<{ items: CreatorCommissionView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.EARNINGS_VIEW);
+    const brandId = await requireBrandAccess(actor, BrandPermission.EARNINGS_VIEW);
     const rows = await commissionRepository.listForBrand(brandId, { cursor, limit });
     const { items: pagedRows, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);
 

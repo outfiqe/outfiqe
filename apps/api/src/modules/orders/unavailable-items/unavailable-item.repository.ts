@@ -29,6 +29,7 @@ export const orderUnavailableItemRepository = {
         fulfilmentMode: true,
         status: true,
         pickupStatus: true,
+        order: { select: { userId: true } },
         items: { select: { id: true, qty: true, refundedQty: true } },
       },
     });

@@ -15,9 +15,14 @@ export type ActivityChanges = Record<string, FieldChange>;
 
 export type TrackedValue = ChangeValue | Date | undefined;
 
+export type BrandWorkspaceContext = {
+  organizationId: string;
+};
+
 export type BrandActor = {
   userId: string;
   ipAddress: string | null;
+  workspace?: BrandWorkspaceContext;
 };
 
 export type BrandActivityTarget = {

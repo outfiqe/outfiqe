@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
 
 import { sendSuccess } from "#lib/api-response.utils.js";
-import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
@@ -15,9 +14,9 @@ import { sizeStandardService } from "./size-standard.service.js";
 const CREATED_STATUS = 201;
 
 export const sizeStandardController = {
-  async listMine(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    sendSuccess(res, await sizeStandardService.listMine(userId), "Your size standards.");
+  async listMine(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    sendSuccess(res, await sizeStandardService.listMine(actor), "Your size standards.");
   },
 
   async create(req: Request, res: Response) {

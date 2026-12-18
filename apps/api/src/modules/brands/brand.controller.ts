@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
-import { getAuthPrincipal, requireAuthPrincipal } from "#middlewares/require-auth.js";
+import { getAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 import type { ListBrandProductsQuery } from "#modules/products/product.schemas.js";
@@ -21,10 +21,15 @@ export const brandController = {
     sendSuccess(res, page, "Brands.");
   },
 
-  async me(_req: Request, res: Response) {
-    const principal = requireAuthPrincipal(res);
+  async me(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
 
-    const profile = await brandService.getMyBrand(principal.userId);
+    if (actor.workspace) {
+      const brand = await brandService.getWorkspaceBrand(actor);
+      sendSuccess(res, brand, "Your brand.");
+      return;
+    }
+    const profile = await brandService.getMyBrand(actor.userId);
     sendSuccess(res, profile, "Your brand.");
   },
 
@@ -36,10 +41,10 @@ export const brandController = {
     sendSuccess(res, profile, "Brand profile updated.");
   },
 
-  async getMyWorkspace(_req: Request, res: Response) {
-    const principal = requireAuthPrincipal(res);
+  async getMyWorkspace(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
 
-    const workspace = await brandWorkspaceService.getMyWorkspace(principal.userId);
+    const workspace = await brandWorkspaceService.getMyWorkspace(actor);
     sendSuccess(res, workspace, "Your workspace.");
   },
 

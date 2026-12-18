@@ -21,8 +21,9 @@ import { deadlineAfterDays } from "../outfit-offer.utils.js";
 import { reloadView } from "../outfit-offer.views.js";
 
 export const outfitOfferResponseService = {
-  async accept(userId: string, offerId: string): Promise<OfferView> {
-    const offer = await requireCreatorSide(offerId, userId);
+  async accept(actor: BrandActor, offerId: string): Promise<OfferView> {
+    const { userId } = actor;
+    const offer = await requireCreatorSide(offerId, actor);
     if (offer.acceptBy && offer.acceptBy <= new Date()) {
       throw offerErrors.invalidTransition("The time to answer this offer has passed.");
     }
@@ -66,8 +67,9 @@ export const outfitOfferResponseService = {
     return reloadView(offerId, OFFER_VIEWER_SIDE.CREATOR);
   },
 
-  async decline(userId: string, offerId: string): Promise<OfferView> {
-    const offer = await requireCreatorSide(offerId, userId);
+  async decline(actor: BrandActor, offerId: string): Promise<OfferView> {
+    const { userId } = actor;
+    const offer = await requireCreatorSide(offerId, actor);
     const isDeclined = await prisma.$transaction(async (tx) => {
       const isMoved = await closeWithRefund(
         tx,
@@ -92,7 +94,7 @@ export const outfitOfferResponseService = {
   },
 
   async cancel(actor: BrandActor, offerId: string): Promise<OfferView> {
-    const offer = await requireBrandSide(offerId, actor.userId);
+    const offer = await requireBrandSide(offerId, actor);
     const isCancelled = await prisma.$transaction(async (tx) => {
       const isClosed = await closeWithRefund(
         tx,

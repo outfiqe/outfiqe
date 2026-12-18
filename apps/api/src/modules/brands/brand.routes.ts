@@ -7,6 +7,7 @@ import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { getAuthPrincipal } from "#middlewares/require-auth.js";
 import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 import { listBrandProductsQuerySchema } from "#modules/products/product.schemas.js";
 
 import {
@@ -37,7 +38,7 @@ brandRoutes.get(
   brandController.listPublic,
 );
 
-brandRoutes.get("/me", ...requireActiveAuth, requireRole(UserRole.BRAND_OWNER), brandController.me);
+brandRoutes.get("/me", ...requireActiveAuth, requireBrandWorker, brandController.me);
 brandRoutes.patch(
   "/me",
   ...requireActiveAuth,

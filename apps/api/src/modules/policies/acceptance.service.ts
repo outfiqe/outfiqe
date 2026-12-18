@@ -112,6 +112,13 @@ export const policyAcceptanceService = {
     return listUnsatisfied(userId, requirements);
   },
 
+  async listPendingBrandDocumentsForBrand(brandId: string): Promise<PendingDocument[]> {
+    const ownerUserId = await brandRepository.findOwnerUserId(brandId);
+    if (!ownerUserId) throw policyErrors.brandAgreementPending();
+    const requirements = await resolveRequirementsInForce([POLICY_AUDIENCE.BRAND]);
+    return listUnsatisfied(ownerUserId, requirements);
+  },
+
   listOwnAcceptances(
     userId: string,
     query: OwnAcceptancesQuery,

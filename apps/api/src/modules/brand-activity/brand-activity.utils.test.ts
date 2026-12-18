@@ -78,13 +78,28 @@ describe("toAddedField and toRemovedField", () => {
 
 describe("buildBrandActor", () => {
   it("carries the signed-in user and the request address", () => {
-    const actor = buildBrandActor({ ip: "203.0.113.7" } as Request, {} as Response);
+    const actor = buildBrandActor({ ip: "203.0.113.7" } as Request, { locals: {} } as Response);
 
     expect(actor).toEqual({ userId: "staff-user-id", ipAddress: "203.0.113.7" });
   });
 
+  it("carries the brand workspace the request was resolved to", () => {
+    const res = { locals: {} } as Response;
+    res.locals.brandWorkspace = { organizationId: "organization-id" };
+
+    const actor = buildBrandActor({ ip: "203.0.113.7" } as Request, res);
+
+    expect(actor.workspace).toEqual({ organizationId: "organization-id" });
+  });
+
+  it("has no workspace on a main-site request", () => {
+    const actor = buildBrandActor({} as Request, { locals: {} } as Response);
+
+    expect(actor).not.toHaveProperty("workspace");
+  });
+
   it("records no address when the request has none", () => {
-    const actor = buildBrandActor({} as Request, {} as Response);
+    const actor = buildBrandActor({} as Request, { locals: {} } as Response);
 
     expect(actor.ipAddress).toBeNull();
   });

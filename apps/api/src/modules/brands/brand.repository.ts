@@ -1,5 +1,10 @@
 import { prisma } from "#db/prisma.js";
-import { type AccountStatus, BrandRole, ProductStatus } from "#generated/prisma/enums.js";
+import {
+  type AccountStatus,
+  BrandRole,
+  MembershipStatus,
+  ProductStatus,
+} from "#generated/prisma/enums.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT } from "#lib/responsive-image.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -8,6 +13,7 @@ import type {
   BrandRecord,
   BrandWithImageAssets,
   BrandWithProductCount,
+  BrandWorkspaceAccess,
   UpdateBrandInput,
 } from "./brand.types.js";
 
@@ -79,6 +85,27 @@ export const brandRepository = {
     return prisma.brand.count({
       where: q ? { name: { contains: q, mode: "insensitive" } } : undefined,
     });
+  },
+
+  async findWorkspaceAccess(
+    userId: string,
+    organizationId: string,
+  ): Promise<BrandWorkspaceAccess | null> {
+    const membership = await prisma.membership.findUnique({
+      where: { userId_organizationId: { userId, organizationId } },
+      select: {
+        status: true,
+        organization: { select: { linkedBrandId: true } },
+        role: { select: { permissions: { select: { permissionKey: true } } } },
+      },
+    });
+    if (!membership?.organization.linkedBrandId) return null;
+
+    return {
+      brandId: membership.organization.linkedBrandId,
+      isActiveMember: membership.status === MembershipStatus.ACTIVE,
+      permissionKeys: membership.role.permissions.map(({ permissionKey }) => permissionKey),
+    };
   },
 
   async findAccountStatus(brandId: string): Promise<AccountStatus | null> {

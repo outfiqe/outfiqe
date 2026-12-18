@@ -48,7 +48,7 @@ between paragraphs.
   `GET /:documentType/versions/:versionNumber` → `policy.service` → `policy.repository`.
 - Account: `GET /me/status`, `GET /me/acceptances`, `POST /me/acceptances` →
   `acceptance.service` → `policy.repository` + `acceptance.repository`.
-- Gate: route → `requireAcceptedPolicies` → `acceptance.service.listPendingDocuments`.
+- Gate: route → `requireAcceptedPolicies` → `acceptance.service.listPendingDocuments`. Inside a brand workspace, a route that needs the brand agreements also checks the brand owner's acceptance (`listPendingBrandDocumentsForBrand`): staff accept only their own user terms, so without this they could sell for a brand whose owner never signed the Seller Agreement. Refused with 403 `BRAND_AGREEMENT_PENDING`.
 - Platform: guards `platformGuards.complianceRead` / `complianceManage` →
   `policy.admin.controller` (writes one platform audit entry per change) →
   `policy.admin.service` → repositories.

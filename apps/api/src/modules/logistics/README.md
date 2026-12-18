@@ -104,7 +104,7 @@ It is safe to run again and refuses to run in production.
     country comes from the location, so the request body has no `city` or `countryCode`. Each location says whether an Outfiqe hub collects from its place
     (`isCoveredByOutfiqePickup`, through `findPickupHubIdsByLocationId`); a row with no `locationId`
     is never covered.
-- `pickups/` — the brand's "Ready for pickup" (`POST /brand/pickups/:fulfilmentGroupId/ready`, `BRAND_OWNER` only, scoped to their brand, brand write-limited). It only applies to the brand's hub-flow groups; anything else is a `404`.
+- `pickups/` — the brand's "Ready for pickup" (`POST /brand/pickups/:fulfilmentGroupId/ready`, `BRAND_OWNER` only, scoped to their brand, brand write-limited; refused with `403 BRAND_SELF_DEALING` when the person acting bought the order, as is confirming a return for their own order). It only applies to the brand's hub-flow groups; anything else is a `404`.
   - It records a `READY_FOR_PICKUP` tracking event with a fixed dedupe key per group, so pressing it twice changes nothing.
   - Once a rider has collected the items, it answers `409 PICKUP_ALREADY_MOVED_ON`.
   - It returns the pickup code the rider scans.

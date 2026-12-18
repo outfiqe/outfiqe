@@ -124,19 +124,19 @@ export const orderController = {
     sendSuccess(res, null, "Order cancelled.");
   },
 
-  async listMyBrandFulfilmentGroups(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listMyBrandFulfilmentGroups(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const query = validated.query<ListBrandFulfilmentGroupsQuery>(res);
 
-    const page = await orderService.listBrandFulfilmentGroups(userId, query);
+    const page = await orderService.listBrandFulfilmentGroups(actor, query);
     sendSuccess(res, page, "Your brand's shipments.");
   },
 
-  async getMyBrandFulfilmentGroup(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async getMyBrandFulfilmentGroup(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
 
-    const group = await orderService.getBrandFulfilmentGroup(userId, groupId);
+    const group = await orderService.getBrandFulfilmentGroup(actor, groupId);
     sendSuccess(res, group, "Shipment.");
   },
 

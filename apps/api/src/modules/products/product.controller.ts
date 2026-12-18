@@ -113,10 +113,10 @@ export const productController = {
     sendSuccess(res, null, "Discount removed.");
   },
 
-  async listMine(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listMine(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const query = validated.query<ListMineProductsQuery>(res);
-    const page = await productService.listMine(userId, query);
+    const page = await productService.listMine(actor, query);
     sendSuccess(res, page, "Your products.");
   },
 

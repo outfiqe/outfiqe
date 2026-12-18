@@ -5,6 +5,7 @@ import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { getAuthPrincipal } from "#middlewares/require-auth.js";
 import { requireIdempotencyKey } from "#middlewares/require-idempotency-key.js";
 import { validate } from "#middlewares/validate.js";
+import { resolveBrandWorkspace } from "#modules/crm-access/crm-access.middleware.js";
 import { requireFeatureFlag } from "#modules/feature-flags/feature-flags.middleware.js";
 import { outfitIdParamSchema } from "#modules/outfits/outfit.schemas.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
@@ -38,7 +39,11 @@ const respondRateLimit = rateLimit({
   message: "You're doing that very quickly. Wait a moment and try again.",
 });
 
-const offerChain = [...requireActiveAuth, requireFeatureFlag("outfit_builder")];
+const offerChain = [
+  ...requireActiveAuth,
+  resolveBrandWorkspace,
+  requireFeatureFlag("outfit_builder"),
+];
 const requireBrandAgreements = requireAcceptedPolicies([
   POLICY_AUDIENCE.USER,
   POLICY_AUDIENCE.BRAND,
