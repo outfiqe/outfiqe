@@ -12,6 +12,8 @@ const GENERIC_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "Please sign in to continue.",
   FORBIDDEN: "You don't have permission to do that.",
   NOT_FOUND: "We couldn't find what you were looking for.",
+  STAFF_OWN_BRAND_PURCHASE: "You can't buy from a brand you work for.",
+  STAFF_OWN_BRAND_SWAP: "You can't swap in items from a brand you work for.",
   INTERNAL_ERROR: "Something went wrong on our end. Please try again.",
 };
 

@@ -423,3 +423,7 @@ For an account that is not `ACTIVE`:
   for members and share recipients.
 
 Nothing stored changes, so everything returns when the account is active again.
+
+## Brand staff can't swap in their own brand
+
+Replacing a filled position (`ITEM_SWAPPED`) with an item of a brand whose workspace the actor is an active member of is refused with `403 STAFF_OWN_BRAND_SWAP`, before anything is written, via `assertNotSwappingInOwnBrand` in `item.service.ts`. Buying a build from the bag goes through `../cart`, which carries its own check, and checkout is the authoritative gate. The refused attempt is logged as a denied entry in the brand activity log.

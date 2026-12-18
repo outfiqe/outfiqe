@@ -73,3 +73,5 @@ cart. The cart view carries both. The delivery fee comes from
 `deliveryZoneService.resolveFeeValuesForOptionalLocation`: the zone of the nearest priced ancestor, or
 the country's default zone while the cart has no place, through the shared `calculateDeliveryCharges`
 rule from `../delivery-zones`, waiving the fee on an empty bag.
+
+- **Brand staff can't bag their own brand.** `addItem` and `addItems` (also used by "add this build to bag") call `assertNotAddingOwnBrandProductsToBag` first, so a shopper who is an active member of a brand's workspace gets `403 STAFF_OWN_BRAND_PURCHASE` for early feedback. Checkout re-checks inside its transaction, which is the authoritative gate.

@@ -16,6 +16,18 @@ export const brandErrors = {
       "You can't act on your own order, tag or offer through a brand.",
       HTTP_STATUS.FORBIDDEN,
     ),
+  staffOwnBrandPurchase: () =>
+    new AppError(
+      "STAFF_OWN_BRAND_PURCHASE",
+      "You can't buy from a brand you work for.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+  staffOwnBrandSwap: () =>
+    new AppError(
+      "STAFF_OWN_BRAND_SWAP",
+      "You can't swap in items from a brand you work for.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
   workspaceExists: () =>
     new AppError(
       "BRAND_WORKSPACE_EXISTS",

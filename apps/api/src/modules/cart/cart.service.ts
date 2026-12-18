@@ -1,4 +1,5 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { assertNotAddingOwnBrandProductsToBag } from "#lib/own-brand-work.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { couponService } from "#modules/coupons/coupon.service.js";
 import type { CouponLine } from "#modules/coupons/coupon.types.js";
@@ -171,6 +172,7 @@ export const cartService = {
   },
 
   async addItem(userId: string, productId: string, sizeId: string, qty: number): Promise<CartView> {
+    await assertNotAddingOwnBrandProductsToBag(userId, [productId]);
     const ownedSizeIds = await productRepository.findSizeIdsForProduct(productId, [sizeId]);
     if (ownedSizeIds.length === 0) {
       throw new AppError(
@@ -206,6 +208,10 @@ export const cartService = {
     userId: string,
     lines: { productId: string; sizeId: string; qty: number }[],
   ): Promise<CartView> {
+    await assertNotAddingOwnBrandProductsToBag(
+      userId,
+      lines.map(({ productId }) => productId),
+    );
     const {
       id: cartId,
       city,
