@@ -41,6 +41,9 @@ describe("buildAdminNavSections", () => {
       "Orders",
       "Returns",
       "Pickup locations",
+      "Tag reviews",
+      "Outfit offers",
+      "Earnings",
       "Activity",
     ]);
   });
@@ -53,6 +56,19 @@ describe("buildAdminNavSections", () => {
     ).toEqual(["Returns", "Pickup locations"]);
     expect(brandItemLabels(organization({ viewerPermissionKeys: ["orders:view"] }))).toEqual([
       "Orders",
+    ]);
+  });
+
+  it("shows tag reviews, outfit offers and earnings only to roles that hold their permission", () => {
+    expect(
+      brandItemLabels(
+        organization({
+          viewerPermissionKeys: ["tag_reviews:manage", "outfit_offers:manage", "earnings:view"],
+        }),
+      ),
+    ).toEqual(["Tag reviews", "Outfit offers", "Earnings"]);
+    expect(brandItemLabels(organization({ viewerPermissionKeys: ["earnings:view"] }))).toEqual([
+      "Earnings",
     ]);
   });
 
