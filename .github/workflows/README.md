@@ -164,8 +164,11 @@ the PRs that move the pins forward.
 file from the default branch, so it takes effect only once it reaches `main`. Its branch names and
 commit messages do not follow this repo's conventions, so `validate-branch.yml` lets
 `dependabot[bot]` branches into `dev` and commitlint ignores commits it signs off. Runs started by
-Dependabot cannot read Actions secrets: any `CI_*` secret those runs need must also be stored as a
-Dependabot secret.
+Dependabot cannot read Actions secrets, so in `ci.yml` and `coverage.yml` every `CI_*` secret
+falls back to the throwaway test value from `apps/api/.env.test.example`
+(`secrets.CI_X || '<test value>'`). Those runs then build and test against the same disposable
+Postgres and Redis services as everyone else instead of failing at `prisma generate` with an empty
+`DATABASE_URL`. No Dependabot secrets are needed.
 
 **`api-boot` starts the real API before anything merges.** It applies the migrations to an empty
 Postgres, starts the API with the exact command the production image runs (`node --import tsx
