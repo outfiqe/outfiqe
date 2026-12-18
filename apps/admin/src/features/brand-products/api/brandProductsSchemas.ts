@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { DisclosureFieldName } from "../constants/brandProducts.constants";
+
 export const PRODUCT_STATUS = {
   PENDING: "PENDING",
   APPROVED: "APPROVED",
@@ -75,3 +77,32 @@ export type ProductUpdateInput = Partial<{
   imageUrls: string[];
   imageAssetIds: (string | null)[];
 }>;
+
+export const assignableProductTypeSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  label: z.string(),
+});
+export type AssignableProductType = z.infer<typeof assignableProductTypeSchema>;
+
+export const assignableProductTypeListSchema = z.array(assignableProductTypeSchema);
+
+export const productCategorySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+});
+export type ProductCategory = z.infer<typeof productCategorySchema>;
+
+export const productCategoryListSchema = z.array(productCategorySchema);
+
+export type ProductCreateInput = {
+  name: string;
+  price: number;
+  type: string;
+  categories: string[];
+  sizeStandardId: string;
+  sizes: { standardLabelId: string; stock: number }[];
+  imageUrls?: string[];
+  imageAssetIds?: (string | null)[];
+} & Partial<Record<DisclosureFieldName, string>>;

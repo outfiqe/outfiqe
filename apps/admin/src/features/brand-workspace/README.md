@@ -25,4 +25,4 @@ Technical flow: page route -> `BrandPermissionGate` -> `useBrandWorkspaceAccess`
 
 ## Follow-ups
 
-Pages for the next slice: discounts, size standards and product creation.
+None open for this section. Product-level follow-ups (thrift fields, fit ranges, delete) are listed in `brand-products`.

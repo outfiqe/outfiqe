@@ -14,6 +14,7 @@ const product: BrandProduct = {
   name: "Linen shirt",
   price: 2500,
   effectivePrice: 2500,
+  activeDiscount: null,
   imageUrl: "https://img.test/a.jpg",
   imageUrls: ["https://img.test/a.jpg", "https://img.test/b.jpg"],
   lowStock: false,

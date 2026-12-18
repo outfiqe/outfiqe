@@ -1,8 +1,19 @@
 import { useApiMutation } from "@outfiqe/hooks";
 
 import { brandProductsApi } from "../api/brandProductsApi";
-import type { ProductUpdateInput, StockAdjustment } from "../api/brandProductsSchemas";
+import type {
+  ProductCreateInput,
+  ProductUpdateInput,
+  StockAdjustment,
+} from "../api/brandProductsSchemas";
 import { BRAND_PRODUCTS_QUERY_KEY } from "./useBrandProducts";
+
+export const useCreateProduct = () =>
+  useApiMutation({
+    mutationFn: (input: ProductCreateInput) => brandProductsApi.create(input),
+    invalidateKeys: [BRAND_PRODUCTS_QUERY_KEY, ["brand-overview"]],
+    successMessage: "Product added",
+  });
 
 export const useUpdateProduct = (productId: string) =>
   useApiMutation({
