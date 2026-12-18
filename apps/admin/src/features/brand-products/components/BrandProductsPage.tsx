@@ -20,6 +20,7 @@ import { type BrandProduct, PRODUCT_STATUS } from "../api/brandProductsSchemas";
 import { useBrandProducts } from "../hooks/useBrandProducts";
 import { countTotalStock } from "../utils/productEdit.utils";
 import { EditProductModal } from "./EditProductModal";
+import { NewProductModal } from "./NewProductModal";
 import { StockModal } from "./StockModal";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -41,6 +42,7 @@ type ProductAction = { kind: "edit" | "stock"; product: BrandProduct };
 const BrandProductsPageContent = () => {
   const [searchText, setSearchText] = useState("");
   const [productAction, setProductAction] = useState<ProductAction | null>(null);
+  const [isAddingProduct, setIsAddingProduct] = useState(false);
   const search = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS).trim();
   const { can } = useBrandWorkspaceAccess();
   const canEditProducts = can(BRAND_PERMISSION.PRODUCTS_EDIT);
@@ -139,7 +141,12 @@ const BrandProductsPageContent = () => {
     <div>
       <CrmPageHeader
         title="Products"
-        description="Your catalogue. Edit details and photos, and keep stock up to date."
+        description="Your catalogue. Add products, edit details and photos, and keep stock up to date."
+        actions={
+          canEditProducts ? (
+            <Button onClick={() => setIsAddingProduct(true)}>New product</Button>
+          ) : undefined
+        }
       />
 
       <SearchInput
@@ -162,7 +169,7 @@ const BrandProductsPageContent = () => {
               <p className="p-6 text-sm text-muted-foreground">
                 {search
                   ? `No products match "${search}".`
-                  : "No products yet. New products are added from the main site for now."}
+                  : `No products yet.${canEditProducts ? " Add your first one with New product." : ""}`}
               </p>
             }
           />
@@ -179,6 +186,7 @@ const BrandProductsPageContent = () => {
         )}
       </div>
 
+      {isAddingProduct && <NewProductModal onClose={() => setIsAddingProduct(false)} />}
       {productAction?.kind === "edit" && (
         <EditProductModal
           product={productAction.product}

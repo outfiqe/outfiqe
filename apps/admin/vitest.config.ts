@@ -58,6 +58,8 @@ export default defineConfig({
         "src/features/brand-tag-reviews/**/*.{ts,tsx}",
         "src/features/brand-outfit-offers/**/*.{ts,tsx}",
         "src/features/brand-earnings/**/*.{ts,tsx}",
+        "src/features/brand-discounts/**/*.{ts,tsx}",
+        "src/features/brand-size-standards/**/*.{ts,tsx}",
         "src/features/workspace-switcher/**/*.{ts,tsx}",
         "src/features/product-tour/**/*.{ts,tsx}",
         "src/features/organizations/**/*.{ts,tsx}",

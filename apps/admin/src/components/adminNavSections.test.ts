@@ -31,13 +31,15 @@ describe("buildAdminNavSections", () => {
   it("adds a Brand section with only the pages the member's role allows", () => {
     expect(
       brandItemLabels(organization({ viewerPermissionKeys: ["products:view", "orders:view"] })),
-    ).toEqual(["Products", "Orders"]);
+    ).toEqual(["Products", "Size standards", "Orders"]);
   });
 
   it("gives the workspace owner every Brand page", () => {
     expect(brandItemLabels(organization({ viewerIsSuperAdmin: true }))).toEqual([
       "Overview",
       "Products",
+      "Discounts",
+      "Size standards",
       "Orders",
       "Returns",
       "Pickup locations",
@@ -69,6 +71,16 @@ describe("buildAdminNavSections", () => {
     ).toEqual(["Tag reviews", "Outfit offers", "Earnings"]);
     expect(brandItemLabels(organization({ viewerPermissionKeys: ["earnings:view"] }))).toEqual([
       "Earnings",
+    ]);
+  });
+
+  it("shows discounts to roles that manage prices and size standards to roles that view products", () => {
+    expect(brandItemLabels(organization({ viewerPermissionKeys: ["prices:manage"] }))).toEqual([
+      "Discounts",
+    ]);
+    expect(brandItemLabels(organization({ viewerPermissionKeys: ["products:view"] }))).toEqual([
+      "Products",
+      "Size standards",
     ]);
   });
 

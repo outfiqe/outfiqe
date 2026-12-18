@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { DisclosureFieldName } from "../constants/brandProducts.constants";
+
 export const PRODUCT_STATUS = {
   PENDING: "PENDING",
   APPROVED: "APPROVED",
@@ -13,11 +15,29 @@ const brandProductSizeSchema = z.object({
 });
 export type BrandProductSize = z.infer<typeof brandProductSizeSchema>;
 
+export const DISCOUNT_TYPE = {
+  PERCENT: "PERCENT",
+  FIXED: "FIXED",
+} as const;
+
+export type DiscountType = (typeof DISCOUNT_TYPE)[keyof typeof DISCOUNT_TYPE];
+
+export const productDiscountSchema = z.object({
+  id: z.string(),
+  discountType: z.enum(DISCOUNT_TYPE),
+  percentBasisPoints: z.number().nullable(),
+  fixedAmount: z.number().nullable(),
+  startsAt: z.string(),
+  endsAt: z.string().nullable(),
+});
+export type ProductDiscount = z.infer<typeof productDiscountSchema>;
+
 export const brandProductSchema = z.object({
   id: z.string(),
   name: z.string(),
   price: z.number(),
   effectivePrice: z.number(),
+  activeDiscount: productDiscountSchema.nullable().default(null),
   imageUrl: z.string().nullable(),
   imageUrls: z.array(z.string()),
   lowStock: z.boolean(),
@@ -57,3 +77,32 @@ export type ProductUpdateInput = Partial<{
   imageUrls: string[];
   imageAssetIds: (string | null)[];
 }>;
+
+export const assignableProductTypeSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  label: z.string(),
+});
+export type AssignableProductType = z.infer<typeof assignableProductTypeSchema>;
+
+export const assignableProductTypeListSchema = z.array(assignableProductTypeSchema);
+
+export const productCategorySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+});
+export type ProductCategory = z.infer<typeof productCategorySchema>;
+
+export const productCategoryListSchema = z.array(productCategorySchema);
+
+export type ProductCreateInput = {
+  name: string;
+  price: number;
+  type: string;
+  categories: string[];
+  sizeStandardId: string;
+  sizes: { standardLabelId: string; stock: number }[];
+  imageUrls?: string[];
+  imageAssetIds?: (string | null)[];
+} & Partial<Record<DisclosureFieldName, string>>;
