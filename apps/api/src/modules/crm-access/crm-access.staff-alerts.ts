@@ -1,4 +1,5 @@
-import { BrandStaffChange } from "@outfiqe/types";
+import type { BrandStaffChange } from "@outfiqe/types";
+import { BRAND_STAFF_CHANGE } from "@outfiqe/utils";
 
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { MembershipStatus } from "#generated/prisma/enums.js";
@@ -18,16 +19,16 @@ export const resolveStaffAccessChanges = ({
   updatedMembership,
 }: Pick<StaffAccessChange, "previousMembership" | "updatedMembership">): Exclude<
   BrandStaffChange,
-  typeof BrandStaffChange.JOINED
+  typeof BRAND_STAFF_CHANGE.JOINED
 >[] => {
   const wasActive = previousMembership.status === MembershipStatus.ACTIVE;
   const isActive = updatedMembership.status === MembershipStatus.ACTIVE;
   return [
     ...(updatedMembership.roleId !== previousMembership.roleId
-      ? [BrandStaffChange.ROLE_CHANGED]
+      ? [BRAND_STAFF_CHANGE.ROLE_CHANGED]
       : []),
-    ...(wasActive && !isActive ? [BrandStaffChange.DEACTIVATED] : []),
-    ...(!wasActive && isActive ? [BrandStaffChange.REACTIVATED] : []),
+    ...(wasActive && !isActive ? [BRAND_STAFF_CHANGE.DEACTIVATED] : []),
+    ...(!wasActive && isActive ? [BRAND_STAFF_CHANGE.REACTIVATED] : []),
   ];
 };
 

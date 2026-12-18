@@ -1,6 +1,13 @@
-const BRAND_STAFF_CHANGE_KINDS = ["JOINED", "REACTIVATED", "DEACTIVATED", "ROLE_CHANGED"] as const;
+export const BRAND_STAFF_CHANGE = {
+  JOINED: "JOINED",
+  REACTIVATED: "REACTIVATED",
+  DEACTIVATED: "DEACTIVATED",
+  ROLE_CHANGED: "ROLE_CHANGED",
+} as const;
 
-export type BrandStaffChangeKind = (typeof BRAND_STAFF_CHANGE_KINDS)[number];
+export type BrandStaffChangeKind = (typeof BRAND_STAFF_CHANGE)[keyof typeof BRAND_STAFF_CHANGE];
+
+const BRAND_STAFF_CHANGE_KINDS: readonly BrandStaffChangeKind[] = Object.values(BRAND_STAFF_CHANGE);
 
 export const isBrandStaffChangeKind = (value: unknown): value is BrandStaffChangeKind =>
   BRAND_STAFF_CHANGE_KINDS.some((changeKind) => changeKind === value);

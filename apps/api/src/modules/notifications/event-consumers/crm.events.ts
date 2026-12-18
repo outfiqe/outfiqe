@@ -1,4 +1,4 @@
-import { BrandStaffChange } from "@outfiqe/types";
+import { BRAND_STAFF_CHANGE } from "@outfiqe/utils";
 
 import { subscribeToDomainEvent } from "#events/event-bus.consumer.js";
 import { DomainEvents } from "#events/event-bus.js";
@@ -85,7 +85,7 @@ const subscribeToCrmMemberJoined = (): void => {
         organizationId,
         memberUserId: userId,
         actorUserId: userId,
-        change: BrandStaffChange.JOINED,
+        change: BRAND_STAFF_CHANGE.JOINED,
         roleName: null,
         eventId,
       });

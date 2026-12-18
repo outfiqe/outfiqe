@@ -86,7 +86,8 @@ to any one app.
   `"Jane and John"` -> `"Jane, John and 3 others"`), used by `@outfiqe/components`'
   `resolveNotificationMessage.ts`. `brandStaffAlertCopy.ts` holds the sentences for the brand
   owner's staff alerts (`describeBrandStaffChange`, `describeStaffPriceDrop`), shared by the bell
-  and the push copy so both read the same.
+  and the push copy so both read the same. It also owns the `BRAND_STAFF_CHANGE` values the API
+  publishes, because the API imports only types from `@outfiqe/types` at runtime.
 - `uuid/` — `generateUuid`, an RFC 4122 v4 UUID generator that falls back to
   `crypto.getRandomValues` when `crypto.randomUUID` isn't available.
 - `platform-commission/` — `computeMarginalPlatformFeePerUnit`, `computeMarginalPlatformFeeForLine` and `findHighestBandReached`, the one formula for what Outfiqe takes from a brand's sale. Each part of one unit's price pays the rate of the band it falls in (income-tax style); the sum is rounded to whole rupees, raised to the rule's `minimumFeePerUnit`, and capped at the unit price. A line's fee is the per-unit fee times the quantity. `apps/api` records payouts with it at checkout and `apps/admin` uses the same code for the live preview in the commission editor, so the preview cannot disagree with what is charged.

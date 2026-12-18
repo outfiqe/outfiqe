@@ -229,7 +229,7 @@ export type DomainEventPayloads = {
     organizationId: string;
     memberUserId: string;
     actorUserId: string | null;
-    change: Exclude<BrandStaffChange, typeof BrandStaffChange.JOINED>;
+    change: Exclude<BrandStaffChange, "JOINED">;
     roleName: string | null;
   };
   [DomainEvents.BRAND_STAFF_PRICE_DROPPED]: {

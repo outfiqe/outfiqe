@@ -93,14 +93,7 @@ export const ApprovedAccountKind = {
 
 export type ApprovedAccountKind = (typeof ApprovedAccountKind)[keyof typeof ApprovedAccountKind];
 
-export const BrandStaffChange = {
-  JOINED: "JOINED",
-  REACTIVATED: "REACTIVATED",
-  DEACTIVATED: "DEACTIVATED",
-  ROLE_CHANGED: "ROLE_CHANGED",
-} as const;
-
-export type BrandStaffChange = (typeof BrandStaffChange)[keyof typeof BrandStaffChange];
+export type BrandStaffChange = "JOINED" | "REACTIVATED" | "DEACTIVATED" | "ROLE_CHANGED";
 
 export const CrmItemKind = {
   TASK: "task",
