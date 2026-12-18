@@ -21,3 +21,38 @@ export const PRODUCT_COUNTRY_OF_ORIGIN_MAX_LENGTH = 100;
 export const PRODUCT_CARE_INSTRUCTIONS_MAX_LENGTH = 1_000;
 export const PRODUCT_WARRANTY_TERMS_MAX_LENGTH = 1_000;
 export const PRODUCT_MANUFACTURER_NAME_MAX_LENGTH = 200;
+
+export const PRODUCT_ACTIVITY_SCALAR_FIELDS = [
+  "name",
+  "price",
+  "productTypeId",
+  "lowStock",
+  "description",
+  "material",
+  "countryOfOrigin",
+  "careInstructions",
+  "warrantyTerms",
+  "manufacturerName",
+  "sizeStandardId",
+  "isStretchable",
+  "isThrift",
+  "thriftConditionRating",
+  "thriftConditionNotes",
+] as const;
+
+export const PRODUCT_UPDATE_ACTIVITY_FIELDS = [
+  ...PRODUCT_ACTIVITY_SCALAR_FIELDS,
+  "categories",
+  "images",
+  "sizes",
+] as const;
+
+export const SIZE_CHART_ACTIVITY_FIELDS = ["isStretchable", "sizeFitRanges"] as const;
+
+export const DISCOUNT_ACTIVITY_FIELDS = [
+  "discountType",
+  "percentBasisPoints",
+  "fixedAmount",
+  "startsAt",
+  "endsAt",
+] as const;

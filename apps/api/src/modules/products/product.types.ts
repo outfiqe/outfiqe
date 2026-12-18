@@ -9,6 +9,12 @@ import type {
   ThriftCondition,
 } from "#generated/prisma/enums.js";
 import type { ImageAssetForResponsiveImage } from "#lib/responsive-image.utils.js";
+import type { TrackedValue } from "#modules/brand-activity/brand-activity.types.js";
+
+import type {
+  DISCOUNT_ACTIVITY_FIELDS,
+  PRODUCT_ACTIVITY_SCALAR_FIELDS,
+} from "./product.constants.js";
 
 export type ProductTypeSummary = { slug: string; label: string };
 
@@ -299,3 +305,20 @@ export type PublicProductDetail = Omit<PublicProduct, "brand"> & {
 } & ProductDisclosureFields;
 
 export type SizeChartEntry = { sizeId: string; fitRange: FitRange | null };
+
+export type ProductActivityScalarField = (typeof PRODUCT_ACTIVITY_SCALAR_FIELDS)[number];
+
+export type ProductActivitySource = Pick<ProductRecord, ProductActivityScalarField> & {
+  categories: { slug: string }[];
+  images: { url: string }[];
+  sizes: { label: string; fitRange: FitRange | null }[];
+};
+
+export type ProductActivityField =
+  ProductActivityScalarField | "categories" | "images" | "sizes" | "sizeFitRanges";
+
+export type ProductActivityState = Record<ProductActivityField, TrackedValue>;
+
+export type DiscountActivityField = (typeof DISCOUNT_ACTIVITY_FIELDS)[number];
+
+export type DiscountActivityState = Record<DiscountActivityField, TrackedValue>;

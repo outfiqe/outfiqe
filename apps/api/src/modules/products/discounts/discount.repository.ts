@@ -1,4 +1,5 @@
 import { prisma } from "#db/prisma.js";
+import type { DbClient } from "#types/db.types.js";
 
 import type {
   ProductDiscountRecord,
@@ -7,9 +8,12 @@ import type {
 } from "../product.types.js";
 
 export const productDiscountRepository = {
-  async findActiveDiscount(productId: string): Promise<ProductDiscountRecord | null> {
+  async findActiveDiscount(
+    productId: string,
+    client: DbClient = prisma,
+  ): Promise<ProductDiscountRecord | null> {
     const now = new Date();
-    return prisma.productDiscount.findFirst({
+    return client.productDiscount.findFirst({
       where: {
         productId,
         isActive: true,
@@ -71,26 +75,26 @@ export const productDiscountRepository = {
   },
 
   async createDiscount(
+    client: DbClient,
     productId: string,
     input: SetProductDiscountInput,
   ): Promise<ProductDiscountRecord> {
-    return prisma.$transaction(async (tx) => {
-      await tx.productDiscount.updateMany({
-        where: { productId, isActive: true },
-        data: { isActive: false },
-      });
-      return tx.productDiscount.create({ data: { productId, ...input } });
+    await client.productDiscount.updateMany({
+      where: { productId, isActive: true },
+      data: { isActive: false },
     });
+    return client.productDiscount.create({ data: { productId, ...input } });
   },
 
   async updateDiscount(
+    client: DbClient,
     id: string,
     input: UpdateProductDiscountInput,
   ): Promise<ProductDiscountRecord> {
-    return prisma.productDiscount.update({ where: { id }, data: input });
+    return client.productDiscount.update({ where: { id }, data: input });
   },
 
-  async deactivateDiscount(id: string): Promise<void> {
-    await prisma.productDiscount.update({ where: { id }, data: { isActive: false } });
+  async deactivateDiscount(client: DbClient, id: string): Promise<void> {
+    await client.productDiscount.update({ where: { id }, data: { isActive: false } });
   },
 };
