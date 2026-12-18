@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MembershipStatus } from "#generated/prisma/enums.js";
+import { MembershipStatus, UserRole } from "#generated/prisma/enums.js";
 
 import type {
   MembershipJoinRow,
@@ -11,6 +11,7 @@ import type {
 } from "./crm-access.types.js";
 import {
   buildOrganizationAdminUrl,
+  canAccountRoleJoinByInvite,
   canDeleteRole,
   extractSubdomain,
   findUnselectablePermissionKeys,
@@ -191,20 +192,79 @@ describe("resolveTenantHostname", () => {
 });
 
 describe("findUnselectablePermissionKeys", () => {
+  const platformLikeOrganization = { linkedBrandId: null };
+  const brandWorkspace = { linkedBrandId: "brand-1" };
+
   it("returns nothing when every key is a grantable catalog key", () => {
-    expect(findUnselectablePermissionKeys(["tickets:read", "deals:write", "reports:read"])).toEqual(
-      [],
-    );
+    expect(
+      findUnselectablePermissionKeys(
+        ["tickets:read", "deals:write", "reports:read"],
+        platformLikeOrganization,
+      ),
+    ).toEqual([]);
   });
 
   it("flags SUPERADMIN-only and platform keys", () => {
     expect(
-      findUnselectablePermissionKeys(["tickets:read", "org:transfer_ownership", "platform:access"]),
+      findUnselectablePermissionKeys(
+        ["tickets:read", "org:transfer_ownership", "platform:access"],
+        platformLikeOrganization,
+      ),
     ).toEqual(["org:transfer_ownership", "platform:access"]);
   });
 
   it("flags keys that aren't in the catalog at all", () => {
-    expect(findUnselectablePermissionKeys(["tickets:read", "made:up"])).toEqual(["made:up"]);
+    expect(
+      findUnselectablePermissionKeys(["tickets:read", "made:up"], platformLikeOrganization),
+    ).toEqual(["made:up"]);
+  });
+
+  it("only allows brand permission keys in a brand workspace", () => {
+    expect(findUnselectablePermissionKeys(["orders:handle"], platformLikeOrganization)).toEqual([
+      "orders:handle",
+    ]);
+    expect(
+      findUnselectablePermissionKeys(["orders:handle", "tickets:read"], brandWorkspace),
+    ).toEqual([]);
+  });
+
+  it("never allows owner-only actions as keys in a brand workspace", () => {
+    expect(
+      findUnselectablePermissionKeys(
+        ["withdrawals:request", "bank_accounts:manage", "staff:manage"],
+        brandWorkspace,
+      ),
+    ).toEqual(["withdrawals:request", "bank_accounts:manage", "staff:manage"]);
+  });
+});
+
+describe("canAccountRoleJoinByInvite", () => {
+  it.each([UserRole.ADMIN, UserRole.TENANT_STAFF])(
+    "lets a %s account join a platform workspace",
+    (accountRole) => {
+      expect(canAccountRoleJoinByInvite({ linkedBrandId: null }, accountRole)).toBe(true);
+    },
+  );
+
+  it.each([UserRole.CUSTOMER, UserRole.RIDER, UserRole.BRAND_OWNER])(
+    "keeps a %s account out of a platform workspace",
+    (accountRole) => {
+      expect(canAccountRoleJoinByInvite({ linkedBrandId: null }, accountRole)).toBe(false);
+    },
+  );
+
+  it("lets only shopper accounts join a brand workspace by invite", () => {
+    const brandWorkspace = { linkedBrandId: "brand-1" };
+
+    expect(canAccountRoleJoinByInvite(brandWorkspace, UserRole.CUSTOMER)).toBe(true);
+    for (const refusedRole of [
+      UserRole.ADMIN,
+      UserRole.TENANT_STAFF,
+      UserRole.RIDER,
+      UserRole.BRAND_OWNER,
+    ]) {
+      expect(canAccountRoleJoinByInvite(brandWorkspace, refusedRole)).toBe(false);
+    }
   });
 });
 

@@ -89,11 +89,14 @@ describe("CRM invites", () => {
       },
     });
 
-    await crmAccessRepository.acceptInvite(invite, invitee.id);
+    const acceptInviteOnce = () =>
+      prisma.$transaction((tx) =>
+        crmAccessRepository.acceptInviteWithClient(invite, invitee.id, tx),
+      );
 
-    await expect(crmAccessRepository.acceptInvite(invite, invitee.id)).rejects.toSatisfy(
-      isUniqueConstraintError,
-    );
+    await acceptInviteOnce();
+
+    await expect(acceptInviteOnce()).rejects.toSatisfy(isUniqueConstraintError);
     expect(
       await prisma.membership.count({
         where: { userId: invitee.id, organizationId: organization.id },

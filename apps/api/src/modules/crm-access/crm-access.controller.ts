@@ -5,6 +5,7 @@ import { CrmAuditAction } from "#generated/prisma/enums.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 import { AUDIT_TARGET_TYPE } from "#modules/crm-audit/crm-audit.constants.js";
 import { crmAudit } from "#modules/crm-audit/crm-audit.service.js";
 import { buildAuditActor } from "#modules/crm-audit/crm-audit.utils.js";
@@ -162,7 +163,8 @@ export const crmAccessController = {
   },
 
   async listPermissions(_req: Request, res: Response) {
-    const permissions = await crmAccessService.listPermissions();
+    const organization = getResolvedOrganization(res);
+    const permissions = await crmAccessService.listPermissions(organization);
     sendSuccess(res, permissions, "CRM permission catalog.");
   },
 
@@ -178,9 +180,10 @@ export const crmAccessController = {
     const actingMembership = getCrmMembership(res);
 
     const role = await crmAccessService.createRole(
-      organization.id,
+      organization,
       { name, permissionKeys },
       toActingPermissionGrant(organization, actingMembership),
+      buildBrandActor(req, res),
     );
     await crmAudit.record({
       organizationId: organization.id,
@@ -200,10 +203,11 @@ export const crmAccessController = {
     const actingMembership = getCrmMembership(res);
 
     const role = await crmAccessService.updateRole(
-      organization.id,
+      organization,
       roleId,
       body,
       toActingPermissionGrant(organization, actingMembership),
+      buildBrandActor(req, res),
     );
     await crmAudit.record({
       organizationId: organization.id,
@@ -223,7 +227,7 @@ export const crmAccessController = {
     const { roleId } = validated.params<RoleIdParams>(res);
     const organization = getResolvedOrganization(res);
 
-    await crmAccessService.deleteRole(organization.id, roleId);
+    await crmAccessService.deleteRole(organization, roleId, buildBrandActor(req, res));
     await crmAudit.record({
       organizationId: organization.id,
       action: CrmAuditAction.ROLE_DELETED,
@@ -268,6 +272,7 @@ export const crmAccessController = {
       membershipId,
       body,
       toActingPermissionGrant(organization, actingMembership),
+      buildBrandActor(req, res),
     );
     await crmAudit.record({
       organizationId: organization.id,
@@ -304,6 +309,7 @@ export const crmAccessController = {
       roleId,
       principal.userId,
       toActingPermissionGrant(organization, actingMembership),
+      buildBrandActor(req, res),
     );
     await crmAudit.record({
       organizationId: organization.id,
@@ -320,7 +326,7 @@ export const crmAccessController = {
     const { inviteId } = validated.params<InviteIdParams>(res);
     const organization = getResolvedOrganization(res);
 
-    await crmAccessService.revokeInvite(organization.id, inviteId);
+    await crmAccessService.revokeInvite(organization, inviteId, buildBrandActor(req, res));
     await crmAudit.record({
       organizationId: organization.id,
       action: CrmAuditAction.INVITE_REVOKED,
@@ -335,7 +341,7 @@ export const crmAccessController = {
     const { token } = validated.body<AcceptOrganizationInviteBody>(res);
     const principal = requireAuthPrincipal(res);
 
-    const membership = await crmAccessService.acceptInvite(token, principal.userId);
+    const membership = await crmAccessService.acceptInvite(token, principal.userId, req.ip ?? null);
     await crmAudit.record({
       organizationId: membership.organizationId,
       action: CrmAuditAction.INVITE_ACCEPTED,

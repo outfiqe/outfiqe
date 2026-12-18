@@ -1,7 +1,7 @@
 import { DEACTIVATED_PERSON_NAME } from "#constants/person-visibility.constants.js";
 import { prisma, prismaRead } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { BrandActivityOutcome } from "#generated/prisma/enums.js";
+import { BrandActivityOutcome, BrandRole } from "#generated/prisma/enums.js";
 import { toShownPerson } from "#lib/person-visibility.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -67,12 +67,29 @@ const withActorDetails = async (rows: ActivityRow[]): Promise<BrandActivityRecor
   });
 };
 
+const resolveActorBrandRole = async (
+  client: DbClient,
+  userId: string,
+  brandId: string,
+): Promise<BrandRole> => {
+  const brandMembership = await client.brandMembership.findUnique({
+    where: { userId_brandId: { userId, brandId } },
+    select: { role: true },
+  });
+  if (brandMembership) return brandMembership.role;
+
+  const workspaceMembership = await client.membership.findFirst({
+    where: { userId, organization: { linkedBrandId: brandId } },
+    select: { id: true },
+  });
+  if (workspaceMembership) return BrandRole.STAFF;
+
+  throw new Error(`user ${userId} has no role in brand ${brandId}`);
+};
+
 export const brandActivityRepository = {
   async insert(client: DbClient, input: RecordBrandActivityInput): Promise<void> {
-    const { role: actorBrandRole } = await client.brandMembership.findUniqueOrThrow({
-      where: { userId_brandId: { userId: input.actor.userId, brandId: input.brandId } },
-      select: { role: true },
-    });
+    const actorBrandRole = await resolveActorBrandRole(client, input.actor.userId, input.brandId);
     await client.brandActivityLog.create({
       data: {
         brandId: input.brandId,

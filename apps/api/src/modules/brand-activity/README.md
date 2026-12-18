@@ -49,6 +49,7 @@ Take a `BrandActor` from the controller, resolve the brand with `requireBrandAcc
 - **Bank accounts** (`BANK_ACCOUNT_ADDED`, `BANK_ACCOUNT_MADE_DEFAULT`): bank name, account name and last four digits only.
 - **Withdrawals** (`WITHDRAWAL_REQUESTED`): amount and the last four digits of the payout account.
 - **Brand profile** (`BRAND_PROFILE_UPDATED`): the changed profile fields.
+- **Staff and roles** (`STAFF_INVITED`, `STAFF_INVITE_REVOKED`, `STAFF_JOINED`, `STAFF_ROLE_CHANGED`, `STAFF_REMOVED`, `STAFF_REACTIVATED`, `ROLE_CREATED`, `ROLE_UPDATED`, `ROLE_DELETED`): written by `crm-access` in the same transaction as the change; targets are `staff_invite`, `staff_member` and `staff_role`. Invited emails are masked, role changes carry the old and new role name, role edits carry the name and sorted permission keys. The actor of a "joined" entry is the joining user, who has no `brand_memberships` row: `insert` snapshots `OWNER` from `brand_memberships` and falls back to `STAFF` for anyone with a membership in the brand's workspace.
 - **Workspace** (`WORKSPACE_CREATED`): the owner setting up the brand's CRM workspace; the target is the workspace (`workspace`) and there are no field changes.
 - **Not recorded because the brand side has no such write:** order data exports (there is no brand-side export endpoint) and brand payouts (the brand only reads its payout ledger).
 

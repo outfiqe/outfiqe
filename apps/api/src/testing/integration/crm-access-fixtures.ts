@@ -67,12 +67,15 @@ export const authHeaderFor = (userId: string) => {
   return `Bearer ${accessToken}`;
 };
 
-export const seedOrganization = async (overrides: { subdomain?: string } = {}) => {
+export const seedOrganization = async (
+  overrides: { subdomain?: string; linkedBrandId?: string } = {},
+) => {
   await prisma.permission.createMany({ data: PERMISSION_CATALOG, skipDuplicates: true });
   const organization = await prisma.organization.create({
     data: {
       name: `Test Org ${randomUUID()}`,
       subdomain: overrides.subdomain ?? `test-org-${randomUUID().slice(0, 8)}`,
+      linkedBrandId: overrides.linkedBrandId,
       plan: "trial",
     },
   });

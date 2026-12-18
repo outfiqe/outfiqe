@@ -75,6 +75,7 @@ const inviteStaffByEmail = async (workspaceId: string, ownerUserId: string) => {
     memberRole.id,
     ownerUserId,
     OWNER_GRANT,
+    { userId: ownerUserId, ipAddress: null },
   );
 };
 
@@ -304,7 +305,7 @@ describe("brand workspace seat limit", () => {
         handle: `former-staff-${randomUUID().slice(0, 8)}`,
         phone: uniquePhone(),
         passwordHash: "not-used-in-tests",
-        role: UserRole.TENANT_STAFF,
+        role: UserRole.CUSTOMER,
       },
     });
     const removedMembership = await prisma.membership.create({
@@ -324,6 +325,7 @@ describe("brand workspace seat limit", () => {
         removedMembership.id,
         { status: MembershipStatus.ACTIVE },
         OWNER_GRANT,
+        { userId: owner.id, ipAddress: null },
       ),
     ).rejects.toMatchObject({ code: "SEAT_LIMIT_REACHED" });
     const { status } = await prisma.membership.findUniqueOrThrow({

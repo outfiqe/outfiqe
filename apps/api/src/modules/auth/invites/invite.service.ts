@@ -6,6 +6,7 @@ import { BrandRole, PolicyAcceptanceSource, UserRole } from "#generated/prisma/e
 import { runWithHandleCollisionRetry } from "#lib/handle.utils.js";
 import { hashToken } from "#lib/opaque-token.utils.js";
 import { hashPassword } from "#lib/password.utils.js";
+import { isPasswordBreached } from "#lib/password-breach.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { adminInviteRepository } from "#modules/admin-invites/admin-invite.repository.js";
@@ -13,6 +14,7 @@ import { crmAccessService } from "#modules/crm-access/crm-access.service.js";
 import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
+import { PASSWORD_BREACHED_MESSAGE } from "../auth.constants.js";
 import { authErrors } from "../auth.errors.js";
 import { resolvePlatformFields } from "../auth.platform-fields.js";
 import { authRepository } from "../auth.repository.js";
@@ -265,7 +267,14 @@ export const authInviteService = {
       );
     }
 
+    const organization = await crmAccessService.findOrganizationById(invite.organizationId);
+    if (!organization) throw authErrors.invalidInvite();
+    const isBrandWorkspaceInvite = organization.linkedBrandId !== null;
+
     await assertPhoneFree(phone);
+    if (isBrandWorkspaceInvite && (await isPasswordBreached(password))) {
+      throw new AppError("PASSWORD_BREACHED", PASSWORD_BREACHED_MESSAGE, HTTP_STATUS.BAD_REQUEST);
+    }
     const acceptedVersionIds = await policyAcceptanceService.assertUserAgreementsAccepted(
       acceptance.versionIds,
     );
@@ -279,7 +288,7 @@ export const authInviteService = {
           phone,
           password,
           passwordHash,
-          role: UserRole.TENANT_STAFF,
+          role: isBrandWorkspaceInvite ? UserRole.CUSTOMER : UserRole.TENANT_STAFF,
           emailVerified: true,
         },
         tx,
@@ -289,6 +298,7 @@ export const authInviteService = {
         invite,
         createdUser.id,
         tx,
+        acceptance.ipAddress,
       );
       await policyAcceptanceService.recordAccountCreation(
         {
@@ -303,7 +313,16 @@ export const authInviteService = {
       return { user: createdUser, membership: createdMembership };
     });
 
-    await eventBus.publish(DomainEvents.ADMIN_REGISTERED, { userId: user.id, email: user.email });
+    if (isBrandWorkspaceInvite) {
+      await eventBus.publish(DomainEvents.USER_CREATED, {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        signupMethod: "email",
+      });
+    } else {
+      await eventBus.publish(DomainEvents.ADMIN_REGISTERED, { userId: user.id, email: user.email });
+    }
     await crmAccessService.announceMemberJoined(membership);
 
     const tokens = await issueTokens(user);

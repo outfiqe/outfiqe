@@ -1,11 +1,23 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { prisma } from "#db/prisma.js";
+import { BrandActivityAction } from "#generated/prisma/enums.js";
 import { isForeignKeyConstraintError, isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import {
+  diffTrackedFields,
+  hasChanges,
+  toAddedField,
+  toRemovedField,
+} from "#modules/brand-activity/brand-activity.utils.js";
 
+import { recordBrandStaffActivity } from "../crm-access.brand-activity.js";
 import { crmAccessErrors } from "../crm-access.errors.js";
 import { assertPermissionKeysWithinActorGrant } from "../crm-access.guards.js";
 import type {
   ActingPermissionGrant,
+  OrganizationRecord,
   PermissionRecord,
   RoleWithPermissions,
   UpdateRoleInput,
@@ -13,8 +25,18 @@ import type {
 import { canDeleteRole, findUnselectablePermissionKeys } from "../crm-access.utils.js";
 import { crmRoleRepository } from "./role.repository.js";
 
-const assertPermissionKeysSelectable = (permissionKeys: string[]): void => {
-  const unselectable = findUnselectablePermissionKeys(permissionKeys);
+const TRACKED_ROLE_FIELDS = ["name", "permissionKeys"] as const;
+
+const toTrackedRoleFields = ({ name, permissionKeys }: RoleWithPermissions) => ({
+  name,
+  permissionKeys: [...permissionKeys].sort(),
+});
+
+const assertPermissionKeysSelectable = (
+  permissionKeys: string[],
+  organization: OrganizationRecord,
+): void => {
+  const unselectable = findUnselectablePermissionKeys(permissionKeys, organization);
   if (unselectable.length > 0) {
     throw new AppError(
       "INVALID_PERMISSION_KEYS",
@@ -30,8 +52,8 @@ const asRoleNameConflict = (err: unknown): unknown =>
     : err;
 
 export const crmRoleService = {
-  async listPermissions(): Promise<PermissionRecord[]> {
-    return crmRoleRepository.listPermissions();
+  async listPermissions(organization: OrganizationRecord): Promise<PermissionRecord[]> {
+    return crmRoleRepository.listPermissions(organization.linkedBrandId !== null);
   },
 
   async listRoles(organizationId: string): Promise<RoleWithPermissions[]> {
@@ -39,18 +61,34 @@ export const crmRoleService = {
   },
 
   async createRole(
-    organizationId: string,
+    organization: OrganizationRecord,
     input: { name: string; permissionKeys: string[] },
     actingGrant: ActingPermissionGrant,
+    actor?: BrandActor,
   ): Promise<RoleWithPermissions> {
-    assertPermissionKeysSelectable(input.permissionKeys);
+    assertPermissionKeysSelectable(input.permissionKeys, organization);
     assertPermissionKeysWithinActorGrant(input.permissionKeys, actingGrant);
     try {
-      return await crmRoleRepository.createRole({
-        organizationId,
-        name: input.name,
-        isBuiltIn: false,
-        permissionKeys: input.permissionKeys,
+      return await prisma.$transaction(async (tx) => {
+        const role = await crmRoleRepository.createRole(
+          {
+            organizationId: organization.id,
+            name: input.name,
+            isBuiltIn: false,
+            permissionKeys: input.permissionKeys,
+          },
+          tx,
+        );
+        await recordBrandStaffActivity(tx, organization, {
+          actor,
+          action: BrandActivityAction.ROLE_CREATED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.STAFF_ROLE, id: role.id },
+          changes: {
+            name: toAddedField(role.name),
+            permissionKeys: toAddedField([...role.permissionKeys].sort()),
+          },
+        });
+        return role;
       });
     } catch (err) {
       throw asRoleNameConflict(err);
@@ -58,12 +96,13 @@ export const crmRoleService = {
   },
 
   async updateRole(
-    organizationId: string,
+    organization: OrganizationRecord,
     roleId: string,
     input: UpdateRoleInput,
     actingGrant: ActingPermissionGrant,
+    actor?: BrandActor,
   ): Promise<RoleWithPermissions> {
-    const role = await crmRoleRepository.findRoleById(organizationId, roleId);
+    const role = await crmRoleRepository.findRoleById(organization.id, roleId);
     if (!role) {
       throw crmAccessErrors.roleNotFound();
     }
@@ -75,7 +114,7 @@ export const crmRoleService = {
       );
     }
     if (input.permissionKeys !== undefined) {
-      assertPermissionKeysSelectable(input.permissionKeys);
+      assertPermissionKeysSelectable(input.permissionKeys, organization);
       const permissionsNewlyGranted = input.permissionKeys.filter(
         (key) => !role.permissionKeys.includes(key),
       );
@@ -83,14 +122,34 @@ export const crmRoleService = {
     }
 
     try {
-      return await crmRoleRepository.updateRole(organizationId, roleId, input);
+      return await prisma.$transaction(async (tx) => {
+        const updatedRole = await crmRoleRepository.updateRole(organization.id, roleId, input, tx);
+        const changes = diffTrackedFields(
+          toTrackedRoleFields(role),
+          toTrackedRoleFields(updatedRole),
+          TRACKED_ROLE_FIELDS,
+        );
+        if (hasChanges(changes)) {
+          await recordBrandStaffActivity(tx, organization, {
+            actor,
+            action: BrandActivityAction.ROLE_UPDATED,
+            target: { type: BRAND_ACTIVITY_TARGET_TYPE.STAFF_ROLE, id: roleId },
+            changes,
+          });
+        }
+        return updatedRole;
+      });
     } catch (err) {
       throw asRoleNameConflict(err);
     }
   },
 
-  async deleteRole(organizationId: string, roleId: string): Promise<void> {
-    const role = await crmRoleRepository.findRoleById(organizationId, roleId);
+  async deleteRole(
+    organization: OrganizationRecord,
+    roleId: string,
+    actor?: BrandActor,
+  ): Promise<void> {
+    const role = await crmRoleRepository.findRoleById(organization.id, roleId);
     if (!role) {
       throw crmAccessErrors.roleNotFound();
     }
@@ -102,13 +161,21 @@ export const crmRoleService = {
       );
     }
 
-    const memberCount = await crmRoleRepository.countMembershipsForRole(organizationId, roleId);
+    const memberCount = await crmRoleRepository.countMembershipsForRole(organization.id, roleId);
     if (!canDeleteRole(role, memberCount)) {
       throw crmAccessErrors.roleInUse();
     }
 
     try {
-      await crmRoleRepository.deleteRole(organizationId, roleId);
+      await prisma.$transaction(async (tx) => {
+        await crmRoleRepository.deleteRole(organization.id, roleId, tx);
+        await recordBrandStaffActivity(tx, organization, {
+          actor,
+          action: BrandActivityAction.ROLE_DELETED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.STAFF_ROLE, id: roleId },
+          changes: { name: toRemovedField(role.name) },
+        });
+      });
     } catch (err) {
       if (isForeignKeyConstraintError(err)) {
         throw crmAccessErrors.roleInUse();

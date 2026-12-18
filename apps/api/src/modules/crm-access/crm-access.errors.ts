@@ -17,6 +17,20 @@ export const crmAccessErrors = {
       HTTP_STATUS.FORBIDDEN,
     ),
 
+  inviteNeedsShopperAccount: () =>
+    new AppError(
+      "INVITE_NEEDS_SHOPPER_ACCOUNT",
+      "This invite can only be accepted by a regular Outfiqe shopper account. Ask for the invite to be sent to a different email address.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
+  brandOwnerOnly: () =>
+    new AppError(
+      "BRAND_OWNER_ONLY",
+      "Only the brand owner can manage staff and roles.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
   targetOwnerNotEligible: () =>
     new AppError(
       "TARGET_OWNER_NOT_ELIGIBLE",

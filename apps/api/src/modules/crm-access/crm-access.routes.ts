@@ -20,7 +20,11 @@ import {
   CRM_TRIAL_RATE_LIMIT_WINDOW_MS,
 } from "./crm-access.constants.js";
 import { crmAccessController } from "./crm-access.controller.js";
-import { requirePermission, resolveTenant } from "./crm-access.middleware.js";
+import {
+  requireBrandOwnerInBrandWorkspace,
+  requirePermission,
+  resolveTenant,
+} from "./crm-access.middleware.js";
 import {
   acceptOrganizationInviteSchema,
   createOrganizationInviteSchema,
@@ -156,6 +160,7 @@ crmAccessRoutes.get("/roles", requirePermission("roles:read"), crmAccessControll
 crmAccessRoutes.post(
   "/roles",
   requirePermission("roles:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ body: createRoleSchema }),
   crmAccessController.createRole,
@@ -163,6 +168,7 @@ crmAccessRoutes.post(
 crmAccessRoutes.patch(
   "/roles/:roleId",
   requirePermission("roles:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ params: roleIdParamsSchema, body: updateRoleSchema }),
   crmAccessController.updateRole,
@@ -170,6 +176,7 @@ crmAccessRoutes.patch(
 crmAccessRoutes.delete(
   "/roles/:roleId",
   requirePermission("roles:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ params: roleIdParamsSchema }),
   crmAccessController.deleteRole,
@@ -179,6 +186,7 @@ crmAccessRoutes.get("/members", requirePermission("members:read"), crmAccessCont
 crmAccessRoutes.patch(
   "/members/:membershipId",
   requirePermission("members:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ params: membershipIdParamsSchema, body: updateMembershipSchema }),
   crmAccessController.updateMember,
@@ -192,6 +200,7 @@ crmAccessRoutes.get(
 crmAccessRoutes.post(
   "/invites",
   requirePermission("members:invite"),
+  requireBrandOwnerInBrandWorkspace,
   crmInviteRateLimit,
   validate({ body: createOrganizationInviteSchema }),
   crmAccessController.createInvite,
@@ -199,6 +208,7 @@ crmAccessRoutes.post(
 crmAccessRoutes.delete(
   "/invites/:inviteId",
   requirePermission("members:invite"),
+  requireBrandOwnerInBrandWorkspace,
   validate({ params: inviteIdParamsSchema }),
   crmAccessController.revokeInvite,
 );

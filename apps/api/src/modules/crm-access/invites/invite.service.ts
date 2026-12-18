@@ -1,21 +1,24 @@
-import { isStaffUserRole } from "@outfiqe/utils";
-
 import { env } from "#config/env.config.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { crmOrganizationInviteTemplate } from "#email-templates/crm.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
+import { BrandActivityAction } from "#generated/prisma/enums.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { maskEmailAddress } from "#lib/email-mask.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
 import { isUniqueConstraintError, runWithDeadlockRetry } from "#lib/prisma.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { crmBillingRepository } from "#modules/crm-billing/crm-billing.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import { describeError } from "#redis/redis.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
+import { recordBrandStaffActivity } from "../crm-access.brand-activity.js";
 import { ORGANIZATION_INVITE_TTL_MS } from "../crm-access.constants.js";
 import { crmAccessErrors } from "../crm-access.errors.js";
 import { assertPermissionKeysWithinActorGrant } from "../crm-access.guards.js";
@@ -31,6 +34,7 @@ import type {
 } from "../crm-access.types.js";
 import {
   buildOrganizationAdminUrl,
+  canAccountRoleJoinByInvite,
   resolveSeatLimit,
   toInviteSummary,
 } from "../crm-access.utils.js";
@@ -161,13 +165,18 @@ export const crmInviteService = {
     roleId: string,
     invitedById: string,
     actingGrant: ActingPermissionGrant,
+    actor?: BrandActor,
   ): Promise<void> {
     const role = await crmRoleRepository.findRoleById(organization.id, roleId);
     if (!role) throw crmInviteErrors.roleNotFound();
     assertPermissionKeysWithinActorGrant(role.permissionKeys, actingGrant);
 
     const invitedUser = await userRepository.findByEmail(email);
-    if (invitedUser && !isStaffUserRole(invitedUser.role)) throw crmInviteErrors.emailInUse();
+    if (invitedUser && !canAccountRoleJoinByInvite(organization, invitedUser.role)) {
+      throw organization.linkedBrandId
+        ? crmInviteErrors.inviteeNotEligibleForBrandWorkspace()
+        : crmInviteErrors.emailInUse();
+    }
 
     const rawToken = generateOpaqueToken();
 
@@ -179,7 +188,7 @@ export const crmInviteService = {
         await assertNoPendingInvite(organization.id, email, tx);
         await assertSeatAvailable(organization, tx);
 
-        return crmInviteRepository.createInvite(
+        const invite = await crmInviteRepository.createInvite(
           {
             organizationId: organization.id,
             email,
@@ -190,6 +199,12 @@ export const crmInviteService = {
           },
           tx,
         );
+        await recordBrandStaffActivity(tx, organization, {
+          actor,
+          action: BrandActivityAction.STAFF_INVITED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.STAFF_INVITE, id: invite.id },
+          changes: { email: toAddedField(maskEmailAddress(email)), role: toAddedField(role.name) },
+        });
       }),
     );
 
@@ -204,8 +219,19 @@ export const crmInviteService = {
     logger.info(`CRM invite sent to ${maskEmailAddress(email)} by ${invitedById}`);
   },
 
-  async revokeInvite(organizationId: string, inviteId: string): Promise<void> {
-    await crmInviteRepository.revokeInvite(organizationId, inviteId);
+  async revokeInvite(
+    organization: OrganizationRecord,
+    inviteId: string,
+    actor?: BrandActor,
+  ): Promise<void> {
+    await prisma.$transaction(async (tx) => {
+      await crmInviteRepository.revokeInvite(organization.id, inviteId, tx);
+      await recordBrandStaffActivity(tx, organization, {
+        actor,
+        action: BrandActivityAction.STAFF_INVITE_REVOKED,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.STAFF_INVITE, id: inviteId },
+      });
+    });
   },
 
   async findAcceptableInvite(rawToken: string): Promise<OrganizationInviteRecord> {
@@ -242,8 +268,27 @@ export const crmInviteService = {
     invite: OrganizationInviteRecord,
     acceptingUserId: string,
     client: DbClient,
+    ipAddress: string | null,
   ): Promise<MembershipRecord> {
-    return crmInviteRepository.acceptInviteWithClient(invite, acceptingUserId, client);
+    const membership = await crmInviteRepository.acceptInviteWithClient(
+      invite,
+      acceptingUserId,
+      client,
+    );
+    const organization = await crmOrganizationRepository.findOrganizationById(
+      invite.organizationId,
+      client,
+    );
+    if (!organization) throw new Error("accepted invite belongs to a missing organization");
+
+    const role = await crmRoleRepository.findRoleById(invite.organizationId, invite.roleId);
+    await recordBrandStaffActivity(client, organization, {
+      actor: { userId: acceptingUserId, ipAddress },
+      action: BrandActivityAction.STAFF_JOINED,
+      target: { type: BRAND_ACTIVITY_TARGET_TYPE.STAFF_MEMBER, id: membership.id },
+      changes: { role: toAddedField(role?.name) },
+    });
+    return membership;
   },
 
   async announceMemberJoined(membership: MembershipRecord): Promise<void> {
@@ -254,7 +299,11 @@ export const crmInviteService = {
     });
   },
 
-  async acceptInvite(rawToken: string, acceptingUserId: string): Promise<MembershipRecord> {
+  async acceptInvite(
+    rawToken: string,
+    acceptingUserId: string,
+    ipAddress: string | null,
+  ): Promise<MembershipRecord> {
     const invite = await crmInviteService.findAcceptableInvite(rawToken);
 
     const acceptingUser = await userRepository.findById(acceptingUserId);
@@ -266,8 +315,16 @@ export const crmInviteService = {
       );
     }
 
-    if (!isStaffUserRole(acceptingUser.role)) {
-      throw crmAccessErrors.inviteNeedsStaffAccount();
+    const organization = await crmOrganizationRepository.findOrganizationById(
+      invite.organizationId,
+    );
+    if (!organization) {
+      throw new AppError("INVITE_INVALID", "This invite link is invalid.", HTTP_STATUS.NOT_FOUND);
+    }
+    if (!canAccountRoleJoinByInvite(organization, acceptingUser.role)) {
+      throw organization.linkedBrandId
+        ? crmAccessErrors.inviteNeedsShopperAccount()
+        : crmAccessErrors.inviteNeedsStaffAccount();
     }
 
     const existingMembership = await crmAccessRepository.findMembershipByUserAndOrg(
@@ -280,7 +337,11 @@ export const crmInviteService = {
 
     let membership: MembershipRecord;
     try {
-      membership = await crmInviteRepository.acceptInvite(invite, acceptingUserId);
+      membership = await runWithDeadlockRetry(() =>
+        prisma.$transaction((tx) =>
+          crmInviteService.attachMembershipForInvite(invite, acceptingUserId, tx, ipAddress),
+        ),
+      );
     } catch (err) {
       if (isUniqueConstraintError(err)) {
         throw crmAccessErrors.memberExists();
