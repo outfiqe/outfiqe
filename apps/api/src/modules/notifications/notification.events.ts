@@ -1,4 +1,5 @@
 import { registerAccountNotificationConsumers } from "./event-consumers/account.events.js";
+import { registerBrandStaffNotificationConsumers } from "./event-consumers/brand-staff.events.js";
 import { registerCommerceNotificationConsumers } from "./event-consumers/commerce.events.js";
 import { registerCrmNotificationConsumers } from "./event-consumers/crm.events.js";
 import { registerGamificationNotificationConsumers } from "./event-consumers/gamification.events.js";
@@ -14,4 +15,5 @@ export const registerNotificationEventConsumers = (): void => {
   registerCrmNotificationConsumers();
   registerSupportNotificationConsumers();
   registerTagReviewNotificationConsumers();
+  registerBrandStaffNotificationConsumers();
 };

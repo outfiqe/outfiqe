@@ -89813,7 +89813,9 @@
                 "ORDER_REFUND_DETAILS_NEEDED",
                 "LOGISTICS_STAFF_ALERT",
                 "LOGISTICS_BRAND_NOTICE",
-                "ORDER_DELIVERY_LATE"
+                "ORDER_DELIVERY_LATE",
+                "BRAND_STAFF_CHANGED",
+                "BRAND_STAFF_PRICE_DROP"
               ]
             }
           }

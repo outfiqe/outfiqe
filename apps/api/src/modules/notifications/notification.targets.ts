@@ -45,6 +45,7 @@ const ADMIN_ROUTES = {
   coupons: "/coupons",
   ordersList: "/orders",
   logisticsAlerts: "/logistics/alerts",
+  brandStaff: "/brand/staff",
 } as const;
 
 const web = (path: string): NotificationTarget => ({ surface: NotificationSurface.WEB, path });
@@ -200,6 +201,10 @@ export const resolveNotificationTarget = ({
       return admin(ADMIN_ROUTES.logisticsAlerts);
     case NotificationType.LOGISTICS_BRAND_NOTICE:
       return web(WEB_ROUTES.manageOrders);
+    case NotificationType.BRAND_STAFF_CHANGED:
+      return admin(ADMIN_ROUTES.brandStaff);
+    case NotificationType.BRAND_STAFF_PRICE_DROP:
+      return web(WEB_ROUTES.brandProducts);
     case NotificationType.ORDER_DELIVERY_LATE:
       return webEntityTarget(WEB_ROUTES.ordersList, entityId);
     case NotificationType.COUPON_REDEMPTION_FLAGGED:

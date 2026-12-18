@@ -8,6 +8,8 @@ export const INVENTORY_MISMATCH_REPORT_LIMIT = 100;
 
 export const LOW_STOCK_THRESHOLD = 5;
 
+export const STAFF_PRICE_DROP_ALERT_RATIO = 0.3;
+
 export const TRENDING_LIMIT = 5;
 
 export const AUTOCOMPLETE_LIMIT = 6;

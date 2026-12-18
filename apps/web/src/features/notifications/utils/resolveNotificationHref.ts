@@ -61,6 +61,8 @@ export const resolveNotificationHref = (
     case NotificationType.NEW_ORDER:
     case NotificationType.LOGISTICS_BRAND_NOTICE:
       return WEB_NOTIFICATION_ROUTES.manageOrders;
+    case NotificationType.BRAND_STAFF_PRICE_DROP:
+      return WEB_NOTIFICATION_ROUTES.brandProducts;
     case NotificationType.ORDER_STATUS_CHANGED:
     case NotificationType.ORDER_REFUND_ISSUED:
     case NotificationType.ORDER_REFUND_DETAILS_NEEDED:
@@ -101,6 +103,8 @@ export const resolveNotificationHref = (
       return adminAppPath(ADMIN_APP_ROUTES.coupons);
     case NotificationType.LOGISTICS_STAFF_ALERT:
       return adminAppPath(ADMIN_APP_ROUTES.logisticsAlerts);
+    case NotificationType.BRAND_STAFF_CHANGED:
+      return adminAppPath(ADMIN_APP_ROUTES.brandStaff);
     case NotificationType.COUPON_REDEMPTION_FLAGGED:
       return entityId
         ? adminAppPath(orderDetailPath(ADMIN_APP_ROUTES.ordersList, entityId))

@@ -13,11 +13,15 @@ import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js
 import { diffTrackedFields, hasChanges } from "#modules/brand-activity/brand-activity.utils.js";
 import { MAX_BRAND_DISCOUNT_BASIS_POINTS } from "#modules/discounts/discount.constants.js";
 import type { ActiveBrandDiscount } from "#modules/discounts/discount.types.js";
-import { isBrandDiscountWithinCeiling } from "#modules/discounts/discount.utils.js";
+import {
+  isBrandDiscountWithinCeiling,
+  resolveBrandFundedUnitPrice,
+} from "#modules/discounts/discount.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { DISCOUNT_ACTIVITY_FIELDS } from "../product.constants.js";
 import { requireOwnedProduct } from "../product.guards.js";
+import { announceSteepPriceDrop } from "../product.price-alert.js";
 import type { SetProductDiscountBody, UpdateProductDiscountBody } from "../product.schemas.js";
 import type { ProductDiscountRecord, ProductDiscountView } from "../product.types.js";
 import { NO_DISCOUNT_ACTIVITY_STATE, toDiscountView } from "../product.utils.js";
@@ -150,6 +154,14 @@ export const productDiscountService = {
       return createdDiscount;
     });
 
+    await announceSteepPriceDrop({
+      brandId,
+      actorUserId: actor.userId,
+      productId,
+      productName: product.name,
+      priceBefore: product.price,
+      priceAfter: resolveBrandFundedUnitPrice(product.price, discount),
+    });
     return toDiscountView(created);
   },
 
@@ -215,6 +227,14 @@ export const productDiscountService = {
       return updatedDiscount;
     });
 
+    await announceSteepPriceDrop({
+      brandId,
+      actorUserId: actor.userId,
+      productId,
+      productName: product.name,
+      priceBefore: product.price,
+      priceAfter: resolveBrandFundedUnitPrice(product.price, nextDiscount),
+    });
     return toDiscountView(updated);
   },
 

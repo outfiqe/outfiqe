@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "NotificationType" ADD VALUE 'BRAND_STAFF_CHANGED';
+ALTER TYPE "NotificationType" ADD VALUE 'BRAND_STAFF_PRICE_DROP';

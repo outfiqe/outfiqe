@@ -11,6 +11,7 @@ export type AdminNotificationTarget =
   | { to: "/crm/support/$ticketId"; params: { ticketId: string } }
   | { to: "/coupons" }
   | { to: "/logistics/alerts" }
+  | { to: "/brand/staff" }
   | { to: "/orders/$orderId"; params: { orderId: string } };
 
 const supportTicketTarget = (ticketId: string | null): AdminNotificationTarget =>
@@ -53,6 +54,8 @@ export const resolveNotificationHref = (
         : { to: "/coupons" };
     case NotificationType.LOGISTICS_STAFF_ALERT:
       return { to: "/logistics/alerts" };
+    case NotificationType.BRAND_STAFF_CHANGED:
+      return { to: "/brand/staff" };
     case NotificationType.LOOK_LIKED:
     case NotificationType.LOOK_COMMENTED:
     case NotificationType.COMMENT_REPLIED:

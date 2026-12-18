@@ -148,6 +148,14 @@ describe("resolveNotificationTarget", () => {
       surface: NotificationSurface.WEB,
       path: "/manage-orders",
     });
+    expect(resolve(NotificationType.BRAND_STAFF_CHANGED)).toEqual({
+      surface: NotificationSurface.ADMIN,
+      path: "/brand/staff",
+    });
+    expect(resolve(NotificationType.BRAND_STAFF_PRICE_DROP)).toEqual({
+      surface: NotificationSurface.WEB,
+      path: "/products",
+    });
     expect(resolve(NotificationType.ORDER_STATUS_CHANGED, "order-9")).toEqual({
       surface: NotificationSurface.WEB,
       path: "/orders/order-9",

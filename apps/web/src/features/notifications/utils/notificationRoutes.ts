@@ -23,6 +23,7 @@ export const ADMIN_APP_ROUTES = {
   coupons: "/coupons",
   ordersList: "/orders",
   logisticsAlerts: "/logistics/alerts",
+  brandStaff: "/brand/staff",
 } as const;
 
 const CREATOR_PROFILE_PREFIX = "/creator";

@@ -11,6 +11,7 @@ export default defineConfig({
         "src/order-tracking/orderTrackingStage.ts",
         "src/email-logo/index.ts",
         "src/notifications/isExternalNotificationPath.ts",
+        "src/notifications/brandStaffAlertCopy.ts",
         "src/post-layout/index.ts",
         "src/platform-access/index.ts",
         "src/user-role/index.ts",
