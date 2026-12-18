@@ -1,4 +1,5 @@
 import { prisma } from "#db/prisma.js";
+import type { DbClient } from "#types/db.types.js";
 
 import type { OwnedSizeStandardLabel, SizeStandardView } from "./size-standard.types.js";
 
@@ -17,15 +18,24 @@ export const sizeStandardRepository = {
     });
   },
 
-  async findActiveForBrand(brandId: string, standardId: string): Promise<SizeStandardView | null> {
-    return prisma.brandSizeStandard.findFirst({
+  async findActiveForBrand(
+    brandId: string,
+    standardId: string,
+    client: DbClient = prisma,
+  ): Promise<SizeStandardView | null> {
+    return client.brandSizeStandard.findFirst({
       where: { id: standardId, brandId, archivedAt: null },
       select: sizeStandardViewSelect,
     });
   },
 
-  async create(brandId: string, name: string, labels: string[]): Promise<SizeStandardView> {
-    return prisma.brandSizeStandard.create({
+  async create(
+    client: DbClient,
+    brandId: string,
+    name: string,
+    labels: string[],
+  ): Promise<SizeStandardView> {
+    return client.brandSizeStandard.create({
       data: {
         brandId,
         name,
@@ -36,33 +46,32 @@ export const sizeStandardRepository = {
   },
 
   async update(
+    client: DbClient,
     standardId: string,
     { name, labels }: { name?: string; labels?: string[] },
   ): Promise<SizeStandardView> {
-    return prisma.$transaction(async (transaction) => {
-      if (labels) {
-        await transaction.brandSizeStandardLabel.deleteMany({
-          where: { standardId, label: { notIn: labels } },
-        });
-        for (const [sortOrder, label] of labels.entries()) {
-          await transaction.brandSizeStandardLabel.upsert({
-            where: { standardId_label: { standardId, label } },
-            create: { standardId, label, sortOrder },
-            update: { sortOrder },
-          });
-        }
-      }
-
-      return transaction.brandSizeStandard.update({
-        where: { id: standardId },
-        data: { name, updatedAt: new Date() },
-        select: sizeStandardViewSelect,
+    if (labels) {
+      await client.brandSizeStandardLabel.deleteMany({
+        where: { standardId, label: { notIn: labels } },
       });
+      for (const [sortOrder, label] of labels.entries()) {
+        await client.brandSizeStandardLabel.upsert({
+          where: { standardId_label: { standardId, label } },
+          create: { standardId, label, sortOrder },
+          update: { sortOrder },
+        });
+      }
+    }
+
+    return client.brandSizeStandard.update({
+      where: { id: standardId },
+      data: { name, updatedAt: new Date() },
+      select: sizeStandardViewSelect,
     });
   },
 
-  async archive(standardId: string): Promise<void> {
-    await prisma.brandSizeStandard.update({
+  async archive(client: DbClient, standardId: string): Promise<void> {
+    await client.brandSizeStandard.update({
       where: { id: standardId },
       data: { archivedAt: new Date() },
     });

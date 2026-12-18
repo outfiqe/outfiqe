@@ -37,6 +37,9 @@ or action.
 `platform-audit.service.ts` → `platform-audit.repository.ts` → Postgres (`prismaRead` for the
 list). Writes come from other platform modules calling `platformAudit.record(...)`.
 
+Free-trial changes on a brand workspace are recorded as `workspace-trial.granted` and
+`workspace-trial.ended` (target type `workspace`, old and new trial end in the metadata).
+
 ## Non-obvious rationale
 
 - **No foreign keys.** `PlatformAuditLog` stores `actorUserId` / `organizationId` /

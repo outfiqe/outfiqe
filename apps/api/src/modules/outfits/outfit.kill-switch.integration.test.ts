@@ -7,6 +7,7 @@ import { CreatorStatus, FeatureFlagRollout, OutfitStatus } from "#generated/pris
 import { runOutfitOfferLifecycleSweep } from "#modules/outfit-offers/outfit-offer.lifecycle.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import { redis } from "#redis/redis.client.js";
+import { buildUploadedPhotoFields } from "#test/integration/creator-look-fixtures.js";
 import {
   createDirectConversation,
   createOutfitUser,
@@ -96,7 +97,7 @@ describe("the Outfit Build safety switch", () => {
     const look = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", sender.auth)
-      .send({ imageUrls: ["https://cdn.outfiqe.test/still-posting.jpg"], taggedProducts: [] });
+      .send({ ...(await buildUploadedPhotoFields(sender.id)), taggedProducts: [] });
     expect(look.status).toBe(HTTP_STATUS.CREATED);
   });
 });

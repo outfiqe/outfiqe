@@ -89,7 +89,7 @@ export const creatorController = {
     const query = validated.query<ListCreatorLooksQuery>(res);
     const principal = getAuthPrincipal(res);
 
-    const profile = await creatorService.getPublicProfile(handle);
+    const profile = await creatorService.getPublicProfile(handle, principal?.userId);
     const page = await creatorLookService.listPublicByCreator(
       profile.userId,
       query,

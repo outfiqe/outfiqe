@@ -57,6 +57,8 @@ export const NotificationType = {
   LOGISTICS_STAFF_ALERT: "LOGISTICS_STAFF_ALERT",
   LOGISTICS_BRAND_NOTICE: "LOGISTICS_BRAND_NOTICE",
   ORDER_DELIVERY_LATE: "ORDER_DELIVERY_LATE",
+  BRAND_STAFF_CHANGED: "BRAND_STAFF_CHANGED",
+  BRAND_STAFF_PRICE_DROP: "BRAND_STAFF_PRICE_DROP",
 } as const;
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
@@ -90,6 +92,8 @@ export const ApprovedAccountKind = {
 } as const;
 
 export type ApprovedAccountKind = (typeof ApprovedAccountKind)[keyof typeof ApprovedAccountKind];
+
+export type BrandStaffChange = "JOINED" | "REACTIVATED" | "DEACTIVATED" | "ROLE_CHANGED";
 
 export const CrmItemKind = {
   TASK: "task",
@@ -126,6 +130,8 @@ export type NotificationMetadata = {
   refundId?: string;
   amount?: number;
   method?: string | null;
+  orderReference?: string;
+  emptiesOrder?: boolean;
   actor?: RecentActor;
   recentActors?: RecentActor[];
   lookImageUrl?: string;
@@ -176,6 +182,10 @@ export type NotificationMetadata = {
   announcementTargetPath?: string | null;
   announcementExpiresAt?: string | null;
   approvedAccountKind?: ApprovedAccountKind;
+  brandStaffChange?: BrandStaffChange;
+  brandStaffRoleName?: string | null;
+  priceDropFrom?: number;
+  priceDropTo?: number;
 };
 
 export type Notification = {

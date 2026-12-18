@@ -6,6 +6,8 @@ export const HOUR_MS = millisecondsInHour;
 
 export const VALIDATION_STATUS = HTTP_STATUS.UNPROCESSABLE_ENTITY;
 
+export const PHOTO_SHAPE_TOLERANCE = 0.02;
+
 export const TRENDING_AGGREGATION_INTERVAL_MS = 15 * millisecondsInMinute;
 export const TRENDING_SCORING_INTERVAL_MS = 30 * millisecondsInMinute;
 
@@ -85,6 +87,7 @@ export const VIEW_RATE_LIMIT_MAX_REQUESTS = 60;
 export const COMMENT_RATE_LIMIT_WINDOW_MS = millisecondsInMinute;
 export const COMMENT_RATE_LIMIT_MAX_REQUESTS = 20;
 
+export const UNAVAILABLE_COMMENT_BODY = "This chime is unavailable.";
 export const COMMENT_REPLY_PREVIEW_COUNT = 2;
 
 export const MAX_TAG_RE_REQUESTS = 3;

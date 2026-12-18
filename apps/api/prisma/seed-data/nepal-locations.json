@@ -1,0 +1,5865 @@
+{
+  "source": "https://github.com/sagautam5/local-states-nepal (MIT License, Copyright (c) 2020 Sagar Gautam)",
+  "countryCode": "NP",
+  "provinces": [
+    {
+      "code": "P1",
+      "name": "Koshi Province",
+      "nameNe": "प्रदेश न. १",
+      "districts": [
+        {
+          "code": "D1",
+          "name": "Bhojpur",
+          "nameNe": "भोजपुर",
+          "municipalities": [
+            {
+              "code": "M1",
+              "name": "Shadanand Municipality",
+              "nameNe": "षडानन्द नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M2",
+              "name": "Bhojpur Municipality",
+              "nameNe": "भोजपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M3",
+              "name": "Hatuwagadhi Rural Municipality",
+              "nameNe": "हतुवागढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M4",
+              "name": "Ramprasad Rai Rural Municipality",
+              "nameNe": "रामप्रसाद राई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M5",
+              "name": "Aamchok Rural Municipality",
+              "nameNe": "आमचोक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M6",
+              "name": "Tyamke Maiyum Rural Municipality",
+              "nameNe": "टेम्केमैयुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M7",
+              "name": "Arun Rural Municipality",
+              "nameNe": "अरुण गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M8",
+              "name": "Pauwadungma Rural Municipality",
+              "nameNe": "पौवादुङमा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M9",
+              "name": "Salpasilichho Rural Municipality",
+              "nameNe": "साल्पासिलिछो गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D2",
+          "name": "Dhankuta",
+          "nameNe": "धनकुटा",
+          "municipalities": [
+            {
+              "code": "M10",
+              "name": "Dhankuta Municipality",
+              "nameNe": "धनकुटा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M11",
+              "name": "Pakhribas Municipality",
+              "nameNe": "पाख्रिबास नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M12",
+              "name": "Mahalaxmi Municipality",
+              "nameNe": "महालक्ष्मी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M13",
+              "name": "Sangurigadhi Rural Municipality",
+              "nameNe": "साँगुरीगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M14",
+              "name": "Chaubise Rural Municipality",
+              "nameNe": "चौविसे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M15",
+              "name": "Sahidbhumi Rural Municipality",
+              "nameNe": "सहिदभूमि गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M16",
+              "name": "Chhathar Jorpati Rural Municipality",
+              "nameNe": "छथर जोरपाटी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D3",
+          "name": "Ilam",
+          "nameNe": "इलाम",
+          "municipalities": [
+            {
+              "code": "M17",
+              "name": "Suryodaya Municipality",
+              "nameNe": "सूर्योदय नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M18",
+              "name": "Ilam Municipality",
+              "nameNe": "ईलाम नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M19",
+              "name": "Deumai Municipality",
+              "nameNe": "देउमाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M20",
+              "name": "Maijogmai Rural Municipality",
+              "nameNe": "माईजोगमाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M21",
+              "name": "Phakphokthum Rural Municipality",
+              "nameNe": "फाकफोकथुम गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M22",
+              "name": "Mai Municipality",
+              "nameNe": "माई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M23",
+              "name": "Chulachuli Rural Municipality",
+              "nameNe": "चुलाचुली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M24",
+              "name": "Rong Rural Municipality",
+              "nameNe": "रोङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M25",
+              "name": "Mangsebung Rural Municipality",
+              "nameNe": "माङसेबुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M26",
+              "name": "Sandakpur Rural Municipality",
+              "nameNe": "सन्दकपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D4",
+          "name": "Jhapa",
+          "nameNe": "झापा",
+          "municipalities": [
+            {
+              "code": "M27",
+              "name": "Mechinagar Municipality",
+              "nameNe": "मेचीनगर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 15
+            },
+            {
+              "code": "M28",
+              "name": "Birtamod Municipality",
+              "nameNe": "विर्तामोड नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M29",
+              "name": "Damak Municipality",
+              "nameNe": "दमक नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M30",
+              "name": "Bhadrapur Municipality",
+              "nameNe": "भद्रपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M31",
+              "name": "Shivasatakshi Municipality",
+              "nameNe": "शिवशताक्षी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M32",
+              "name": "Arjundhara Municipality",
+              "nameNe": "अर्जुनधारा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M33",
+              "name": "Gauradaha Municipality",
+              "nameNe": "गौरादह नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M34",
+              "name": "Kankai Municipality",
+              "nameNe": "कन्काई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M35",
+              "name": "Kamal Rural Municipality",
+              "nameNe": "कमल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M36",
+              "name": "Buddha Shanti Rural Municipality",
+              "nameNe": "बुद्धशान्ति गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M37",
+              "name": "Kachankawal Rural Municipality",
+              "nameNe": "कचनकवल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M38",
+              "name": "Jhapa Rural Municipality",
+              "nameNe": "झापा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M39",
+              "name": "Barhadashi Rural Municipality",
+              "nameNe": "बाह्रदशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M40",
+              "name": "Gaurigunj Rural Municipality",
+              "nameNe": "गौरीगंज गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M41",
+              "name": "Haldibari Rural Municipality",
+              "nameNe": "हल्दिवारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D5",
+          "name": "Khotang",
+          "nameNe": "खोटाँग",
+          "municipalities": [
+            {
+              "code": "M42",
+              "name": "Diktel Rupakot Majhuwagadhi Municipality",
+              "nameNe": "दिक्तेल रुपाकोट मझुवागढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 15
+            },
+            {
+              "code": "M43",
+              "name": "Halesi Tuwachung Municipality",
+              "nameNe": "हलेसी तुवाचुङ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M44",
+              "name": "Khotehang Rural Municipality",
+              "nameNe": "खोटेहाङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M45",
+              "name": "Diprung Chuichumma Rural Municipality",
+              "nameNe": "दिप्रुङ चुइचुम्मा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M46",
+              "name": "Aiselukharka Rural Municipality",
+              "nameNe": "ऐसेलुखर्क गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M47",
+              "name": "Jantedhunga Rural Municipality",
+              "nameNe": "जन्तेढुंगा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M48",
+              "name": "Kepilasgadhi Rural Municipality",
+              "nameNe": "केपिलासगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M49",
+              "name": "Barahpokhari Rural Municipality",
+              "nameNe": "वराहपोखरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M50",
+              "name": "Rawa Besi Rural Municipality",
+              "nameNe": "रावा बेसी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M51",
+              "name": "Sakela Rural Municipality",
+              "nameNe": "साकेला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D6",
+          "name": "Morang",
+          "nameNe": "मोरंग",
+          "municipalities": [
+            {
+              "code": "M52",
+              "name": "Sundar Haraicha Municipality",
+              "nameNe": "सुन्दरहरैचा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M53",
+              "name": "Belbari Municipality",
+              "nameNe": "बेलवारी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M54",
+              "name": "Pathari Shanischare Municipality",
+              "nameNe": "पथरी शनिश्चरे नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M55",
+              "name": "Ratuwamai Municipality",
+              "nameNe": "रतुवामाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M56",
+              "name": "Urlabari Municipality",
+              "nameNe": "उर्लावारी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M57",
+              "name": "Rangeli Municipality",
+              "nameNe": "रंगेली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M58",
+              "name": "Sunawarshi Municipality",
+              "nameNe": "सुनवर्षि नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M59",
+              "name": "Letang Municipality",
+              "nameNe": "लेटाङ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M60",
+              "name": "Biratnagar Metropolitan City",
+              "nameNe": "विराटनगर महानगरपालिका",
+              "category": "METROPOLITAN_CITY",
+              "wardCount": 19
+            },
+            {
+              "code": "M61",
+              "name": "Jahada Rural Municipality",
+              "nameNe": "जहदा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M62",
+              "name": "Budi Ganga Rural Municipality",
+              "nameNe": "बुढीगंगा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M63",
+              "name": "Katahari Rural Municipality",
+              "nameNe": "कटहरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M64",
+              "name": "Dhanpalthan Rural Municipality",
+              "nameNe": "धनपालथान गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M65",
+              "name": "Kanepokhari Rural Municipality",
+              "nameNe": "कानेपोखरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M66",
+              "name": "Gramthan Rural Municipality",
+              "nameNe": "ग्रामथान गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M67",
+              "name": "Kerabari Rural Municipality",
+              "nameNe": "केरावारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M68",
+              "name": "Miklajung Rural Municipality",
+              "nameNe": "मिक्लाजुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D7",
+          "name": "Okhaldhunga",
+          "nameNe": "ओखलढुंगा",
+          "municipalities": [
+            {
+              "code": "M69",
+              "name": "Siddhicharan Municipality",
+              "nameNe": "सिद्दिचरण नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M70",
+              "name": "Khiji Demba Rural Municipality",
+              "nameNe": "खिजिदेम्बा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M71",
+              "name": "Chisankhugadhi Rural Municipality",
+              "nameNe": "चिशंखुगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M72",
+              "name": "Molung Rural Municipality",
+              "nameNe": "मोलुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M73",
+              "name": "Sunkoshi Rural Municipality",
+              "nameNe": "सुनकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M74",
+              "name": "Champadevi Rural Municipality",
+              "nameNe": "चम्पादेवी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M75",
+              "name": "Manebhanjyang Rural Municipality",
+              "nameNe": "मानेभञ्याङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M76",
+              "name": "Likhu Rural Municipality",
+              "nameNe": "लिखु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D8",
+          "name": "Pachthar",
+          "nameNe": "पांचथर",
+          "municipalities": [
+            {
+              "code": "M77",
+              "name": "Phidim Municipality",
+              "nameNe": "फिदिम नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M78",
+              "name": "Miklajung Rural Municipality",
+              "nameNe": "मिक्लाजुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M79",
+              "name": "Phalgunanda Rural Municipality",
+              "nameNe": "फाल्गुनन्द गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M80",
+              "name": "Hilihang Rural Municipality",
+              "nameNe": "हिलिहाङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M81",
+              "name": "Phalelung Rural Municipality",
+              "nameNe": "फालेलुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M82",
+              "name": "Yangwarak Rural Municipality",
+              "nameNe": "याङवरक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M83",
+              "name": "Kummayak Rural Municipality",
+              "nameNe": "कुम्मायक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M84",
+              "name": "Tumbewa Rural Municipality",
+              "nameNe": "तुम्बेवा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D9",
+          "name": "Sankhuwasabha",
+          "nameNe": "संखुवासभा",
+          "municipalities": [
+            {
+              "code": "M85",
+              "name": "Khandbari Municipality",
+              "nameNe": "खाँदवारी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M86",
+              "name": "Chainpur Municipality",
+              "nameNe": "चैनपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M87",
+              "name": "Dharmadevi Municipality",
+              "nameNe": "धर्मदेवी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M88",
+              "name": "Panchkhapan Municipality",
+              "nameNe": "पाँचखपन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M89",
+              "name": "Madi Municipality",
+              "nameNe": "मादी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M90",
+              "name": "Makalu Rural Municipality",
+              "nameNe": "मकालु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M91",
+              "name": "Silichong Rural Municipality",
+              "nameNe": "सिलीचोङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M92",
+              "name": "Sabhapokhari Rural Municipality",
+              "nameNe": "सभापोखरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M93",
+              "name": "Chichila Rural Municipality",
+              "nameNe": "चिचिला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M94",
+              "name": "BhotKhola Rural Municipality",
+              "nameNe": "भोटखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D10",
+          "name": "Solukhumbu",
+          "nameNe": "सोलुखुम्बू",
+          "municipalities": [
+            {
+              "code": "M95",
+              "name": "Solu Dudhkunda Municipality",
+              "nameNe": "सोलुदुधकुण्ड नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M96",
+              "name": "Mapya Dudhkoshi Rural Municipality",
+              "nameNe": "माप्य दुधकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M97",
+              "name": "Necha Salyan Rural Municipality",
+              "nameNe": "नेचासल्यान गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M98",
+              "name": "Thulung Dudhkoshi Rural Municipality",
+              "nameNe": "थुलुङ दुधकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M99",
+              "name": "Maha Kulung Rural Municipality",
+              "nameNe": "माहाकुलुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M100",
+              "name": "Sotang Rural Municipality",
+              "nameNe": "सोताङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M101",
+              "name": "Khumbu PasangLhamu Rural Municipality",
+              "nameNe": "खुम्वु पासाङल्हमु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M102",
+              "name": "Likhu Pike Rural Municipality",
+              "nameNe": "लिखु पिके गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D11",
+          "name": "Sunsari",
+          "nameNe": "सुनसरी",
+          "municipalities": [
+            {
+              "code": "M103",
+              "name": "BarahaKshetra Municipality",
+              "nameNe": "बराहक्षेत्र नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M104",
+              "name": "Inaruwa Municipality",
+              "nameNe": "ईनरुवा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M105",
+              "name": "Duhabi Municipality",
+              "nameNe": "दुहवी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M106",
+              "name": "Ramdhuni Municipality",
+              "nameNe": "रामधुनी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M107",
+              "name": "Itahari Sub-Metropolitan City",
+              "nameNe": "ईटहरी उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 20
+            },
+            {
+              "code": "M108",
+              "name": "Dharan Sub-Metropolitan City",
+              "nameNe": "धरान उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 20
+            },
+            {
+              "code": "M109",
+              "name": "Koshi Rural Municipality",
+              "nameNe": "कोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M110",
+              "name": "Harinagar Rural Municipality",
+              "nameNe": "हरिनगर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M111",
+              "name": "Bhokraha Narsingh Rural Municipality",
+              "nameNe": "भोक्राहा नरसिंह गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M112",
+              "name": "Dewangunj Rural Municipality",
+              "nameNe": "देवानगञ्ज गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M113",
+              "name": "Gadhi Rural Municipality",
+              "nameNe": "गढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M114",
+              "name": "Barju Rural Municipality",
+              "nameNe": "बर्जु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D12",
+          "name": "Taplejung",
+          "nameNe": "ताप्लेजुंग",
+          "municipalities": [
+            {
+              "code": "M115",
+              "name": "Phungling Municipality",
+              "nameNe": "फुङलिङ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M116",
+              "name": "Sirijangha Rural Municipality",
+              "nameNe": "सिरीजङ्घा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M117",
+              "name": "Aathrai Triveni Rural Municipality",
+              "nameNe": "आठराई त्रिवेणी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M118",
+              "name": "Pathibhara Yangwarak Rural Municipality",
+              "nameNe": "पाथीभरा याङवरक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M119",
+              "name": "Meringden Rural Municipality",
+              "nameNe": "मेरिङदेन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M120",
+              "name": "Sidingwa Rural Municipality",
+              "nameNe": "सिदिङ्वा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M121",
+              "name": "Phaktanglung Rural Municipality",
+              "nameNe": "फक्ताङलुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M122",
+              "name": "Maiwa Khola Rural Municipality",
+              "nameNe": "मैवाखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M123",
+              "name": "Mikwa Khola Rural Municipality",
+              "nameNe": "मिक्वाखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D13",
+          "name": "Terhathum",
+          "nameNe": "तेह्रथुम",
+          "municipalities": [
+            {
+              "code": "M124",
+              "name": "Myanglung Municipality",
+              "nameNe": "म्याङलुङ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M125",
+              "name": "Laligurans Municipality",
+              "nameNe": "लालीगुराँस नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M126",
+              "name": "Aathrai Rural Municipality",
+              "nameNe": "आठराई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M127",
+              "name": "Phedap Rural Municipality",
+              "nameNe": "फेदाप गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M128",
+              "name": "Chhathar Rural Municipality",
+              "nameNe": "छथर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M129",
+              "name": "Menchayayem Rural Municipality",
+              "nameNe": "मेन्छयायेम गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D14",
+          "name": "Udayapur",
+          "nameNe": "उदयपुर",
+          "municipalities": [
+            {
+              "code": "M130",
+              "name": "Triyuga Municipality",
+              "nameNe": "त्रियुगा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 16
+            },
+            {
+              "code": "M131",
+              "name": "Katari Municipality",
+              "nameNe": "कटारी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M132",
+              "name": "Chaudandigadhi Municipality",
+              "nameNe": "चौदण्डीगढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M133",
+              "name": "Belaka Municipality",
+              "nameNe": "वेलका नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M134",
+              "name": "Udayapurgadhi Rural Municipality",
+              "nameNe": "उदयपुरगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M135",
+              "name": "Rautamai Rural Municipality",
+              "nameNe": "रौतामाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M136",
+              "name": "Tapli Rural Municipality",
+              "nameNe": "ताप्ली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M137",
+              "name": "Limchungbung Rural Municipality",
+              "nameNe": "लिम्चुङ्बुङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "P2",
+      "name": "Madhesh Province",
+      "nameNe": "प्रदेश न. २",
+      "districts": [
+        {
+          "code": "D15",
+          "name": "Parsa",
+          "nameNe": "पर्सा",
+          "municipalities": [
+            {
+              "code": "M138",
+              "name": "Birgunj Metropolitan City",
+              "nameNe": "बिरगंज महानगरपालिका",
+              "category": "METROPOLITAN_CITY",
+              "wardCount": 32
+            },
+            {
+              "code": "M139",
+              "name": "Bahudarmai Municipality",
+              "nameNe": "बहुदरमाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M140",
+              "name": "Parsagadhi Municipality",
+              "nameNe": "पर्सागढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M141",
+              "name": "Pokhariya Municipality",
+              "nameNe": "पोखरिया नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M142",
+              "name": "Bindabasini Rural Municipality",
+              "nameNe": "बिन्दबासिनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M143",
+              "name": "Dhobini Rural Municipality",
+              "nameNe": "धोबीनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M144",
+              "name": "Chhipaharmai Rural Municipality",
+              "nameNe": "छिपहरमाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M145",
+              "name": "Jagarnathpur Rural Municipality",
+              "nameNe": "जगरनाथपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M146",
+              "name": "Jirabhawani Rural Municipality",
+              "nameNe": "जिरा भवानी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M147",
+              "name": "Kalikamai Rural Municipality",
+              "nameNe": "कालिकामाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M148",
+              "name": "Pakaha Mainpur Rural Municipality",
+              "nameNe": "पकाहा मैनपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M149",
+              "name": "Paterwa Sugauli Rural Municipality",
+              "nameNe": "पटेर्वा सुगौली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M150",
+              "name": "Sakhuwa Prasauni Rural Municipality",
+              "nameNe": "सखुवा प्रसौनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M151",
+              "name": "Thori Rural Municipality",
+              "nameNe": "ठोरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D16",
+          "name": "Bara",
+          "nameNe": "बारा",
+          "municipalities": [
+            {
+              "code": "M152",
+              "name": "Kalaiya Sub-Metropolitan City",
+              "nameNe": "कलैया उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 27
+            },
+            {
+              "code": "M153",
+              "name": "Jitpur Simara Sub-Metropolitan City",
+              "nameNe": "जीतपुर सिमरा उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 24
+            },
+            {
+              "code": "M154",
+              "name": "Kolhabi Municipality",
+              "nameNe": "कोल्हवी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M155",
+              "name": "Nijgadh Municipality",
+              "nameNe": "निजगढ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M156",
+              "name": "Mahagadhimai Municipality",
+              "nameNe": "महागढीमाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M157",
+              "name": "Simaraungadh Municipality",
+              "nameNe": "सिम्रौनगढ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M158",
+              "name": "Pacharauta Municipality",
+              "nameNe": "पचरौता नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M159",
+              "name": "Pheta Rural Municipality",
+              "nameNe": "फेटा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M160",
+              "name": "Bishrampur Rural Municipality",
+              "nameNe": "विश्रामपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M161",
+              "name": "Prasauni Rural Municipality",
+              "nameNe": "प्रसौनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M162",
+              "name": "Adarsh Kotwal Rural Municipality",
+              "nameNe": "आदर्श कोटवाल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M163",
+              "name": "Karaiyamai Rural Municipality",
+              "nameNe": "करैयामाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M164",
+              "name": "Devtal Rural Municipality",
+              "nameNe": "देवताल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M165",
+              "name": "Parwanipur Rural Municipality",
+              "nameNe": "परवानीपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M166",
+              "name": "Baragadhi Rural Municipality",
+              "nameNe": "बारागढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M167",
+              "name": "Suwarna Rural Municipality",
+              "nameNe": "सुवर्ण गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            }
+          ]
+        },
+        {
+          "code": "D17",
+          "name": "Rautahat",
+          "nameNe": "रौतहट",
+          "municipalities": [
+            {
+              "code": "M168",
+              "name": "Baudhimai Municipality",
+              "nameNe": "बौधीमाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M169",
+              "name": "Brindaban Municipality",
+              "nameNe": "बृन्दावन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M170",
+              "name": "Chandrapur Municipality",
+              "nameNe": "चन्द्रपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M171",
+              "name": "Dewahi Gonahi Municipality",
+              "nameNe": "देवाही गोनाही नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M172",
+              "name": "Gadhimai Municipality",
+              "nameNe": "गढीमाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M173",
+              "name": "Guruda Municipality",
+              "nameNe": "गरुडा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M174",
+              "name": "Gaur Municipality",
+              "nameNe": "गौर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M175",
+              "name": "Gujara Municipality",
+              "nameNe": "गुजरा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M176",
+              "name": "Ishanath Municipality",
+              "nameNe": "ईशनाथ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M177",
+              "name": "Katahariya Municipality",
+              "nameNe": "कटहरिया नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M178",
+              "name": "Madhav Narayan Municipality",
+              "nameNe": "माधव नारायण नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M179",
+              "name": "Maulapur Municipality",
+              "nameNe": "मौलापुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M180",
+              "name": "Paroha Municipality",
+              "nameNe": "परोहा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M181",
+              "name": "Phatuwa Bijayapur Municipality",
+              "nameNe": "फतुवाबिजयपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M182",
+              "name": "Rajdevi Municipality",
+              "nameNe": "राजदेवी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M183",
+              "name": "Rajpur Municipality",
+              "nameNe": "राजपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M184",
+              "name": "Durga Bhagwati Rural Municipality",
+              "nameNe": "दुर्गा भगवती गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M185",
+              "name": "Yamunamai Rural Municipality",
+              "nameNe": "यमुनामाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D18",
+          "name": "Sarlahi",
+          "nameNe": "सर्लाही",
+          "municipalities": [
+            {
+              "code": "M186",
+              "name": "Bagmati Municipality",
+              "nameNe": "बागमती नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M187",
+              "name": "Balara Municipality",
+              "nameNe": "बलरा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M188",
+              "name": "Barahathwa Municipality",
+              "nameNe": "बरहथवा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 18
+            },
+            {
+              "code": "M189",
+              "name": "Godaita Municipality",
+              "nameNe": "गोडैटा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M190",
+              "name": "Hariwan Municipality",
+              "nameNe": "हरिवन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M191",
+              "name": "Haripur Municipality",
+              "nameNe": "हरिपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M192",
+              "name": "Haripurwa Municipality",
+              "nameNe": "हरिपुर्वा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M193",
+              "name": "Ishowrpur Municipality",
+              "nameNe": "ईश्वरपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 15
+            },
+            {
+              "code": "M194",
+              "name": "Kabilasi Municipality",
+              "nameNe": "कविलासी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M195",
+              "name": "Lalbandi Municipality",
+              "nameNe": "लालबन्दी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 17
+            },
+            {
+              "code": "M196",
+              "name": "Malangawa Municipality",
+              "nameNe": "मलंगवा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M197",
+              "name": "Basbariya Rural Municipality",
+              "nameNe": "बसबरीया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M198",
+              "name": "Bisnu Rural Municipality",
+              "nameNe": "विष्णु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M199",
+              "name": "Brahampuri Rural Municipality",
+              "nameNe": "ब्रह्मपुरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M200",
+              "name": "Chakraghatta Rural Municipality",
+              "nameNe": "चक्रघट्टा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M201",
+              "name": "Chandranagar Rural Municipality",
+              "nameNe": "चन्द्रनगर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M202",
+              "name": "Dhankaul Rural Municipality",
+              "nameNe": "धनकौल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M203",
+              "name": "Kaudena Rural Municipality",
+              "nameNe": "कौडेना गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M204",
+              "name": "Parsa Rural Municipality",
+              "nameNe": "पर्सा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M205",
+              "name": "Ramnagar Rural Municipality",
+              "nameNe": "रामनगर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D19",
+          "name": "Siraha",
+          "nameNe": "सिराहा",
+          "municipalities": [
+            {
+              "code": "M206",
+              "name": "Lahan Municipality",
+              "nameNe": "लहान नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 24
+            },
+            {
+              "code": "M207",
+              "name": "Dhangadhimai Municipality",
+              "nameNe": "धनगढीमाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M208",
+              "name": "Siraha Municipality",
+              "nameNe": "सिरहा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 22
+            },
+            {
+              "code": "M209",
+              "name": "Golbazar Municipality",
+              "nameNe": "गोलबजार नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M210",
+              "name": "Mirchaiya Municipality",
+              "nameNe": "मिर्चैयाँ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M211",
+              "name": "Kalyanpur Municipality",
+              "nameNe": "कल्याणपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M212",
+              "name": "Karjanha Municipality",
+              "nameNe": "कर्जन्हा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M213",
+              "name": "Sukhipur Municipality",
+              "nameNe": "सुखीपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M214",
+              "name": "Bhagwanpur Rural Municipality",
+              "nameNe": "भगवानपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M215",
+              "name": "Aurahi Rural Municipality",
+              "nameNe": "औरही गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M216",
+              "name": "Bishnupur Rural Municipality",
+              "nameNe": "विष्णुपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M217",
+              "name": "Bariyarpatti Rural Municipality",
+              "nameNe": "बरियारपट्टी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M218",
+              "name": "Lakshmipur Patari Rural Municipality",
+              "nameNe": "लक्ष्मीपुर पतारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M219",
+              "name": "Naraha Rural Municipality",
+              "nameNe": "नरहा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M220",
+              "name": "SakhuwanankarKatti Rural Municipality",
+              "nameNe": "सखुवानान्कारकट्टी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M221",
+              "name": "Arnama Rural Municipality",
+              "nameNe": "अर्नमा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M222",
+              "name": "Navarajpur Rural Municipality",
+              "nameNe": "नवराजपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D20",
+          "name": "Dhanusha",
+          "nameNe": "धनुषा",
+          "municipalities": [
+            {
+              "code": "M223",
+              "name": "Janakpurdham Sub-Metropolitan City",
+              "nameNe": "जनकपुरधाम उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 25
+            },
+            {
+              "code": "M224",
+              "name": "Chhireshwarnath Municipality",
+              "nameNe": "क्षिरेश्वरनाथ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M225",
+              "name": "Ganeshman Charnath Municipality",
+              "nameNe": "गणेशमान चारनाथ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M226",
+              "name": "Dhanushadham Municipality",
+              "nameNe": "धनुषाधाम नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M227",
+              "name": "Nagarain Municipality",
+              "nameNe": "नगराइन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M228",
+              "name": "Bideha Municipality",
+              "nameNe": "विदेह नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M229",
+              "name": "Mithila Municipality",
+              "nameNe": "मिथिला नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M230",
+              "name": "Sahidnagar Municipality",
+              "nameNe": "शहीदनगर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M231",
+              "name": "Sabaila Municipality",
+              "nameNe": "सबैला नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M232",
+              "name": "Kamala Municipality",
+              "nameNe": "कमला नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M233",
+              "name": "MithilaBihari Municipality",
+              "nameNe": "मिथिला बिहारी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M234",
+              "name": "Hansapur Municipality",
+              "nameNe": "हंसपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M235",
+              "name": "Janaknandani Rural Municipality",
+              "nameNe": "जनकनन्दिनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M236",
+              "name": "Bateshwar Rural Municipality",
+              "nameNe": "बटेश्वर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M237",
+              "name": "Mukhiyapatti Musharniya Rural Municipality",
+              "nameNe": "मुखियापट्टी मुसहरमिया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M238",
+              "name": "Lakshminya Rural Municipality",
+              "nameNe": "लक्ष्मीनिया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M239",
+              "name": "Aaurahi Rural Municipality",
+              "nameNe": "औरही गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M240",
+              "name": "Dhanauji Rural Municipality",
+              "nameNe": "धनौजी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D21",
+          "name": "Saptari",
+          "nameNe": "सप्तरी",
+          "municipalities": [
+            {
+              "code": "M241",
+              "name": "Bodebarsain Municipality",
+              "nameNe": "बोदेबरसाईन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M242",
+              "name": "Dakneshwori Municipality",
+              "nameNe": "डाक्नेश्वरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M243",
+              "name": "Hanumannagar Kankalini Municipality",
+              "nameNe": "हनुमाननगर कङ्‌कालिनी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M244",
+              "name": "Kanchanrup Municipality",
+              "nameNe": "कञ्चनरुप नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M245",
+              "name": "Khadak Municipality",
+              "nameNe": "खडक नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M246",
+              "name": "Shambhunath Municipality",
+              "nameNe": "शम्भुनाथ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M247",
+              "name": "Saptakoshi Municipality",
+              "nameNe": "सप्तकोशी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M248",
+              "name": "Surunga Municipality",
+              "nameNe": "सुरुङ्‍गा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M249",
+              "name": "Rajbiraj Municipality",
+              "nameNe": "राजविराज नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 16
+            },
+            {
+              "code": "M250",
+              "name": "Agnisaira Krishnasavaran Rural Municipality",
+              "nameNe": "अग्निसाइर कृष्णासरवन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M251",
+              "name": "Balan-Bihul Rural Municipality",
+              "nameNe": "बलान-बिहुल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M252",
+              "name": "Rajgadh Rural Municipality",
+              "nameNe": "राजगढ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M253",
+              "name": "Bishnupur Rural Municipality",
+              "nameNe": "बिष्णुपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M254",
+              "name": "Chhinnamasta Rural Municipality",
+              "nameNe": "छिन्नमस्ता गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M255",
+              "name": "Mahadeva Rural Municipality",
+              "nameNe": "महादेवा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M256",
+              "name": "Rupani Rural Municipality",
+              "nameNe": "रुपनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M257",
+              "name": "Tilathi Koiladi Rural Municipality",
+              "nameNe": "तिलाठी कोईलाडी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M258",
+              "name": "Tirhut Rural Municipality",
+              "nameNe": "तिरहुत गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D22",
+          "name": "Mahottari",
+          "nameNe": "महोत्तरी",
+          "municipalities": [
+            {
+              "code": "M259",
+              "name": "Aaurahi Municipality",
+              "nameNe": "औरही नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M260",
+              "name": "Balawa Municipality",
+              "nameNe": "बलवा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M261",
+              "name": "Bardibas Municipality",
+              "nameNe": "बर्दिबास नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M262",
+              "name": "Bhangaha Municipality",
+              "nameNe": "भँगाहा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M263",
+              "name": "Gaushala Municipality",
+              "nameNe": "गौशाला नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M264",
+              "name": "Jaleshor Municipality",
+              "nameNe": "जलेश्वर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M265",
+              "name": "Loharpatti Municipality",
+              "nameNe": "लोहरपट्टी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M266",
+              "name": "Manara Shiswa Municipality",
+              "nameNe": "मनरा शिसवा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M267",
+              "name": "Matihani Municipality",
+              "nameNe": "मटिहानी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M268",
+              "name": "Ramgopalpur Municipality",
+              "nameNe": "रामगोपालपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M269",
+              "name": "Ekdara Rural Municipality",
+              "nameNe": "एकडारा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M270",
+              "name": "Mahottari Rural Municipality",
+              "nameNe": "महोत्तरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M271",
+              "name": "Pipara Rural Municipality",
+              "nameNe": "पिपरा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M272",
+              "name": "Samsi Rural Municipality",
+              "nameNe": "साम्सी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M273",
+              "name": "Sonama Rural Municipality",
+              "nameNe": "सोनमा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "P3",
+      "name": "Bagmati Province",
+      "nameNe": "बाग्मती",
+      "districts": [
+        {
+          "code": "D23",
+          "name": "Bhaktapur",
+          "nameNe": "भक्तपुर",
+          "municipalities": [
+            {
+              "code": "M274",
+              "name": "Bhaktapur Municipality",
+              "nameNe": "भक्तपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M275",
+              "name": "Changunarayan Municipality",
+              "nameNe": "चाँगुनारायण नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M276",
+              "name": "Suryabinayak Municipality",
+              "nameNe": "सूर्यविनायक नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M277",
+              "name": "Madhyapur Thimi Municipality",
+              "nameNe": "मध्यपुर थिमी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D24",
+          "name": "Chitwan",
+          "nameNe": "चितवन",
+          "municipalities": [
+            {
+              "code": "M278",
+              "name": "Bharatpur Metropolitan City",
+              "nameNe": "भरतपुर महानगरपालिका",
+              "category": "METROPOLITAN_CITY",
+              "wardCount": 29
+            },
+            {
+              "code": "M279",
+              "name": "Kalika Municipality",
+              "nameNe": "कालिका नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M280",
+              "name": "Khairhani Municipality",
+              "nameNe": "खैरहनी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M281",
+              "name": "Madi Municipality",
+              "nameNe": "माडी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M282",
+              "name": "Ratnagar Municipality",
+              "nameNe": "रत्ननगर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 16
+            },
+            {
+              "code": "M283",
+              "name": "Rapti Municipality",
+              "nameNe": "राप्ती नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M284",
+              "name": "Ichchhakamana Rural Municipality",
+              "nameNe": "इच्छाकामना गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D25",
+          "name": "Dhading",
+          "nameNe": "धादिंङ्ग",
+          "municipalities": [
+            {
+              "code": "M285",
+              "name": "Dhunibeshi Municipality",
+              "nameNe": "धुनीबेंशी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M286",
+              "name": "Nilkantha Municipality",
+              "nameNe": "निलकण्ठ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M287",
+              "name": "Khaniyabas Rural Municipality",
+              "nameNe": "खनियाबास गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M288",
+              "name": "Gajuri Rural Municipality",
+              "nameNe": "गजुरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M289",
+              "name": "Galchhi Rural Municipality",
+              "nameNe": "गल्छी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M290",
+              "name": "Gangajamuna Rural Municipality",
+              "nameNe": "गङ्गाजमुना गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M291",
+              "name": "Jwalamukhi Rural Municipality",
+              "nameNe": "ज्वालामूखी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M292",
+              "name": "Thakre Rural Municipality",
+              "nameNe": "थाक्रे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M293",
+              "name": "Netrawati Dabjong Rural Municipality",
+              "nameNe": "नेत्रावती डबजोङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M294",
+              "name": "Benighat Rorang Rural Municipality",
+              "nameNe": "बेनीघाट रोराङ्ग गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M295",
+              "name": "Rubi Valley Rural Municipality",
+              "nameNe": "रुवी भ्याली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M296",
+              "name": "Siddhalek Rural Municipality",
+              "nameNe": "सिद्धलेक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M297",
+              "name": "Tripurasundari Rural Municipality",
+              "nameNe": "त्रिपुरासुन्दरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D26",
+          "name": "Dolakha",
+          "nameNe": "दोलखा",
+          "municipalities": [
+            {
+              "code": "M298",
+              "name": "Bhimeswor Municipality",
+              "nameNe": "भिमेश्वर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M299",
+              "name": "Jiri Municipality",
+              "nameNe": "जिरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M300",
+              "name": "Kalinchok Rural Municipality",
+              "nameNe": "कालिन्चोक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M301",
+              "name": "Melung Rural Municipality",
+              "nameNe": "मेलुङ्ग गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M302",
+              "name": "Bigu Rural Municipality",
+              "nameNe": "विगु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M303",
+              "name": "Gaurishankar Rural Municipality",
+              "nameNe": "गौरीशङ्कर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M304",
+              "name": "Baiteshowr Rural Municipality",
+              "nameNe": "वैतेश्वर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M305",
+              "name": "Sailung Rural Municipality",
+              "nameNe": "शैलुङ्ग गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M306",
+              "name": "Tamakoshi Rural Municipality",
+              "nameNe": "तामाकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D27",
+          "name": "Kathmandu",
+          "nameNe": "काठमाडौँ",
+          "municipalities": [
+            {
+              "code": "M307",
+              "name": "Kathmandu Metropolitan City",
+              "nameNe": "काठमाण्डौं महानगरपालिका",
+              "category": "METROPOLITAN_CITY",
+              "wardCount": 32
+            },
+            {
+              "code": "M308",
+              "name": "Gokarneshwar Municipality",
+              "nameNe": "गोकर्णेश्वर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M309",
+              "name": "Kirtipur Municipality",
+              "nameNe": "कीर्तिपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M310",
+              "name": "Kageshwari-Manohara Municipality",
+              "nameNe": "कागेश्वरी मनोहरा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M311",
+              "name": "Chandragiri Municipality",
+              "nameNe": "चन्द्रागिरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 15
+            },
+            {
+              "code": "M312",
+              "name": "Tokha Municipality",
+              "nameNe": "टोखा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M313",
+              "name": "Tarakeshwar Municipality",
+              "nameNe": "तारकेश्वर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M314",
+              "name": "Dakshinkali Municipality",
+              "nameNe": "दक्षिणकाली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M315",
+              "name": "Nagarjun Municipality",
+              "nameNe": "नागार्जुन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M316",
+              "name": "Budhalikantha Municipality",
+              "nameNe": "बुढानिलकण्ठ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M317",
+              "name": "Shankharapur Municipality",
+              "nameNe": "शङ्खरापुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D28",
+          "name": "Kavrepalanchok",
+          "nameNe": "काभ्रेपलान्चोक",
+          "municipalities": [
+            {
+              "code": "M318",
+              "name": "Dhulikhel Municipality",
+              "nameNe": "धुलिखेल नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M319",
+              "name": "Namobuddha Municipality",
+              "nameNe": "नमोबुद्ध नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M320",
+              "name": "Panauti Municipality",
+              "nameNe": "पनौती नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M321",
+              "name": "Panchkhal Municipality",
+              "nameNe": "पाँचखाल नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M322",
+              "name": "Banepa Municipality",
+              "nameNe": "बनेपा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M323",
+              "name": "Mandandeupur Municipality",
+              "nameNe": "मण्डनदेउपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M324",
+              "name": "Khani Khola Rural Municipality",
+              "nameNe": "खानीखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M325",
+              "name": "Chauri Deurali Rural Municipality",
+              "nameNe": "चौंरीदेउराली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M326",
+              "name": "Temal Rural Municipality",
+              "nameNe": "तेमाल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M327",
+              "name": "Bethanchok Rural Municipality",
+              "nameNe": "बेथानचोक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M328",
+              "name": "Bhumlu Rural Municipality",
+              "nameNe": "भुम्लु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M329",
+              "name": "Mahabharat Rural Municipality",
+              "nameNe": "महाभारत गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M330",
+              "name": "Roshi Rural Municipality",
+              "nameNe": "रोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 12
+            }
+          ]
+        },
+        {
+          "code": "D29",
+          "name": "Lalitpur",
+          "nameNe": "ललितपुर",
+          "municipalities": [
+            {
+              "code": "M331",
+              "name": "Lalitpur Metropolitan City",
+              "nameNe": "ललितपुर महानगरपालिका",
+              "category": "METROPOLITAN_CITY",
+              "wardCount": 29
+            },
+            {
+              "code": "M332",
+              "name": "Mahalaxmi Municipality",
+              "nameNe": "महालक्ष्मी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M333",
+              "name": "Godawari Municipality",
+              "nameNe": "गोदावरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M334",
+              "name": "Konjyosom Rural Municipality",
+              "nameNe": "कोन्ज्योसोम गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M335",
+              "name": "Bagmati Rural Municipality",
+              "nameNe": "बागमती गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M336",
+              "name": "Mahankal Rural Municipality",
+              "nameNe": "महाङ्काल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D30",
+          "name": "Makwanpur",
+          "nameNe": "मकवानपुर",
+          "municipalities": [
+            {
+              "code": "M337",
+              "name": "Hetauda Sub-Metropolitan City",
+              "nameNe": "हेटौडा उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 19
+            },
+            {
+              "code": "M338",
+              "name": "Thaha Municipality",
+              "nameNe": "थाहा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M339",
+              "name": "Bhimphedi Rural Municipality",
+              "nameNe": "भिमफेदी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M340",
+              "name": "Makawanpurgadhi Rural Municipality",
+              "nameNe": "मकवानपुरगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M341",
+              "name": "Manahari Rural Municipality",
+              "nameNe": "मनहरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M342",
+              "name": "Raksirang Rural Municipality",
+              "nameNe": "राक्सिराङ्ग गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M343",
+              "name": "Bakaiya Rural Municipality",
+              "nameNe": "बकैया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M344",
+              "name": "Bagmati Rural Municipality",
+              "nameNe": "बाग्मति गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M345",
+              "name": "Kailash Rural Municipality",
+              "nameNe": "कैलाश गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M346",
+              "name": "Indrasarowar Rural Municipality",
+              "nameNe": "इन्द्रसरोबर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D31",
+          "name": "Nuwakot",
+          "nameNe": "नुवाकोट",
+          "municipalities": [
+            {
+              "code": "M347",
+              "name": "Bidur Municipality",
+              "nameNe": "विदुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M348",
+              "name": "Belkotgadhi Municipality",
+              "nameNe": "बेलकोटगढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M349",
+              "name": "Kakani Rural Municipality",
+              "nameNe": "ककनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M350",
+              "name": "Panchakanya Rural Municipality",
+              "nameNe": "पञ्चकन्या गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M351",
+              "name": "Likhu Rural Municipality",
+              "nameNe": "लिखु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M352",
+              "name": "Dupcheshwar Rural Municipality",
+              "nameNe": "दुप्चेश्वर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M353",
+              "name": "Shivapuri Rural Municipality",
+              "nameNe": "शिवपुरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M354",
+              "name": "Tadi Rural Municipality",
+              "nameNe": "तादी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M355",
+              "name": "Suryagadhi Rural Municipality",
+              "nameNe": "सुर्यगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M356",
+              "name": "Tarkeshwar Rural Municipality",
+              "nameNe": "तारकेश्वर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M357",
+              "name": "Kispang Rural Municipality",
+              "nameNe": "किस्पाङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M358",
+              "name": "Myagang Rural Municipality",
+              "nameNe": "म्यगङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D32",
+          "name": "Ramechap",
+          "nameNe": "रामेछाप",
+          "municipalities": [
+            {
+              "code": "M359",
+              "name": "Manthali Municipality",
+              "nameNe": "मन्थली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M360",
+              "name": "Ramechhap Municipality",
+              "nameNe": "रामेछाप नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M361",
+              "name": "Umakunda Rural Municipality",
+              "nameNe": "उमाकुण्ड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M362",
+              "name": "Khandadevi Rural Municipality",
+              "nameNe": "खाँडादेवी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M363",
+              "name": "Doramba Rural Municipality",
+              "nameNe": "दोरम्बा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M364",
+              "name": "Gokulganga Rural Municipality",
+              "nameNe": "गोकुलगङ्गा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M365",
+              "name": "LikhuTamakoshi Rural Municipality",
+              "nameNe": "लिखु तामाकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M366",
+              "name": "Sunapati Rural Municipality",
+              "nameNe": "सुनापती गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D33",
+          "name": "Rasuwa",
+          "nameNe": "रसुवा",
+          "municipalities": [
+            {
+              "code": "M367",
+              "name": "Kalika Rural Municipality",
+              "nameNe": "कालिका गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M368",
+              "name": "Gosaikunda Rural Municipality",
+              "nameNe": "गोसाईकुण्ड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M369",
+              "name": "Naukunda Rural Municipality",
+              "nameNe": "नौकुण्ड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M370",
+              "name": "Parbatikunda Rural Municipality",
+              "nameNe": "आमाछोदिङमो गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M371",
+              "name": "Uttargaya Rural Municipality",
+              "nameNe": "उत्तरगया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D34",
+          "name": "Sindhuli",
+          "nameNe": "सिन्धुली",
+          "municipalities": [
+            {
+              "code": "M372",
+              "name": "Kamalamai Municipality",
+              "nameNe": "कमलामाई नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M373",
+              "name": "Dudhauli Municipality",
+              "nameNe": "दुधौली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M374",
+              "name": "Sunkoshi Rural Municipality",
+              "nameNe": "सुनकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M375",
+              "name": "Hariharpurgadhi Rural Municipality",
+              "nameNe": "हरिहरपुरगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M376",
+              "name": "Tinpatan Rural Municipality",
+              "nameNe": "तीनपाटन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M377",
+              "name": "Marin Rural Municipality",
+              "nameNe": "मरिण गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M378",
+              "name": "Golanjor Rural Municipality",
+              "nameNe": "गोलन्जर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M379",
+              "name": "Phikkal Rural Municipality",
+              "nameNe": "फिक्कल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M380",
+              "name": "Ghyanglekh Rural Municipality",
+              "nameNe": "घ्याङलेख गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D35",
+          "name": "Sindhupalchok",
+          "nameNe": "सिन्धुपाल्चोक",
+          "municipalities": [
+            {
+              "code": "M381",
+              "name": "Chautara Sangachowkgadi Municipality",
+              "nameNe": "चौतारा साँगाचोकगढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M382",
+              "name": "Bahrabise Municipality",
+              "nameNe": "बाह्रविसे नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M383",
+              "name": "Melamchi Municipality",
+              "nameNe": "मेलम्ची नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M384",
+              "name": "Balephi Rural Municipality",
+              "nameNe": "बलेफी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M385",
+              "name": "Sunkoshi Rural Municipality",
+              "nameNe": "सुनकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M386",
+              "name": "Indrawati Rural Municipality",
+              "nameNe": "ईन्द्रावती गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M387",
+              "name": "Jugal Rural Municipality",
+              "nameNe": "जुगल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M388",
+              "name": "Panchpokhari Rural Municipality",
+              "nameNe": "पाँचपोखरी थाङपाल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M389",
+              "name": "Bhotekoshi Rural Municipality",
+              "nameNe": "भोटेकोशी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M390",
+              "name": "Lisankhu Rural Municipality",
+              "nameNe": "लिसङ्खु पाखर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M391",
+              "name": "Helambu Rural Municipality",
+              "nameNe": "हेलम्बु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M392",
+              "name": "Tripurasundari Rural Municipality",
+              "nameNe": "त्रिपुरासुन्दरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "P4",
+      "name": "Gandaki Province",
+      "nameNe": "गण्डकी",
+      "districts": [
+        {
+          "code": "D36",
+          "name": "Baglung",
+          "nameNe": "बागलुङ",
+          "municipalities": [
+            {
+              "code": "M393",
+              "name": "Baglung Municipality",
+              "nameNe": "बागलुङ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M394",
+              "name": "Dhorpatan Municipality",
+              "nameNe": "ढोरपाटन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M395",
+              "name": "Galkot Municipality",
+              "nameNe": "गल्कोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M396",
+              "name": "Jaimuni Municipality",
+              "nameNe": "जैमूनी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M397",
+              "name": "Bareng Rural Municipality",
+              "nameNe": "वरेङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M398",
+              "name": "Khathekhola Rural Municipality",
+              "nameNe": "काठेखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M399",
+              "name": "Taman Khola Rural Municipality",
+              "nameNe": "तमानखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M400",
+              "name": "Tara Khola Rural Municipality",
+              "nameNe": "ताराखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M401",
+              "name": "Nishi Khola Rural Municipality",
+              "nameNe": "निसीखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M402",
+              "name": "Badigad Rural Municipality",
+              "nameNe": "वडिगाड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            }
+          ]
+        },
+        {
+          "code": "D37",
+          "name": "Gorkha",
+          "nameNe": "गोरखा",
+          "municipalities": [
+            {
+              "code": "M403",
+              "name": "Gorkha Municipality",
+              "nameNe": "गोरखा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M404",
+              "name": "Palungtar Municipality",
+              "nameNe": "पालुङटार नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M405",
+              "name": "Sulikot Rural Municipality",
+              "nameNe": "बारपाक सुलिकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M406",
+              "name": "Siranchowk Rural Municipality",
+              "nameNe": "सिरानचोक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M407",
+              "name": "Ajirkot Rural Municipality",
+              "nameNe": "अजिरकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M408",
+              "name": "Chumnubri Rural Municipality",
+              "nameNe": "चुमनुव्री गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M409",
+              "name": "Dharche Rural Municipality",
+              "nameNe": "धार्चे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M410",
+              "name": "Bhimsen Thapa Rural Municipality",
+              "nameNe": "भिमसेनथापा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M411",
+              "name": "Sahid Lakhan Rural Municipality",
+              "nameNe": "शहिद लखन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M412",
+              "name": "Aarughat Rural Municipality",
+              "nameNe": "आरूघाट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M413",
+              "name": "Gandaki Rural Municipality",
+              "nameNe": "गण्डकी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            }
+          ]
+        },
+        {
+          "code": "D38",
+          "name": "Kaski",
+          "nameNe": "कास्की",
+          "municipalities": [
+            {
+              "code": "M414",
+              "name": "Pokhara Metropolitan City",
+              "nameNe": "पोखरा महानगरपालिका",
+              "category": "METROPOLITAN_CITY",
+              "wardCount": 33
+            },
+            {
+              "code": "M415",
+              "name": "Annapurna Rural Municipality",
+              "nameNe": "अन्नपूर्ण गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M416",
+              "name": "Machhapuchchhre Rural Municipality",
+              "nameNe": "माछापुच्छ्रे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M417",
+              "name": "Madi Rural Municipality",
+              "nameNe": "मादी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M418",
+              "name": "Rupa Rural Municipality",
+              "nameNe": "रूपा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D39",
+          "name": "Lamjung",
+          "nameNe": "लमजुङ",
+          "municipalities": [
+            {
+              "code": "M419",
+              "name": "Besisahar Municipality",
+              "nameNe": "बेसीशहर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M420",
+              "name": "Madhya Nepal Municipality",
+              "nameNe": "मध्यनेपाल नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M421",
+              "name": "Rainas Municipality",
+              "nameNe": "रारइनास नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M422",
+              "name": "Sundarbazar Municipality",
+              "nameNe": "सुन्दरबजार नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M423",
+              "name": "Dordi Rural Municipality",
+              "nameNe": "दोर्दी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M424",
+              "name": "Dudhpokhari Rural Municipality",
+              "nameNe": "दूधपोखरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M425",
+              "name": "Kwhlosothar Rural Municipality",
+              "nameNe": "क्व्होलासोथार गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M426",
+              "name": "Marsyangdi Rural Municipality",
+              "nameNe": "मर्स्याङदी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D40",
+          "name": "Manang",
+          "nameNe": "मनाङ",
+          "municipalities": [
+            {
+              "code": "M427",
+              "name": "Chame Rural Municipality",
+              "nameNe": "चामे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M428",
+              "name": "Nason Rural Municipality",
+              "nameNe": "नासोँ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M429",
+              "name": "NarpaBhumi Rural Municipality",
+              "nameNe": "नार्पा भूमि गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M430",
+              "name": "Manang Ngisyang Rural Municipality",
+              "nameNe": "मनाङ ङिस्याङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D41",
+          "name": "Mustang",
+          "nameNe": "मुस्ताङ",
+          "municipalities": [
+            {
+              "code": "M431",
+              "name": "Gharpajhong Rural Municipality",
+              "nameNe": "घरपझोङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M432",
+              "name": "Thasang Rural Municipality",
+              "nameNe": "थासाङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M433",
+              "name": "Barhagaun Muktichhetra Rural Municipality",
+              "nameNe": "वारागुङ मुक्तिक्षेत्र गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M434",
+              "name": "Lomanthang Rural Municipality",
+              "nameNe": "लोमन्थाङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M435",
+              "name": "Lo-Ghekar Damodarkunda Rural Municipality",
+              "nameNe": "लो-घेकर दामोदरकुण्ड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D42",
+          "name": "Myagdi",
+          "nameNe": "म्याग्दी",
+          "municipalities": [
+            {
+              "code": "M436",
+              "name": "Beni Municipality",
+              "nameNe": "बेनी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M437",
+              "name": "Annapurna Rural Municipality",
+              "nameNe": "अन्नपुर्ण गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M438",
+              "name": "Dhaulagiri Rural Municipality",
+              "nameNe": "धवलागिरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M439",
+              "name": "Mangala Rural Municipality",
+              "nameNe": "मंगला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M440",
+              "name": "Malika Rural Municipality",
+              "nameNe": "मालिका गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M441",
+              "name": "Raghuganga Rural Municipality",
+              "nameNe": "रघुगंगा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            }
+          ]
+        },
+        {
+          "code": "D43",
+          "name": "Nawalpur",
+          "nameNe": "नवलपुर",
+          "municipalities": [
+            {
+              "code": "M442",
+              "name": "Kawasoti Municipality",
+              "nameNe": "कावासोती नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 17
+            },
+            {
+              "code": "M443",
+              "name": "Gaindakot Municipality",
+              "nameNe": "गैडाकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 18
+            },
+            {
+              "code": "M444",
+              "name": "Devachuli Municipality",
+              "nameNe": "देवचुली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 17
+            },
+            {
+              "code": "M445",
+              "name": "Madhya Bindu Municipality",
+              "nameNe": "मध्यविन्दु नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 15
+            },
+            {
+              "code": "M446",
+              "name": "Baudikali Rural Municipality",
+              "nameNe": "बौदीकाली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M447",
+              "name": "Bulingtar Rural Municipality",
+              "nameNe": "बुलिङटार गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M448",
+              "name": "Binayi Tribeni Rural Municipality",
+              "nameNe": "विनयी त्रिवेणी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M449",
+              "name": "Hupsekot Rural Municipality",
+              "nameNe": "हुप्सेकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D44",
+          "name": "Parwat",
+          "nameNe": "पर्वत",
+          "municipalities": [
+            {
+              "code": "M450",
+              "name": "Kushma Municipality",
+              "nameNe": "कुश्मा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M451",
+              "name": "Phalewas Municipality",
+              "nameNe": "फलेवास नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M452",
+              "name": "Jaljala Rural Municipality",
+              "nameNe": "जलजला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M453",
+              "name": "Paiyun Rural Municipality",
+              "nameNe": "पैयूं गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M454",
+              "name": "Mahashila Rural Municipality",
+              "nameNe": "महाशिला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M455",
+              "name": "Modi Rural Municipality",
+              "nameNe": "मोदी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M456",
+              "name": "Bihadi Rural Municipality",
+              "nameNe": "विहादी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D45",
+          "name": "Syangja",
+          "nameNe": "स्याङग्जा",
+          "municipalities": [
+            {
+              "code": "M457",
+              "name": "Galyang Municipality",
+              "nameNe": "गल्याङ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M458",
+              "name": "Chapakot Municipality",
+              "nameNe": "चापाकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M459",
+              "name": "Putalibazar Municipality",
+              "nameNe": "पुतलीबजार नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M460",
+              "name": "Bheerkot Municipality",
+              "nameNe": "भीरकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M461",
+              "name": "Waling Municipality",
+              "nameNe": "वालिङ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M462",
+              "name": "Arjun Chaupari Rural Municipality",
+              "nameNe": "अर्जुनचौपारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M463",
+              "name": "Aandhikhola Rural Municipality",
+              "nameNe": "आँधिखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M464",
+              "name": "Kaligandaki Rural Municipality",
+              "nameNe": "कालीगण्डकी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M465",
+              "name": "Phedikhola Rural Municipality",
+              "nameNe": "फेदीखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M466",
+              "name": "Harinas Rural Municipality",
+              "nameNe": "हरिनास गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M467",
+              "name": "Biruwa Rural Municipality",
+              "nameNe": "बिरुवा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            }
+          ]
+        },
+        {
+          "code": "D46",
+          "name": "Tanahun",
+          "nameNe": "तनहुँ",
+          "municipalities": [
+            {
+              "code": "M468",
+              "name": "Bhanu Municipality",
+              "nameNe": "भानु नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M469",
+              "name": "Bhimad Municipality",
+              "nameNe": "भिमाद नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M470",
+              "name": "Byas Municipality",
+              "nameNe": "व्यास नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M471",
+              "name": "Suklagandaki Municipality",
+              "nameNe": "शुक्लागण्डकी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M472",
+              "name": "AnbuKhaireni Rural Municipality",
+              "nameNe": "आँबुखैरेनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M473",
+              "name": "Devghat Rural Municipality",
+              "nameNe": "देवघाट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M474",
+              "name": "Bandipur Rural Municipality",
+              "nameNe": "वन्दिपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M475",
+              "name": "Rishing Rural Municipality",
+              "nameNe": "ऋषिङ्ग गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M476",
+              "name": "Ghiring Rural Municipality",
+              "nameNe": "घिरिङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M477",
+              "name": "Myagde Rural Municipality",
+              "nameNe": "म्याग्दे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "P5",
+      "name": "Lumbini Province",
+      "nameNe": "लुम्बिनी",
+      "districts": [
+        {
+          "code": "D47",
+          "name": "Kapilvastu",
+          "nameNe": "कपिलवस्तु",
+          "municipalities": [
+            {
+              "code": "M478",
+              "name": "Kapilvastu Municipality",
+              "nameNe": "कपिलवस्तु नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M479",
+              "name": "Banganga Municipality",
+              "nameNe": "बाणगंगा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M480",
+              "name": "Buddhabhumi Municipality",
+              "nameNe": "बुद्धभुमी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M481",
+              "name": "Shivaraj Municipality",
+              "nameNe": "शिवराज नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M482",
+              "name": "Krishnanagar Municipality",
+              "nameNe": "कृष्णनगर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M483",
+              "name": "Maharajgunj Municipality",
+              "nameNe": "महाराजगंज नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M484",
+              "name": "Mayadevi Rural Municipality",
+              "nameNe": "मायादेवी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M485",
+              "name": "Yashodhara Rural Municipality",
+              "nameNe": "यसोधरा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M486",
+              "name": "Suddhodan Rural Municipality",
+              "nameNe": "सुद्धोधन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M487",
+              "name": "Bijaynagar Rural Municipality",
+              "nameNe": "विजयनगर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D48",
+          "name": "Parasi",
+          "nameNe": "परासी",
+          "municipalities": [
+            {
+              "code": "M488",
+              "name": "Bardaghat Municipality",
+              "nameNe": "बर्दघाट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 16
+            },
+            {
+              "code": "M489",
+              "name": "Ramgram Municipality",
+              "nameNe": "रामग्राम नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 18
+            },
+            {
+              "code": "M490",
+              "name": "Sunwal Municipality",
+              "nameNe": "सुनवल नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M491",
+              "name": "Susta Rural Municipality",
+              "nameNe": "सुस्ता गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M492",
+              "name": "Palhi Nandan Rural Municipality",
+              "nameNe": "पाल्हीनन्दन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M493",
+              "name": "Pratappur Rural Municipality",
+              "nameNe": "प्रतापपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M494",
+              "name": "Sarawal Rural Municipality",
+              "nameNe": "सरावल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D49",
+          "name": "Rupandehi",
+          "nameNe": "रुपन्देही",
+          "municipalities": [
+            {
+              "code": "M495",
+              "name": "Butwal Sub-Metropolitan City",
+              "nameNe": "बुटवल उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 19
+            },
+            {
+              "code": "M496",
+              "name": "Devdaha Municipality",
+              "nameNe": "देवदह नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M497",
+              "name": "Lumbini Sanskritik Municipality",
+              "nameNe": "लुम्बिनी सांस्कृतिक नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M498",
+              "name": "Sainamaina Municipality",
+              "nameNe": "सैनामैना नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M499",
+              "name": "Siddharthanagar Municipality",
+              "nameNe": "सिद्धार्थनगर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M500",
+              "name": "Tilottama Municipality",
+              "nameNe": "तिलोत्तमा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 17
+            },
+            {
+              "code": "M501",
+              "name": "Gaidahawa Rural Municipality",
+              "nameNe": "गैडहवा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M502",
+              "name": "Kanchan Rural Municipality",
+              "nameNe": "कन्चन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M503",
+              "name": "Kotahimai Rural Municipality",
+              "nameNe": "कोटहीमाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M504",
+              "name": "Marchawari Rural Municipality",
+              "nameNe": "मर्चवारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M505",
+              "name": "Mayadevi Rural Municipality",
+              "nameNe": "मायादेवी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M506",
+              "name": "Omsatiya Rural Municipality",
+              "nameNe": "ओमसतिया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M507",
+              "name": "Rohini Rural Municipality",
+              "nameNe": "रोहिणी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M508",
+              "name": "Sammarimai Rural Municipality",
+              "nameNe": "सम्मरीमाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M509",
+              "name": "Siyari Rural Municipality",
+              "nameNe": "सियारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M510",
+              "name": "Suddodhan Rural Municipality",
+              "nameNe": "शुद्धोधन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D50",
+          "name": "Arghakhanchi",
+          "nameNe": "अर्घाखाँची",
+          "municipalities": [
+            {
+              "code": "M511",
+              "name": "Sandhikharka Municipality",
+              "nameNe": "सन्धिखर्क नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M512",
+              "name": "Sitganga Municipality",
+              "nameNe": "शितगंगा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M513",
+              "name": "Bhumikasthan Municipality",
+              "nameNe": "भूमिकास्थान नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M514",
+              "name": "Chhatradev Rural Municipality",
+              "nameNe": "छत्रदेव गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M515",
+              "name": "Panini Rural Municipality",
+              "nameNe": "पाणिनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M516",
+              "name": "Malarani Rural Municipality",
+              "nameNe": "मालारानी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D51",
+          "name": "Gulmi",
+          "nameNe": "गुल्मी",
+          "municipalities": [
+            {
+              "code": "M517",
+              "name": "Resunga Municipality",
+              "nameNe": "रेसुङ्गा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M518",
+              "name": "Musikot Municipality",
+              "nameNe": "मुसिकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M519",
+              "name": "Rurukshetra Rural Municipality",
+              "nameNe": "रुरुक्षेत्र गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M520",
+              "name": "Chhatrakot Rural Municipality",
+              "nameNe": "छत्रकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M521",
+              "name": "Gulmidarbar Rural Municipality",
+              "nameNe": "गुल्मी दरबार गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M522",
+              "name": "Chandrakot Rural Municipality",
+              "nameNe": "चन्द्रकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M523",
+              "name": "Satyawati Rural Municipality",
+              "nameNe": "सत्यवती गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M524",
+              "name": "Dhurkot Rural Municipality",
+              "nameNe": "धुर्कोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M525",
+              "name": "Kaligandaki Rural Municipality",
+              "nameNe": "कालीगण्डकी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M526",
+              "name": "Isma Rural Municipality",
+              "nameNe": "ईस्मा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M527",
+              "name": "Malika Rural Municipality",
+              "nameNe": "मालिका गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M528",
+              "name": "Madane Rural Municipality",
+              "nameNe": "मदाने गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D52",
+          "name": "Palpa",
+          "nameNe": "पाल्पा",
+          "municipalities": [
+            {
+              "code": "M529",
+              "name": "Tansen Municipality",
+              "nameNe": "तानसेन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M530",
+              "name": "Rampur Municipality",
+              "nameNe": "रामपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M531",
+              "name": "Rainadevi Chhahara Rural Municipality",
+              "nameNe": "रैनादेवी छहरा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M532",
+              "name": "Ripdikot Rural Municipality",
+              "nameNe": "रिब्दिकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M533",
+              "name": "Bagnaskali Rural Municipality",
+              "nameNe": "बगनासकाली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M534",
+              "name": "Rambha Rural Municipality",
+              "nameNe": "रम्भा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M535",
+              "name": "Purbakhola Rural Municipality",
+              "nameNe": "पूर्वखोला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M536",
+              "name": "Nisdi Rural Municipality",
+              "nameNe": "निस्दी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M537",
+              "name": "Mathagadhi Rural Municipality",
+              "nameNe": "माथागढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M538",
+              "name": "Tinahu Rural Municipality",
+              "nameNe": "तिनाउ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D53",
+          "name": "Dang",
+          "nameNe": "दाङ",
+          "municipalities": [
+            {
+              "code": "M539",
+              "name": "Ghorahi Sub-Metropolitan City",
+              "nameNe": "घोराही उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 19
+            },
+            {
+              "code": "M540",
+              "name": "Tulsipur Sub-Metropolitan City",
+              "nameNe": "तुल्सीपुर उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 19
+            },
+            {
+              "code": "M541",
+              "name": "Lamahi Municipality",
+              "nameNe": "लमही नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M542",
+              "name": "Gadhawa Rural Municipality",
+              "nameNe": "गढवा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M543",
+              "name": "Rajpur Rural Municipality",
+              "nameNe": "राजपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M544",
+              "name": "Shantinagar Rural Municipality",
+              "nameNe": "शान्तिनगर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M545",
+              "name": "Rapti Rural Municipality",
+              "nameNe": "राप्ती गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M546",
+              "name": "Banglachuli Rural Municipality",
+              "nameNe": "बंगलाचुली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M547",
+              "name": "Dangisharan Rural Municipality",
+              "nameNe": "दंगीशरण गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M548",
+              "name": "Babai Rural Municipality",
+              "nameNe": "बबई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D54",
+          "name": "Pyuthan",
+          "nameNe": "प्युठान",
+          "municipalities": [
+            {
+              "code": "M549",
+              "name": "Sworgadwari Municipality",
+              "nameNe": "स्वर्गद्वारी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M550",
+              "name": "Pyuthan Municipality",
+              "nameNe": "प्यूठान नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M551",
+              "name": "Mandavi Rural Municipality",
+              "nameNe": "माण्डवी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M552",
+              "name": "Sarumarani Rural Municipality",
+              "nameNe": "सरुमारानी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M553",
+              "name": "Ayirawati Rural Municipality",
+              "nameNe": "ऐरावती गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M554",
+              "name": "Mallarani Rural Municipality",
+              "nameNe": "मल्लरानी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M555",
+              "name": "Jhimruk Rural Municipality",
+              "nameNe": "झिमरुक गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M556",
+              "name": "Naubahini Rural Municipality",
+              "nameNe": "नौवहिनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M557",
+              "name": "Gaumukhi Rural Municipality",
+              "nameNe": "गौमुखी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D55",
+          "name": "Rolpa",
+          "nameNe": "रोल्पा",
+          "municipalities": [
+            {
+              "code": "M558",
+              "name": "Rolpa Municipality",
+              "nameNe": "रोल्पा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M559",
+              "name": "Runtigadi Rural Municipality",
+              "nameNe": "रुन्टीगढी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M560",
+              "name": "Triveni Rural Municipality",
+              "nameNe": "त्रिवेणी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M561",
+              "name": "Sunil Smiriti Rural Municipality",
+              "nameNe": "सुनिल स्मृति गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M562",
+              "name": "Lungri Rural Municipality",
+              "nameNe": "लुङग्री गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M563",
+              "name": "Sunchhahari Rural Municipality",
+              "nameNe": "सुनछहरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M564",
+              "name": "Thawang Rural Municipality",
+              "nameNe": "थवाङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M565",
+              "name": "Madi Rural Municipality",
+              "nameNe": "माडी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M566",
+              "name": "GangaDev Rural Municipality",
+              "nameNe": "गंगादेव गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M567",
+              "name": "Pariwartan Rural Municipality",
+              "nameNe": "परिवर्तन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D56",
+          "name": "Eastern Rukum",
+          "nameNe": "पूर्वी रूकुम",
+          "municipalities": [
+            {
+              "code": "M568",
+              "name": "Putha Uttarganga Rural Municipality",
+              "nameNe": "पुथा उत्तरगंगा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M569",
+              "name": "Bhume Rural Municipality",
+              "nameNe": "भूमे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M570",
+              "name": "Sisne Rural Municipality",
+              "nameNe": "सिस्ने गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            }
+          ]
+        },
+        {
+          "code": "D57",
+          "name": "Banke",
+          "nameNe": "बाँके",
+          "municipalities": [
+            {
+              "code": "M571",
+              "name": "Nepalgunj Sub-Metropolitan City",
+              "nameNe": "नेपालगंज उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 23
+            },
+            {
+              "code": "M572",
+              "name": "Kohalpur Municipality",
+              "nameNe": "कोहलपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 15
+            },
+            {
+              "code": "M573",
+              "name": "Rapti-Sonari Rural Municipality",
+              "nameNe": "राप्ती सोनारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M574",
+              "name": "Narainapur Rural Municipality",
+              "nameNe": "नरैनापुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M575",
+              "name": "Duduwa Rural Municipality",
+              "nameNe": "डुडुवा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M576",
+              "name": "Janaki Rural Municipality",
+              "nameNe": "जानकी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M577",
+              "name": "Khajura Rural Municipality",
+              "nameNe": "खजुरा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M578",
+              "name": "Baijanath Rural Municipality",
+              "nameNe": "बैजनाथ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            }
+          ]
+        },
+        {
+          "code": "D58",
+          "name": "Bardiya",
+          "nameNe": "बर्दिया",
+          "municipalities": [
+            {
+              "code": "M579",
+              "name": "Gulariya Municipality",
+              "nameNe": "गुलरिया नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M580",
+              "name": "Rajapur Municipality",
+              "nameNe": "राजापुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M581",
+              "name": "Madhuwan Municipality",
+              "nameNe": "मधुवन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M582",
+              "name": "Thakurbaba Municipality",
+              "nameNe": "ठाकुरबाबा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M583",
+              "name": "Basgadhi Municipality",
+              "nameNe": "बाँसगढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M584",
+              "name": "Barbardiya Municipality",
+              "nameNe": "बारबर्दिया नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M585",
+              "name": "Badhaiyatal Rural Municipality",
+              "nameNe": "बढैयाताल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M586",
+              "name": "Geruwa Rural Municipality",
+              "nameNe": "गेरुवा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "P6",
+      "name": "Karnali Province",
+      "nameNe": "कर्णाली",
+      "districts": [
+        {
+          "code": "D59",
+          "name": "Western Rukum",
+          "nameNe": "रुकुम पश्चिम",
+          "municipalities": [
+            {
+              "code": "M587",
+              "name": "Aathabiskot Municipality",
+              "nameNe": "आठबिसकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M588",
+              "name": "Musikot Municipality",
+              "nameNe": "मुसिकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M589",
+              "name": "Chaurjahari Municipality",
+              "nameNe": "चौरजहारी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M590",
+              "name": "SaniBheri Rural Municipality",
+              "nameNe": "सानी भेरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M591",
+              "name": "Triveni Rural Municipality",
+              "nameNe": "त्रिवेणी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M592",
+              "name": "Banphikot Rural Municipality",
+              "nameNe": "बाँफिकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            }
+          ]
+        },
+        {
+          "code": "D60",
+          "name": "Salyan",
+          "nameNe": "सल्यान",
+          "municipalities": [
+            {
+              "code": "M593",
+              "name": "Kumakh Rural Municipality",
+              "nameNe": "कुमाख गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M594",
+              "name": "Kalimati Rural Municipality",
+              "nameNe": "कालिमाटी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M595",
+              "name": "Chhatreshwari Rural Municipality",
+              "nameNe": "छत्रेश्वरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M596",
+              "name": "Darma Rural Municipality",
+              "nameNe": "दार्मा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M597",
+              "name": "Kapurkot Rural Municipality",
+              "nameNe": "कपुरकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M598",
+              "name": "Triveni Rural Municipality",
+              "nameNe": "त्रिवेणी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M599",
+              "name": "Siddha Kumakh Rural Municipality",
+              "nameNe": "सिद्ध कुमाख गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M600",
+              "name": "Bagchaur Municipality",
+              "nameNe": "बागचौर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M601",
+              "name": "Shaarda Municipality",
+              "nameNe": "शारदा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 15
+            },
+            {
+              "code": "M602",
+              "name": "Bangad Kupinde Municipality",
+              "nameNe": "बनगाड कुपिण्डे नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            }
+          ]
+        },
+        {
+          "code": "D61",
+          "name": "Dolpa",
+          "nameNe": "डोल्पा",
+          "municipalities": [
+            {
+              "code": "M603",
+              "name": "Mudkechula Rural Municipality",
+              "nameNe": "मुड्केचुला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M604",
+              "name": "Kaike Rural Municipality",
+              "nameNe": "काईके गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M605",
+              "name": "She Phoksundo Rural Municipality",
+              "nameNe": "शे फोक्सुन्डो गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M606",
+              "name": "Jagadulla Rural Municipality",
+              "nameNe": "जगदुल्ला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M607",
+              "name": "Dolpo Buddha Rural Municipality",
+              "nameNe": "डोल्पो बुद्ध गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M608",
+              "name": "Chharka Tongsong Rural Municipality",
+              "nameNe": "छार्का ताङसोङ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M609",
+              "name": "Thuli Bheri Municipality",
+              "nameNe": "ठूली भेरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M610",
+              "name": "Tripurasundari Municipality",
+              "nameNe": "त्रिपुरासुन्दरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            }
+          ]
+        },
+        {
+          "code": "D62",
+          "name": "Humla",
+          "nameNe": "हुम्ला",
+          "municipalities": [
+            {
+              "code": "M611",
+              "name": "Simkot Rural Municipality",
+              "nameNe": "सिमकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M612",
+              "name": "Sarkegad Rural Municipality",
+              "nameNe": "सर्केगाड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M613",
+              "name": "Adanchuli Rural Municipality",
+              "nameNe": "अदानचुली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M614",
+              "name": "Kharpunath Rural Municipality",
+              "nameNe": "खार्पुनाथ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M615",
+              "name": "Tanjakot Rural Municipality",
+              "nameNe": "ताँजाकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M616",
+              "name": "Chankheli Rural Municipality",
+              "nameNe": "चंखेली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M617",
+              "name": "Namkha Rural Municipality",
+              "nameNe": "नाम्खा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D63",
+          "name": "Jumla",
+          "nameNe": "जुम्ला",
+          "municipalities": [
+            {
+              "code": "M618",
+              "name": "Tatopani Rural Municipality",
+              "nameNe": "तातोपानी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M619",
+              "name": "Patarasi Rural Municipality",
+              "nameNe": "पातारासी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M620",
+              "name": "Tila Rural Municipality",
+              "nameNe": "तिला गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M621",
+              "name": "Kanaka Sundari Rural Municipality",
+              "nameNe": "कनकासुन्दरी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M622",
+              "name": "Sinja Rural Municipality",
+              "nameNe": "सिंजा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M623",
+              "name": "Hima Rural Municipality",
+              "nameNe": "हिमा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M624",
+              "name": "Guthichaur Rural Municipality",
+              "nameNe": "गुठिचौर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M625",
+              "name": "Chandannath Municipality",
+              "nameNe": "चन्दननाथ नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            }
+          ]
+        },
+        {
+          "code": "D64",
+          "name": "Kalikot",
+          "nameNe": "कालिकोट",
+          "municipalities": [
+            {
+              "code": "M626",
+              "name": "Khandachakra Municipality",
+              "nameNe": "खाँडाचक्र नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M627",
+              "name": "Raskot Municipality",
+              "nameNe": "रास्कोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M628",
+              "name": "Tilagufa Municipality",
+              "nameNe": "तिलागुफा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M629",
+              "name": "Narharinath Rural Municipality",
+              "nameNe": "नरहरिनाथ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M630",
+              "name": "Palata Rural Municipality",
+              "nameNe": "पलाता गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M631",
+              "name": "Shubha Kalika Rural Municipality",
+              "nameNe": "शुभ कालीका गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M632",
+              "name": "Sanni Triveni Rural Municipality",
+              "nameNe": "सान्नी त्रिवेणी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M633",
+              "name": "Pachaljharana Rural Municipality",
+              "nameNe": "पचालझरना गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M634",
+              "name": "Mahawai Rural Municipality",
+              "nameNe": "महावै गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            }
+          ]
+        },
+        {
+          "code": "D65",
+          "name": "Mugu",
+          "nameNe": "मुगु",
+          "municipalities": [
+            {
+              "code": "M635",
+              "name": "Khatyad Rural Municipality",
+              "nameNe": "खत्याड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M636",
+              "name": "Soru Rural Municipality",
+              "nameNe": "सोरु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M637",
+              "name": "Mugum Karmarong Rural Municipality",
+              "nameNe": "मुगुम कार्मारोंग गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M638",
+              "name": "Chhayanath Rara Municipality",
+              "nameNe": "छायाँनाथ रारा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            }
+          ]
+        },
+        {
+          "code": "D66",
+          "name": "Surkhet",
+          "nameNe": "सुर्खेत",
+          "municipalities": [
+            {
+              "code": "M639",
+              "name": "Simta Rural Municipality",
+              "nameNe": "सिम्ता गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M640",
+              "name": "Barahatal Rural Municipality",
+              "nameNe": "बराहताल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M641",
+              "name": "Chaukune Rural Municipality",
+              "nameNe": "चौकुने गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M642",
+              "name": "Chingad Rural Municipality",
+              "nameNe": "चिङ्गाड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M643",
+              "name": "Gurbhakot Municipality",
+              "nameNe": "गुर्भाकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M644",
+              "name": "Birendranagar Municipality",
+              "nameNe": "बीरेन्द्रनगर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 16
+            },
+            {
+              "code": "M645",
+              "name": "Bheriganga Municipality",
+              "nameNe": "भेरीगंगा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M646",
+              "name": "Panchapuri Municipality",
+              "nameNe": "पञ्चपुरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M647",
+              "name": "Lekbeshi Municipality",
+              "nameNe": "लेकवेशी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            }
+          ]
+        },
+        {
+          "code": "D67",
+          "name": "Dailekh",
+          "nameNe": "दैलेख",
+          "municipalities": [
+            {
+              "code": "M648",
+              "name": "Dullu Municipality",
+              "nameNe": "दुल्लु नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M649",
+              "name": "Gurans Rural Municipality",
+              "nameNe": "गुराँस गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M650",
+              "name": "Bhairabi Rural Municipality",
+              "nameNe": "भैरवी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M651",
+              "name": "Naumule Rural Municipality",
+              "nameNe": "नौमुले गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M652",
+              "name": "Mahabu Rural Municipality",
+              "nameNe": "महावु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M653",
+              "name": "Thantikandh Rural Municipality",
+              "nameNe": "ठाँटीकाँध गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M654",
+              "name": "Bhagawatimai Rural Municipality",
+              "nameNe": "भगवतीमाई गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M655",
+              "name": "Dungeshwar Rural Municipality",
+              "nameNe": "डुंगेश्वर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M656",
+              "name": "Aathabis Municipality",
+              "nameNe": "आठबीस नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M657",
+              "name": "Narayan Municipality",
+              "nameNe": "नारायण नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M658",
+              "name": "Chamunda Bindrasaini Municipality",
+              "nameNe": "चामुण्डा विन्द्रासैनी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D68",
+          "name": "Jajarkot",
+          "nameNe": "जाजरकोट",
+          "municipalities": [
+            {
+              "code": "M659",
+              "name": "Chhedagad Municipality",
+              "nameNe": "छेडागाड नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M660",
+              "name": "Bheri Municipality",
+              "nameNe": "भेरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M661",
+              "name": "Nalgad Municipality",
+              "nameNe": "नलगाड नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 13
+            },
+            {
+              "code": "M662",
+              "name": "Junichande Rural Municipality",
+              "nameNe": "जुनीचाँदे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M663",
+              "name": "Kuse Rural Municipality",
+              "nameNe": "कुसे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M664",
+              "name": "Barekot Rural Municipality",
+              "nameNe": "बारेकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M665",
+              "name": "Shivalaya Rural Municipality",
+              "nameNe": "शिवालय गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "P7",
+      "name": "Sudurpashchim Province",
+      "nameNe": "सुदुर पश्चिमाञ्चल",
+      "districts": [
+        {
+          "code": "D69",
+          "name": "Darchula",
+          "nameNe": "दार्चुला",
+          "municipalities": [
+            {
+              "code": "M666",
+              "name": "Mahakali Municipality",
+              "nameNe": "महाकाली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M667",
+              "name": "Shailyashikhar Municipality",
+              "nameNe": "शैल्यशिखर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M668",
+              "name": "Naugad Rural Municipality",
+              "nameNe": "नौगाड गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M669",
+              "name": "Malikarjun Rural Municipality",
+              "nameNe": "मालिकार्जुन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M670",
+              "name": "Marma Rural Municipality",
+              "nameNe": "मार्मा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M671",
+              "name": "Lekam Rural Municipality",
+              "nameNe": "लेकम गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M672",
+              "name": "Duhun Rural Municipality",
+              "nameNe": "दुहुँ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M673",
+              "name": "Vyans Rural Municipality",
+              "nameNe": "ब्याँस गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M674",
+              "name": "Apihimal Rural Municipality",
+              "nameNe": "अपिहिमाल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D70",
+          "name": "Bajhang",
+          "nameNe": "बझाङ",
+          "municipalities": [
+            {
+              "code": "M675",
+              "name": "Jayaprithvi Municipality",
+              "nameNe": "जयपृथ्वी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M676",
+              "name": "Bungal Municipality",
+              "nameNe": "बुंगल नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M677",
+              "name": "Kedarsyu Rural Municipality",
+              "nameNe": "केदारस्युँ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M678",
+              "name": "Thalara Rural Municipality",
+              "nameNe": "थलारा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M679",
+              "name": "Bitthadchir Rural Municipality",
+              "nameNe": "वित्थडचिर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M680",
+              "name": "Chhabis Pathibhera Rural Municipality",
+              "nameNe": "छबिसपाथिभेरा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M681",
+              "name": "Khaptadchhanna Rural Municipality",
+              "nameNe": "खप्तडछान्ना गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M682",
+              "name": "Masta Rural Municipality",
+              "nameNe": "मष्टा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M683",
+              "name": "Durgathali Rural Municipality",
+              "nameNe": "दुर्गाथली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M684",
+              "name": "Talkot Rural Municipality",
+              "nameNe": "तलकोट गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M685",
+              "name": "Surma Rural Municipality",
+              "nameNe": "सूर्मा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M686",
+              "name": "Saipal Rural Municipality",
+              "nameNe": "साइपाल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D71",
+          "name": "Bajura",
+          "nameNe": "बाजुरा",
+          "municipalities": [
+            {
+              "code": "M687",
+              "name": "Badimalika Municipality",
+              "nameNe": "बडीमालिका नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M688",
+              "name": "Triveni Municipality",
+              "nameNe": "त्रिवेणी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M689",
+              "name": "Budhiganga Municipality",
+              "nameNe": "बुढीगंगा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M690",
+              "name": "Budhinanda Municipality",
+              "nameNe": "बुढीनन्दा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M691",
+              "name": "Khaptad Chhededaha Rural Municipality",
+              "nameNe": "खप्तड छेडेदह गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M692",
+              "name": "Swami Kartik Khapar Rural Municipality",
+              "nameNe": "स्वामीकार्तिक खापर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M693",
+              "name": "Jagannath Rural Municipality",
+              "nameNe": "जगन्‍नाथ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M694",
+              "name": "Himali Rural Municipality",
+              "nameNe": "हिमाली गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M695",
+              "name": "Gaumul Rural Municipality",
+              "nameNe": "गौमुल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D72",
+          "name": "Baitadi",
+          "nameNe": "बैतडी",
+          "municipalities": [
+            {
+              "code": "M696",
+              "name": "Dashrathchanda Municipality",
+              "nameNe": "दशरथचन्द नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M697",
+              "name": "Patan Municipality",
+              "nameNe": "पाटन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M698",
+              "name": "Melauli Municipality",
+              "nameNe": "मेलौली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M699",
+              "name": "Purchaudi Municipality",
+              "nameNe": "पुर्चौडी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M700",
+              "name": "Dogdakedar Rural Municipality",
+              "nameNe": "दोगडाकेदार गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M701",
+              "name": "Dilashaini Rural Municipality",
+              "nameNe": "डीलासैनी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M702",
+              "name": "Sigas Rural Municipality",
+              "nameNe": "सिगास गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M703",
+              "name": "Pancheshwar Rural Municipality",
+              "nameNe": "पञ्चेश्वर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M704",
+              "name": "Surnaya Rural Municipality",
+              "nameNe": "सुर्नया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M705",
+              "name": "Shivanath Rural Municipality",
+              "nameNe": "शिवनाथ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            }
+          ]
+        },
+        {
+          "code": "D73",
+          "name": "Doti",
+          "nameNe": "डोटी",
+          "municipalities": [
+            {
+              "code": "M706",
+              "name": "Dipayal Silgadhi Municipality",
+              "nameNe": "दिपायल सिलगढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M707",
+              "name": "Shikhar Municipality",
+              "nameNe": "शिखर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M708",
+              "name": "Aadarsha Rural Municipality",
+              "nameNe": "आदर्श गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M709",
+              "name": "Purbichauki Rural Municipality",
+              "nameNe": "पूर्वीचौकी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M710",
+              "name": "K.I.Singh Rural Municipality",
+              "nameNe": "के.आई.सिं. गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M711",
+              "name": "Jorayal Rural Municipality",
+              "nameNe": "जोरायल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M712",
+              "name": "Sayal Rural Municipality",
+              "nameNe": "सायल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M713",
+              "name": "Bogatan-Phudsil Rural Municipality",
+              "nameNe": "बोगटान फुड्सिल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M714",
+              "name": "Badikedar Rural Municipality",
+              "nameNe": "बडीकेदार गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D74",
+          "name": "Acham",
+          "nameNe": "अछाम",
+          "municipalities": [
+            {
+              "code": "M715",
+              "name": "Ramaroshan Rural Municipality",
+              "nameNe": "रामारोशन गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M716",
+              "name": "Chaurpati Rural Municipality",
+              "nameNe": "चौरपाटी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M717",
+              "name": "Turmakhand Rural Municipality",
+              "nameNe": "तुर्माखाँद गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M718",
+              "name": "Mellekh Rural Municipality",
+              "nameNe": "मेल्लेख गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M719",
+              "name": "Dhakari Rural Municipality",
+              "nameNe": "ढकारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M720",
+              "name": "Bannigadi Jayagad Rural Municipality",
+              "nameNe": "बान्निगढी जयगढ गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M721",
+              "name": "Mangalsen Municipality",
+              "nameNe": "मंगलसेन नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M722",
+              "name": "Kamalbazar Municipality",
+              "nameNe": "कमलबजार नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M723",
+              "name": "Sanfebagar Municipality",
+              "nameNe": "साँफेबगर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 14
+            },
+            {
+              "code": "M724",
+              "name": "Panchadewal Binayak Municipality",
+              "nameNe": "पन्चदेवल विनायक नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            }
+          ]
+        },
+        {
+          "code": "D75",
+          "name": "Dadeldhura",
+          "nameNe": "डडेलधुरा",
+          "municipalities": [
+            {
+              "code": "M725",
+              "name": "Navadurga Rural Municipality",
+              "nameNe": "नवदुर्गा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M726",
+              "name": "Aalitaal Rural Municipality",
+              "nameNe": "आलिताल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 8
+            },
+            {
+              "code": "M727",
+              "name": "Ganyapadhura Rural Municipality",
+              "nameNe": "गन्यापधुरा गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M728",
+              "name": "Bhageshwar Rural Municipality",
+              "nameNe": "भागेश्वर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            },
+            {
+              "code": "M729",
+              "name": "Ajaymeru Rural Municipality",
+              "nameNe": "अजयमेरु गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M730",
+              "name": "Amargadhi Municipality",
+              "nameNe": "अमरगढी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M731",
+              "name": "Parshuram Municipality",
+              "nameNe": "परशुराम नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            }
+          ]
+        },
+        {
+          "code": "D76",
+          "name": "Kanchanpur",
+          "nameNe": "कञ्चनपुर",
+          "municipalities": [
+            {
+              "code": "M732",
+              "name": "Bhimdatta Municipality",
+              "nameNe": "भीमदत्त नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 19
+            },
+            {
+              "code": "M733",
+              "name": "Punarbas Municipality",
+              "nameNe": "पुर्नवास नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M734",
+              "name": "Bedkot Municipality",
+              "nameNe": "वेदकोट नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M735",
+              "name": "Mahakali Municipality",
+              "nameNe": "माहाकाली नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M736",
+              "name": "Shuklaphanta Municipality",
+              "nameNe": "शुक्लाफाँटा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M737",
+              "name": "Belauri Municipality",
+              "nameNe": "बेलौरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M738",
+              "name": "Krishnapur Municipality",
+              "nameNe": "कृष्णपुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M739",
+              "name": "Laljhadi Rural Municipality",
+              "nameNe": "लालझाडी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M740",
+              "name": "Beldandi Rural Municipality",
+              "nameNe": "बेलडाडी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 5
+            }
+          ]
+        },
+        {
+          "code": "D77",
+          "name": "Kailali",
+          "nameNe": "कैलाली",
+          "municipalities": [
+            {
+              "code": "M741",
+              "name": "Janaki Rural Municipality",
+              "nameNe": "जानकी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M742",
+              "name": "Kailari Rural Municipality",
+              "nameNe": "कैलारी गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M743",
+              "name": "Joshipur Rural Municipality",
+              "nameNe": "जोशीपुर गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M744",
+              "name": "Bardagoriya Rural Municipality",
+              "nameNe": "बर्दगोरिया गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M745",
+              "name": "Mohanyal Rural Municipality",
+              "nameNe": "मोहन्याल गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 7
+            },
+            {
+              "code": "M746",
+              "name": "Chure Rural Municipality",
+              "nameNe": "चुरे गाउपालिका",
+              "category": "RURAL_MUNICIPALITY",
+              "wardCount": 6
+            },
+            {
+              "code": "M747",
+              "name": "Tikapur Municipality",
+              "nameNe": "टिकापुर नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M748",
+              "name": "Ghodaghodi Municipality",
+              "nameNe": "घोडाघोडी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M749",
+              "name": "Lamkichuha Municipality",
+              "nameNe": "लम्कीचुहा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 10
+            },
+            {
+              "code": "M750",
+              "name": "Bhajni Municipality",
+              "nameNe": "भजनी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 9
+            },
+            {
+              "code": "M751",
+              "name": "Godawari Municipality",
+              "nameNe": "गोदावरी नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 12
+            },
+            {
+              "code": "M752",
+              "name": "Gauriganga Municipality",
+              "nameNe": "गौरीगंगा नगरपालिका",
+              "category": "MUNICIPALITY",
+              "wardCount": 11
+            },
+            {
+              "code": "M753",
+              "name": "Dhangadhi Sub-Metropolitan City",
+              "nameNe": "धनगढी उपमहानगरपालिका",
+              "category": "SUB_METROPOLITAN_CITY",
+              "wardCount": 19
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

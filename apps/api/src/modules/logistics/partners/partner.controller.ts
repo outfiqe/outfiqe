@@ -5,6 +5,7 @@ import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 
+import type { CoverageDryRunQuery } from "../delivery-coverage/coverage.schemas.js";
 import type {
   CreatePartnerStatusImportBody,
   PartnerAccountBody,
@@ -12,7 +13,7 @@ import type {
   PartnerBody,
   PartnerIdParam,
   PartnerStatusImportParam,
-  ReplacePartnerZonesBody,
+  ReplacePartnerCoverageBody,
   SavePartnerStatusMapBody,
 } from "./partner.schemas.js";
 import { logisticsPartnerService } from "./partner.service.js";
@@ -53,13 +54,15 @@ export const logisticsPartnerController = {
     sendSuccess(res, partner, "Merchant account saved.");
   },
 
-  async replaceZones(_req: Request, res: Response) {
+  async replaceCoverage(_req: Request, res: Response) {
     const { partnerId } = validated.params<PartnerIdParam>(res);
-    const partner = await logisticsPartnerService.replacePartnerZones(
+    const { dryRun } = validated.query<CoverageDryRunQuery>(res);
+    const outcome = await logisticsPartnerService.replacePartnerCoverage(
       partnerId,
-      validated.body<ReplacePartnerZonesBody>(res),
+      validated.body<ReplacePartnerCoverageBody>(res),
+      dryRun,
     );
-    sendSuccess(res, partner, "Delivery areas saved.");
+    sendSuccess(res, outcome, dryRun ? "Delivery coverage checked." : "Delivery coverage saved.");
   },
 
   async saveStatusMap(_req: Request, res: Response) {

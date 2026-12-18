@@ -10,6 +10,7 @@ import { platformSettingsService } from "#modules/platform-settings/platform-set
 import { redis } from "#redis/redis.client.js";
 import {
   authHeaderFor,
+  buildUploadedPhotoFields,
   createApprovedProduct,
   createContentModerator,
   createCreator,
@@ -17,6 +18,7 @@ import {
   createLook,
   createPendingProduct,
   createPlainUser,
+  createUploadedPhoto,
   createUserWithRole,
   tagProduct,
 } from "#test/integration/creator-look-fixtures.js";
@@ -32,19 +34,21 @@ describe("POST /api/creator-looks", () => {
   it("creates a look with tagged products and extracted hashtags", async () => {
     const creator = await createCreator("Drop Muse", "post-creator");
     const product = await createApprovedProduct("Denim Jacket");
+    const photos = await buildUploadedPhotoFields(creator.id, { photoCount: 2 });
+    const [coverUrl] = photos.imageUrls;
 
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
-        imageUrls: ["https://cdn.outfiqe.test/a.jpg", "https://cdn.outfiqe.test/b.jpg"],
+        ...photos,
         caption: "Loving this #winter #layering fit",
         taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
       });
 
     expect(response.status).toBe(201);
     expect(response.body.data.taggedProducts).toHaveLength(1);
-    expect(response.body.data.imageUrl).toBe("https://cdn.outfiqe.test/a.jpg");
+    expect(response.body.data.imageUrl).toBe(coverUrl);
 
     const hashtags = await prisma.creatorLookHashtag.findMany({
       where: { creatorLookId: response.body.data.id },
@@ -54,18 +58,12 @@ describe("POST /api/creator-looks", () => {
     const ownDetail = await request(testApp)
       .get(`/api/creator-looks/${response.body.data.id}`)
       .set("Authorization", authHeaderFor(creator.id));
-    expect(ownDetail.body.data.imageUrls).toEqual([
-      "https://cdn.outfiqe.test/a.jpg",
-      "https://cdn.outfiqe.test/b.jpg",
-    ]);
+    expect(ownDetail.body.data.imageUrls).toEqual(photos.imageUrls);
 
     const searchResponse = await request(testApp)
       .get("/api/creator-looks/search")
       .query({ q: "Loving this" });
-    expect(searchResponse.body.data.posts[0].images).toEqual([
-      "https://cdn.outfiqe.test/a.jpg",
-      "https://cdn.outfiqe.test/b.jpg",
-    ]);
+    expect(searchResponse.body.data.posts[0].images).toEqual(photos.imageUrls);
   });
 
   it("creates a look without a caption", async () => {
@@ -74,7 +72,7 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ imageUrls: ["https://cdn.outfiqe.test/no-caption.jpg"], taggedProducts: [] });
+      .send({ ...(await buildUploadedPhotoFields(creator.id)), taggedProducts: [] });
 
     expect(response.status).toBe(201);
     expect(response.body.data.caption).toBeNull();
@@ -91,13 +89,13 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ imageUrls: ["https://cdn.outfiqe.test/default-layout.jpg"], taggedProducts: [] });
+      .send({ ...(await buildUploadedPhotoFields(creator.id)), taggedProducts: [] });
 
     expect(response.status).toBe(201);
     expect(response.body.data.layout).toBe("PORTRAIT");
   });
 
-  it.each(["PORTRAIT", "SQUARE", "TALL"])(
+  it.each(["PORTRAIT", "SQUARE", "TALL", "LANDSCAPE"] as const)(
     "persists and returns a %s layout chosen at creation",
     async (layout) => {
       const creator = await createCreator(`Layout Muse ${layout}`, `layout-creator-${layout}`);
@@ -106,7 +104,7 @@ describe("POST /api/creator-looks", () => {
         .post("/api/creator-looks")
         .set("Authorization", authHeaderFor(creator.id))
         .send({
-          imageUrls: [`https://cdn.outfiqe.test/${layout}.jpg`],
+          ...(await buildUploadedPhotoFields(creator.id, { layout })),
           taggedProducts: [],
           layout,
         });
@@ -130,7 +128,7 @@ describe("POST /api/creator-looks", () => {
       .send({
         imageUrls: ["https://cdn.outfiqe.test/invalid-layout.jpg"],
         taggedProducts: [],
-        layout: "LANDSCAPE",
+        layout: "PANORAMA",
       });
 
     expect(response.status).toBe(422);
@@ -138,40 +136,135 @@ describe("POST /api/creator-looks", () => {
 
   it("links the caller's uploaded image assets to the look's images by position", async () => {
     const creator = await createCreator("Asset Link Muse", "asset-link-creator");
-    const asset = await createImageAsset(creator.id);
+    const photos = await buildUploadedPhotoFields(creator.id, { photoCount: 2 });
 
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({
-        imageUrls: ["https://cdn.outfiqe.test/cover.jpg", "https://cdn.outfiqe.test/second.jpg"],
-        imageAssetIds: [asset.id, null],
-        taggedProducts: [],
-      });
+      .send({ ...photos, taggedProducts: [] });
 
     expect(response.status).toBe(201);
     const images = await prisma.creatorLookImage.findMany({
       where: { creatorLookId: response.body.data.id },
       orderBy: { sortOrder: "asc" },
     });
-    expect(images.map((image) => image.imageAssetId)).toEqual([asset.id, null]);
+    expect(images.map((image) => image.imageAssetId)).toEqual(photos.imageAssetIds);
   });
 
   it("rejects image assets owned by another user", async () => {
     const creator = await createCreator("Asset Owner Muse", "asset-owner-creator");
     const stranger = await createPlainUser("Stranger", "asset-stranger");
-    const strangersAsset = await createImageAsset(stranger.id);
+    const strangersPhotos = await buildUploadedPhotoFields(stranger.id);
+
+    const response = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({ ...strangersPhotos, taggedProducts: [] });
+
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe("IMAGE_ASSET_NOT_FOUND");
+  });
+
+  it("rejects a new photo that has no image asset", async () => {
+    const creator = await createCreator("No Asset Muse", "no-asset-creator");
+
+    const response = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({ imageUrls: ["https://cdn.outfiqe.test/raw.jpg"], taggedProducts: [] });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("PHOTO_ASSET_REQUIRED");
+  });
+
+  it("rejects a photo whose shape does not match the chosen layout", async () => {
+    const creator = await createCreator("Wrong Shape Muse", "wrong-shape-creator");
+    const squarePhotos = await buildUploadedPhotoFields(creator.id, { layout: "SQUARE" });
+
+    const response = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({ ...squarePhotos, taggedProducts: [], layout: "PORTRAIT" });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("PHOTO_SHAPE_MISMATCH");
+    expect(response.body.message).toBe("Every photo in a post must match its shape.");
+  });
+
+  it("rejects one mismatched photo among otherwise matching ones", async () => {
+    const creator = await createCreator("Mixed Shape Muse", "mixed-shape-creator");
+    const portraitPhotos = await buildUploadedPhotoFields(creator.id, { photoCount: 2 });
+    const squarePhotos = await buildUploadedPhotoFields(creator.id, { layout: "SQUARE" });
 
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
-        imageUrls: ["https://cdn.outfiqe.test/cover.jpg"],
-        imageAssetIds: [strangersAsset.id],
+        imageUrls: [...portraitPhotos.imageUrls, ...squarePhotos.imageUrls],
+        imageAssetIds: [...portraitPhotos.imageAssetIds, ...squarePhotos.imageAssetIds],
         taggedProducts: [],
       });
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("PHOTO_SHAPE_MISMATCH");
+  });
+
+  it("rejects a photo whose asset has no recorded size", async () => {
+    const creator = await createCreator("Unknown Size Muse", "unknown-size-creator");
+    const sizelessAsset = await createImageAsset(creator.id);
+    await prisma.imageProcessingAsset.update({
+      where: { id: sizelessAsset.id },
+      data: { sourceUrl: "https://cdn.outfiqe.test/sizeless.jpg" },
+    });
+
+    const response = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: ["https://cdn.outfiqe.test/sizeless.jpg"],
+        imageAssetIds: [sizelessAsset.id],
+        taggedProducts: [],
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("PHOTO_SHAPE_MISMATCH");
+  });
+
+  it("rejects a valid asset id paired with a different url", async () => {
+    const creator = await createCreator("Swapped Url Muse", "swapped-url-creator");
+    const { imageAssetIds } = await buildUploadedPhotoFields(creator.id);
+
+    const response = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: ["https://elsewhere.example.com/arbitrary.jpg"],
+        imageAssetIds,
+        taggedProducts: [],
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("PHOTO_SOURCE_MISMATCH");
+  });
+
+  it("accepts a photo within the shape tolerance", async () => {
+    const creator = await createCreator("Near Shape Muse", "near-shape-creator");
+    const nearPortraitAsset = await createImageAsset(creator.id, {
+      width: 1285,
+      height: 1600,
+      sourceUrl: "https://cdn.outfiqe.test/near-portrait.jpg",
+    });
+
+    const response = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: ["https://cdn.outfiqe.test/near-portrait.jpg"],
+        imageAssetIds: [nearPortraitAsset.id],
+        taggedProducts: [],
+      });
+
+    expect(response.status).toBe(201);
   });
 
   it("rejects an imageAssetIds list that does not line up with imageUrls", async () => {
@@ -265,12 +358,12 @@ describe("POST /api/creator-looks", () => {
     const products = await Promise.all(
       ["Kurta", "Trousers", "Juttis"].map((name) => createApprovedProduct(name)),
     );
-    const postWith = (taggedProductCount: number) =>
+    const postWith = async (taggedProductCount: number) =>
       request(testApp)
         .post("/api/creator-looks")
         .set("Authorization", authHeaderFor(creator.id))
         .send({
-          imageUrls: ["https://cdn.outfiqe.test/a.jpg"],
+          ...(await buildUploadedPhotoFields(creator.id)),
           taggedProducts: products
             .slice(0, taggedProductCount)
             .map((product) => ({ productId: product.id, sizeWorn: "M" })),
@@ -389,18 +482,19 @@ describe("PATCH /api/creator-looks/:lookId", () => {
     const newProduct = await createApprovedProduct("New Scarf");
     const look = await createLook(creator.id, "Before edit");
     await tagProduct(look.id, originalProduct.id);
+    const updatedPhotos = await buildUploadedPhotoFields(creator.id);
 
     const response = await request(testApp)
       .patch(`/api/creator-looks/${look.id}`)
       .set("Authorization", authHeaderFor(creator.id))
       .send({
-        imageUrls: ["https://cdn.outfiqe.test/updated.jpg"],
+        ...updatedPhotos,
         caption: "After edit #refresh",
         taggedProducts: [{ productId: newProduct.id, sizeWorn: "L" }],
       });
 
     expect(response.status).toBe(200);
-    expect(response.body.data.imageUrl).toBe("https://cdn.outfiqe.test/updated.jpg");
+    expect(response.body.data.imageUrl).toBe(updatedPhotos.imageUrls[0]);
     expect(response.body.data.taggedProducts.map((p: { id: string }) => p.id)).toEqual([
       newProduct.id,
     ]);
@@ -411,6 +505,81 @@ describe("PATCH /api/creator-looks/:lookId", () => {
     expect(hashtags.map((row) => row.tag)).toEqual(["refresh"]);
   });
 
+  it("keeps existing photos without asset ids and links the asset of a newly added one", async () => {
+    const creator = await createCreator("Keep Photos Muse", "keep-photos-creator");
+    const keptPhoto = await createUploadedPhoto(creator.id);
+    const createResponse = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: [keptPhoto.url],
+        imageAssetIds: [keptPhoto.imageAssetId],
+        taggedProducts: [],
+      });
+    const addedPhoto = await createUploadedPhoto(creator.id);
+
+    const response = await request(testApp)
+      .patch(`/api/creator-looks/${createResponse.body.data.id}`)
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: [keptPhoto.url, addedPhoto.url],
+        imageAssetIds: [null, addedPhoto.imageAssetId],
+        taggedProducts: [],
+      });
+
+    expect(response.status).toBe(200);
+    const images = await prisma.creatorLookImage.findMany({
+      where: { creatorLookId: createResponse.body.data.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    expect(images.map((image) => image.imageAssetId)).toEqual([
+      keptPhoto.imageAssetId,
+      addedPhoto.imageAssetId,
+    ]);
+  });
+
+  it("rejects a newly added photo that does not match the post's layout", async () => {
+    const creator = await createCreator("Update Shape Muse", "update-shape-creator");
+    const keptPhoto = await createUploadedPhoto(creator.id);
+    const createResponse = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: [keptPhoto.url],
+        imageAssetIds: [keptPhoto.imageAssetId],
+        taggedProducts: [],
+      });
+    const squarePhoto = await createUploadedPhoto(creator.id, "SQUARE");
+
+    const response = await request(testApp)
+      .patch(`/api/creator-looks/${createResponse.body.data.id}`)
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: [keptPhoto.url, squarePhoto.url],
+        imageAssetIds: [null, squarePhoto.imageAssetId],
+        taggedProducts: [],
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("PHOTO_SHAPE_MISMATCH");
+  });
+
+  it("rejects a newly added photo that has no image asset", async () => {
+    const creator = await createCreator("Update Raw Muse", "update-raw-creator");
+    const look = await createLook(creator.id, "Editable");
+
+    const response = await request(testApp)
+      .patch(`/api/creator-looks/${look.id}`)
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({
+        imageUrls: [look.imageUrl, "https://cdn.outfiqe.test/raw-extra.jpg"],
+        taggedProducts: [],
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("PHOTO_ASSET_REQUIRED");
+  });
+
   it("clears the derived hashtags when the caption is omitted from the update", async () => {
     const creator = await createCreator("Caption Clear Muse", "caption-clear-creator");
     const look = await createLook(creator.id, "Had a caption #before");
@@ -419,7 +588,7 @@ describe("PATCH /api/creator-looks/:lookId", () => {
     const response = await request(testApp)
       .patch(`/api/creator-looks/${look.id}`)
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ imageUrls: ["https://cdn.outfiqe.test/no-caption.jpg"], taggedProducts: [] });
+      .send({ imageUrls: [look.imageUrl], taggedProducts: [] });
 
     expect(response.status).toBe(200);
 
@@ -437,7 +606,7 @@ describe("PATCH /api/creator-looks/:lookId", () => {
     const response = await request(testApp)
       .patch(`/api/creator-looks/${look.id}`)
       .set("Authorization", authHeaderFor(outsider.id))
-      .send({ imageUrls: ["https://cdn.outfiqe.test/x.jpg"], taggedProducts: [] });
+      .send({ imageUrls: [look.imageUrl], taggedProducts: [] });
 
     expect(response.status).toBe(404);
   });
@@ -451,7 +620,7 @@ describe("PATCH /api/creator-looks/:lookId", () => {
       .patch(`/api/creator-looks/${look.id}`)
       .set("Authorization", authHeaderFor(creator.id))
       .send({
-        imageUrls: ["https://cdn.outfiqe.test/x.jpg"],
+        imageUrls: [look.imageUrl],
         taggedProducts: [{ productId: pendingProduct.id, sizeWorn: "M" }],
       });
 

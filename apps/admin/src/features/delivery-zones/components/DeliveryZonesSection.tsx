@@ -22,6 +22,7 @@ import { useForm, type UseFormReturn } from "react-hook-form";
 
 import { SkeletonButton } from "@/components/SkeletonControls";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
+import { LocationTreePicker } from "@/features/locations";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
@@ -42,7 +43,6 @@ import {
   ZONES_QUERY_KEY,
 } from "../utils/deliveryZonesCacheUpdate";
 import { formatDeliveryDays } from "../utils/formatDeliveryDays";
-import { CityListInput } from "./CityListInput";
 
 const LABEL_CLASS = "text-xs font-normal text-muted-foreground";
 
@@ -50,7 +50,7 @@ const optionalDays = (raw: string): number | null => (raw === "" ? null : Number
 
 const toZoneInput = (values: ZoneFormValues): DeliveryZoneInput => ({
   name: values.name.trim(),
-  cities: values.cities,
+  locationIds: values.locations.map(({ id }) => id),
   standardDeliveryFee: Number(values.standardDeliveryFee),
   freeDeliveryThreshold: Number(values.freeDeliveryThreshold),
   codHandlingFee: Number(values.codHandlingFee),
@@ -60,7 +60,7 @@ const toZoneInput = (values: ZoneFormValues): DeliveryZoneInput => ({
 
 const formValuesForZone = (zone: DeliveryZone): ZoneFormValues => ({
   name: zone.name,
-  cities: zone.cities,
+  locations: zone.locations.map(({ id, label }) => ({ id, label })),
   standardDeliveryFee: String(zone.standardDeliveryFee),
   freeDeliveryThreshold: String(zone.freeDeliveryThreshold),
   codHandlingFee: String(zone.codHandlingFee),
@@ -75,7 +75,12 @@ type NumberFieldName =
   | "minDeliveryDays"
   | "maxDeliveryDays";
 
-const ZoneFields = ({ form }: { form: UseFormReturn<ZoneFormValues> }) => {
+type ZoneFieldsProps = {
+  form: UseFormReturn<ZoneFormValues>;
+  otherZonesLocationIds: string[];
+};
+
+const ZoneFields = ({ form, otherZonesLocationIds }: ZoneFieldsProps) => {
   const feeField = (name: NumberFieldName, label: string, widthClass: string) => (
     <FormField
       control={form.control}
@@ -109,11 +114,15 @@ const ZoneFields = ({ form }: { form: UseFormReturn<ZoneFormValues> }) => {
       />
       <FormField
         control={form.control}
-        name="cities"
+        name="locations"
         render={({ field }) => (
           <FormItem className="mt-0 space-y-1.5">
-            <FormLabel className={LABEL_CLASS}>Cities</FormLabel>
-            <CityListInput cities={field.value} onChange={field.onChange} />
+            <FormLabel className={LABEL_CLASS}>Places</FormLabel>
+            <LocationTreePicker
+              selectedLocations={field.value}
+              onChange={field.onChange}
+              disabledLocationIds={otherZonesLocationIds}
+            />
             <FormMessage />
           </FormItem>
         )}
@@ -131,7 +140,13 @@ const ZoneFields = ({ form }: { form: UseFormReturn<ZoneFormValues> }) => {
   );
 };
 
-const EditZoneModal = ({ zone, onClose }: { zone: DeliveryZone; onClose: () => void }) => {
+type EditZoneModalProps = {
+  zone: DeliveryZone;
+  otherZonesLocationIds: string[];
+  onClose: () => void;
+};
+
+const EditZoneModal = ({ zone, otherZonesLocationIds, onClose }: EditZoneModalProps) => {
   const queryClient = useQueryClient();
   const form = useForm<ZoneFormValues>({
     resolver: zodResolver(zoneFormSchema),
@@ -155,7 +170,7 @@ const EditZoneModal = ({ zone, onClose }: { zone: DeliveryZone; onClose: () => v
     <Modal open onClose={onClose} title="Edit delivery zone">
       <Form {...form}>
         <form onSubmit={submitZone} noValidate className="space-y-4">
-          <ZoneFields form={form} />
+          <ZoneFields form={form} otherZonesLocationIds={otherZonesLocationIds} />
           {update.isError && <FormBanner>{getErrorMessage(update.error)}</FormBanner>}
           <Button type="submit" isLoading={update.isPending}>
             Save changes
@@ -166,7 +181,12 @@ const EditZoneModal = ({ zone, onClose }: { zone: DeliveryZone; onClose: () => v
   );
 };
 
-const ZONE_CITY_CHIP_COUNT = 3;
+const ZONE_PLACE_CHIP_COUNT = 3;
+
+const listLocationIdsOfZones = (zones: DeliveryZone[], excludedZoneId: string | null): string[] =>
+  zones
+    .filter((zone) => zone.id !== excludedZoneId)
+    .flatMap((zone) => zone.locations.map(({ id }) => id));
 
 const ZoneRowSkeleton = () => (
   <div className="rounded-xl border border-border bg-card p-4" aria-hidden>
@@ -175,7 +195,7 @@ const ZoneRowSkeleton = () => (
         <Skeleton className="h-6 w-40" />
         <Skeleton className="mt-1 h-5 w-96 max-w-full" />
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {Array.from({ length: ZONE_CITY_CHIP_COUNT }, (_unused, chipIndex) => (
+          {Array.from({ length: ZONE_PLACE_CHIP_COUNT }, (_unused, chipIndex) => (
             <Skeleton key={chipIndex} className="h-6 w-16 rounded-full" />
           ))}
         </div>
@@ -244,8 +264,9 @@ export const DeliveryZonesSection = () => {
     <div>
       <h2 className="font-display text-lg font-bold text-foreground">Delivery zones</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Delivery and cash-on-delivery fees, matched by city. An order from a city that doesn&apos;t
-        match any zone uses the default zone&apos;s rates.
+        Delivery and cash-on-delivery fees, matched by place. A place is priced by the zone that
+        lists it, or by the closest place above it, such as its district. Any place no zone lists is
+        priced by the default zone.
       </p>
 
       {canManageZones && (
@@ -255,7 +276,10 @@ export const DeliveryZonesSection = () => {
             noValidate
             className="mt-4 rounded-xl border border-border bg-card p-4"
           >
-            <ZoneFields form={form} />
+            <ZoneFields
+              form={form}
+              otherZonesLocationIds={listLocationIdsOfZones(zones ?? [], null)}
+            />
             <Button type="submit" isLoading={create.isPending} className="mt-3">
               Add zone
             </Button>
@@ -298,14 +322,14 @@ export const DeliveryZonesSection = () => {
                   {zone.codHandlingFee.toLocaleString()} COD fee
                   {formatDeliveryDays(zone)}
                 </p>
-                {zone.cities.length > 0 && (
+                {zone.locations.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {zone.cities.map((city) => (
+                    {zone.locations.map(({ id, label }) => (
                       <span
-                        key={city}
+                        key={id}
                         className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground"
                       >
-                        {city}
+                        {label}
                       </span>
                     ))}
                   </div>
@@ -347,6 +371,7 @@ export const DeliveryZonesSection = () => {
         <EditZoneModal
           key={editingZone.id}
           zone={editingZone}
+          otherZonesLocationIds={listLocationIdsOfZones(zones ?? [], editingZone.id)}
           onClose={() => setEditingZone(null)}
         />
       )}

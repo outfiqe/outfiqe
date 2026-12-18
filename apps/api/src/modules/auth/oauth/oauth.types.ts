@@ -33,6 +33,12 @@ export type OAuthStateRecord =
       linkForUserId: string;
     };
 
+export type OAuthAuthorizationRequest = {
+  authorizationUrl: string;
+  state: string;
+  browserSecret: string;
+};
+
 export type OAuthLinkPendingRecord = {
   userId: string;
   provider: OAuthProviderParam;

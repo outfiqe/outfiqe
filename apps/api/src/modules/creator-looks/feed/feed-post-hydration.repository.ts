@@ -1,6 +1,7 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { AccountStatus, CreatorStatus, TagReviewStatus } from "#generated/prisma/enums.js";
+import { CreatorStatus, TagReviewStatus } from "#generated/prisma/enums.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT, toResponsiveImage } from "#lib/responsive-image.utils.js";
 
 import type { CreatorLookFeedPost } from "../creator-look.types.js";
@@ -66,6 +67,10 @@ const toFeedPost = (
   imageUrl,
   images: images.length > 0 ? images.map((image) => image.url) : [imageUrl],
   image: toResponsiveImage(imageUrl, images[0]?.imageAsset ?? null),
+  photos:
+    images.length > 0
+      ? images.map((image) => toResponsiveImage(image.url, image.imageAsset))
+      : [toResponsiveImage(imageUrl, null)],
   layout,
   caption,
   likeCount,
@@ -99,7 +104,7 @@ export const hydrateFeedPosts = async (
       where: {
         id: { in: orderedIds },
         deletedAt: null,
-        creator: { accountStatus: AccountStatus.ACTIVE },
+        creator: VISIBLE_PERSON_WHERE,
       },
       include: feedRelationsInclude,
     }),

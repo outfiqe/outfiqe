@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  coverageGapSchema,
+  coverageRuleViewSchema,
+} from "../../delivery-coverage/api/coverageSchemas";
+
 export const hubSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -15,10 +20,16 @@ export const hubSchema = z.object({
   readyCutoffMinutes: z.number(),
   partnerCollectionTime: z.string(),
   isActive: z.boolean(),
-  pickupZones: z.array(z.object({ id: z.string(), name: z.string() })),
+  pickupCoverage: z.array(coverageRuleViewSchema),
 });
 export type Hub = z.infer<typeof hubSchema>;
 
 export const hubListSchema = z.object({ hubs: z.array(hubSchema) });
 
-export type HubRequestBody = Omit<Hub, "id" | "pickupZones">;
+export type HubRequestBody = Omit<Hub, "id" | "pickupCoverage">;
+
+export const hubPickupCoverageResultSchema = z.object({
+  hub: hubSchema,
+  gaps: z.array(coverageGapSchema),
+});
+export type HubPickupCoverageResult = z.infer<typeof hubPickupCoverageResultSchema>;

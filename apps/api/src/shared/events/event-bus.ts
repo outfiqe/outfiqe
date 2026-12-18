@@ -54,6 +54,8 @@ export const DomainEvents = {
   CRM_TICKET_CREATED: "crm.ticket.created",
   CRM_MEMBER_JOINED: "crm.member.joined",
   CRM_MEMBERSHIP_ENDED: "crm.membership.ended",
+  BRAND_STAFF_ACCESS_CHANGED: "brand.staff.access.changed",
+  BRAND_STAFF_PRICE_DROPPED: "brand.staff.price.dropped",
   CRM_INVOICE_OPENED: "crm.invoice.opened",
   CRM_SUBSCRIPTION_LAPSED: "crm.subscription.lapsed",
   SUPPORT_TICKET_CREATED: "support.ticket.created",

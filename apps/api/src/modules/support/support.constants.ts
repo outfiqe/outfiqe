@@ -1,6 +1,6 @@
-import { millisecondsInDay, millisecondsInHour } from "date-fns/constants";
+import { millisecondsInDay, millisecondsInHour, millisecondsInMinute } from "date-fns/constants";
 
-import { SupportStatus } from "#generated/prisma/enums.js";
+import { SupportCategory, SupportStatus } from "#generated/prisma/enums.js";
 
 export const REFERENCE_PREFIX = "OFQ";
 
@@ -40,11 +40,14 @@ export const SUPPORT_TICKET_CREATE_WINDOW_MS = millisecondsInDay;
 export const MAX_SUPPORT_TICKETS_PER_WINDOW = 5;
 export const SUPPORT_REPLY_WINDOW_MS = millisecondsInHour;
 export const MAX_SUPPORT_REPLIES_PER_WINDOW = 30;
+export const SUPPORT_REOPEN_WINDOW_MS = 15 * millisecondsInMinute;
+export const MAX_SUPPORT_REOPENS_PER_WINDOW = 20;
 
 export const SUBJECT_MAX_LENGTH = 140;
 export const MESSAGE_MIN_LENGTH = 20;
 export const MESSAGE_MAX_LENGTH = 8000;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 5;
+export const ATTACHMENT_URL_MAX_LENGTH = 2048;
 
 export const SUPPORT_AUTO_CLOSE_JOB_INTERVAL_MS = millisecondsInHour;
 
@@ -59,3 +62,15 @@ export const SUPPORT_READ_PERMISSIONS = [
   SUPPORT_PERMISSION.RESPOND,
   SUPPORT_PERMISSION.MANAGE,
 ] as const;
+
+export const COMPLAINT_CATEGORIES: SupportCategory[] = [
+  SupportCategory.ORDER_ISSUE,
+  SupportCategory.PAYMENT,
+  SupportCategory.RETURN_REFUND,
+  SupportCategory.DELIVERY,
+  SupportCategory.ACCOUNT_ACCESS,
+  SupportCategory.REPORT_CONTENT,
+  SupportCategory.OTHER,
+];
+
+export const COMPLAINT_RESPONSE_DAYS = 15;

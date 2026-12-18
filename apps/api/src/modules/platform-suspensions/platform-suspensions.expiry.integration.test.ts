@@ -89,6 +89,27 @@ describe("runSuspensionExpirySweep", () => {
     expect(refreshedNotYetExpiredBrand.accountStatus).toBe("SUSPENDED");
   });
 
+  it.each(["CLOSURE_REQUESTED", "ERASURE_PENDING", "ERASED"] as const)(
+    "leaves a brand suspended while its owner's account is %s",
+    async (ownerAccountStatus) => {
+      const brand = await createSuspendedBrand(PAST_EXPIRY);
+      const owner = await createSuspendedUser(null);
+      await prisma.user.update({
+        where: { id: owner.id },
+        data: { accountStatus: ownerAccountStatus, role: "BRAND_OWNER" },
+      });
+      await prisma.brandMembership.create({
+        data: { userId: owner.id, brandId: brand.id, role: "OWNER" },
+      });
+
+      const result = await runSuspensionExpirySweep();
+
+      expect(result.liftedBrands).toBe(0);
+      const refreshed = await prisma.brand.findUniqueOrThrow({ where: { id: brand.id } });
+      expect(refreshed.accountStatus).toBe("SUSPENDED");
+    },
+  );
+
   it("never touches a banned account, even with no expiry set", async () => {
     const suffix = randomUUID().slice(0, 8);
     const banned = await prisma.user.create({

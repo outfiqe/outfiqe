@@ -1,13 +1,19 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
   FulfilmentStatus,
   PaymentStatus,
   PickupStatus,
   TrackingEventCode,
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 
 import { logisticsErrors } from "../logistics.errors.js";
 import { TRACKING_SUBJECT_KIND } from "../tracking/tracking.constants.js";
@@ -53,9 +59,10 @@ const toBrandPickupView = (pickup: Awaited<ReturnType<typeof requireBrandHubPick
 });
 
 export const logisticsPickupService = {
-  async markReadyForPickup(userId: string, fulfilmentGroupId: string): Promise<BrandPickupView> {
-    const brandId = await requireBrandId(userId);
+  async markReadyForPickup(actor: BrandActor, fulfilmentGroupId: string): Promise<BrandPickupView> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_HANDLE);
     const pickup = await requireBrandHubPickup(fulfilmentGroupId, brandId);
+    if (pickup.order.userId === actor.userId) return refuseSelfDealing(actor, brandId);
     assertOrderCanBeCollected(pickup);
     if (pickup.pickupStatus === PickupStatus.READY_FOR_PICKUP) return toBrandPickupView(pickup);
     if (pickup.pickupStatus !== PickupStatus.AWAITING_BRAND) {
@@ -66,14 +73,29 @@ export const logisticsPickupService = {
       );
     }
 
-    await logisticsTrackingService.recordEvent({
-      subject: { kind: TRACKING_SUBJECT_KIND.PICKUP, fulfilmentGroupId },
-      code: TrackingEventCode.READY_FOR_PICKUP,
-      source: TrackingEventSource.BRAND,
-      actorUserId: userId,
-      dedupeKey: `${READY_FOR_PICKUP_DEDUPE_PREFIX}:${fulfilmentGroupId}`,
-      occurredAt: new Date(),
+    const outcome = await prisma.$transaction(async (tx) => {
+      const recorded = await logisticsTrackingService.recordEventInTransaction(tx, {
+        subject: { kind: TRACKING_SUBJECT_KIND.PICKUP, fulfilmentGroupId },
+        code: TrackingEventCode.READY_FOR_PICKUP,
+        source: TrackingEventSource.BRAND,
+        actorUserId: actor.userId,
+        dedupeKey: `${READY_FOR_PICKUP_DEDUPE_PREFIX}:${fulfilmentGroupId}`,
+        occurredAt: new Date(),
+      });
+      if (!recorded.wasDuplicate) {
+        await brandActivityRepository.insert(tx, {
+          brandId,
+          actor,
+          action: BrandActivityAction.ORDER_MARKED_READY_FOR_PICKUP,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.FULFILMENT_GROUP, id: fulfilmentGroupId },
+          changes: {
+            pickupStatus: { from: pickup.pickupStatus, to: PickupStatus.READY_FOR_PICKUP },
+          },
+        });
+      }
+      return recorded;
     });
+    await logisticsTrackingService.announceStageChange(outcome);
     return toBrandPickupView(await requireBrandHubPickup(fulfilmentGroupId, brandId));
   },
 };

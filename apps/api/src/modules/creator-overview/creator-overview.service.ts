@@ -2,6 +2,7 @@ import { CommissionStatus } from "#generated/prisma/enums.js";
 import { requireApprovedCreator } from "#lib/creator-guard.utils.js";
 import { commissionRepository } from "#modules/commissions/commission.repository.js";
 import { toCreatorCommissionView } from "#modules/commissions/commission.utils.js";
+import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
 import { RECENT_COMMISSION_LIMIT } from "./creator-overview.constants.js";
 import { creatorOverviewRepository } from "./creator-overview.repository.js";
@@ -23,6 +24,7 @@ export const creatorOverviewService = {
       topLooks,
       earningsBySource,
       nextAvailableAt,
+      unspentClaimedAmount,
     ] = await Promise.all([
       commissionRepository.sumByStatusForCreator(creatorId),
       creatorOverviewRepository.getEarningsWindows(creatorId, periodDays),
@@ -33,12 +35,16 @@ export const creatorOverviewService = {
       creatorOverviewRepository.getTopLooks(creatorId, periodDays),
       creatorOverviewRepository.getEarningsBySource(creatorId, periodDays),
       creatorOverviewRepository.findNextAvailableAt(creatorId),
+      withdrawRepository.sumUnspentClaimedAmount({ ownerType: "CREATOR", creatorId }),
     ]);
 
     const pendingEarnings =
       (statusSums[CommissionStatus.PENDING] ?? 0) + (statusSums[CommissionStatus.APPROVED] ?? 0);
-    const availableEarnings = statusSums[CommissionStatus.AVAILABLE] ?? 0;
-    const paidEarnings = statusSums[CommissionStatus.PAID] ?? 0;
+    const availableEarnings = (statusSums[CommissionStatus.AVAILABLE] ?? 0) + unspentClaimedAmount;
+    const paidEarnings = Math.max(
+      0,
+      (statusSums[CommissionStatus.PAID] ?? 0) - unspentClaimedAmount,
+    );
 
     return {
       kpis: {

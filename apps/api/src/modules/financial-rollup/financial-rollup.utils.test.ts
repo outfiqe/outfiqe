@@ -7,6 +7,8 @@ import {
   buildAttributionView,
   buildMoneyBreakdown,
   buildPaymentMethodBreakdown,
+  buildPlatformMargin,
+  computePlatformProfit,
   decodeLedgerCursor,
   encodeLedgerCursor,
   sumStatusBuckets,
@@ -26,6 +28,19 @@ describe("buildMoneyBreakdown", () => {
     cancelledItems: 500,
     musesOwed: 30,
     musesPaid: 10,
+    deliveryIncome: 150,
+    codHandlingIncome: 50,
+    refundedOrderFees: 0,
+    gatewayCosts: 30,
+    courierActualCosts: 40,
+    courierQuotedCosts: 25,
+    courierStandardCosts: 60,
+    parcelsWithUnknownCourierCost: 2,
+    bookedParcels: 6,
+    museCommissions: 40,
+    buildCommissionsToBrands: 15,
+    platformCouponCosts: 50,
+    outfiqeCoveredRefunds: 20,
   };
 
   it("accounts for every rupee when the money adds up", () => {
@@ -49,6 +64,98 @@ describe("buildMoneyBreakdown", () => {
     const { unexplained } = buildMoneyBreakdown("30d", { ...paidOrderMoney, collected: 2_250 });
 
     expect(unexplained).toBe(100);
+  });
+});
+
+describe("buildPlatformMargin", () => {
+  const paidOrderMoney = {
+    collected: 2_150,
+    refunded: 0,
+    orderFees: 200,
+    couponSpend: 50,
+    brandsOwed: 900,
+    brandsPaid: 500,
+    platformFees: 100,
+    gatewayFees: 20,
+    cancelledItems: 500,
+    musesOwed: 30,
+    musesPaid: 10,
+    deliveryIncome: 150,
+    codHandlingIncome: 50,
+    refundedOrderFees: 10,
+    gatewayCosts: 30,
+    courierActualCosts: 40,
+    courierQuotedCosts: 25,
+    courierStandardCosts: 60,
+    parcelsWithUnknownCourierCost: 2,
+    bookedParcels: 6,
+    museCommissions: 40,
+    buildCommissionsToBrands: 15,
+    platformCouponCosts: 50,
+    outfiqeCoveredRefunds: 20,
+  };
+
+  it("adds the three courier cost sources into one total and keeps the unknown-parcel count", () => {
+    const { courierCosts } = buildPlatformMargin(paidOrderMoney);
+
+    expect(courierCosts).toEqual({
+      total: 125,
+      actual: 40,
+      quoted: 25,
+      standard: 60,
+      bookedParcels: 6,
+      parcelsWithUnknownCost: 2,
+    });
+  });
+
+  it("works platform profit out from every income and cost", () => {
+    const { platformProfit } = buildPlatformMargin(paidOrderMoney);
+
+    expect(platformProfit).toBe(100 + 150 + 50 - 10 - 30 - 125 - 40 - 15 - 50 - 20);
+  });
+
+  it("is carried on the money breakdown", () => {
+    const { platformMargin } = buildMoneyBreakdown("all", paidOrderMoney);
+
+    expect(platformMargin.platformProfit).toBe(10);
+  });
+});
+
+describe("computePlatformProfit", () => {
+  const emptyCourierCosts = {
+    total: 0,
+    actual: 0,
+    quoted: 0,
+    standard: 0,
+    bookedParcels: 0,
+    parcelsWithUnknownCost: 0,
+  };
+  const noMargin = {
+    platformFees: 0,
+    deliveryIncome: 0,
+    codHandlingIncome: 0,
+    refundedOrderFees: 0,
+    gatewayCosts: 0,
+    courierCosts: emptyCourierCosts,
+    museCommissions: 0,
+    buildCommissionsToBrands: 0,
+    platformCouponCosts: 0,
+    outfiqeCoveredRefunds: 0,
+  };
+
+  it("is zero when nothing happened", () => {
+    expect(computePlatformProfit(noMargin)).toBe(0);
+  });
+
+  it("can be negative when costs outweigh income", () => {
+    const profit = computePlatformProfit({
+      ...noMargin,
+      platformFees: 100,
+      gatewayCosts: 70,
+      courierCosts: { ...emptyCourierCosts, total: 80 },
+    });
+
+    expect(profit).toBe(-50);
   });
 });
 

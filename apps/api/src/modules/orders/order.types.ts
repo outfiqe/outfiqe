@@ -4,6 +4,7 @@ import type {
   FulfilmentMode,
   FulfilmentStatus,
   OrderFulfilmentSummary,
+  OrderRefundCause,
   PaymentMethod,
   PaymentStatus,
   PaymentTransactionStatus,
@@ -14,6 +15,21 @@ import type { OrderTrackingStageSummary } from "#modules/logistics/tracking/trac
 export type OrderFulfilmentRollup = {
   fulfilmentStatus: FulfilmentStatus;
   fulfilmentSummary: OrderFulfilmentSummary;
+};
+
+export type CheckoutDeliveryQuoteView = {
+  deliveryFee: number;
+  codHandlingFee: number;
+  freeDeliveryThreshold: number;
+  estimatedDelivery: { from: string; by: string } | null;
+};
+
+export type CheckoutDeliveryCoverageView = {
+  canDeliver: boolean;
+  canPayCashOnDelivery: boolean;
+  isAreaServed: boolean;
+  undeliverableBrands: { id: string; name: string }[];
+  quote: CheckoutDeliveryQuoteView | null;
 };
 
 export type FulfilmentGroupSpec = {
@@ -63,6 +79,7 @@ export type CreateOrderInput = {
   promisedDeliveryBy: Date | null;
   address: string;
   city: string;
+  locationId: string;
   landmark?: string;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -71,6 +88,7 @@ export type CreateOrderInput = {
   deliveryFee: number;
   codFee: number;
   total: number;
+  gatewayFeeRateBasisPoints: number | null;
   brandDiscountTotal: number;
   platformDiscountTotal: number;
   items: CreateOrderItemInput[];
@@ -115,6 +133,15 @@ export type OrderShipmentView = {
 
 export type OrderDeliveryPromise = { from: string; by: string };
 
+export type OrderRefundSummaryView = {
+  cancelledUnitCount: number;
+  causes: OrderRefundCause[];
+  amountOffCashPayment: number;
+  amountRefunded: number;
+  amountComingBack: number;
+  amountAwaitingDetails: number;
+};
+
 export type OrderView = {
   id: string;
   createdAt: string;
@@ -127,6 +154,7 @@ export type OrderView = {
   paymentStatus: PaymentStatus;
   fulfilmentStatus: FulfilmentStatus;
   fulfilmentSummary: OrderFulfilmentSummary;
+  canCancel: boolean;
   subtotal: number;
   deliveryFee: number;
   codFee: number;
@@ -134,6 +162,7 @@ export type OrderView = {
   brandDiscountTotal: number;
   platformDiscountTotal: number;
   refundedAmount: number;
+  refundSummary: OrderRefundSummaryView;
   trackingStage: OrderTrackingStageSummary | null;
   promisedDelivery: OrderDeliveryPromise | null;
   items: OrderItemView[];

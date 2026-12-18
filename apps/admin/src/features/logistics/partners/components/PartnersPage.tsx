@@ -45,7 +45,7 @@ export const PartnersPage = () => {
       )}
 
       <div className="space-y-3">
-        {partners?.map(({ id, name, code, isActive, supportsCod, accounts, zones }) => (
+        {partners?.map(({ id, name, code, isActive, supportsCod, accounts, coverage }) => (
           <Link
             key={id}
             to="/logistics/partners/$partnerId"
@@ -55,7 +55,7 @@ export const PartnersPage = () => {
             <div>
               <h2 className="font-display text-base font-bold text-foreground">{name}</h2>
               <p className="text-sm text-muted-foreground">
-                {code} · {accounts.length} hub account(s) · {zones.length} delivery area(s)
+                {code} · {accounts.length} hub account(s) · {coverage.length} delivery place(s)
                 {supportsCod ? " · collects cash" : ""}
               </p>
             </div>

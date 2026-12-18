@@ -1,11 +1,10 @@
 import { millisecondsInHour } from "date-fns/constants";
 import { Router } from "express";
 
-import { UserRole } from "#generated/prisma/enums.js";
 import { rateLimit } from "#middlewares/rate-limit.js";
 import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
-import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 
 import { tagReviewController } from "./tag-review.controller.js";
@@ -30,7 +29,7 @@ const reviewRateLimit = rateLimit({
   message: REVIEW_RATE_LIMIT_MESSAGE,
 });
 
-const requireBrandOwner = [requireAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireBrandOwner = [requireAuth, requireBrandWorker];
 
 export const tagReviewRoutes = Router();
 

@@ -13,6 +13,7 @@ import {
   ProductStatus,
 } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
+import { buildUploadedPhotoFields } from "#test/integration/creator-look-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
@@ -92,9 +93,9 @@ const settlePurchase = async (userId: string, productId: string) => {
   });
 };
 
-const postLook = (creatorId: string, productId: string) =>
+const postLook = async (creatorId: string, productId: string) =>
   creatorLookService.create(creatorId, {
-    imageUrls: [`https://cdn.outfiqe.test/${randomUUID()}.jpg`],
+    ...(await buildUploadedPhotoFields(creatorId)),
     caption: "look",
     taggedProducts: [{ productId, sizeWorn: "M" }],
   });
@@ -203,9 +204,14 @@ describe("tag review on create", () => {
 });
 
 describe("tag review on edit", () => {
-  const editCaption = (creatorId: string, lookId: string, productId: string, caption: string) =>
+  const editCaption = async (
+    creatorId: string,
+    lookId: string,
+    productId: string,
+    caption: string,
+  ) =>
     creatorLookService.update(lookId, creatorId, {
-      imageUrls: [`https://cdn.outfiqe.test/${randomUUID()}.jpg`],
+      ...(await buildUploadedPhotoFields(creatorId)),
       caption,
       taggedProducts: [{ productId, sizeWorn: "M" }],
     });
@@ -268,7 +274,7 @@ describe("tag review on edit", () => {
       createProduct(brand.id),
     ]);
     const look = await creatorLookService.create(creator.id, {
-      imageUrls: [`https://cdn.outfiqe.test/${randomUUID()}.jpg`],
+      ...(await buildUploadedPhotoFields(creator.id)),
       caption: "two tags",
       taggedProducts: [
         { productId: keptProduct.id, sizeWorn: "M" },

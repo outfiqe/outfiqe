@@ -1,10 +1,12 @@
+import { BASIS_POINTS_PER_WHOLE } from "#constants/money.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import type { PaymentMethod } from "#generated/prisma/enums.js";
 import {
   BrandPayoutStatus,
   CommissionStatus,
   CouponRedemptionStatus,
+  PartnerBookingStatus,
+  PaymentMethod,
   PaymentTransactionStatus,
   PaymentTransactionType,
 } from "#generated/prisma/enums.js";
@@ -33,6 +35,19 @@ const EMPTY_PAID_ORDER_MONEY: PaidOrderMoneyTotals = {
   cancelledItems: 0,
   musesOwed: 0,
   musesPaid: 0,
+  deliveryIncome: 0,
+  codHandlingIncome: 0,
+  refundedOrderFees: 0,
+  gatewayCosts: 0,
+  courierActualCosts: 0,
+  courierQuotedCosts: 0,
+  courierStandardCosts: 0,
+  parcelsWithUnknownCourierCost: 0,
+  bookedParcels: 0,
+  museCommissions: 0,
+  buildCommissionsToBrands: 0,
+  platformCouponCosts: 0,
+  outfiqeCoveredRefunds: 0,
 };
 
 export const financialRollupRepository = {
@@ -134,7 +149,9 @@ export const financialRollupRepository = {
   async sumPaidOrderMoney(since: Date | null): Promise<PaidOrderMoneyTotals> {
     const [paidOrderMoney] = await prisma.$queryRaw<PaidOrderMoneyTotals[]>(Prisma.sql`
       WITH paid_orders AS (
-        SELECT DISTINCT o.id, o.total, o.delivery_fee, o.cod_fee, o.platform_discount_total
+        SELECT DISTINCT
+          o.id, o.total, o.delivery_fee, o.cod_fee, o.platform_discount_total,
+          o.payment_method, o.gateway_fee_rate_basis_points
         FROM payment_transactions pt
         JOIN orders o ON o.id = pt.order_id
         WHERE pt.type = ${PaymentTransactionType.PAYMENT}
@@ -145,8 +162,65 @@ export const financialRollupRepository = {
         SELECT
           COALESCE(SUM(total), 0)::int AS collected,
           COALESCE(SUM(delivery_fee + cod_fee), 0)::int AS "orderFees",
-          COALESCE(SUM(platform_discount_total), 0)::int AS "couponSpend"
+          COALESCE(SUM(platform_discount_total), 0)::int AS "couponSpend",
+          COALESCE(SUM(delivery_fee), 0)::int AS "deliveryIncome",
+          COALESCE(SUM(cod_fee), 0)::int AS "codHandlingIncome",
+          COALESCE(SUM(
+            ROUND(total::numeric * COALESCE(gateway_fee_rate_basis_points, 0)
+              / ${BASIS_POINTS_PER_WHOLE}::numeric)
+          ) FILTER (WHERE payment_method <> ${PaymentMethod.COD}), 0)::int
+            AS "gatewayCosts"
         FROM paid_orders
+      ),
+      order_refund_money AS (
+        SELECT
+          COALESCE(SUM(r.fee_amount), 0)::int AS "refundedOrderFees",
+          COALESCE(SUM(l.covered_amount), 0)::int AS "outfiqeCoveredRefunds"
+        FROM order_refunds r
+        JOIN paid_orders po ON po.id = r.order_id
+        LEFT JOIN LATERAL (
+          SELECT SUM(rl.amount) AS covered_amount
+          FROM order_refund_lines rl
+          WHERE rl.refund_id = r.id AND rl.covered_by_outfiqe
+        ) l ON TRUE
+      ),
+      coupon_cost_money AS (
+        SELECT COALESCE(SUM(GREATEST(cr.platform_funded_amount - cr.released_amount, 0)), 0)::int
+          AS "platformCouponCosts"
+        FROM coupon_redemptions cr
+        JOIN paid_orders po ON po.id = cr.order_id
+        WHERE cr.status <> ${CouponRedemptionStatus.RELEASED}
+      ),
+      courier_parcels AS (
+        SELECT
+          remittance_line.partner_fee_amount AS actual_fee,
+          live_booking.partner_fee AS quoted_fee,
+          live_booking.standard_parcel_fee AS standard_fee
+        FROM shipments s
+        JOIN paid_orders po ON po.id = s.order_id
+        LEFT JOIN cod_remittance_lines remittance_line ON remittance_line.shipment_id = s.id
+        LEFT JOIN LATERAL (
+          SELECT b.id, b.partner_fee, b.standard_parcel_fee
+          FROM shipment_partner_bookings b
+          WHERE b.shipment_id = s.id AND b.status = ${PartnerBookingStatus.BOOKED}
+          ORDER BY b.requested_at DESC
+          LIMIT 1
+        ) live_booking ON TRUE
+        WHERE remittance_line.id IS NOT NULL OR live_booking.id IS NOT NULL
+      ),
+      courier_money AS (
+        SELECT
+          COALESCE(SUM(actual_fee), 0)::int AS "courierActualCosts",
+          COALESCE(SUM(quoted_fee) FILTER (WHERE actual_fee IS NULL), 0)::int
+            AS "courierQuotedCosts",
+          COALESCE(SUM(standard_fee) FILTER (
+            WHERE actual_fee IS NULL AND quoted_fee IS NULL
+          ), 0)::int AS "courierStandardCosts",
+          COUNT(*) FILTER (
+            WHERE actual_fee IS NULL AND quoted_fee IS NULL AND standard_fee IS NULL
+          )::int AS "parcelsWithUnknownCourierCost",
+          COUNT(*)::int AS "bookedParcels"
+        FROM courier_parcels
       ),
       refund_money AS (
         SELECT COALESCE(SUM(COALESCE(pt.amount, po.total)), 0)::int AS refunded
@@ -183,13 +257,20 @@ export const financialRollupRepository = {
           ), 0)::int AS "musesOwed",
           COALESCE(SUM(cc.amount) FILTER (
             WHERE cc.status = ${CommissionStatus.PAID}
-          ), 0)::int AS "musesPaid"
+          ), 0)::int AS "musesPaid",
+          COALESCE(SUM(cc.amount) FILTER (
+            WHERE cc.recipient_brand_id IS NULL AND cc.status <> ${CommissionStatus.VOIDED}
+          ), 0)::int AS "museCommissions",
+          COALESCE(SUM(cc.amount) FILTER (
+            WHERE cc.recipient_brand_id IS NOT NULL AND cc.status <> ${CommissionStatus.VOIDED}
+          ), 0)::int AS "buildCommissionsToBrands"
         FROM creator_commissions cc
         JOIN order_items oi ON oi.id = cc.order_item_id
         JOIN paid_orders po ON po.id = oi.order_id
       )
       SELECT *
-      FROM order_money, refund_money, payout_money, commission_money
+      FROM order_money, refund_money, payout_money, commission_money,
+        order_refund_money, coupon_cost_money, courier_money
     `);
     return paidOrderMoney ?? EMPTY_PAID_ORDER_MONEY;
   },

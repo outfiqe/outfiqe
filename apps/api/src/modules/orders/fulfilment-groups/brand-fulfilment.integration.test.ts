@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
+  BrandPayoutStatus,
   BrandRole,
   FulfilmentStatus,
   OrderFulfilmentSummary,
@@ -15,8 +17,15 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import {
+  createDefaultPickupLocation,
+  turnIntoEarlierBrandShippedOrder,
+} from "#test/integration/hub-fixtures.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
+import { createDefaultDeliveryZone } from "#test/integration/order-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -58,6 +67,7 @@ const createBrandWithOwner = async () => {
   await prisma.brandMembership.create({
     data: { userId: owner.id, brandId: brand.id, role: BrandRole.OWNER },
   });
+  await createDefaultPickupLocation(brand.id, await checkoutReadyLocationId());
   return { brand, owner };
 };
 
@@ -95,15 +105,7 @@ const seedCommerceConfig = async (adminId: string) => {
       },
     },
   });
-  await prisma.deliveryZone.create({
-    data: {
-      name: "Default Zone",
-      isDefault: true,
-      standardDeliveryFee: 100,
-      freeDeliveryThreshold: 5000,
-      codHandlingFee: 0,
-    },
-  });
+  await createDefaultDeliveryZone();
 };
 
 const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string) => {
@@ -114,13 +116,15 @@ const checkoutBuyNow = async (buyerId: string, productId: string, sizeId: string
       fullName: "Buyer Person",
       phone: "9812345678",
       address: "42 Delivery Road",
-      city: "Kathmandu",
+      locationId: await checkoutReadyLocationId(),
       landmark: "Near the temple",
       paymentMethod: PaymentMethod.COD,
       buyNow: { productId, sizeId, qty: 2 },
     });
   expect(response.status).toBe(HTTP_STATUS.CREATED);
-  return response.body.data.id as string;
+  const orderId: string = response.body.data.id;
+  await turnIntoEarlierBrandShippedOrder(orderId);
+  return orderId;
 };
 
 const groupFor = (orderId: string, brandId: string) =>
@@ -283,7 +287,7 @@ describe("GET /api/orders/brand/fulfilment-groups/:groupId", () => {
       unitPrice: 1000,
       listUnitPrice: 1000,
     });
-    expect(detail.canReportUnavailable).toBe(false);
+    expect(detail.canReportUnavailable).toBe(true);
     expect(detail.shipTo).toMatchObject({
       fullName: "Buyer Person",
       phone: "9812345678",
@@ -293,6 +297,28 @@ describe("GET /api/orders/brand/fulfilment-groups/:groupId", () => {
     });
     expect(detail.payout).toMatchObject({ grossAmount: 2000, platformFee: 200, netAmount: 1800 });
     expect(detail.orderFulfilmentSummary).toBe(OrderFulfilmentSummary.UNFULFILLED);
+  });
+
+  it("leaves voided payouts out of the shipment's payout totals", async () => {
+    const { userId: adminId } = await createAdminSession();
+    await seedCommerceConfig(adminId);
+    const { brand, owner } = await createBrandWithOwner();
+    const { product, size } = await createProduct(brand.id, 1000);
+    const buyer = await createUser(UserRole.CUSTOMER);
+    const orderId = await checkoutBuyNow(buyer.id, product.id, size.id);
+    const group = await groupFor(orderId, brand.id);
+    await prisma.brandPayout.updateMany({
+      where: { orderItem: { orderId } },
+      data: { status: BrandPayoutStatus.VOIDED },
+    });
+
+    const response = await getGroup(owner.id, group.id);
+
+    expect(response.status).toBe(HTTP_STATUS.OK);
+    const { payout } = response.body.data;
+    expect(payout.lines).toHaveLength(1);
+    expect(payout.lines[0]).toMatchObject({ status: BrandPayoutStatus.VOIDED });
+    expect(payout).toMatchObject({ grossAmount: 0, platformFee: 0, gatewayFee: 0, netAmount: 0 });
   });
 
   it("404s for another brand's group and for an unknown id", async () => {
@@ -375,11 +401,12 @@ describe("PATCH /api/orders/brand/fulfilment-groups/:groupId", () => {
         fullName: "Buyer Person",
         phone: "9812345678",
         address: "42 Delivery Road",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
       });
     expect(checkout.status).toBe(HTTP_STATUS.CREATED);
     const orderId = checkout.body.data.id as string;
+    await turnIntoEarlierBrandShippedOrder(orderId);
 
     const groupA = await groupFor(orderId, brandA.id);
     const groupB = await groupFor(orderId, brandB.id);
@@ -487,5 +514,87 @@ describe("POST /api/orders/brand/fulfilment-groups/:groupId/request-cancellation
 
     const second = await requestCancellation(owner.id, group.id, "Still out of stock");
     expect(second.status).toBe(HTTP_STATUS.CONFLICT);
+  });
+});
+
+describe("brand activity for shipments", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const createOwnGroup = async () => {
+    const { userId: adminId } = await createAdminSession();
+    await seedCommerceConfig(adminId);
+    const { brand, owner } = await createBrandWithOwner();
+    const { product, size } = await createProduct(brand.id, 1000);
+    const buyer = await createUser(UserRole.CUSTOMER);
+    const orderId = await checkoutBuyNow(buyer.id, product.id, size.id);
+    return { brand, owner, group: await groupFor(orderId, brand.id) };
+  };
+
+  const findEntries = (brandId: string, action: BrandActivityAction) =>
+    prisma.brandActivityLog.findMany({ where: { brandId, action } });
+
+  it("records each status move with the group id and the old and new status", async () => {
+    const { brand, owner, group } = await createOwnGroup();
+
+    await patchGroup(owner.id, group.id, { status: FulfilmentStatus.PACKED });
+
+    const [entry] = await findEntries(brand.id, BrandActivityAction.ORDER_ADVANCED);
+    expect(entry).toMatchObject({
+      actorUserId: owner.id,
+      targetId: group.id,
+      changes: { status: { from: FulfilmentStatus.PLACED, to: FulfilmentStatus.PACKED } },
+    });
+  });
+
+  it("records nothing and keeps the status when the move is refused", async () => {
+    const { brand, owner, group } = await createOwnGroup();
+
+    const response = await patchGroup(owner.id, group.id, { status: FulfilmentStatus.DELIVERED });
+
+    expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(await findEntries(brand.id, BrandActivityAction.ORDER_ADVANCED)).toEqual([]);
+  });
+
+  it("keeps the status when the entry cannot be written", async () => {
+    const { owner, group } = await createOwnGroup();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await patchGroup(owner.id, group.id, { status: FulfilmentStatus.PACKED });
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    const stored = await prisma.orderFulfilmentGroup.findUniqueOrThrow({ where: { id: group.id } });
+    expect(stored.status).toBe(FulfilmentStatus.PLACED);
+  });
+
+  it("records a cancellation request without the reason text or buyer details", async () => {
+    const { brand, owner, group } = await createOwnGroup();
+
+    await request(testApp)
+      .post(`/api/orders/brand/fulfilment-groups/${group.id}/request-cancellation`)
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ reason: "Buyer Person asked us to stop" });
+
+    const [entry] = await findEntries(brand.id, BrandActivityAction.ORDER_CANCELLATION_REQUESTED);
+    expect(entry).toMatchObject({
+      targetId: group.id,
+      changes: { cancellationRequested: { from: false, to: true } },
+    });
+    expect(JSON.stringify(entry?.changes)).not.toContain("Buyer Person");
+  });
+
+  it("leaves the group unflagged when the cancellation entry cannot be written", async () => {
+    const { owner, group } = await createOwnGroup();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await request(testApp)
+      .post(`/api/orders/brand/fulfilment-groups/${group.id}/request-cancellation`)
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ reason: "Out of stock" });
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    const stored = await prisma.orderFulfilmentGroup.findUniqueOrThrow({ where: { id: group.id } });
+    expect(stored.cancellationRequestedAt).toBeNull();
   });
 });

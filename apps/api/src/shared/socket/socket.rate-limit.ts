@@ -1,20 +1,26 @@
+import type { IncomingHttpHeaders } from "node:http";
+
 import type { ExtendedError } from "socket.io";
 
 import logger from "#lib/winston.utils.js";
+import { resolveHandshakeClientIp } from "#middlewares/client-ip.js";
 import { redis } from "#redis/redis.client.js";
 import { redisKeys } from "#redis/redis.keys.js";
 import { describeError } from "#redis/redis.utils.js";
 
 import { SOCKET_RATE_LIMIT } from "./socket.keys.js";
-import type { AppSocket } from "./socket.types.js";
 
 const TOO_MANY_CONNECTIONS_MESSAGE = "Too many connection attempts. Please try again shortly.";
 
+type ConnectingSocket = {
+  handshake: { headers: IncomingHttpHeaders; address: string };
+};
+
 export const socketConnectionRateLimit = async (
-  socket: AppSocket,
+  socket: ConnectingSocket,
   next: (err?: ExtendedError) => void,
 ) => {
-  const ip = socket.handshake.address;
+  const ip = resolveHandshakeClientIp(socket.handshake);
   if (!ip) return next();
 
   const key = redisKeys.rateLimit(SOCKET_RATE_LIMIT.NAMESPACE, ip);

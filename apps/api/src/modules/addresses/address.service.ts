@@ -3,6 +3,8 @@ import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { runWithDeadlockRetry } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { locationService } from "#modules/locations/location.service.js";
+import type { SelectableLocation } from "#modules/locations/location.types.js";
 
 import { addressRepository } from "./address.repository.js";
 import type { CreateAddressBody, UpdateAddressBody } from "./address.schemas.js";
@@ -17,12 +19,18 @@ const normalizeLabel = (label: string | undefined): string | null => label?.trim
 
 const normalizeLandmark = (landmark: string | undefined): string | null => landmark?.trim() || null;
 
-const buildUpdateFields = (body: UpdateAddressBody): UpdateSavedAddressFields => {
+const buildUpdateFields = (
+  body: UpdateAddressBody,
+  location: SelectableLocation | null,
+): UpdateSavedAddressFields => {
   const fields: UpdateSavedAddressFields = {};
   if (body.fullName !== undefined) fields.fullName = body.fullName;
   if (body.phone !== undefined) fields.phone = body.phone;
   if (body.address !== undefined) fields.address = body.address;
-  if (body.city !== undefined) fields.city = body.city;
+  if (location) {
+    fields.locationId = location.locationId;
+    fields.city = location.label;
+  }
   if (body.landmark !== undefined) fields.landmark = normalizeLandmark(body.landmark);
   if (body.label !== undefined) fields.label = normalizeLabel(body.label);
   return fields;
@@ -42,6 +50,7 @@ export const addressService = {
   },
 
   async create(userId: string, body: CreateAddressBody): Promise<PublicSavedAddress> {
+    const location = await locationService.resolveSelectableLocation(body.locationId);
     const created = await runDefaultInvariantTransaction(async (tx) => {
       const existingCount = await addressRepository.countForUser(userId, tx);
       if (existingCount >= MAX_SAVED_ADDRESSES_PER_USER) {
@@ -62,7 +71,8 @@ export const addressService = {
           fullName: body.fullName,
           phone: body.phone,
           address: body.address,
-          city: body.city,
+          city: location.label,
+          locationId: location.locationId,
           landmark: normalizeLandmark(body.landmark),
           isDefault: shouldBeDefault,
         },
@@ -74,6 +84,10 @@ export const addressService = {
   },
 
   async update(userId: string, id: string, body: UpdateAddressBody): Promise<PublicSavedAddress> {
+    const location =
+      body.locationId === undefined
+        ? null
+        : await locationService.resolveSelectableLocation(body.locationId);
     const updated = await runDefaultInvariantTransaction(async (tx) => {
       const owned = await addressRepository.findOwned(userId, id, tx);
       if (!owned) throw notFound();
@@ -83,7 +97,7 @@ export const addressService = {
 
       return addressRepository.update(
         id,
-        { ...buildUpdateFields(body), ...(promoteToDefault ? { isDefault: true } : {}) },
+        { ...buildUpdateFields(body, location), ...(promoteToDefault ? { isDefault: true } : {}) },
         tx,
       );
     });

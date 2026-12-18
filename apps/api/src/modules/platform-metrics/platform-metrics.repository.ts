@@ -143,6 +143,9 @@ export const platformMetricsRepository = {
         where: { id: organizationId },
         select: {
           trialEndsAt: true,
+          trialStaffSeats: true,
+          trialGrantedAt: true,
+          trialEndedEarlyAt: true,
           superAdminMembershipId: true,
           subscription: {
             select: { seats: true, currentPeriodEnd: true, cancelAtPeriodEnd: true },
@@ -158,7 +161,14 @@ export const platformMetricsRepository = {
         },
       }),
     ]);
-    const { trialEndsAt, superAdminMembershipId, subscription } = organization;
+    const {
+      trialEndsAt,
+      trialStaffSeats,
+      trialGrantedAt,
+      trialEndedEarlyAt,
+      superAdminMembershipId,
+      subscription,
+    } = organization;
     const ownerMembership = superAdminMembershipId
       ? await prismaRead.membership.findUnique({
           where: { id: superAdminMembershipId },
@@ -169,6 +179,9 @@ export const platformMetricsRepository = {
     return {
       ownerEmail: ownerMembership?.user.email ?? null,
       trialEndsAt,
+      trialStaffSeats,
+      trialGrantedAt,
+      trialEndedEarlyAt,
       seats: subscription?.seats ?? null,
       currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
       cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,

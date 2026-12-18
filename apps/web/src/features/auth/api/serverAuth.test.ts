@@ -34,6 +34,23 @@ const SESSION_RESPONSE = {
   },
 };
 
+const SIGNED_IN_COOKIES: Record<string, string> = {
+  refresh_token: "raw-refresh-token",
+  csrf_token: "raw-csrf-token",
+};
+
+const useCookies = (cookieValues: Record<string, string>) => {
+  cookieGet.mockImplementation((name: string) =>
+    name in cookieValues ? { value: cookieValues[name] } : undefined,
+  );
+};
+
+const EXPECTED_SESSION_REQUEST = {
+  method: "POST",
+  cookie: "refresh_token=raw-refresh-token; csrf_token=raw-csrf-token",
+  csrfToken: "raw-csrf-token",
+};
+
 beforeEach(() => {
   cookieGet.mockReset();
   serverApiRequest.mockReset();
@@ -61,20 +78,25 @@ describe("serverAuth", () => {
     expect(serverApiRequest).not.toHaveBeenCalled();
   });
 
+  it("does not call the API when the CSRF cookie is missing", async () => {
+    useCookies({ refresh_token: "raw-refresh-token" });
+    const { getServerAccessToken } = await importServerAuth();
+
+    await expect(getServerAccessToken()).resolves.toBeNull();
+    expect(serverApiRequest).not.toHaveBeenCalled();
+  });
+
   it("derives the access token from a single /auth/session response", async () => {
-    cookieGet.mockReturnValue({ value: "raw-refresh-token" });
+    useCookies(SIGNED_IN_COOKIES);
     serverApiRequest.mockResolvedValue(SESSION_RESPONSE);
     const { getServerAccessToken } = await importServerAuth();
 
     await expect(getServerAccessToken()).resolves.toBe("access-token-1");
-    expect(serverApiRequest).toHaveBeenCalledWith("/auth/session", {
-      method: "POST",
-      cookie: "refresh_token=raw-refresh-token",
-    });
+    expect(serverApiRequest).toHaveBeenCalledWith("/auth/session", EXPECTED_SESSION_REQUEST);
   });
 
   it("derives the full session, including the user, from the same /auth/session response", async () => {
-    cookieGet.mockReturnValue({ value: "raw-refresh-token" });
+    useCookies(SIGNED_IN_COOKIES);
     serverApiRequest.mockResolvedValue(SESSION_RESPONSE);
     const { getServerSessionWithToken } = await importServerAuth();
 
@@ -82,14 +104,11 @@ describe("serverAuth", () => {
       accessToken: "access-token-1",
       user: { id: "u1", email: "test@example.com", role: UserRole.CUSTOMER },
     });
-    expect(serverApiRequest).toHaveBeenCalledWith("/auth/session", {
-      method: "POST",
-      cookie: "refresh_token=raw-refresh-token",
-    });
+    expect(serverApiRequest).toHaveBeenCalledWith("/auth/session", EXPECTED_SESSION_REQUEST);
   });
 
   it("returns null from both helpers when the session request fails", async () => {
-    cookieGet.mockReturnValue({ value: "raw-refresh-token" });
+    useCookies(SIGNED_IN_COOKIES);
     serverApiRequest.mockRejectedValue(new Error("network error"));
     const { getServerAccessToken, getServerSessionWithToken } = await importServerAuth();
 
@@ -98,7 +117,7 @@ describe("serverAuth", () => {
   });
 
   it("returns null from both helpers when the response fails schema validation", async () => {
-    cookieGet.mockReturnValue({ value: "raw-refresh-token" });
+    useCookies(SIGNED_IN_COOKIES);
     serverApiRequest.mockResolvedValue({ accessToken: "token-only" });
     const { getServerAccessToken, getServerSessionWithToken } = await importServerAuth();
 

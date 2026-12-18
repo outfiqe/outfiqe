@@ -8,6 +8,14 @@ import { describe, expect, it } from "vitest";
 import { AnnouncementsPage } from "@/features/announcements/components/AnnouncementsPage";
 
 const API_BASE = "http://localhost:3000/api";
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const DATETIME_LOCAL_LENGTH = 16;
+const MINUTES_TO_MS = 60 * 1000;
+
+const toDateTimeLocalValue = (moment: Date): string =>
+  new Date(moment.getTime() - moment.getTimezoneOffset() * MINUTES_TO_MS)
+    .toISOString()
+    .slice(0, DATETIME_LOCAL_LENGTH);
 
 const buildAnnouncement = (overrides: Record<string, unknown> = {}) => ({
   id: "announcement-1",
@@ -285,7 +293,10 @@ describe("AnnouncementsPage", () => {
 
     await userEvent.selectOptions(screen.getByLabelText("When"), "schedule");
     await userEvent.clear(screen.getByLabelText("Send at"));
-    await userEvent.type(screen.getByLabelText("Send at"), "2026-12-01T18:00");
+    await userEvent.type(
+      screen.getByLabelText("Send at"),
+      toDateTimeLocalValue(new Date(Date.now() + ONE_DAY_MS)),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Schedule" }));
 
     await waitFor(() =>

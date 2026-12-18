@@ -62,15 +62,16 @@ export const productReviewService = {
     };
   },
 
-  async approve(productId: string, adminUserId: string): Promise<void> {
+  async approve(productId: string, adminUserId: string): Promise<{ name: string }> {
     const product = await requirePendingProduct(productId);
     await productRepository.approve(productId, adminUserId);
     await notifyBrand(product, productApprovedTemplate, `${product.name} is now live on Outfiqe.`);
 
     logger.info(`Product approved: ${productId} by admin ${adminUserId}`);
+    return { name: product.name };
   },
 
-  async reject(productId: string, adminUserId: string): Promise<void> {
+  async reject(productId: string, adminUserId: string): Promise<{ name: string }> {
     const product = await requirePendingProduct(productId);
     await productRepository.reject(productId, adminUserId);
     await notifyBrand(
@@ -80,5 +81,6 @@ export const productReviewService = {
     );
 
     logger.info(`Product rejected: ${productId} by admin ${adminUserId}`);
+    return { name: product.name };
   },
 };

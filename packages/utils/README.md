@@ -9,12 +9,17 @@ to any one app.
 ## Structure
 
 - `analytics/` — the one catalog of PostHog product-analytics events, shared by `apps/web` (browser events) and `apps/api` (server events). `ANALYTICS_EVENTS` holds every event name, written `area:object_action` in lowercase snake case (`checkout:order_place`, `cart:item_add`) and checked by `ANALYTICS_EVENT_NAME_PATTERN`. `AnalyticsEventProperties` maps each event to the exact properties it carries, so a misspelt event or property is a type error rather than a silent new event in PostHog. `toAnalyticsPaymentMethod` and `toAnalyticsSearchQuery` turn app values into analytics values (lowercase payment method; trimmed, lowercased, capped search text). Properties never carry names, emails, phone numbers or addresses. Why each event exists and how it is sent is in `docs/PLAN-ANALYTICS-POSTHOG.md`.
+- `account-closure/` - `ACCOUNT_REOPEN_WINDOW_DAYS`, how long a closed account can be reopened.
+- `brand-verification/` - `APPROVAL_NOTE_MIN_LENGTH` and `APPROVAL_NOTE_MAX_LENGTH`, the limits on
+  the note written when a brand's business details are approved.
 - `avatar/` — `getAvatarColor` (deterministic palette color from an id) and `initialsFor` (a
   display name's fallback avatar initial).
 - `email-logo/` — `EMAIL_LOGO_PATH`, `EMAIL_LOGO_RENDER_SIZE`/`EMAIL_LOGO_DISPLAY_SIZE` and `emailLogoUrl(siteOrigin)`: the one agreement between `apps/web`, which draws the logo PNG at that path (`app/email/logo.png`), and `apps/api`'s email layout, which shows it. The image is drawn at twice the size it is displayed so it stays sharp on high-density screens.
 - `format/` — `toTitleCase`, a generic `SNAKE_CASE` -> `Title Case` formatter.
 - `time/` — `MS_PER_MINUTE`, `MS_PER_DAY`, `SECONDS_PER_HOUR` and the other time units, for apps that do not use `date-fns`. Also `formatDate`, `formatDateTime` and `formatShortDate`, the one way to show a date in any app. Each shows a dash for a missing or broken date. `toDateInputValue`, `toDayStartIso`, `toDayEndIso` and `isPastDateInputValue` turn date box values into real moments: an "ends on" date uses `toDayEndIso` so it lasts the whole day in the person's own time, not until midnight UTC.
-- `phone/` — `NEPAL_PHONE_REGEX`, the phone-number validation pattern this codebase's forms use.
+- `order-reference/` — `formatOrderReference`, the short `#28A55BF3` reference shoppers see for an order; used by the web order pages and by the API when it writes order notifications.
+- `order-notification-copy/` — `describeOrderStatusChange`, `describeRefundIssued`, `describeRefundDetailsNeeded`: the one wording for order and refund notifications (naming the order, the fully-cancelled cash order, fallbacks for older events without `orderReference`). Used by the in-app resolver in `@outfiqe/components` and by the API's mobile/web push copy, so the two cannot drift.
+- `phone/` — `NEPAL_PHONE_REGEX`, the phone-number validation pattern this codebase's forms and API schemas use, and `stripPhoneSeparators`, which drops the spaces and dashes people type inside a number before it is checked, and `normalizeNepalPhone`, which also drops a leading `+977`/`977` country code so `+977 98XXXXXXXX` is stored and validated as the ten-digit number.
 - `logistics-codes/` — `CROCKFORD_BASE32_ALPHABET`, `PICKUP_CODE_LENGTH`,
   `normalizeTypedCode` and `isCrockfordCode`, plus the parcel code helpers (`PARCEL_CODE_PREFIX`,
   `normalizeParcelCode`, `formatParcelCode`), and the courier parcel-number pattern check
@@ -51,6 +56,12 @@ to any one app.
   order), `ORDER_TRACKING_STAGE_MESSAGES` (the words for each, used by in-app and push
   notifications) and `isOrderTrackingStage`. It lives here rather than in `@outfiqe/types` because
   `@outfiqe/types` depends on this package, so the messages and the stage must sit together here.
+- `redirect/` — `isSameOriginRelativePath`, the one rule for whether a redirect value taken from a
+  URL stays on this site, used by `apps/web`'s `getSafeRedirect` and the API's sign-in redirect. It
+  needs a single leading slash and rejects backslashes and control characters (URL parsing drops
+  tabs and line breaks, so `/<tab>/host` reads as `//host`), and paths whose dot segments resolve to
+  a `//` prefix. This package's `tsconfig.json` includes the `DOM` library for the standard `URL`
+  type.
 - `product-sort/` — `PRODUCT_SORT_VALUES`/`PRODUCT_SORT`/`ProductSort`, the shop's sort-order enum.
 - `public-build-sort/` — `PUBLIC_BUILD_SORT`/`PublicBuildSort`, the public Builds feed's sort
   orders (newest, most cheriqed, price low to high, price high to low). The API validates the
@@ -73,16 +84,23 @@ to any one app.
   `OUTFIT_ITEMS_PER_MEMBER_CHOICES` the owner's per-person limit options.
 - `notifications/` — `formatActorList`, the grouped-notification actor-list formatter (`"Jane"` ->
   `"Jane and John"` -> `"Jane, John and 3 others"`), used by `@outfiqe/components`'
-  `resolveNotificationMessage.ts`.
+  `resolveNotificationMessage.ts`. `brandStaffAlertCopy.ts` holds the sentences for the brand
+  owner's staff alerts (`describeBrandStaffChange`, `describeStaffPriceDrop`), shared by the bell
+  and the push copy so both read the same. It also owns the `BRAND_STAFF_CHANGE` values the API
+  publishes, because the API imports only types from `@outfiqe/types` at runtime.
 - `uuid/` — `generateUuid`, an RFC 4122 v4 UUID generator that falls back to
   `crypto.getRandomValues` when `crypto.randomUUID` isn't available.
+- `platform-commission/` — `computeMarginalPlatformFeePerUnit`, `computeMarginalPlatformFeeForLine` and `findHighestBandReached`, the one formula for what Outfiqe takes from a brand's sale. Each part of one unit's price pays the rate of the band it falls in (income-tax style); the sum is rounded to whole rupees, raised to the rule's `minimumFeePerUnit`, and capped at the unit price. A line's fee is the per-unit fee times the quantity. `apps/api` records payouts with it at checkout and `apps/admin` uses the same code for the live preview in the commission editor, so the preview cannot disagree with what is charged.
+- `money` — `BASIS_POINTS_PER_PERCENT` and `BASIS_POINTS_PER_WHOLE`, the one definition of basis points shared by the API (re-exported from `#constants/money.constants`), the admin fee preview and the commission formula.
 - `size-fit/` — `recommendFitSize`, the one rule for which of a product's sizes fits a shopper's
   height and weight, using the ranges the brand set on each size. The API runs it to label each
   result on the "Find what fits me" page, and the web product page runs it in the browser for the
   "Find my size" modal, so both always agree and the modal answers without a request. Also the
   measurement bounds (`FIT_HEIGHT_CM_MIN`/`MAX`, `FIT_WEIGHT_KG_MIN`/`MAX`) that both sides
   validate against, and the `FitRange`/`FitRecommendation` types.
-- `index.ts` — re-exports everything above; every app only ever imports from `@outfiqe/utils`.
+- `policy-documents/` — the page path of each published platform document (`buildPolicyDocumentPath`)
+  and which documents a new account accepts, shared by `apps/web` and `apps/admin`.
+- `policy-markup/` — `parsePolicyMarkup`, the one reading of a document body (`every app only ever imports from`@outfiqe/utils`.
 
 ## Non-obvious rationale
 

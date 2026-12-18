@@ -89,8 +89,16 @@ const photoAddRateLimit = rateLimit({
   message: "You're adding photos very quickly. Wait a moment and try again.",
 });
 
+const requireBuilderAccount = requireRole(UserRole.CUSTOMER, UserRole.BRAND_OWNER);
+
 const outfitReadChain = [...requireActiveAuth, requireFeatureFlag("outfit_builder")];
 const outfitWriteChain = [...outfitReadChain, requireIdempotencyKey, boardEditRateLimit];
+const outfitOwnerWriteChain = [
+  ...outfitReadChain,
+  requireBuilderAccount,
+  requireIdempotencyKey,
+  boardEditRateLimit,
+];
 const outfitPhotoWriteChain = [...outfitWriteChain, requireFeatureFlag("outfit_photos")];
 
 export const outfitRoutes = Router();
@@ -110,6 +118,7 @@ outfitRoutes.get(
 outfitRoutes.post(
   "/",
   ...outfitReadChain,
+  requireBuilderAccount,
   requireIdempotencyKey,
   buildCreationRateLimit,
   validate({ body: createOutfitSchema }),
@@ -277,7 +286,7 @@ outfitRoutes.post(
 );
 outfitRoutes.post(
   "/:id/members",
-  ...outfitWriteChain,
+  ...outfitOwnerWriteChain,
   validate({ params: outfitIdParamSchema, body: addEditorsSchema }),
   outfitController.addEditors,
 );
@@ -301,7 +310,7 @@ outfitRoutes.post(
 );
 outfitRoutes.put(
   "/:id/visibility",
-  ...outfitWriteChain,
+  ...outfitOwnerWriteChain,
   validate({ params: outfitIdParamSchema, body: setVisibilitySchema }),
   outfitController.setVisibility,
 );

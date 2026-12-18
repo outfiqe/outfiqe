@@ -16,6 +16,7 @@ type PostActionsRowProps = {
   isSaved: boolean;
   onSave: () => void;
   isSaving?: boolean;
+  saveDisabledReason?: string;
   onShare: () => void;
   className?: string;
 };
@@ -31,6 +32,7 @@ export const PostActionsRow = ({
   isSaved,
   onSave,
   isSaving,
+  saveDisabledReason,
   onShare,
   className,
 }: PostActionsRowProps) => {
@@ -51,6 +53,26 @@ export const PostActionsRow = ({
     >
       <CheriqIcon className="size-5" isCheriqed={isLiked} />
       {likeCount}
+    </button>
+  );
+
+  const isSaveLocked = Boolean(saveDisabledReason);
+  const saveButton = (
+    <button
+      type="button"
+      onClick={isSaveLocked ? undefined : onSave}
+      disabled={isSaving}
+      aria-disabled={isSaveLocked || undefined}
+      aria-pressed={isSaved}
+      aria-label="Stash drop"
+      className={cn(
+        "flex items-center gap-1.5 text-[12.5px] transition-colors disabled:cursor-default disabled:opacity-60",
+        isSaveLocked ? "cursor-not-allowed text-muted-foreground opacity-60" : "cursor-pointer",
+        !isSaveLocked &&
+          (isSaved ? "text-foreground" : "text-muted-foreground hover:text-foreground"),
+      )}
+    >
+      <Bookmark className={cn("size-4", isSaved && "fill-foreground")} />
     </button>
   );
 
@@ -79,19 +101,11 @@ export const PostActionsRow = ({
       )}
 
       <div className="ml-auto flex items-center gap-3.5">
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={isSaving}
-          aria-pressed={isSaved}
-          aria-label="Stash drop"
-          className={cn(
-            "flex cursor-pointer items-center gap-1.5 text-[12.5px] transition-colors disabled:cursor-default disabled:opacity-60",
-            isSaved ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Bookmark className={cn("size-4", isSaved && "fill-foreground")} />
-        </button>
+        {saveDisabledReason ? (
+          <Tooltip content={saveDisabledReason}>{saveButton}</Tooltip>
+        ) : (
+          saveButton
+        )}
 
         <button
           type="button"

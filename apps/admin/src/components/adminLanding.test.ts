@@ -140,9 +140,10 @@ describe("resolvePlatformPathAccess", () => {
     expect(resolvePlatformPathAccess(tenantStaff, "/users")).toBe("denied");
   });
 
-  it("leaves CRM and profile pages to their own checks", () => {
+  it("leaves CRM, Brand and profile pages to their own checks", () => {
     expect(resolvePlatformPathAccess(tenantStaff, "/crm")).toBe("not-platform");
     expect(resolvePlatformPathAccess(tenantStaff, "/crm/tasks")).toBe("not-platform");
+    expect(resolvePlatformPathAccess(tenantStaff, "/brand/orders")).toBe("not-platform");
     expect(resolvePlatformPathAccess(supportAgent, "/profile")).toBe("not-platform");
   });
 
@@ -152,6 +153,7 @@ describe("resolvePlatformPathAccess", () => {
     )
       .filter((fileName) => fileName !== AUTHENTICATED_LAYOUT_FILE)
       .filter((fileName) => !fileName.startsWith(`${AUTHENTICATED_ROUTE_PREFIX}crm.`))
+      .filter((fileName) => !fileName.startsWith(`${AUTHENTICATED_ROUTE_PREFIX}brand.`))
       .map(routeFileToPath)
       .filter((pagePath) => !PATHS_OUTSIDE_THE_PLATFORM.includes(pagePath));
     const nobody = buildUser({ hasPlatformAccess: false });

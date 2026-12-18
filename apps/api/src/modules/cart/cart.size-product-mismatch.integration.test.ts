@@ -5,6 +5,7 @@ import { prisma } from "#db/prisma.js";
 import { PaymentMethod, UserRole } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import {
   authHeaderFor,
   createActiveCommissionRule,
@@ -43,7 +44,7 @@ describe("cart item whose size belongs to a different product", () => {
         fullName: "Test Buyer",
         phone: "9800000000",
         address: "123 Test Street",
-        city: "Kathmandu",
+        locationId: await checkoutReadyLocationId(),
         paymentMethod: PaymentMethod.COD,
       });
 

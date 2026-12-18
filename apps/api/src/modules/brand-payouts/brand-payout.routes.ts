@@ -2,6 +2,7 @@
 
 import { requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
+import { resolveBrandWorkspace } from "#modules/crm-access/crm-access.middleware.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
 import { requirePlatformNavItem } from "#modules/platform-nav-access/platform-nav-access.middleware.js";
 
@@ -26,11 +27,17 @@ const requireBrandPayoutMutationAdmin = [
 
 export const brandPayoutRoutes = Router();
 
-brandPayoutRoutes.get("/me/summary", requireAuth, brandPayoutController.getMySummary);
+brandPayoutRoutes.get(
+  "/me/summary",
+  requireAuth,
+  resolveBrandWorkspace,
+  brandPayoutController.getMySummary,
+);
 
 brandPayoutRoutes.get(
   "/me",
   requireAuth,
+  resolveBrandWorkspace,
   validate({ query: listBrandPayoutsQuerySchema }),
   brandPayoutController.listMine,
 );

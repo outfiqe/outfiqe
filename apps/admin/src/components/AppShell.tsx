@@ -7,6 +7,7 @@ import { CrmSearchBox } from "@/features/crm/components/CrmSearchBox";
 import { ImpersonationActivityBanner } from "@/features/crm/components/ImpersonationActivityBanner";
 import { AdminNotificationBell } from "@/features/notifications";
 import { CRM_SEARCH_TOUR_ANCHOR } from "@/features/product-tour";
+import { WorkspaceSwitcher } from "@/features/workspace-switcher/components/WorkspaceSwitcher";
 import { useHideBootLoader } from "@/lib/bootLoader";
 
 import { AccountMenu } from "./AccountMenu";
@@ -43,6 +44,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         )}
 
         <div className={`flex items-center gap-3 ${inCrmArea ? "sm:ml-0" : "ml-auto"}`}>
+          <WorkspaceSwitcher />
           <AdminNotificationBell />
           <ThemeToggle />
           <AccountMenu />

@@ -6,8 +6,8 @@ export type BrandOverviewKpis = {
   periodRevenue: number;
   previousPeriodRevenue: number;
   periodOrderCount: number;
-  availablePayout: number;
-  pendingPayout: number;
+  availablePayout: number | null;
+  pendingPayout: number | null;
   productCount: number;
   lowStockCount: number;
   unfulfilledItemCount: number;
@@ -40,6 +40,11 @@ export type BrandOverview = {
   topProducts: BrandTopProduct[];
   lowStockProducts: BrandLowStockProduct[];
   recentOrders: BrandFulfilmentGroupSummaryView[];
+};
+
+export type BrandOverviewVisibility = {
+  canSeeEarnings: boolean;
+  canSeeOrders: boolean;
 };
 
 export type RevenueWindows = {

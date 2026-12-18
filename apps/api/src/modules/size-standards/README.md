@@ -10,8 +10,8 @@ range the brand sets on each size (see `../products/README.md`, "Size charts").
 ## Structure
 
 - `size-standard.routes.ts` — `GET /` (the brand's active standards), `POST /`, `PATCH /:id`,
-  `DELETE /:id` (archive). Brand owners only; changes are rate-limited per person.
-- `size-standard.controller.ts` — auth principal → service.
+  `DELETE /:id` (archive). Brand owners only; reads need `products:view`, writes `products:edit` (see `../brands/README.md` "Brand permissions"). Changes are rate-limited per person.
+- `size-standard.controller.ts` — builds the `BrandActor` (signed-in user and request address) → service.
 - `size-standard.service.ts` — resolves the caller's brand, refuses standards that aren't theirs
   (404), turns a duplicate name into `409 SIZE_STANDARD_NAME_TAKEN`, and exposes
   `getOwnedLabelsInStandardOrder` for the products module to resolve the sizes a brand picked.
@@ -19,6 +19,7 @@ range the brand sets on each size (see `../products/README.md`, "Size charts").
   `brand_size_standard_labels`.
 - `size-standard.schemas.ts` — name 1–60 characters; 1–20 sizes of 1–12 characters, trimmed, no two
   that differ only by case.
+- `size-standard.utils.ts`, `size-standard.constants.ts` — the tracked fields and the state compared when an update is recorded.
 - `size-standard.types.ts` — response shapes.
 
 ## Funnel
@@ -33,6 +34,8 @@ They can rename it, reorder or change its sizes, or archive it.
 `ProductSize`.
 
 ## Non-obvious rationale
+
+- **Every write is recorded for the brand owner.** Create, update and archive write a brand activity entry in the same transaction (see `../brand-activity/README.md`); the repository methods take the transaction client.
 
 - **Products copy labels; nothing points back at a label.** `ProductSize.label` is a copy, as it
   was with the old admin catalog, so renaming, removing or reordering a standard's sizes, or

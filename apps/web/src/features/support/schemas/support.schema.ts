@@ -73,6 +73,8 @@ export const supportTicketSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   messageCount: z.number(),
+  responseDueAt: z.string().nullish(),
+  isResponseOverdue: z.boolean().optional(),
 });
 export type SupportTicket = z.infer<typeof supportTicketSchema>;
 

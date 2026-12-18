@@ -22,13 +22,13 @@ export const EXPLORE_TAB = {
 
 export type ExploreTabValue = (typeof EXPLORE_TAB)[keyof typeof EXPLORE_TAB];
 
-export const STAFF_LOCKED_EXPLORE_TABS: readonly ExploreTabValue[] = [
+export const WORK_ACCOUNT_LOCKED_EXPLORE_TABS: readonly ExploreTabValue[] = [
   EXPLORE_TAB.FOR_YOU,
   EXPLORE_TAB.FOLLOWING,
 ];
 
-export const STAFF_LOCKED_TAB_TOOLTIP =
-  "For you and Following are built from a member's own follows and cheriqs, which admin accounts don't have. Browse Trending to see what's popular.";
+export const WORK_ACCOUNT_LOCKED_TAB_TOOLTIP =
+  "For you and Following are built from a member's own follows and cheriqs, which staff and rider accounts don't have. Browse Trending to see what's popular.";
 
 export const FEED_LAYOUT = {
   GRID: "grid",

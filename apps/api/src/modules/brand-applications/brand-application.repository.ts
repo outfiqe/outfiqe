@@ -4,6 +4,7 @@ import { BrandApplicationStatus } from "#generated/prisma/enums.js";
 import { brandApplicationErrors } from "./brand-application.errors.js";
 import type {
   ApproveBrandApplicationInput,
+  BrandApplicationAgreements,
   BrandApplicationRecord,
   BrandApplicationSummary,
   CreateBrandApplicationInput,
@@ -22,7 +23,9 @@ const requireClaimedPendingRow = (claimedCount: number): void => {
 };
 
 export const brandApplicationRepository = {
-  async create(input: CreateBrandApplicationInput): Promise<BrandApplicationRecord> {
+  async create(
+    input: CreateBrandApplicationInput & BrandApplicationAgreements & { city: string | null },
+  ): Promise<BrandApplicationRecord> {
     return prisma.brandApplication.create({ data: input });
   },
 

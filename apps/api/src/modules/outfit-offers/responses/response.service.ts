@@ -1,5 +1,12 @@
 import { prisma } from "#db/prisma.js";
-import { NotificationType, OutfitOfferStatus } from "#generated/prisma/enums.js";
+import {
+  BrandActivityAction,
+  NotificationType,
+  OutfitOfferStatus,
+} from "#generated/prisma/enums.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -14,8 +21,9 @@ import { deadlineAfterDays } from "../outfit-offer.utils.js";
 import { reloadView } from "../outfit-offer.views.js";
 
 export const outfitOfferResponseService = {
-  async accept(userId: string, offerId: string): Promise<OfferView> {
-    const offer = await requireCreatorSide(offerId, userId);
+  async accept(actor: BrandActor, offerId: string): Promise<OfferView> {
+    const { userId } = actor;
+    const offer = await requireCreatorSide(offerId, actor);
     if (offer.acceptBy && offer.acceptBy <= new Date()) {
       throw offerErrors.invalidTransition("The time to answer this offer has passed.");
     }
@@ -59,8 +67,9 @@ export const outfitOfferResponseService = {
     return reloadView(offerId, OFFER_VIEWER_SIDE.CREATOR);
   },
 
-  async decline(userId: string, offerId: string): Promise<OfferView> {
-    const offer = await requireCreatorSide(offerId, userId);
+  async decline(actor: BrandActor, offerId: string): Promise<OfferView> {
+    const { userId } = actor;
+    const offer = await requireCreatorSide(offerId, actor);
     const isDeclined = await prisma.$transaction(async (tx) => {
       const isMoved = await closeWithRefund(
         tx,
@@ -84,15 +93,29 @@ export const outfitOfferResponseService = {
     return reloadView(offerId, OFFER_VIEWER_SIDE.CREATOR);
   },
 
-  async cancel(userId: string, offerId: string): Promise<OfferView> {
-    const offer = await requireBrandSide(offerId, userId);
-    const isCancelled = await closeWithRefund(
-      prisma,
-      offer,
-      [OutfitOfferStatus.AWAITING_RESPONSE],
-      OutfitOfferStatus.CANCELLED,
-      OFFER_CLOSED_REASON.CANCELLED_BY_BRAND,
-    );
+  async cancel(actor: BrandActor, offerId: string): Promise<OfferView> {
+    const offer = await requireBrandSide(offerId, actor);
+    const isCancelled = await prisma.$transaction(async (tx) => {
+      const isClosed = await closeWithRefund(
+        tx,
+        offer,
+        [OutfitOfferStatus.AWAITING_RESPONSE],
+        OutfitOfferStatus.CANCELLED,
+        OFFER_CLOSED_REASON.CANCELLED_BY_BRAND,
+      );
+      if (isClosed) {
+        await brandActivityRepository.insert(tx, {
+          brandId: offer.brandId,
+          actor,
+          action: BrandActivityAction.OUTFIT_OFFER_CANCELLED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.OUTFIT_OFFER, id: offerId },
+          changes: {
+            status: { from: OutfitOfferStatus.AWAITING_RESPONSE, to: OutfitOfferStatus.CANCELLED },
+          },
+        });
+      }
+      return isClosed;
+    });
     if (!isCancelled) {
       throw offerErrors.invalidTransition("Only offers the muse hasn't answered can be cancelled.");
     }

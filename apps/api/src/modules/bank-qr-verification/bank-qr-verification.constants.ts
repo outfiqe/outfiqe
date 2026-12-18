@@ -28,6 +28,8 @@ export const HEX_RADIX = 16;
 
 export const RGBA_CHANNEL_COUNT = 4;
 
+export const UNSUPPORTED_QR_IMAGE_MESSAGE = "Bank QR image is not a JPEG, PNG or WebP file";
+
 export const BANK_QR_FORMAT = {
   EMV: "EMV",
   ACCOUNT_JSON: "ACCOUNT_JSON",

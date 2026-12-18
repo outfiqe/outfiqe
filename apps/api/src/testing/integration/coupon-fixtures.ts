@@ -7,6 +7,8 @@ import { CouponType, PaymentMethod, ProductStatus, UserRole } from "#generated/p
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 
 import { createAdminSession, grantPlatformPermissions } from "./auth-helpers.js";
+import { coverLocationWithHubDelivery, createDefaultPickupLocation } from "./hub-fixtures.js";
+import { checkoutReadyLocationId } from "./location-fixtures.js";
 import { ensureProductType } from "./product-fixtures.js";
 import { testApp } from "./test-app.js";
 import { uniquePhone } from "./unique-values.js";
@@ -36,8 +38,8 @@ export const createBuyer = async () => {
   });
 };
 
-export const createDefaultDeliveryZone = () =>
-  prisma.deliveryZone.create({
+export const createDefaultDeliveryZone = async () => {
+  const zone = await prisma.deliveryZone.create({
     data: {
       name: "Default Zone",
       isDefault: true,
@@ -46,6 +48,9 @@ export const createDefaultDeliveryZone = () =>
       codHandlingFee: 0,
     },
   });
+  await coverLocationWithHubDelivery(await checkoutReadyLocationId());
+  return zone;
+};
 
 export const createActiveCommissionRule = async (
   adminId: string,
@@ -96,6 +101,7 @@ export const createPurchasableProduct = async (price: number, stock = 10) => {
   const size = await prisma.productSize.create({
     data: { productId: product.id, label: "M", stock },
   });
+  await createDefaultPickupLocation(brand.id, await checkoutReadyLocationId());
   return { brand, product, size };
 };
 
@@ -142,13 +148,16 @@ export const checkoutOnceWithCoupon = async (couponCode: string, price: number) 
       fullName: "Test Buyer",
       phone: "9800000000",
       address: "123 Test Street",
-      city: "Kathmandu",
+      locationId: await checkoutReadyLocationId(),
       paymentMethod: PaymentMethod.COD,
     });
   return { buyer, checkout };
 };
 
-export const checkoutRequest = (buyer: { id: string }, overrides: Record<string, unknown> = {}) =>
+export const checkoutRequest = async (
+  buyer: { id: string },
+  overrides: Record<string, unknown> = {},
+) =>
   request(testApp)
     .post("/api/orders/checkout")
     .set("Authorization", authHeaderFor(buyer.id))
@@ -156,7 +165,7 @@ export const checkoutRequest = (buyer: { id: string }, overrides: Record<string,
       fullName: "Test Buyer",
       phone: "9800000000",
       address: "123 Test Street",
-      city: "Kathmandu",
+      locationId: await checkoutReadyLocationId(),
       paymentMethod: PaymentMethod.COD,
       ...overrides,
     });

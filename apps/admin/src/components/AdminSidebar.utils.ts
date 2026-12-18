@@ -4,6 +4,7 @@ import type { PlatformNavKey } from "@outfiqe/utils";
 type CrmItemVisibilityRules = {
   permissionKey: string | null;
   requiresLinkedBrand?: boolean;
+  requiresWorkspaceOwner?: boolean;
 };
 
 export const isAdminNavReady = (
@@ -147,6 +148,9 @@ export const isCrmSubItemVisible = (
 ): boolean => {
   if (!crmOrganization) return CRM_ITEM_HIDDEN;
   if (crmItem.requiresLinkedBrand && crmOrganization.linkedBrandId === null) {
+    return CRM_ITEM_HIDDEN;
+  }
+  if (crmItem.requiresWorkspaceOwner && !crmOrganization.viewerIsSuperAdmin) {
     return CRM_ITEM_HIDDEN;
   }
   if (crmItem.permissionKey === null) return CRM_ITEM_VISIBLE;

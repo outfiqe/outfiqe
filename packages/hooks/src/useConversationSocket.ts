@@ -31,7 +31,7 @@ type MessageBroadcast = {
   conversationId: string;
   senderId: string;
   senderName: string;
-  senderHandle: string;
+  senderHandle: string | null;
   senderAvatarUrl: string | null;
   kind: MessageKind;
   systemEvent: ChatSystemEvent | null;

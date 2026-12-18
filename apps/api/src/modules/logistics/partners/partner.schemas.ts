@@ -8,6 +8,7 @@ import {
 } from "#generated/prisma/enums.js";
 import { countryCodeSchema } from "#lib/country.utils.js";
 
+import { partnerCoverageRulesSchema } from "../delivery-coverage/coverage.schemas.js";
 import { isKnownPartnerAdapterKey } from "./adapters/partner-adapter.registry.js";
 import { compileReferencePattern } from "./partner-status.utils.js";
 
@@ -15,13 +16,12 @@ export const PARTNER_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const CREDENTIALS_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,39}$/;
 const MAX_REFERENCE_PATTERN_LENGTH = 120;
 const MAX_COD_REMITTANCE_DAYS = 60;
-const MAX_ZONES_PER_REPLACE = 300;
-const MAX_ZONE_PRIORITY = 100;
 const MAX_STATUS_MAPPINGS_PER_SAVE = 200;
 const MAX_RAW_STATUS_LENGTH = 120;
 const MAX_IMPORT_FILE_NAME_LENGTH = 200;
 const MAX_IMPORT_CSV_LENGTH = 80_000;
 const DEFAULT_COD_REMITTANCE_DAYS = 7;
+const MAX_STANDARD_PARCEL_FEE = 100_000;
 
 const PARTNER_STATUS_CODES = [
   TrackingEventCode.HANDED_TO_PARTNER,
@@ -35,8 +35,6 @@ const PARTNER_STATUS_CODES = [
   TrackingEventCode.DELIVERY_RESCHEDULED,
   TrackingEventCode.NOTE,
 ] as const;
-
-const hasNoDuplicates = <Value>(values: readonly Value[]) => new Set(values).size === values.length;
 
 const urlTemplateSchema = z
   .string()
@@ -82,6 +80,7 @@ export const partnerBodySchema = z.object({
     .max(MAX_COD_REMITTANCE_DAYS)
     .default(DEFAULT_COD_REMITTANCE_DAYS),
   trackingUrlTemplate: urlTemplateSchema.nullable().default(null),
+  standardParcelFee: z.number().int().min(0).max(MAX_STANDARD_PARCEL_FEE).nullable().default(null),
 });
 
 export const partnerIdParamSchema = z.object({ partnerId: z.uuid() });
@@ -103,21 +102,9 @@ export const partnerAccountBodySchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-export const replacePartnerZonesSchema = z.object({
+export const replacePartnerCoverageSchema = z.object({
   hubId: z.uuid(),
-  zones: z
-    .array(
-      z.object({
-        deliveryZoneId: z.uuid(),
-        priority: z.number().int().min(0).max(MAX_ZONE_PRIORITY),
-        isActive: z.boolean().default(true),
-      }),
-    )
-    .max(MAX_ZONES_PER_REPLACE)
-    .refine(
-      (zones) => hasNoDuplicates(zones.map(({ deliveryZoneId }) => deliveryZoneId)),
-      "Each zone can only be listed once.",
-    ),
+  rules: partnerCoverageRulesSchema,
 });
 
 export const savePartnerStatusMapSchema = z.object({
@@ -152,7 +139,7 @@ export type PartnerBody = z.infer<typeof partnerBodySchema>;
 export type PartnerIdParam = z.infer<typeof partnerIdParamSchema>;
 export type PartnerAccountParam = z.infer<typeof partnerAccountParamSchema>;
 export type PartnerAccountBody = z.infer<typeof partnerAccountBodySchema>;
-export type ReplacePartnerZonesBody = z.infer<typeof replacePartnerZonesSchema>;
+export type ReplacePartnerCoverageBody = z.infer<typeof replacePartnerCoverageSchema>;
 export type SavePartnerStatusMapBody = z.infer<typeof savePartnerStatusMapSchema>;
 export type CreatePartnerStatusImportBody = z.infer<typeof createPartnerStatusImportSchema>;
 export type PartnerStatusImportParam = z.infer<typeof partnerStatusImportParamSchema>;

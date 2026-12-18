@@ -269,18 +269,24 @@ export const orderFulfilmentGroupRepository = {
     });
   },
 
-  async findFulfilmentGroupStatusForBrand(groupId: string, brandId: string) {
-    return prisma.orderFulfilmentGroup.findFirst({
+  async findFulfilmentGroupStatusForBrand(
+    groupId: string,
+    brandId: string,
+    client: DbClient = prisma,
+  ) {
+    return client.orderFulfilmentGroup.findFirst({
       where: { id: groupId, brandId },
       select: {
         status: true,
         fulfilmentMode: true,
+        brand: { select: { name: true } },
         order: { select: { id: true, userId: true, fulfilmentStatus: true } },
       },
     });
   },
 
   async advanceFulfilmentGroup(
+    client: DbClient,
     groupId: string,
     brandId: string,
     fromStatuses: FulfilmentStatus[],
@@ -292,7 +298,7 @@ export const orderFulfilmentGroupRepository = {
     if (toStatus === FulfilmentStatus.SHIPPED) reachedTimestamp.shippedAt = patch.at;
     if (toStatus === FulfilmentStatus.DELIVERED) reachedTimestamp.deliveredAt = patch.at;
 
-    const updated = await prisma.orderFulfilmentGroup.updateMany({
+    const updated = await client.orderFulfilmentGroup.updateMany({
       where: {
         id: groupId,
         brandId,
@@ -308,7 +314,7 @@ export const orderFulfilmentGroupRepository = {
     });
     if (updated.count === 0) return null;
 
-    const group = await prisma.orderFulfilmentGroup.findUniqueOrThrow({
+    const group = await client.orderFulfilmentGroup.findUniqueOrThrow({
       where: { id: groupId },
       select: { orderId: true },
     });
@@ -316,12 +322,13 @@ export const orderFulfilmentGroupRepository = {
   },
 
   async flagFulfilmentGroupCancellationRequest(
+    client: DbClient,
     groupId: string,
     brandId: string,
     reason: string,
     requestedAt: Date,
   ): Promise<boolean> {
-    const updated = await prisma.orderFulfilmentGroup.updateMany({
+    const updated = await client.orderFulfilmentGroup.updateMany({
       where: {
         id: groupId,
         brandId,

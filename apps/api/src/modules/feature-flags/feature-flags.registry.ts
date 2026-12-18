@@ -27,12 +27,6 @@ export const FEATURE_FLAG_REGISTRY = [
       "Shows brands' size charts on product pages, the Find my size modal and the Find what fits me page.",
   },
   {
-    key: "order_logistics",
-    label: "Outfiqe delivery (rider, hub, partners)",
-    description:
-      "New orders from brands with a covered pickup location go through Outfiqe riders, the hub and delivery partners instead of the brand shipping them.",
-  },
-  {
     key: "khalti_payments",
     label: "Khalti payments",
     description:
@@ -42,7 +36,6 @@ export const FEATURE_FLAG_REGISTRY = [
 
 export type FeatureFlagKey = (typeof FEATURE_FLAG_REGISTRY)[number]["key"];
 
-export const ORDER_LOGISTICS_FLAG = "order_logistics" satisfies FeatureFlagKey;
 export const KHALTI_PAYMENTS_FLAG = "khalti_payments" satisfies FeatureFlagKey;
 
 const FEATURE_FLAG_KEY_SET: ReadonlySet<string> = new Set(

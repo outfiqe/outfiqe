@@ -1,5 +1,7 @@
 import { DomainEvents, eventBus } from "#events/event-bus.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import type { UserRole } from "#generated/prisma/enums.js";
+import { type AfterCommitEffect, NO_AFTER_COMMIT_EFFECT } from "#lib/after-commit.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { assertCanEngage } from "#lib/engagement-guard.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -63,6 +65,31 @@ export const creatorLookCommentService = {
         targetId: commentId,
       });
     }
+  },
+
+  async removeReportedComment(
+    commentId: string,
+    moderatorId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<AfterCommitEffect> {
+    const comment = await creatorLookCommentRepository.findCommentById(commentId, tx);
+    if (!comment) return NO_AFTER_COMMIT_EFFECT;
+
+    await creatorLookCommentRepository.softDeleteCommentInTransaction(tx, {
+      commentId,
+      lookId: comment.creatorLookId,
+      parentCommentId: comment.parentCommentId,
+    });
+
+    return () =>
+      platformAudit.record({
+        actorUserId: moderatorId,
+        action: PLATFORM_AUDIT_ACTION.CREATOR_LOOK_COMMENT_REMOVED_BY_ADMIN,
+        summary: `Removed a chime by ${comment.userId}`,
+        onBehalfOfUserId: comment.userId,
+        targetType: "CreatorLookComment",
+        targetId: commentId,
+      });
   },
 
   async listComments(

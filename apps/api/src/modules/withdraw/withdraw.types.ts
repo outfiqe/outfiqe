@@ -1,5 +1,6 @@
 import type {
   WithdrawOwnerType,
+  WithdrawRequestSource,
   WithdrawRequestStatus,
   WithdrawWindowType,
 } from "#generated/prisma/enums.js";
@@ -20,6 +21,11 @@ export type ClaimedLedgerRows = {
   brandPayoutIds: string[];
   outfitOfferIds: string[];
   riderEarningIds: string[];
+};
+
+export type LedgerClaim = {
+  claimedRows: ClaimedLedgerRows;
+  claimedAmount: number;
 };
 
 export type WithdrawPolicyRecord = {
@@ -69,6 +75,7 @@ export type CreateWithdrawRequestInput = {
   requestedById: string;
   bankAccountId: string;
   amount: number;
+  source?: WithdrawRequestSource;
 };
 
 export type WithdrawRequestRecord = {
@@ -81,6 +88,7 @@ export type WithdrawRequestRecord = {
   brandBankAccountId: string | null;
   policyId: string;
   amount: number;
+  source: WithdrawRequestSource;
   status: WithdrawRequestStatus;
   rejectionReason: string | null;
   referenceNote: string | null;
@@ -97,6 +105,7 @@ export type WithdrawRequestView = {
   id: string;
   ownerType: WithdrawOwnerType;
   amount: number;
+  source: WithdrawRequestSource;
   status: WithdrawRequestStatus;
   rejectionReason: string | null;
   referenceNote: string | null;

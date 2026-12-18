@@ -14,6 +14,7 @@ const withdrawRequest = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: "request-1",
   ownerType: "CREATOR" as const,
   ownerName: "Asha Rai",
+  source: "STANDARD" as const,
   bankAccountId: "bank-account-1",
   bankAccountLast4: "1234",
   qrCodeImageUrl: null,
@@ -51,6 +52,18 @@ describe("WithdrawRequestsListSection", () => {
     renderSection();
 
     expect(await screen.findByText("Nothing here right now.")).toBeInTheDocument();
+  });
+
+  it("marks a payout made because the account was closed", async () => {
+    mswServer.use(
+      http.get(`${API_BASE}/withdraw/admin/requests`, () =>
+        okJson({ items: [withdrawRequest({ source: "ACCOUNT_CLOSURE" })], nextCursor: null }),
+      ),
+    );
+
+    renderSection();
+
+    expect(await screen.findByText("Account closure")).toBeInTheDocument();
   });
 
   it("shows an error when loading requests fails", async () => {

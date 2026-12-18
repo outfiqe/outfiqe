@@ -1,12 +1,17 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
-import { MembershipStatus } from "#generated/prisma/enums.js";
+import { MembershipStatus, UserRole } from "#generated/prisma/enums.js";
 import { slugifyHandle, withHandleSuffix } from "#lib/handle.utils.js";
 import { isUniqueConstraintError, uniqueConstraintTargetIncludes } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
-import { BUILT_IN_ROLE_NAME, RESERVED_SUBDOMAINS } from "../crm-access.constants.js";
+import {
+  BUILT_IN_ROLE_NAME,
+  LINKED_BRAND_UNIQUE_TARGET,
+  RESERVED_SUBDOMAINS,
+} from "../crm-access.constants.js";
+import { crmAccessErrors } from "../crm-access.errors.js";
 import { crmAccessRepository } from "../crm-access.repository.js";
 import type {
   CreateOrganizationInput,
@@ -19,8 +24,12 @@ import { crmOwnershipTransferService } from "../ownership-transfer/ownership-tra
 import { crmRoleRepository } from "../roles/role.repository.js";
 import { crmOrganizationRepository } from "./organization.repository.js";
 
-const LINKED_BRAND_UNIQUE_TARGET = "linked_brand_id";
 const REMOVE_CREATOR_ON_ACCEPT = true;
+const ORGANIZATION_OWNER_ROLES: ReadonlySet<UserRole> = new Set([
+  UserRole.BRAND_OWNER,
+  UserRole.ADMIN,
+  UserRole.TENANT_STAFF,
+]);
 const MAX_SUBDOMAIN_SUGGESTION_ATTEMPTS = 5;
 const FIRST_SUGGESTION_ATTEMPT = 0;
 
@@ -73,6 +82,22 @@ const rethrowAsOrganizationCreateError = (err: unknown): never => {
   throw err;
 };
 
+const assertCanOwnOrganization = async (
+  targetOwnerUserId: string,
+  linkedBrandId: string | undefined,
+): Promise<void> => {
+  const targetOwner = await userRepository.findById(targetOwnerUserId);
+  if (!targetOwner || !ORGANIZATION_OWNER_ROLES.has(targetOwner.role)) {
+    throw crmAccessErrors.targetOwnerNotEligible();
+  }
+  if (
+    linkedBrandId &&
+    (await brandRepository.findOwnerUserId(linkedBrandId)) !== targetOwnerUserId
+  ) {
+    throw crmAccessErrors.targetOwnerNotEligible();
+  }
+};
+
 const handOffToTargetOwner = async (
   organization: OrganizationRecord,
   creatorMembershipId: string,
@@ -98,6 +123,8 @@ const handOffToTargetOwner = async (
 };
 
 export const crmOrganizationService = {
+  generateUniqueSubdomain,
+
   async createOrganization(input: CreateOrganizationInput): Promise<OrganizationWithBrandName> {
     const { name, subdomain, creatingUserId, targetOwnerUserId, linkedBrandId } = input;
 
@@ -108,6 +135,10 @@ export const crmOrganizationService = {
         HTTP_STATUS.CONFLICT,
       );
     }
+
+    const isHandingOffToSomeoneElse =
+      targetOwnerUserId !== undefined && targetOwnerUserId !== creatingUserId;
+    if (isHandingOffToSomeoneElse) await assertCanOwnOrganization(targetOwnerUserId, linkedBrandId);
 
     let organization: OrganizationRecord;
     let creatorMembershipId: string;
@@ -124,8 +155,6 @@ export const crmOrganizationService = {
       return rethrowAsOrganizationCreateError(err);
     }
 
-    const isHandingOffToSomeoneElse =
-      targetOwnerUserId !== undefined && targetOwnerUserId !== creatingUserId;
     if (isHandingOffToSomeoneElse) {
       await handOffToTargetOwner(organization, creatorMembershipId, targetOwnerUserId);
     }

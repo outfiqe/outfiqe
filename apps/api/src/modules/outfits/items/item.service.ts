@@ -1,6 +1,7 @@
 import { findPlacementRefusal, OUTFIT_PLACEMENT_REFUSAL } from "@outfiqe/utils";
 
 import { OutfitEventType } from "#generated/prisma/enums.js";
+import { assertNotSwappingInOwnBrand } from "#lib/own-brand-work.utils.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 
 import { outfitMemberRepository } from "../members/member.repository.js";
@@ -64,6 +65,7 @@ export const outfitItemService = {
         const replacedItem = items.find(
           (item) => item.slotKey === slotKey && item.position === position,
         );
+        if (replacedItem) await assertNotSwappingInOwnBrand(actor.id, product.brandId, tx);
         await outfitItemRepository.clearHappiness(tx, outfit.id);
 
         if (replacedItem) {

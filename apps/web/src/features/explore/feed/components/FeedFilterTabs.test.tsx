@@ -7,7 +7,7 @@ import { useFeatureFlag } from "@/shared/hooks/useFeatureFlag";
 import {
   EXPLORE_TAB,
   FEED_LAYOUT,
-  STAFF_LOCKED_TAB_TOOLTIP,
+  WORK_ACCOUNT_LOCKED_TAB_TOOLTIP,
 } from "../../constants/explore.constants";
 import { useTrendingTags } from "../hooks/useTrendingTags";
 import { FeedFilterTabs } from "./FeedFilterTabs";
@@ -104,7 +104,7 @@ describe("FeedFilterTabs", () => {
       onChange,
       tab: EXPLORE_TAB.TRENDING,
       lockedTabs: [EXPLORE_TAB.FOR_YOU, EXPLORE_TAB.FOLLOWING],
-      lockedTabTooltip: STAFF_LOCKED_TAB_TOOLTIP,
+      lockedTabTooltip: WORK_ACCOUNT_LOCKED_TAB_TOOLTIP,
     });
 
     const forYouTab = screen.getByRole("button", { name: "For you" });
@@ -119,7 +119,7 @@ describe("FeedFilterTabs", () => {
     expect(onChange).not.toHaveBeenCalled();
 
     fireEvent.focus(forYouTab);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(STAFF_LOCKED_TAB_TOOLTIP);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(WORK_ACCOUNT_LOCKED_TAB_TOOLTIP);
   });
 
   it("keeps locked tabs inert without a tooltip while no explanation is given", async () => {

@@ -21,7 +21,7 @@ export const imageProcessingController = {
     const { userId } = requireAuthPrincipal(res);
     const qualityTier = req.body.qualityTier === "hero" ? "hero" : "standard";
 
-    const asset = await imageProcessingService.submitUploadForOwner({
+    const { asset } = await imageProcessingService.submitUploadForOwner({
       ownerId: userId,
       tempStorageKey: file.filename,
       qualityTier,

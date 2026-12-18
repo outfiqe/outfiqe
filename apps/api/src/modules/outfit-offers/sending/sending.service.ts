@@ -1,8 +1,18 @@
 import { prisma } from "#db/prisma.js";
-import { NotificationType, OutfitOfferStatus, OutfitStatus } from "#generated/prisma/enums.js";
+import {
+  BrandActivityAction,
+  NotificationType,
+  OutfitOfferStatus,
+  OutfitStatus,
+} from "#generated/prisma/enums.js";
+import { refuseSelfDealing } from "#lib/brand-guard.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { withIdempotency } from "#lib/idempotency.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { outfitErrors } from "#modules/outfits/outfit.errors.js";
 import { outfitRepository } from "#modules/outfits/outfit.repository.js";
 import { assertGatewayAvailable } from "#modules/payments/payment.availability.js";
@@ -74,9 +84,10 @@ export const verifyPendingPayment = async (offer: LoadedOffer): Promise<string> 
   return status;
 };
 
-const requireOfferableBuild = async (userId: string, outfitId: string) => {
+const requireOfferableBuild = async (actor: BrandActor, outfitId: string) => {
+  const { userId } = actor;
   const [brandId, memberRole, outfit] = await Promise.all([
-    findViewerBrandId(userId),
+    findViewerBrandId(actor),
     outfitRepository.findMemberRole(prisma, outfitId, userId),
     outfitRepository.findAccess(prisma, outfitId),
   ]);
@@ -99,13 +110,14 @@ const assertAmountAllowed = async (amount: number): Promise<void> => {
 };
 
 const sendOnce = async (
-  userId: string,
+  actor: BrandActor,
   outfitId: string,
   { creatorId, amount, paymentMethod, note }: SendOfferBody,
 ): Promise<SentOfferResult> => {
+  const { userId } = actor;
   await assertGatewayAvailable(paymentMethod, userId);
-  const { brandId, lockedVersion } = await requireOfferableBuild(userId, outfitId);
-  if (creatorId === userId) throw offerErrors.creatorNotOnBuild();
+  const { brandId, lockedVersion } = await requireOfferableBuild(actor, outfitId);
+  if (creatorId === userId) return refuseSelfDealing(actor, brandId);
   const isCreatorOnBuild = await outfitOfferRepository.isApprovedCreatorMember(
     prisma,
     outfitId,
@@ -131,6 +143,18 @@ const sendOnce = async (
       const payment = await outfitOfferRepository.createPayment(tx, {
         offerId: offer.id,
         provider: paymentMethod,
+      });
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.OUTFIT_OFFER_SENT,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.OUTFIT_OFFER, id: offer.id },
+        changes: {
+          outfitId: toAddedField(outfitId),
+          creatorId: toAddedField(creatorId),
+          amount: toAddedField(amount),
+          paymentMethod: toAddedField(paymentMethod),
+        },
       });
       return { offer, paymentId: payment.id };
     });
@@ -159,26 +183,26 @@ const sendOnce = async (
 
 export const outfitOfferSendingService = {
   async send(
-    userId: string,
+    actor: BrandActor,
     outfitId: string,
     body: SendOfferBody,
     idempotencyKey: string | undefined,
   ): Promise<SentOfferResult> {
     return withIdempotency(
-      userId,
+      actor.userId,
       `${SEND_OFFER_ENDPOINT}:${outfitId}`,
       idempotencyKey,
-      () => sendOnce(userId, outfitId, body),
+      () => sendOnce(actor, outfitId, body),
       body,
     );
   },
 
-  async retryPayment(userId: string, offerId: string): Promise<SentOfferResult> {
-    const offer = await requireBrandSide(offerId, userId);
+  async retryPayment(actor: BrandActor, offerId: string): Promise<SentOfferResult> {
+    const offer = await requireBrandSide(offerId, actor);
     if (offer.status !== OutfitOfferStatus.PAYMENT_PENDING) {
       throw offerErrors.invalidTransition("This offer is no longer waiting for payment.");
     }
-    await assertGatewayAvailable(offer.paymentMethod, userId);
+    await assertGatewayAvailable(offer.paymentMethod, actor.userId);
     const priorStatus = await verifyPendingPayment(offer);
     if (priorStatus === PaymentVerifyStatus.COMPLETE) {
       throw offerErrors.invalidTransition("This offer has already been paid.");
@@ -200,8 +224,8 @@ export const outfitOfferSendingService = {
     return { offer: toOfferView(offer, OFFER_VIEWER_SIDE.BRAND), payment };
   },
 
-  async verifyPayment(userId: string, offerId: string): Promise<OfferPaymentCheck> {
-    const offer = await requireBrandSide(offerId, userId);
+  async verifyPayment(actor: BrandActor, offerId: string): Promise<OfferPaymentCheck> {
+    const offer = await requireBrandSide(offerId, actor);
     const status =
       offer.status === OutfitOfferStatus.PAYMENT_PENDING ? await verifyPendingPayment(offer) : null;
     const view = await reloadView(offerId, OFFER_VIEWER_SIDE.BRAND);

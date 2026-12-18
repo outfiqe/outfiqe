@@ -13,8 +13,16 @@ export type RouteDocsInfo =
   | { kind: "crm-permission"; acceptedKeys: readonly string[] }
   | { kind: "platform-permission"; acceptedKeys: readonly string[] }
   | { kind: "tenant" }
-  | { kind: "rate-limit"; windowMs: number; max: number }
+  | {
+      kind: "rate-limit";
+      windowMs: number;
+      max: number;
+      errorCode?: string;
+      errorMessage?: string;
+    }
+  | { kind: "upload-capacity" }
   | { kind: "idempotency" }
-  | { kind: "feature-flag"; key: string };
+  | { kind: "feature-flag"; key: string }
+  | { kind: "policy-agreement"; audiences: readonly string[] };
 
 export type RouteDocsKind = RouteDocsInfo["kind"];

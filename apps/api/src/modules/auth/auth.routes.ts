@@ -22,6 +22,8 @@ import {
   RESEND_VERIFICATION_WINDOW_MS,
   RESET_PASSWORD_IP_RATE_LIMIT_MAX_REQUESTS,
   RESET_PASSWORD_IP_RATE_LIMIT_WINDOW_MS,
+  VERIFY_EMAIL_IP_RATE_LIMIT_MAX_REQUESTS,
+  VERIFY_EMAIL_IP_RATE_LIMIT_WINDOW_MS,
 } from "./auth.constants.js";
 import { authController } from "./auth.controller.js";
 import type { ForgotPasswordBody, LoginBody, ResendVerificationBody } from "./auth.schemas.js";
@@ -100,6 +102,14 @@ const resetPasswordIpRateLimit = rateLimit({
   message: "Too many password reset attempts. Please try again in 15 minutes.",
 });
 
+const verifyEmailIpRateLimit = rateLimit({
+  namespace: "verify-email-ip",
+  windowMs: VERIFY_EMAIL_IP_RATE_LIMIT_WINDOW_MS,
+  max: VERIFY_EMAIL_IP_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (req) => req.ip,
+  message: "Too many verification attempts. Please try again in 15 minutes.",
+});
+
 const changePasswordRateLimit = rateLimit({
   namespace: "change-password",
   windowMs: CHANGE_PASSWORD_RATE_LIMIT_WINDOW_MS,
@@ -116,7 +126,12 @@ authRoutes.post(
   validate({ body: registerSchema }),
   authController.register,
 );
-authRoutes.post("/verify-email", validate({ body: verifyEmailSchema }), authController.verifyEmail);
+authRoutes.post(
+  "/verify-email",
+  verifyEmailIpRateLimit,
+  validate({ body: verifyEmailSchema }),
+  authController.verifyEmail,
+);
 authRoutes.post(
   "/login",
   loginIpRateLimit,
@@ -125,7 +140,7 @@ authRoutes.post(
   authController.login,
 );
 authRoutes.post("/refresh", refreshIpRateLimit, requireCsrfHeader, authController.refresh);
-authRoutes.post("/session", authController.session);
+authRoutes.post("/session", requireCsrfHeader, authController.session);
 authRoutes.post("/logout", requireCsrfHeader, authController.logout);
 authRoutes.post(
   "/forgot-password",
@@ -148,6 +163,7 @@ authRoutes.post(
 );
 authRoutes.post(
   "/register/brand",
+  registerIpRateLimit,
   validate({ body: registerBrandSchema }),
   authController.registerBrand,
 );
@@ -158,6 +174,7 @@ authRoutes.get(
 );
 authRoutes.post(
   "/register/admin",
+  registerIpRateLimit,
   validate({ body: registerAdminSchema }),
   authController.registerAdmin,
 );

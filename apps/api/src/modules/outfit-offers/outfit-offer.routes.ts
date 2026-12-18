@@ -5,10 +5,13 @@ import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { getAuthPrincipal } from "#middlewares/require-auth.js";
 import { requireIdempotencyKey } from "#middlewares/require-idempotency-key.js";
 import { validate } from "#middlewares/validate.js";
+import { resolveBrandWorkspace } from "#modules/crm-access/crm-access.middleware.js";
 import { requireFeatureFlag } from "#modules/feature-flags/feature-flags.middleware.js";
 import { outfitIdParamSchema } from "#modules/outfits/outfit.schemas.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
 import { requirePlatformNavItem } from "#modules/platform-nav-access/platform-nav-access.middleware.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import { OFFER_RATE_LIMITS } from "./outfit-offer.constants.js";
 import { outfitOfferController } from "./outfit-offer.controller.js";
@@ -36,7 +39,15 @@ const respondRateLimit = rateLimit({
   message: "You're doing that very quickly. Wait a moment and try again.",
 });
 
-const offerChain = [...requireActiveAuth, requireFeatureFlag("outfit_builder")];
+const offerChain = [
+  ...requireActiveAuth,
+  resolveBrandWorkspace,
+  requireFeatureFlag("outfit_builder"),
+];
+const requireBrandAgreements = requireAcceptedPolicies([
+  POLICY_AUDIENCE.USER,
+  POLICY_AUDIENCE.BRAND,
+]);
 
 const requireOfferRead = [
   ...requirePlatformRole("platform:commissions:read", "platform:commissions:manage"),
@@ -77,6 +88,7 @@ outfitOfferRoutes.post(
 outfitOfferRoutes.post(
   "/builds/:id",
   ...offerChain,
+  requireBrandAgreements,
   requireIdempotencyKey,
   sendOfferRateLimit,
   validate({ params: outfitIdParamSchema, body: sendOfferSchema }),
@@ -109,6 +121,7 @@ outfitOfferRoutes.get(
 outfitOfferRoutes.post(
   "/:offerId/payment",
   ...offerChain,
+  requireBrandAgreements,
   sendOfferRateLimit,
   validate({ params: offerIdParamSchema }),
   outfitOfferController.retryPayment,

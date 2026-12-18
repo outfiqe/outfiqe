@@ -1,5 +1,4 @@
 import { prisma } from "#db/prisma.js";
-import { runWithDeadlockRetry } from "#lib/prisma.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
 import type {
@@ -62,8 +61,12 @@ export const crmInviteRepository = {
     return invites.map((invite) => ({ ...invite, roleName: invite.role.name }));
   },
 
-  async revokeInvite(organizationId: string, inviteId: string): Promise<void> {
-    await prisma.organizationInvite.update({
+  async revokeInvite(
+    organizationId: string,
+    inviteId: string,
+    client: DbClient = prisma,
+  ): Promise<void> {
+    await client.organizationInvite.update({
       where: { id: inviteId, organizationId },
       data: { revokedAt: new Date() },
     });
@@ -89,16 +92,5 @@ export const crmInviteRepository = {
     });
 
     return membership;
-  },
-
-  async acceptInvite(
-    invite: OrganizationInviteRecord,
-    acceptingUserId: string,
-  ): Promise<MembershipRecord> {
-    return runWithDeadlockRetry(() =>
-      prisma.$transaction((tx) =>
-        crmInviteRepository.acceptInviteWithClient(invite, acceptingUserId, tx),
-      ),
-    );
   },
 };

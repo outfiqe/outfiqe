@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { POST_LAYOUT_ASPECT } from "@outfiqe/utils";
+
 import { prisma } from "#db/prisma.js";
 import {
   CreatorStatus,
@@ -7,6 +9,7 @@ import {
   ImageProcessingPriorityTier,
   ImageProcessingQualityTier,
   ImageProcessingStatus,
+  PostLayout,
   ProductStatus,
   TagReviewStatus,
   UserRole,
@@ -141,10 +144,16 @@ export const createPendingProduct = async (name: string, price = 1000) => {
   });
 };
 
-export const createImageAsset = async (ownerId: string) =>
+const FIXTURE_PHOTO_HEIGHT = 1600;
+
+export const createImageAsset = async (
+  ownerId: string,
+  shape: { width: number; height: number; sourceUrl: string } | null = null,
+) =>
   prisma.imageProcessingAsset.create({
     data: {
       ownerId,
+      ...shape,
       checksum: randomUUID().replace(/-/g, ""),
       priorityTier: ImageProcessingPriorityTier.STANDARD,
       qualityTier: ImageProcessingQualityTier.STANDARD,
@@ -152,6 +161,36 @@ export const createImageAsset = async (ownerId: string) =>
       tempStorageKey: `temp/${randomUUID()}.jpg`,
     },
   });
+
+export const createUploadedPhoto = async (
+  ownerId: string,
+  layout: PostLayout = PostLayout.PORTRAIT,
+) => {
+  const url = `https://cdn.outfiqe.test/${randomUUID()}.jpg`;
+  const width = Math.round(FIXTURE_PHOTO_HEIGHT * POST_LAYOUT_ASPECT[layout]);
+  const asset = await createImageAsset(ownerId, {
+    width,
+    height: FIXTURE_PHOTO_HEIGHT,
+    sourceUrl: url,
+  });
+  return { url, imageAssetId: asset.id };
+};
+
+export const buildUploadedPhotoFields = async (
+  ownerId: string,
+  {
+    layout = PostLayout.PORTRAIT,
+    photoCount = 1,
+  }: { layout?: PostLayout; photoCount?: number } = {},
+) => {
+  const photos = await Promise.all(
+    Array.from({ length: photoCount }, () => createUploadedPhoto(ownerId, layout)),
+  );
+  return {
+    imageUrls: photos.map(({ url }) => url),
+    imageAssetIds: photos.map(({ imageAssetId }) => imageAssetId),
+  };
+};
 
 export const tagProduct = async (lookId: string, productId: string, sizeWorn = "M") =>
   prisma.creatorLookProduct.create({

@@ -1,10 +1,25 @@
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
+import { prisma } from "#db/prisma.js";
+import { BrandActivityAction } from "#generated/prisma/enums.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import {
+  diffTrackedFields,
+  hasChanges,
+  toAddedField,
+  toRemovedField,
+} from "#modules/brand-activity/brand-activity.utils.js";
+import type { DbClient } from "#types/db.types.js";
 
+import { SIZE_STANDARD_ACTIVITY_FIELDS } from "./size-standard.constants.js";
 import { sizeStandardRepository } from "./size-standard.repository.js";
 import type { CreateSizeStandardBody, UpdateSizeStandardBody } from "./size-standard.schemas.js";
 import type { OwnedSizeStandardLabel, SizeStandardView } from "./size-standard.types.js";
+import { toSizeStandardActivityState } from "./size-standard.utils.js";
 
 const NOT_FOUND_STATUS = 404;
 const CONFLICT_STATUS = 409;
@@ -26,40 +41,84 @@ const rethrowNameTaken = (error: unknown): never => {
 const requireOwnedStandard = async (
   brandId: string,
   standardId: string,
+  client: DbClient = prisma,
 ): Promise<SizeStandardView> => {
-  const standard = await sizeStandardRepository.findActiveForBrand(brandId, standardId);
+  const standard = await sizeStandardRepository.findActiveForBrand(brandId, standardId, client);
   if (!standard) throw sizeStandardNotFound();
   return standard;
 };
 
 export const sizeStandardService = {
-  async listMine(userId: string): Promise<SizeStandardView[]> {
-    const brandId = await requireBrandId(userId);
+  async listMine(actor: BrandActor): Promise<SizeStandardView[]> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_VIEW);
     return sizeStandardRepository.listActiveForBrand(brandId);
   },
 
   async create(
-    userId: string,
+    actor: BrandActor,
     { name, labels }: CreateSizeStandardBody,
   ): Promise<SizeStandardView> {
-    const brandId = await requireBrandId(userId);
-    return sizeStandardRepository.create(brandId, name, labels).catch(rethrowNameTaken);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
+    return prisma
+      .$transaction(async (tx) => {
+        const created = await sizeStandardRepository.create(tx, brandId, name, labels);
+        await brandActivityRepository.insert(tx, {
+          brandId,
+          actor,
+          action: BrandActivityAction.SIZE_STANDARD_CREATED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.SIZE_STANDARD, id: created.id },
+          changes: {
+            name: toAddedField(name),
+            labels: toAddedField(labels),
+          },
+        });
+        return created;
+      })
+      .catch(rethrowNameTaken);
   },
 
   async update(
-    userId: string,
+    actor: BrandActor,
     standardId: string,
     changes: UpdateSizeStandardBody,
   ): Promise<SizeStandardView> {
-    const brandId = await requireBrandId(userId);
-    await requireOwnedStandard(brandId, standardId);
-    return sizeStandardRepository.update(standardId, changes).catch(rethrowNameTaken);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
+    return prisma
+      .$transaction(async (tx) => {
+        const before = await requireOwnedStandard(brandId, standardId, tx);
+        const after = await sizeStandardRepository.update(tx, standardId, changes);
+        const recordedChanges = diffTrackedFields(
+          toSizeStandardActivityState(before),
+          toSizeStandardActivityState(after),
+          SIZE_STANDARD_ACTIVITY_FIELDS,
+        );
+        if (hasChanges(recordedChanges)) {
+          await brandActivityRepository.insert(tx, {
+            brandId,
+            actor,
+            action: BrandActivityAction.SIZE_STANDARD_UPDATED,
+            target: { type: BRAND_ACTIVITY_TARGET_TYPE.SIZE_STANDARD, id: standardId },
+            changes: recordedChanges,
+          });
+        }
+        return after;
+      })
+      .catch(rethrowNameTaken);
   },
 
-  async archive(userId: string, standardId: string): Promise<void> {
-    const brandId = await requireBrandId(userId);
-    await requireOwnedStandard(brandId, standardId);
-    await sizeStandardRepository.archive(standardId);
+  async archive(actor: BrandActor, standardId: string): Promise<void> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
+    await prisma.$transaction(async (tx) => {
+      const { name } = await requireOwnedStandard(brandId, standardId, tx);
+      await sizeStandardRepository.archive(tx, standardId);
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.SIZE_STANDARD_ARCHIVED,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.SIZE_STANDARD, id: standardId },
+        changes: { name: toRemovedField(name) },
+      });
+    });
   },
 
   async getOwnedLabelsInStandardOrder(

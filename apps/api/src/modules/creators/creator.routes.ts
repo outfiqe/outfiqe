@@ -5,6 +5,8 @@ import { optionalAuth } from "#middlewares/optional-auth.js";
 import { requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import { creatorController } from "./creator.controller.js";
 import {
@@ -19,7 +21,12 @@ import {
 
 export const creatorRoutes = Router();
 
-creatorRoutes.post("/apply", requireAuth, creatorController.apply);
+creatorRoutes.post(
+  "/apply",
+  requireAuth,
+  requireAcceptedPolicies([POLICY_AUDIENCE.USER, POLICY_AUDIENCE.CREATOR]),
+  creatorController.apply,
+);
 creatorRoutes.get("/me", requireAuth, creatorController.me);
 creatorRoutes.patch(
   "/me",

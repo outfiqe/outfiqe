@@ -1,11 +1,12 @@
 import { Toaster } from "@outfiqe/design-system";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mswServer } from "@test/integration/msw/server";
+import { locationView, stubLocationSearch } from "@test/locationApiMock";
 import {
   grantEveryPlatformPermission,
   grantOnlyPlatformPermissions,
 } from "@test/platformPermissionsMock";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -31,8 +32,29 @@ const hub = (overrides: Record<string, unknown> = {}) => ({
   readyCutoffMinutes: 60,
   partnerCollectionTime: "17:30",
   isActive: true,
-  pickupZones: [{ id: "zone-1", name: "Kathmandu Valley" }],
+  pickupCoverage: [
+    {
+      locationId: "municipality-godawari",
+      label: "Godawari, Lalitpur",
+      level: "MUNICIPALITY",
+      isExcluded: false,
+    },
+  ],
   ...overrides,
+});
+
+const GODAWARI_VIEW = locationView({
+  id: "municipality-godawari",
+  level: "MUNICIPALITY",
+  shortName: "Godawari",
+  label: "Godawari, Lalitpur",
+});
+const JAWALAKHEL_VIEW = locationView({
+  id: "area-jawalakhel",
+  level: "AREA",
+  name: "Jawalakhel",
+  shortName: "Jawalakhel",
+  label: "Jawalakhel, Lalitpur",
 });
 
 const okJson = (data: unknown, status = 200) =>
@@ -60,7 +82,7 @@ describe("HubsPage", () => {
 
     expect(await screen.findByText("Kathmandu Hub")).toBeInTheDocument();
     expect(screen.getByText("Open")).toBeInTheDocument();
-    expect(screen.getByText("Kathmandu Valley")).toBeInTheDocument();
+    expect(screen.getByText("Godawari, Lalitpur")).toBeInTheDocument();
     expect(
       screen.getByText(/Sun, Mon, Tue, Wed, Thu, Fri · 09:00–19:00 \(Asia\/Kathmandu\)/),
     ).toBeInTheDocument();
@@ -112,40 +134,73 @@ describe("HubsPage", () => {
     expect(await screen.findByText("Hub added.")).toBeInTheDocument();
   });
 
-  it("saves the pickup areas chosen for a hub", async () => {
-    let savedZoneIds: unknown;
+  it("saves the pickup areas chosen for a hub, including a place switched off inside one", async () => {
+    let savedBody: unknown;
+    stubLocationSearch([GODAWARI_VIEW, JAWALAKHEL_VIEW]);
     mswServer.use(
-      http.get(HUBS_URL, () => okJson({ hubs: [hub({ pickupZones: [] })] })),
-      http.get(`${API_BASE}/delivery-zones`, () =>
-        okJson([
-          {
-            id: "zone-1",
-            name: "Kathmandu Valley",
-            countryCode: "NP",
-            isDefault: true,
-            cities: ["Kathmandu", "Lalitpur"],
-            standardDeliveryFee: 100,
-            freeDeliveryThreshold: 3000,
-            codHandlingFee: 50,
-            minDeliveryDays: 1,
-            maxDeliveryDays: 2,
-            updatedAt: "2026-09-01T00:00:00.000Z",
-          },
-        ]),
-      ),
-      http.put(`${HUBS_URL}/hub-1/pickup-zones`, async ({ request }) => {
-        savedZoneIds = await request.json();
-        return okJson(hub());
+      http.get(HUBS_URL, () => okJson({ hubs: [hub({ pickupCoverage: [] })] })),
+      http.put(`${HUBS_URL}/hub-1/pickup-coverage`, async ({ request }) => {
+        savedBody = await request.json();
+        return okJson({ hub: hub(), gaps: [] });
       }),
     );
     const user = userEvent.setup();
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Pickup areas" }));
-    await user.click(await screen.findByRole("checkbox"));
-    await user.click(screen.getByRole("button", { name: "Save pickup areas" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Search places"), "godawari");
+    await user.click(await within(dialog).findByRole("checkbox", { name: "Godawari, Lalitpur" }));
+    await user.click(within(dialog).getByRole("checkbox", { name: "Jawalakhel, Lalitpur" }));
+    await user.click(within(dialog).getByRole("switch", { name: "Exclude Jawalakhel, Lalitpur" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save pickup areas" }));
 
-    await waitFor(() => expect(savedZoneIds).toEqual({ deliveryZoneIds: ["zone-1"] }));
+    await waitFor(() =>
+      expect(savedBody).toEqual({
+        rules: [
+          { locationId: GODAWARI_VIEW.id, isExcluded: false },
+          { locationId: JAWALAKHEL_VIEW.id, isExcluded: true },
+        ],
+      }),
+    );
+    expect(await screen.findByText("Pickup areas saved.")).toBeInTheDocument();
+  });
+
+  it("starts the editor from the hub's saved pickup rules", async () => {
+    mswServer.use(http.get(HUBS_URL, () => okJson({ hubs: [hub()] })));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Pickup areas" }));
+    const dialog = await screen.findByRole("dialog");
+
+    const chosenPlaces = within(dialog).getByRole("list", { name: "Chosen places" });
+    expect(within(chosenPlaces).getByText("Godawari, Lalitpur")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("switch", { name: "Exclude Godawari, Lalitpur" }),
+    ).not.toBeChecked();
+  });
+
+  it("shows the server's reason when the pickup rules are refused", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [hub()] })),
+      http.put(`${HUBS_URL}/hub-1/pickup-coverage`, () =>
+        HttpResponse.json(
+          { success: false, message: "A place can only be excluded inside a covered area." },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Pickup areas" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Save pickup areas" }));
+
+    expect(
+      await within(dialog).findByText("A place can only be excluded inside a covered area."),
+    ).toBeInTheDocument();
   });
 
   it("hides the changes for someone who can only view logistics", async () => {

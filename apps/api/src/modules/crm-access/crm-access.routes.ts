@@ -16,18 +16,26 @@ import {
   CRM_OWNERSHIP_TRANSFER_RATE_LIMIT_WINDOW_MS,
   CRM_ROLE_RATE_LIMIT_MAX_REQUESTS,
   CRM_ROLE_RATE_LIMIT_WINDOW_MS,
+  CRM_TRIAL_RATE_LIMIT_MAX_REQUESTS,
+  CRM_TRIAL_RATE_LIMIT_WINDOW_MS,
 } from "./crm-access.constants.js";
 import { crmAccessController } from "./crm-access.controller.js";
-import { requirePermission, resolveTenant } from "./crm-access.middleware.js";
+import {
+  requireBrandOwnerInBrandWorkspace,
+  requirePermission,
+  resolveTenant,
+} from "./crm-access.middleware.js";
 import {
   acceptOrganizationInviteSchema,
   createOrganizationInviteSchema,
   createOrganizationSchema,
   createOwnershipTransferSchema,
   createRoleSchema,
+  grantOrganizationTrialSchema,
   inviteIdParamsSchema,
   listOrganizationsQuerySchema,
   membershipIdParamsSchema,
+  organizationIdParamsSchema,
   ownershipTransferIdParamsSchema,
   roleIdParamsSchema,
   suggestOrganizationQuerySchema,
@@ -68,6 +76,14 @@ const crmRoleRateLimit = rateLimit({
   message: "Too many role changes. Please try again later.",
 });
 
+const crmTrialRateLimit = rateLimit({
+  namespace: "crm-workspace-trial",
+  windowMs: CRM_TRIAL_RATE_LIMIT_WINDOW_MS,
+  max: CRM_TRIAL_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+  message: "Too many free trial changes. Please try again later.",
+});
+
 export const crmAccessRoutes = Router();
 
 const requireOrganizationsRead = [
@@ -98,6 +114,22 @@ crmAccessRoutes.post(
   validate({ body: createOrganizationSchema }),
   crmAccessController.createOrganization,
 );
+crmAccessRoutes.post(
+  "/organizations/:organizationId/trial",
+  ...requireOrganizationsMutationAdmin,
+  crmTrialRateLimit,
+  validate({ params: organizationIdParamsSchema, body: grantOrganizationTrialSchema }),
+  crmAccessController.grantOrganizationTrial,
+);
+crmAccessRoutes.delete(
+  "/organizations/:organizationId/trial",
+  ...requireOrganizationsMutationAdmin,
+  crmTrialRateLimit,
+  validate({ params: organizationIdParamsSchema }),
+  crmAccessController.endOrganizationTrial,
+);
+
+crmAccessRoutes.get("/my-workspaces", requireAuth, crmAccessController.listMyWorkspaces);
 
 crmAccessRoutes.use(resolveTenant, requireAuth);
 
@@ -130,6 +162,7 @@ crmAccessRoutes.get("/roles", requirePermission("roles:read"), crmAccessControll
 crmAccessRoutes.post(
   "/roles",
   requirePermission("roles:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ body: createRoleSchema }),
   crmAccessController.createRole,
@@ -137,6 +170,7 @@ crmAccessRoutes.post(
 crmAccessRoutes.patch(
   "/roles/:roleId",
   requirePermission("roles:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ params: roleIdParamsSchema, body: updateRoleSchema }),
   crmAccessController.updateRole,
@@ -144,6 +178,7 @@ crmAccessRoutes.patch(
 crmAccessRoutes.delete(
   "/roles/:roleId",
   requirePermission("roles:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ params: roleIdParamsSchema }),
   crmAccessController.deleteRole,
@@ -153,6 +188,7 @@ crmAccessRoutes.get("/members", requirePermission("members:read"), crmAccessCont
 crmAccessRoutes.patch(
   "/members/:membershipId",
   requirePermission("members:manage"),
+  requireBrandOwnerInBrandWorkspace,
   crmRoleRateLimit,
   validate({ params: membershipIdParamsSchema, body: updateMembershipSchema }),
   crmAccessController.updateMember,
@@ -166,6 +202,7 @@ crmAccessRoutes.get(
 crmAccessRoutes.post(
   "/invites",
   requirePermission("members:invite"),
+  requireBrandOwnerInBrandWorkspace,
   crmInviteRateLimit,
   validate({ body: createOrganizationInviteSchema }),
   crmAccessController.createInvite,
@@ -173,6 +210,7 @@ crmAccessRoutes.post(
 crmAccessRoutes.delete(
   "/invites/:inviteId",
   requirePermission("members:invite"),
+  requireBrandOwnerInBrandWorkspace,
   validate({ params: inviteIdParamsSchema }),
   crmAccessController.revokeInvite,
 );

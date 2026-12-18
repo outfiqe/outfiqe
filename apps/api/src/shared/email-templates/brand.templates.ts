@@ -3,9 +3,11 @@ import {
   emailDivider,
   emailEyebrow,
   emailHeading,
+  emailInfoPanel,
   emailLede,
   emailMetaTable,
   emailMuted,
+  emailSecurityNote,
   emailStatusPill,
   emailText,
   escapeHtml,
@@ -71,6 +73,39 @@ export const brandRejectedTemplate = (
       ${emailHeading("Not quite a fit right now")}
       ${emailText(`We looked at ${brandName} and it isn't a fit for Outfiqe at the moment.`)}
       ${reason ? paragraphsHtml(reason) : emailMuted("You're welcome to apply again in the future.")}
+    `,
+  }),
+});
+
+export const brandVerificationApprovedTemplate = (
+  brandName: string,
+  complianceUrl: string,
+): { subject: string; html: string } => ({
+  subject: `The business details for ${brandName} are verified`,
+  html: renderEmailLayout({
+    preheader: "Your business verification is complete.",
+    bodyHtml: `
+      ${emailStatusPill("Verified", "success")}
+      ${emailHeading(`${brandName} is verified`)}
+      ${emailLede("We checked the business details you sent and they are verified.")}
+      ${emailButtonHtml("View your compliance page", complianceUrl)}
+    `,
+  }),
+});
+
+export const brandVerificationRejectedTemplate = (
+  brandName: string,
+  reason: string,
+  complianceUrl: string,
+): { subject: string; html: string } => ({
+  subject: `The business details for ${brandName} need changes`,
+  html: renderEmailLayout({
+    preheader: "Your business verification needs changes.",
+    bodyHtml: `
+      ${emailHeading("Your business details need changes")}
+      ${emailLede(`We couldn't verify the details sent for ${brandName}. Update them and send them again.`)}
+      ${paragraphsHtml(reason)}
+      ${emailButtonHtml("Update your details", complianceUrl)}
     `,
   }),
 });
@@ -163,6 +198,23 @@ export const brandRestoredTemplate = (brandName: string): { subject: string; htm
       ${emailStatusPill("Restored", "success")}
       ${emailHeading("Welcome back")}
       ${emailLede(`${escapeHtml(brandName)} is active again. Listings are visible and fulfilment can resume.`)}
+    `,
+  }),
+});
+
+export const brandBankDetailsCodeTemplate = (
+  code: string,
+  validForMinutes: number,
+): { subject: string; html: string } => ({
+  subject: "Your Outfiqe bank details code",
+  html: renderEmailLayout({
+    preheader: `Your bank details code is ${code}.`,
+    bodyHtml: `
+      ${emailEyebrow("Brand")}
+      ${emailHeading("Your bank details code")}
+      ${emailLede(`Enter this code to confirm a change to where your brand's payouts are sent. It expires in ${validForMinutes} minutes.`)}
+      ${emailInfoPanel(emailHeading(code))}
+      ${emailSecurityNote("If you didn't ask to change your bank details, don't share this code. Change your password now and contact support.")}
     `,
   }),
 });

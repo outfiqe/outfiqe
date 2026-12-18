@@ -1,6 +1,7 @@
 const scopes = require("./commitlint.scopes.cjs");
 
 const LEGACY_SQUASHED_PROMOTION_HEADER = /^chore\(SYNC\): promote dev to main \(#\d+\)/;
+const DEPENDABOT_SIGN_OFF = /^Signed-off-by: dependabot\[bot\]/m;
 
 /**
  * Conventional Commits, tightened for this repo. Enforced by the commit-msg
@@ -8,7 +9,10 @@ const LEGACY_SQUASHED_PROMOTION_HEADER = /^chore\(SYNC\): promote dev to main \(
  */
 module.exports = {
   extends: ["@commitlint/config-conventional"],
-  ignores: [(message) => LEGACY_SQUASHED_PROMOTION_HEADER.test(message)],
+  ignores: [
+    (message) => LEGACY_SQUASHED_PROMOTION_HEADER.test(message),
+    (message) => DEPENDABOT_SIGN_OFF.test(message),
+  ],
   rules: {
     // Restrict to the types we actually document in the README — trims the
     // conventional-commits default set down to what we use.

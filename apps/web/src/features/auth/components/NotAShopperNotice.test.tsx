@@ -7,6 +7,7 @@ import { NotAShopperNotice } from "./NotAShopperNotice";
 const authState = {
   state: { user: null as { role: UserRole } | null },
   isBrandOwner: false,
+  isRider: false,
 };
 
 vi.mock("../context/AuthContext", () => ({
@@ -31,6 +32,7 @@ describe("NotAShopperNotice", () => {
   it("names the admin account and links to the admin app", () => {
     authState.state.user = { role: UserRole.ADMIN };
     authState.isBrandOwner = false;
+    authState.isRider = false;
 
     render(<NotAShopperNotice />);
 
@@ -38,6 +40,20 @@ describe("NotAShopperNotice", () => {
     expect(screen.getByRole("link", { name: "Go to your dashboard" })).toHaveAttribute(
       "href",
       "/admin",
+    );
+  });
+
+  it("names the rider account and links to the rider home", () => {
+    authState.state.user = { role: UserRole.RIDER };
+    authState.isBrandOwner = false;
+    authState.isRider = true;
+
+    render(<NotAShopperNotice />);
+
+    expect(screen.getByText(/rider account handles deliveries/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to your dashboard" })).toHaveAttribute(
+      "href",
+      "/rider",
     );
   });
 });

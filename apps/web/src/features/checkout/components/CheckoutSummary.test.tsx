@@ -12,6 +12,7 @@ const aCart = (overrides: Partial<Cart> = {}): Cart =>
     deliveryFee: 100,
     platformDiscountTotal: 0,
     appliedCoupon: null,
+    locationId: "location-kathmandu",
     city: "Kathmandu",
     ...overrides,
   }) as Cart;
@@ -47,6 +48,22 @@ describe("CheckoutSummary", () => {
     );
 
     expect(screen.queryByText("Estimated delivery")).not.toBeInTheDocument();
+  });
+
+  it("holds the delivery fee out of the total until the address has been checked", () => {
+    render(
+      <CheckoutSummary
+        cart={aCart()}
+        deliveryFee={null}
+        paymentMethod={PaymentMethod.COD}
+        codHandlingFee={0}
+        isSubmitting={false}
+        isOnline={true}
+      />,
+    );
+
+    expect(screen.getByText("Set once your address is checked")).toBeInTheDocument();
+    expect(screen.getByText("Total").nextSibling).toHaveTextContent("Rs. 1,000");
   });
 
   it("offers to place the order when there is a connection", () => {

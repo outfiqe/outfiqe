@@ -73,6 +73,18 @@ export const bankAccountRepository = {
     }));
   },
 
+  findPayoutAccountForUser(userId: string, client: DbClient = prisma) {
+    return client.bankAccount.findFirst({
+      where: { userId, isVerified: true },
+      orderBy: [
+        { isDefault: "desc" },
+        { verifiedAt: { sort: "desc", nulls: "last" } },
+        { createdAt: "desc" },
+      ],
+      select: { id: true },
+    });
+  },
+
   async findById(id: string): Promise<BankAccountRecord | null> {
     return prisma.bankAccount.findUnique({ where: { id } });
   },
@@ -91,8 +103,8 @@ export const bankAccountRepository = {
     });
   },
 
-  async verify(id: string, adminId: string): Promise<boolean> {
-    const result = await prisma.bankAccount.updateMany({
+  async verify(id: string, adminId: string, client: DbClient = prisma): Promise<boolean> {
+    const result = await client.bankAccount.updateMany({
       where: { id, isVerified: false },
       data: {
         isVerified: true,

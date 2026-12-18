@@ -3,37 +3,49 @@ import type { Request, Response } from "express";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import type {
-  BankAccountBody,
   BankAccountIdParam,
   ListAdminBankAccountsQuery,
 } from "#lib/bank-account-body.schemas.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandOwnership } from "#lib/brand-guard.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
+import type {
+  CreateBrandBankAccountBody,
+  SetDefaultBrandBankAccountBody,
+} from "./brand-bank-account.schemas.js";
 import { brandBankAccountService } from "./brand-bank-account.service.js";
 
 export const brandBankAccountController = {
-  async create(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
-    const body = validated.body<BankAccountBody>(res);
-    const result = await brandBankAccountService.create(brandId, body);
+  async sendConfirmationCode(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    await requireBrandOwnership(actor);
+    await brandBankAccountService.sendConfirmationCode(actor.userId);
+    sendSuccess(res, null, "We've emailed you a code.");
+  },
+
+  async create(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const brandId = await requireBrandOwnership(actor);
+    const body = validated.body<CreateBrandBankAccountBody>(res);
+    const result = await brandBankAccountService.create(brandId, actor, body);
     sendSuccess(res, result, "Bank account added.", HTTP_STATUS.CREATED);
   },
 
-  async list(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
+  async list(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const brandId = await requireBrandOwnership(actor);
     const bankAccounts = await brandBankAccountService.listForBrand(brandId);
     sendSuccess(res, bankAccounts, "Bank accounts.");
   },
 
-  async setDefault(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandId(userId);
+  async setDefault(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const brandId = await requireBrandOwnership(actor);
     const { id } = validated.params<BankAccountIdParam>(res);
-    await brandBankAccountService.setDefault(brandId, id);
+    const { code } = validated.body<SetDefaultBrandBankAccountBody>(res);
+    await brandBankAccountService.setDefault(brandId, actor, id, code);
     sendSuccess(res, null, "Default bank account updated.");
   },
 

@@ -1,3 +1,4 @@
+import { WORKSPACE_TRIAL_LIMITS } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { MembershipStatus } from "#generated/prisma/enums.js";
@@ -32,6 +33,20 @@ export const createOrganizationSchema = z.object({
     .regex(SUBDOMAIN_REGEX, "Subdomain must be lowercase letters, numbers, and hyphens only."),
   targetOwnerUserId: z.uuid().optional(),
   linkedBrandId: z.uuid().optional(),
+});
+
+export const organizationIdParamsSchema = z.object({
+  organizationId: z.uuid(),
+});
+
+export const grantOrganizationTrialSchema = z.object({
+  days: z.number().int().min(WORKSPACE_TRIAL_LIMITS.MIN_DAYS).max(WORKSPACE_TRIAL_LIMITS.MAX_DAYS),
+  staffSeats: z
+    .number()
+    .int()
+    .min(WORKSPACE_TRIAL_LIMITS.MIN_STAFF_SEATS)
+    .max(WORKSPACE_TRIAL_LIMITS.MAX_STAFF_SEATS)
+    .default(WORKSPACE_TRIAL_LIMITS.DEFAULT_STAFF_SEATS),
 });
 
 export const suggestOrganizationQuerySchema = z.object({
@@ -105,6 +120,8 @@ export const ownershipTransferIdParamsSchema = z.object({
 
 export type ListOrganizationsQuery = z.infer<typeof listOrganizationsQuerySchema>;
 export type CreateOrganizationBody = z.infer<typeof createOrganizationSchema>;
+export type OrganizationIdParams = z.infer<typeof organizationIdParamsSchema>;
+export type GrantOrganizationTrialBody = z.infer<typeof grantOrganizationTrialSchema>;
 export type SuggestOrganizationQuery = z.infer<typeof suggestOrganizationQuerySchema>;
 export type CreateOrganizationInviteBody = z.infer<typeof createOrganizationInviteSchema>;
 export type AcceptOrganizationInviteBody = z.infer<typeof acceptOrganizationInviteSchema>;

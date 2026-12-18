@@ -31,8 +31,47 @@ const renderSection = () => {
   return render(<ProductsSection />, { wrapper });
 };
 
+const coveredMainPickupLocation = {
+  id: "location-1",
+  label: "Studio",
+  contactName: "Studio Manager",
+  contactPhone: "+9779812345678",
+  address: "Jhamsikhel Road",
+  landmark: null,
+  locationId: "location-lalitpur",
+  city: "Lalitpur",
+  countryCode: "NP",
+  latitude: null,
+  longitude: null,
+  openingNote: null,
+  isDefault: true,
+  isCoveredByOutfiqePickup: true,
+};
+
+const stubPickupLocations = (pickupLocations: (typeof coveredMainPickupLocation)[]) => {
+  mswServer.use(
+    http.get("/api/logistics/brand/pickup-locations", () =>
+      HttpResponse.json({ success: true, message: "ok", data: { pickupLocations } }),
+    ),
+  );
+};
+
+const stubBusinessDetails = (verification: { status: string } | null) => {
+  mswServer.use(
+    http.get("/api/brand-compliance/me", () =>
+      HttpResponse.json({ success: true, message: "ok", data: { verification } }),
+    ),
+  );
+};
+
 beforeEach(() => {
-  vi.mocked(useAuth).mockReturnValue({ isAuthenticated: true } as ReturnType<typeof useAuth>);
+  vi.mocked(useAuth).mockReturnValue({
+    isAuthenticated: true,
+    isBrandOwner: true,
+    state: { user: { id: "user-1" } },
+  } as ReturnType<typeof useAuth>);
+  stubPickupLocations([coveredMainPickupLocation]);
+  stubBusinessDetails({ status: "SUBMITTED" });
 });
 
 describe("ProductsSection", () => {
@@ -60,5 +99,51 @@ describe("ProductsSection", () => {
     expect(
       await screen.findByText("Nothing listed yet — add your first piece."),
     ).toBeInTheDocument();
+  });
+
+  it("lets a brand whose main pickup location is in a pickup area add products", async () => {
+    stubList(200, { success: true, message: "ok", data: { products: [], nextCursor: null } });
+    renderSection();
+
+    expect(
+      await screen.findByText("Nothing listed yet — add your first piece."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add product" })).toBeEnabled();
+    expect(screen.queryByText(/Outfiqe picks up and delivers every order/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [null, "Add your business details before adding a product."],
+    [
+      { status: "REJECTED" },
+      "Your business details were sent back. Update them before adding a product.",
+    ],
+  ])("blocks adding products while business details are %o", async (verification, message) => {
+    stubBusinessDetails(verification);
+    stubList(200, { success: true, message: "ok", data: { products: [], nextCursor: null } });
+    renderSection();
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Add a product" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Open business details" })).toHaveAttribute(
+      "href",
+      "/compliance",
+    );
+  });
+
+  it("blocks adding products until the main pickup location is in a pickup area", async () => {
+    stubPickupLocations([{ ...coveredMainPickupLocation, isCoveredByOutfiqePickup: false }]);
+    stubList(200, { success: true, message: "ok", data: { products: [], nextCursor: null } });
+    renderSection();
+
+    expect(
+      await screen.findByText(/Outfiqe picks up and delivers every order/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Set up pickup location" })).toHaveAttribute(
+      "href",
+      "/pickup-locations",
+    );
   });
 });

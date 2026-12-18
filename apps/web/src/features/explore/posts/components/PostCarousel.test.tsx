@@ -86,4 +86,36 @@ describe("PostCarousel", () => {
 
     expect(onImageClick).not.toHaveBeenCalled();
   });
+
+  it("paints each photo's own blur placeholder behind it and none when it has none", () => {
+    const firstLqip = "data:image/webp;base64,FIRST";
+    const thirdLqip = "data:image/webp;base64,THIRD";
+    const { container } = render(
+      <PostCarousel
+        images={[
+          "https://cdn.test/first.jpg",
+          "https://cdn.test/second.jpg",
+          "https://cdn.test/third.jpg",
+        ]}
+        fallbackColor="#000"
+        placeholderLqips={[firstLqip, null, thirdLqip]}
+      />,
+    );
+    const [firstFrame, secondFrame, thirdFrame] = Array.from(container.querySelectorAll("img")).map(
+      (photo) => photo.parentElement,
+    );
+
+    expect(firstFrame?.style.backgroundImage).toContain(firstLqip);
+    expect(secondFrame?.style.backgroundImage).toBe("");
+    expect(thirdFrame?.style.backgroundImage).toContain(thirdLqip);
+  });
+
+  it("leaves the frame plain when the post has no blur placeholders", () => {
+    const { container } = render(
+      <PostCarousel images={["https://cdn.test/cover.jpg"]} fallbackColor="#000" />,
+    );
+    const coverFrame = container.querySelector("img")?.parentElement;
+
+    expect(coverFrame?.style.backgroundImage).toBe("");
+  });
 });

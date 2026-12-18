@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { UserRole, WithdrawOwnerType, WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import {
+  AccountStatus,
+  BrandActivityAction,
+  UserRole,
+  WithdrawOwnerType,
+  WithdrawRequestStatus,
+} from "#generated/prisma/enums.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { testApp } from "#test/integration/test-app.js";
 import {
@@ -95,6 +102,26 @@ describe("POST /api/withdraw/requests — muse", () => {
     expect(response.status).toBe(HTTP_STATUS.CREATED);
     expect(response.body.data.status).toBe(WithdrawRequestStatus.PENDING);
     expect(response.body.data.requiresSecondSignOff).toBe(false);
+  });
+
+  it("refuses a request once the account is closing, even with a still-valid session", async () => {
+    await createOpenPolicy(WithdrawOwnerType.CREATOR);
+    const creator = await createUser();
+    await grantAvailableCommission(creator.id, 5000);
+    const bankAccount = await createVerifiedBankAccount(creator.id);
+    await prisma.user.update({
+      where: { id: creator.id },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+
+    const response = await request(testApp)
+      .post("/api/withdraw/requests")
+      .set("Authorization", authHeaderFor(creator.id, UserRole.CUSTOMER))
+      .send({ ownerType: "CREATOR", bankAccountId: bankAccount.id, amount: 1000 });
+
+    expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(response.body.code).toBe("ACCOUNT_CLOSED");
+    expect(await prisma.withdrawRequest.count({ where: { creatorId: creator.id } })).toBe(0);
   });
 
   it("rejects without a verified bank account", async () => {
@@ -375,5 +402,68 @@ describe("GET /api/withdraw/requests", () => {
     expect(secondPage.status).toBe(HTTP_STATUS.OK);
     expect(secondPage.body.data.items).toHaveLength(1);
     expect(secondPage.body.data.items[0].id).not.toBe(firstPage.body.data.items[0].id);
+  });
+});
+
+describe("brand activity for withdrawals", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const setUpBrandWithdrawal = async () => {
+    await createOpenPolicy(WithdrawOwnerType.BUSINESS);
+    const { brand, member } = await createBrandWithMember();
+    await grantAvailableBrandPayout(brand.id, 10_000);
+    const bankAccount = await createVerifiedBrandBankAccount(brand.id);
+    const requestWithdrawal = () =>
+      request(testApp)
+        .post("/api/withdraw/requests")
+        .set("Authorization", authHeaderFor(member.id, UserRole.BRAND_OWNER))
+        .send({ ownerType: "BUSINESS", bankAccountId: bankAccount.id, amount: 5_000 });
+    return { brand, member, requestWithdrawal };
+  };
+
+  it("records the amount and the last four digits of the bank account", async () => {
+    const { brand, member, requestWithdrawal } = await setUpBrandWithdrawal();
+
+    const response = await requestWithdrawal();
+
+    expect(response.status).toBe(HTTP_STATUS.CREATED);
+    const [entry] = await prisma.brandActivityLog.findMany({
+      where: { brandId: brand.id, action: BrandActivityAction.WITHDRAWAL_REQUESTED },
+    });
+    expect(entry).toMatchObject({
+      actorUserId: member.id,
+      targetId: response.body.data.id,
+      changes: {
+        amount: { from: null, to: 5_000 },
+        bankAccountLast4: { from: null, to: "5678" },
+      },
+    });
+  });
+
+  it("creates no request when the entry cannot be written", async () => {
+    const { brand, requestWithdrawal } = await setUpBrandWithdrawal();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await requestWithdrawal();
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    expect(await prisma.withdrawRequest.count({ where: { brandId: brand.id } })).toBe(0);
+  });
+
+  it("records nothing for a muse's withdrawal", async () => {
+    await createOpenPolicy(WithdrawOwnerType.CREATOR);
+    const creator = await createUser();
+    await grantAvailableCommission(creator.id, 5000);
+    const bankAccount = await createVerifiedBankAccount(creator.id);
+
+    const response = await request(testApp)
+      .post("/api/withdraw/requests")
+      .set("Authorization", authHeaderFor(creator.id, UserRole.CUSTOMER))
+      .send({ ownerType: "CREATOR", bankAccountId: bankAccount.id, amount: 1000 });
+
+    expect(response.status).toBe(HTTP_STATUS.CREATED);
+    expect(await prisma.brandActivityLog.count({ where: { actorUserId: creator.id } })).toBe(0);
   });
 });

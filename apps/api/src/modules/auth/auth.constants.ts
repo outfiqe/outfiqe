@@ -11,6 +11,10 @@ export const PURPOSE_ERROR_COPY: Record<TokenPurpose, { invalid: string; expired
     invalid: "This reset link is invalid or has expired.",
     expired: "This reset link has expired. Please request a new one.",
   },
+  [TokenPurpose.ACCOUNT_REOPEN]: {
+    invalid: "This reopen link is invalid or has expired.",
+    expired: "This reopen link is invalid or has expired.",
+  },
 };
 
 export const REFRESH_TOKEN_RETENTION_DAYS = 30;
@@ -37,6 +41,9 @@ export const REFRESH_IP_RATE_LIMIT_MAX_REQUESTS = 300;
 
 export const RESET_PASSWORD_IP_RATE_LIMIT_WINDOW_MS = FIFTEEN_MINUTES_MS;
 export const RESET_PASSWORD_IP_RATE_LIMIT_MAX_REQUESTS = 10;
+
+export const VERIFY_EMAIL_IP_RATE_LIMIT_WINDOW_MS = FIFTEEN_MINUTES_MS;
+export const VERIFY_EMAIL_IP_RATE_LIMIT_MAX_REQUESTS = 60;
 
 export const CHANGE_PASSWORD_RATE_LIMIT_WINDOW_MS = FIFTEEN_MINUTES_MS;
 export const CHANGE_PASSWORD_RATE_LIMIT_MAX_REQUESTS = 10;

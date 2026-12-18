@@ -7,5 +7,6 @@ export { useApplyCoupon } from "./hooks/useApplyCoupon";
 export { useCart } from "./hooks/useCart";
 export { useRemoveCartItem } from "./hooks/useRemoveCartItem";
 export { useRemoveCoupon } from "./hooks/useRemoveCoupon";
-export { useUpdateCartCity } from "./hooks/useUpdateCartCity";
 export { useUpdateCartItem } from "./hooks/useUpdateCartItem";
+export { useUpdateCartLocation } from "./hooks/useUpdateCartLocation";
+export { toCartLocationSelection } from "./utils/toCartLocationSelection";

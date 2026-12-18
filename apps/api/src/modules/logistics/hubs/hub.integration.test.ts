@@ -1,13 +1,17 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { prisma } from "#db/prisma.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSessionWithPlatformPermissions } from "#test/integration/auth-helpers.js";
+import { coverLocationsForPickup } from "#test/integration/hub-fixtures.js";
+import { checkoutReadyLocationId } from "#test/integration/location-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
+import { logisticsHubService } from "./hub.service.js";
+
 const HUBS_PATH = "/api/logistics/admin/hubs";
-const ONE_ZONE = 1;
+
+const INDIA_MOBILE_NUMBER = "9876543210";
 
 const hubBody = {
   name: "Kathmandu Hub",
@@ -23,11 +27,6 @@ const hubBody = {
   readyCutoffMinutes: 60,
   partnerCollectionTime: "17:30",
 };
-
-const createZone = (name: string) =>
-  prisma.deliveryZone.create({
-    data: { name, standardDeliveryFee: 100, freeDeliveryThreshold: 5000, codHandlingFee: 0 },
-  });
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -64,7 +63,7 @@ describe("logistics hub admin endpoints", () => {
     expect(response.body.code).toBe("INVALID_PHONE");
   });
 
-  it("sets the areas a hub collects from, replacing the previous list", async () => {
+  it("refuses to move a hub with pickup coverage to another country", async () => {
     const { authHeader } = await createAdminSessionWithPlatformPermissions(
       "platform:logistics:manage",
     );
@@ -72,39 +71,16 @@ describe("logistics hub admin endpoints", () => {
       .post(HUBS_PATH)
       .set("Authorization", authHeader)
       .send(hubBody);
-    const valleyZone = await createZone("Valley");
-    const pokharaZone = await createZone("Pokhara");
+    await coverLocationsForPickup(body.data.id, [await checkoutReadyLocationId()]);
 
-    await request(testApp)
-      .put(`${HUBS_PATH}/${body.data.id}/pickup-zones`)
-      .set("Authorization", authHeader)
-      .send({ deliveryZoneIds: [valleyZone.id, pokharaZone.id] });
-    const response = await request(testApp)
-      .put(`${HUBS_PATH}/${body.data.id}/pickup-zones`)
-      .set("Authorization", authHeader)
-      .send({ deliveryZoneIds: [valleyZone.id] });
-
-    expect(response.status).toBe(200);
-    expect(response.body.data.pickupZones).toEqual([{ id: valleyZone.id, name: "Valley" }]);
-    expect(await prisma.hubPickupZone.count({ where: { hubId: body.data.id } })).toBe(ONE_ZONE);
-  });
-
-  it("refuses a pickup area that doesn't exist", async () => {
-    const { authHeader } = await createAdminSessionWithPlatformPermissions(
-      "platform:logistics:manage",
-    );
-    const { body } = await request(testApp)
-      .post(HUBS_PATH)
-      .set("Authorization", authHeader)
-      .send(hubBody);
-
-    const response = await request(testApp)
-      .put(`${HUBS_PATH}/${body.data.id}/pickup-zones`)
-      .set("Authorization", authHeader)
-      .send({ deliveryZoneIds: ["00000000-0000-4000-8000-000000000009"] });
-
-    expect(response.status).toBe(422);
-    expect(response.body.code).toBe("PICKUP_ZONE_NOT_IN_HUB_COUNTRY");
+    await expect(
+      logisticsHubService.updateHub(body.data.id, {
+        ...hubBody,
+        countryCode: "IN",
+        phone: INDIA_MOBILE_NUMBER,
+        isActive: true,
+      }),
+    ).rejects.toMatchObject({ code: "HUB_HAS_PICKUP_ZONES", status: 409 });
   });
 
   it("updates a hub's schedule", async () => {

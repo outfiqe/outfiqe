@@ -9,8 +9,8 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 import { LoadErrorNotice } from "@/shared/components/LoadErrorNotice";
 
 import { useCart } from "../hooks/useCart";
-import { CartCityField } from "./CartCityField";
 import { CartItemRow } from "./CartItemRow";
+import { CartLocationField } from "./CartLocationField";
 import { CartSummary } from "./CartSummary";
 
 const CartLoadingSkeleton = () => (
@@ -32,12 +32,12 @@ const EmptyBag = ({ message }: { message: string }) => (
 
 export const CartBody = () => {
   const router = useRouter();
-  const { isAuthenticated, isAuthResolved, isBrandOwner, isStaff } = useAuth();
+  const { isAuthenticated, isAuthResolved, isShopper } = useAuth();
   const cartQuery = useCart();
 
   if (!isAuthResolved) return null;
 
-  if (isBrandOwner || isStaff) return <NotAShopperNotice />;
+  if (isAuthenticated && !isShopper) return <NotAShopperNotice />;
 
   if (!isAuthenticated) {
     return (
@@ -89,7 +89,7 @@ export const CartBody = () => {
         ))}
       </div>
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <CartCityField city={cart.city} />
+        <CartLocationField cart={cart} />
         <CartSummary cart={cart} />
       </div>
     </div>

@@ -50,7 +50,7 @@ suggestion snapshot (see below).
 **`follow()` rejects an `ADMIN`-role account with a 403 before touching the follow edge at
 all.** An admin follow would inflate `followerCount`/`followingCount` and the brand leaderboard's
 most-loved ranking with activity that isn't a real audience signal — the same integrity concern
-`../creator-looks` already enforces for likes/comments/posts. Uses the shared
+`../creator-looks` already enforces for likes/comments/posts. Staff and rider accounts are refused. Uses the shared
 `assertCanEngage` guard (`#lib/engagement-guard.utils.js`, promoted out of `../creator-looks`
 once this module needed the identical check) with a follow-specific message. `unfollow()` stays
 open to admins, matching this codebase's existing "undo actions stay open" rule. The web app hides
@@ -255,3 +255,9 @@ coverage and found correctly implemented — no changes made. This module has no
 aggregation of its own (unlike `../creator-looks`'s trend metrics); it only reads that module's
 already-aggregated momentum cache and runs its own live queries, so the hour-boundary bucketing bug
 `../creator-looks` had doesn't apply here.
+
+## Hidden accounts
+
+An account that is not `ACTIVE` cannot be newly followed and has no followers list for other
+people; its following list is empty for them. It is left out of other people's follower and
+following lists. Unfollowing it still works and stored follows are kept.

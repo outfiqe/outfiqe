@@ -1,0 +1,71 @@
+import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { useState } from "react";
+
+import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
+import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
+import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
+import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
+import { getErrorMessage } from "@/lib/errorMessages";
+
+import { useSizeStandards } from "../hooks/useSizeStandards";
+import { SizeStandardCard } from "./SizeStandardCard";
+import { SizeStandardFormModal } from "./SizeStandardFormModal";
+
+const ROW_SKELETON_COUNT = 3;
+
+const BrandSizeStandardsPageContent = () => {
+  const { can } = useBrandWorkspaceAccess();
+  const canEditSizeStandards = can(BRAND_PERMISSION.PRODUCTS_EDIT);
+  const { data: sizeStandards, isLoading, error } = useSizeStandards();
+  const [isAdding, setIsAdding] = useState(false);
+
+  return (
+    <div>
+      <CrmPageHeader
+        title="Size standards"
+        description="Your own size scales. Each product takes its sizes from one of them."
+        actions={
+          canEditSizeStandards ? (
+            <Button onClick={() => setIsAdding(true)}>New size standard</Button>
+          ) : undefined
+        }
+      />
+
+      <div className="mt-6 space-y-3">
+        {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
+        {isLoading && (
+          <div role="status" aria-label="Loading size standards" className="space-y-3">
+            {Array.from({ length: ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
+              <Skeleton key={rowIndex} className="h-20 w-full rounded-xl" />
+            ))}
+          </div>
+        )}
+        {sizeStandards && sizeStandards.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No size standards yet.
+            {canEditSizeStandards ? " Create one before adding a product." : ""}
+          </p>
+        )}
+        {sizeStandards && sizeStandards.length > 0 && (
+          <ul className="space-y-3">
+            {sizeStandards.map((sizeStandard) => (
+              <SizeStandardCard
+                key={sizeStandard.id}
+                sizeStandard={sizeStandard}
+                canEdit={canEditSizeStandards}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {isAdding && <SizeStandardFormModal onClose={() => setIsAdding(false)} />}
+    </div>
+  );
+};
+
+export const BrandSizeStandardsPage = () => (
+  <BrandPermissionGate permission={BRAND_PERMISSION.PRODUCTS_VIEW}>
+    <BrandSizeStandardsPageContent />
+  </BrandPermissionGate>
+);

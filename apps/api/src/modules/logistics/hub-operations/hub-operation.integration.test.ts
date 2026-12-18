@@ -24,6 +24,7 @@ import {
   createOrderOnItsWayToHub,
   createStaffForHub,
 } from "#test/integration/hub-operation-fixtures.js";
+import { findSeededDistrict } from "#test/integration/location-fixtures.js";
 import { createBagTag, createHub, requireFixtureId } from "#test/integration/logistics-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
@@ -303,6 +304,41 @@ describe("inspecting and packing", () => {
 
     expect(packed.status).toBe(HTTP_STATUS.CREATED);
     expect(packed.body.data.fulfilmentGroupIds).toHaveLength(2);
+  });
+
+  it("packs without a partner booking when the order has no delivery place", async () => {
+    const { order, hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.KHALTI,
+      paymentStatus: PaymentStatus.PAID,
+      lines: [{ unitPrice: 500, qty: 1 }],
+    });
+    await prisma.order.update({ where: { id: order.id }, data: { locationId: null } });
+    await checkInEveryBag(staff.authHeader, hub.id, pickups);
+    await passEveryBag(staff.authHeader, pickups);
+
+    const packed = await pack(staff.authHeader, order.id);
+
+    expect(packed.status).toBe(HTTP_STATUS.CREATED);
+    expect(packed.body.data.booking).toBeNull();
+  });
+
+  it("books the partner that covers the delivery place through its district", async () => {
+    const { order, hub, partner, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.KHALTI,
+      paymentStatus: PaymentStatus.PAID,
+      lines: [{ unitPrice: 500, qty: 1 }],
+    });
+    const district = await findSeededDistrict("Kathmandu");
+    await prisma.deliveryPartnerCoverage.updateMany({
+      where: { partnerId: partner.id },
+      data: { locationId: district.id },
+    });
+    await checkInEveryBag(staff.authHeader, hub.id, pickups);
+    await passEveryBag(staff.authHeader, pickups);
+
+    const packed = await pack(staff.authHeader, order.id);
+
+    expect(packed.body.data.booking).toMatchObject({ partnerId: partner.id });
   });
 
   it("leaves a bag whose every unit failed inspection out of the parcel", async () => {

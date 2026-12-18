@@ -10,7 +10,7 @@ products.
 
 - `brand-overview.routes.ts` — `GET /api/brands/me/overview`, `requireAuth`. Mounted as a second
   router on `/api/brands` in `app.ts` (alongside `brandRoutes`).
-- `brand-overview.controller.ts` — resolves the caller's brand via `requireBrandId(userId)` (the
+- `brand-overview.controller.ts` — resolves the caller's brand via `requireBrandAccess(userId, BrandPermission.OVERVIEW_VIEW)` (the
   same guard `brand-payouts` uses), delegates.
 - `brand-overview.service.ts` — `Promise.all` of the reads, then assembles `BrandOverview`.
   Reuses `brandPayoutService.getSummary` for the payout figures and
@@ -37,7 +37,7 @@ with a delta, plus lifetime), available and pending payout, product and low-stoc
 many paid items still need fulfilling, an area chart of revenue per day over 30 days, and their
 five most recent order items — each linking into the full Orders view.
 
-**Technical:** `route → controller (requireAuthPrincipal → requireBrandId) → service (Promise.all
+**Technical:** `route → controller (requireAuthPrincipal → requireBrandAccess) → service (Promise.all
 of brandOverviewRepository + brandPayoutService + orderRepository) → repository ($queryRaw / Prisma
 count) → DB`. Response is `{ success, message, data: BrandOverview }`.
 
@@ -56,3 +56,7 @@ DUE)` and `fulfilment_status <> CANCELLED`** — the same "this is a real sale" 
   `orders` by id. Acceptable for a single brand's catalog and order volume at this scale.
 
 The overview takes `?days=7|30|90` (default 30), read with the shared `overviewPeriodQuerySchema`. Besides the totals it returns `topProducts` for the period and `lowStockProducts` right now.
+
+## Who sees what
+
+The overview needs `overview:view`. Inside a brand workspace, the payout figures (`availablePayout`, `pendingPayout`) are `null` unless the person also holds `earnings:view`, and `recentOrders` is empty unless they hold `orders:view`, so a role can't read money or buyer details through the overview that it couldn't read directly. The owner always sees everything.

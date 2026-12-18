@@ -11,7 +11,7 @@ const mutate = vi.fn();
 
 type AuthMockState = {
   isAuthenticated: boolean;
-  isStaff?: boolean;
+  isWorkAccount?: boolean;
   state: { user: { id: string } | null };
 };
 type ToggleFollowMockState = { mutate: typeof mutate; isPending: boolean };
@@ -102,10 +102,10 @@ describe("FollowersModal", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("hides the Follow button on every row for a platform admin viewer", () => {
+  it("hides the Follow button on every row for a staff or rider viewer", () => {
     authMock.mockReturnValue({
       isAuthenticated: true,
-      isStaff: true,
+      isWorkAccount: true,
       state: { user: { id: "admin-1" } },
     });
 

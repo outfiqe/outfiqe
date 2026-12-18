@@ -59,6 +59,8 @@ export type SupportTicketRecord = {
   resolvedAt: string | null;
   lastCustomerAt: string | null;
   messageCount: number;
+  responseDueAt: string | null;
+  isResponseOverdue: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -78,6 +80,7 @@ export type SupportTicketFilters = {
   segment?: SupportSegment;
   assigneeUserId?: string;
   unassigned?: boolean;
+  overdue?: boolean;
   search?: string;
 };
 

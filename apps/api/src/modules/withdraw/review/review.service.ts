@@ -1,9 +1,10 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
-import type { Prisma } from "#generated/prisma/client.js";
+import { Prisma } from "#generated/prisma/client.js";
 import { WithdrawRequestStatus } from "#generated/prisma/enums.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
+import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repository.js";
 import { brandBankAccountRepository } from "#modules/brand-bank-accounts/brand-bank-account.repository.js";
@@ -22,15 +23,20 @@ import type {
 import type {
   AdminWithdrawRequestView,
   ClaimedLedgerRows,
+  LedgerClaim,
   LedgerRow,
   LedgerRowKind,
+  OwnerContext,
   WithdrawRequestRecord,
 } from "../withdraw.types.js";
 import {
   idsOfKind,
   pickOldestRowsCoveringAmount,
+  sumLedgerRows,
   toAdminWithdrawRequestView,
 } from "../withdraw.utils.js";
+
+const NOTHING_LEFT_TO_COVER = 0;
 
 const publishWithdrawRequestStatusChanged = async (
   requestRecord: WithdrawRequestRecord,
@@ -53,11 +59,22 @@ const withKind = <Row extends { id: string; amount: number; createdAt: Date }>(
   kind: LedgerRowKind,
 ): LedgerRow[] => rows.map(({ id, amount, createdAt }) => ({ id, amount, createdAt, kind }));
 
+const toOwnerContext = ({
+  ownerType,
+  creatorId,
+  brandId,
+}: WithdrawRequestRecord): OwnerContext | null => {
+  if (ownerType === "CREATOR" && creatorId) return { ownerType, creatorId };
+  if (ownerType === "BUSINESS" && brandId) return { ownerType, brandId };
+  return null;
+};
+
 const listAvailableLedgerRows = async (
   tx: Prisma.TransactionClient,
-  { ownerType, creatorId, brandId }: WithdrawRequestRecord,
-): Promise<LedgerRow[] | null> => {
-  if (ownerType === "CREATOR" && creatorId) {
+  owner: OwnerContext,
+): Promise<LedgerRow[]> => {
+  if (owner.ownerType === "CREATOR") {
+    const { creatorId } = owner;
     const [commissionRows, offerPayoutRows, riderEarningRows] = await Promise.all([
       commissionRepository.listAvailableForCreator(tx, creatorId),
       outfitOfferRepository.listAvailablePayoutsForCreator(tx, creatorId),
@@ -69,26 +86,31 @@ const listAvailableLedgerRows = async (
       ...withKind(riderEarningRows, LEDGER_ROW_KIND.RIDER_EARNING),
     ];
   }
-  if (ownerType === "BUSINESS" && brandId) {
-    const [payoutRows, buildCommissionRows] = await Promise.all([
-      brandPayoutRepository.listAvailableForBrand(tx, brandId),
-      commissionRepository.listAvailableForBrand(tx, brandId),
-    ]);
-    return [
-      ...withKind(payoutRows, LEDGER_ROW_KIND.BRAND_PAYOUT),
-      ...withKind(buildCommissionRows, LEDGER_ROW_KIND.COMMISSION),
-    ];
-  }
-  return null;
+  const [payoutRows, buildCommissionRows] = await Promise.all([
+    brandPayoutRepository.listAvailableForBrand(tx, owner.brandId),
+    commissionRepository.listAvailableForBrand(tx, owner.brandId),
+  ]);
+  return [
+    ...withKind(payoutRows, LEDGER_ROW_KIND.BRAND_PAYOUT),
+    ...withKind(buildCommissionRows, LEDGER_ROW_KIND.COMMISSION),
+  ];
 };
 
 const claimLedgerRows = async (
   tx: Prisma.TransactionClient,
   requestRecord: WithdrawRequestRecord,
-): Promise<ClaimedLedgerRows | null> => {
-  const availableRows = await listAvailableLedgerRows(tx, requestRecord);
-  if (!availableRows) return null;
-  const pickedRows = pickOldestRowsCoveringAmount(availableRows, requestRecord.amount);
+): Promise<LedgerClaim | null> => {
+  const owner = toOwnerContext(requestRecord);
+  if (!owner) return null;
+  const [availableRows, unspentClaimedAmount] = await Promise.all([
+    listAvailableLedgerRows(tx, owner),
+    withdrawRepository.sumUnspentClaimedAmount(owner, tx),
+  ]);
+  const uncoveredAmount = Math.max(
+    NOTHING_LEFT_TO_COVER,
+    requestRecord.amount - unspentClaimedAmount,
+  );
+  const pickedRows = pickOldestRowsCoveringAmount(availableRows, uncoveredAmount);
   if (!pickedRows) return null;
 
   const claimedRows: ClaimedLedgerRows = {
@@ -110,8 +132,59 @@ const claimLedgerRows = async (
     paidCommissionCount === creatorCommissionIds.length &&
     paidOfferCount === outfitOfferIds.length &&
     withdrawnEarningCount === riderEarningIds.length;
-  return isEveryRowClaimed ? claimedRows : null;
+  return isEveryRowClaimed ? { claimedRows, claimedAmount: sumLedgerRows(pickedRows) } : null;
 };
+
+const payApprovedRequest = (
+  requestId: string,
+  adminId: string,
+  referenceNote: string,
+): Promise<WithdrawRequestRecord> =>
+  prisma.$transaction(
+    async (tx) => {
+      const requestRecord = await withdrawRepository.findById(requestId, tx);
+      if (!requestRecord) {
+        throw withdrawErrors.notFound();
+      }
+      if (requestRecord.status !== WithdrawRequestStatus.APPROVED) {
+        throw new AppError(
+          "INVALID_TRANSITION",
+          "Only approved requests can be marked paid.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+
+      const claim = await claimLedgerRows(tx, requestRecord);
+      if (!claim) {
+        throw new AppError(
+          "INSUFFICIENT_LEDGER_ROWS",
+          "Couldn't find enough available ledger rows to cover this amount — reject or adjust instead.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+      const { claimedRows, claimedAmount } = claim;
+
+      await withdrawRepository.createLedgerEntries(tx, requestId, claimedRows);
+
+      const paid = await withdrawRepository.markPaid(
+        requestId,
+        adminId,
+        referenceNote,
+        claimedAmount,
+        tx,
+      );
+      if (!paid) {
+        throw new AppError(
+          "INVALID_TRANSITION",
+          "This request can no longer be marked paid.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+
+      return requestRecord;
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 
 const confirmFirstPayoutCrossCheck = async (
   tx: Prisma.TransactionClient,
@@ -234,41 +307,19 @@ export const withdrawReviewService = {
   },
 
   async markPaid(requestId: string, adminId: string, referenceNote: string): Promise<void> {
-    const requestRecord = await prisma.$transaction(async (tx) => {
-      const requestRecord = await withdrawRepository.findById(requestId, tx);
-      if (!requestRecord) {
-        throw withdrawErrors.notFound();
-      }
-      if (requestRecord.status !== WithdrawRequestStatus.APPROVED) {
+    let requestRecord: WithdrawRequestRecord;
+    try {
+      requestRecord = await payApprovedRequest(requestId, adminId, referenceNote);
+    } catch (error) {
+      if (isTransactionConflictError(error)) {
         throw new AppError(
-          "INVALID_TRANSITION",
-          "Only approved requests can be marked paid.",
+          "WITHDRAW_REQUEST_CONFLICT",
+          "Please try again — something else changed this balance just now.",
           HTTP_STATUS.CONFLICT,
         );
       }
-
-      const claimedRows = await claimLedgerRows(tx, requestRecord);
-      if (!claimedRows) {
-        throw new AppError(
-          "INSUFFICIENT_LEDGER_ROWS",
-          "Couldn't find enough available ledger rows to cover this amount — reject or adjust instead.",
-          HTTP_STATUS.CONFLICT,
-        );
-      }
-
-      await withdrawRepository.createLedgerEntries(tx, requestId, claimedRows);
-
-      const paid = await withdrawRepository.markPaid(requestId, adminId, referenceNote, tx);
-      if (!paid) {
-        throw new AppError(
-          "INVALID_TRANSITION",
-          "This request can no longer be marked paid.",
-          HTTP_STATUS.CONFLICT,
-        );
-      }
-
-      return requestRecord;
-    });
+      throw error;
+    }
 
     await publishWithdrawRequestStatusChanged(requestRecord, adminId, WithdrawRequestStatus.PAID);
   },

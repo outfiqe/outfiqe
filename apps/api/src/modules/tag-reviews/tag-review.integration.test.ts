@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import {
+  BrandActivityAction,
   BrandRole,
   CreatorStatus,
   FulfilmentStatus,
@@ -16,6 +17,7 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
@@ -740,5 +742,87 @@ describe("GET /api/tag-reviews/metrics/tags", () => {
     expect(firstPage.body.data.totalCount).toBe(3);
     expect(brokenCursorPage.status).toBe(200);
     expect(brokenCursorPage.body.data.items).toHaveLength(2);
+  });
+});
+
+describe("brand activity for tag reviews", () => {
+  const findEntries = (brandId: string, action: BrandActivityAction) =>
+    prisma.brandActivityLog.findMany({ where: { brandId, action } });
+
+  it("records an approval with the tag id and no creator details", async () => {
+    const { brand, owner, creator, tag } = await seedPendingTag();
+
+    await request(testApp)
+      .post(`/api/tag-reviews/${tag.id}/approve`)
+      .set("Authorization", brandOwnerHeader(owner.id))
+      .send({ trustCreator: true });
+
+    const [entry] = await findEntries(brand.id, BrandActivityAction.TAG_APPROVED);
+    expect(entry).toMatchObject({
+      actorUserId: owner.id,
+      targetId: tag.id,
+      changes: {
+        reviewStatus: { from: "PENDING", to: "APPROVED" },
+        creatorTrusted: { from: null, to: true },
+      },
+    });
+    expect(JSON.stringify(entry)).not.toContain(creator.id);
+  });
+
+  it("records a rejection with its reason but not the free-text note", async () => {
+    const { brand, owner, tag } = await seedPendingTag();
+
+    await request(testApp)
+      .post(`/api/tag-reviews/${tag.id}/reject`)
+      .set("Authorization", brandOwnerHeader(owner.id))
+      .send({ reason: "NOT_OUR_PRODUCT", note: "This isn't from our catalogue." });
+
+    const [entry] = await findEntries(brand.id, BrandActivityAction.TAG_REJECTED);
+    expect(entry).toMatchObject({
+      targetId: tag.id,
+      changes: {
+        reviewStatus: { from: "PENDING", to: "REJECTED" },
+        rejectionReason: { from: null, to: "NOT_OUR_PRODUCT" },
+      },
+    });
+    expect(JSON.stringify(entry?.changes)).not.toContain("catalogue");
+  });
+
+  it("leaves the tag pending when the entry cannot be written", async () => {
+    const { owner, tag } = await seedPendingTag();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await request(testApp)
+      .post(`/api/tag-reviews/${tag.id}/approve`)
+      .set("Authorization", brandOwnerHeader(owner.id))
+      .send({});
+
+    expect(response.status).toBe(500);
+    const stored = await prisma.creatorLookProduct.findUniqueOrThrow({ where: { id: tag.id } });
+    expect(stored.reviewStatus).toBe("PENDING");
+  });
+
+  it("records one entry when an approve and a reject race", async () => {
+    const { brand, owner, tag } = await seedPendingTag();
+    const header = brandOwnerHeader(owner.id);
+
+    await Promise.all([
+      request(testApp)
+        .post(`/api/tag-reviews/${tag.id}/approve`)
+        .set("Authorization", header)
+        .send({}),
+      request(testApp)
+        .post(`/api/tag-reviews/${tag.id}/reject`)
+        .set("Authorization", header)
+        .send({ reason: "COUNTERFEIT_SUSPECTED" }),
+    ]);
+
+    const decisions = await prisma.brandActivityLog.findMany({
+      where: {
+        brandId: brand.id,
+        action: { in: [BrandActivityAction.TAG_APPROVED, BrandActivityAction.TAG_REJECTED] },
+      },
+    });
+    expect(decisions).toHaveLength(1);
   });
 });

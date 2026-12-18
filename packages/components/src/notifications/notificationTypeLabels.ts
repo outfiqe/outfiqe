@@ -57,4 +57,6 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   [NotificationType.LOGISTICS_STAFF_ALERT]: "Delivery alerts",
   [NotificationType.LOGISTICS_BRAND_NOTICE]: "Bags to mark ready for pickup",
   [NotificationType.ORDER_DELIVERY_LATE]: "Late deliveries",
+  [NotificationType.BRAND_STAFF_CHANGED]: "Changes to your brand staff",
+  [NotificationType.BRAND_STAFF_PRICE_DROP]: "Big price drops by staff",
 };

@@ -29,6 +29,7 @@ export const RolesPage = () => {
             organizationName={organization.name}
             viewerIsSuperAdmin={organization.viewerIsSuperAdmin}
             viewerPermissionKeys={organization.viewerPermissionKeys}
+            isBrandWorkspace={organization.linkedBrandId !== null}
           />
         )}
       </div>

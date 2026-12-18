@@ -20,6 +20,7 @@ const cart: Cart = {
   deliveryFee: 150,
   platformDiscountTotal: 0,
   total: 6150,
+  locationId: "location-kathmandu",
   city: "Kathmandu",
   appliedCoupon: null,
 };

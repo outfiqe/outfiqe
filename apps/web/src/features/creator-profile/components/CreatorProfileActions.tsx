@@ -5,7 +5,7 @@ import { Share2 } from "lucide-react";
 
 type CreatorProfileActionsProps = {
   isOwnProfile: boolean;
-  isStaff: boolean;
+  isWorkAccount: boolean;
   isFollowing: boolean;
   isStartingConversation: boolean;
   openEdit: () => void;
@@ -16,7 +16,7 @@ type CreatorProfileActionsProps = {
 
 export const CreatorProfileActions = ({
   isOwnProfile,
-  isStaff,
+  isWorkAccount,
   isFollowing,
   isStartingConversation,
   openEdit,
@@ -31,7 +31,7 @@ export const CreatorProfileActions = ({
       </Button>
     ) : (
       <>
-        {!isStaff && (
+        {!isWorkAccount && (
           <Button
             variant="outline"
             size="sm"

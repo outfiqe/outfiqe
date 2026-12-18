@@ -89,7 +89,7 @@ const backfillImage = async (pending: PendingDomainImage): Promise<"linked" | "s
   const tempStorageKey = `${randomUUID()}${resolveExtension(contentType, pending.url)}`;
   await imageTempStorageAdapter.put(tempStorageKey, buffer);
 
-  const asset = await imageProcessingService.submitUploadForOwner({
+  const { asset } = await imageProcessingService.submitUploadForOwner({
     ownerId: pending.ownerId,
     tempStorageKey,
     qualityTier: pending.qualityTier,

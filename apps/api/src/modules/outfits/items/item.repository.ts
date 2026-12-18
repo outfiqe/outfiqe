@@ -1,3 +1,4 @@
+import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import { AccountStatus, ProductStatus } from "#generated/prisma/enums.js";
@@ -50,9 +51,14 @@ export const outfitItemRepository = {
         id: productId,
         status: ProductStatus.APPROVED,
         deletedAt: null,
-        brand: { accountStatus: AccountStatus.ACTIVE },
+        brand: SELLABLE_BRAND_WHERE,
       },
-      select: { id: true, productTypeId: true, sizes: { select: { stock: true } } },
+      select: {
+        id: true,
+        brandId: true,
+        productTypeId: true,
+        sizes: { select: { stock: true } },
+      },
     });
   },
 

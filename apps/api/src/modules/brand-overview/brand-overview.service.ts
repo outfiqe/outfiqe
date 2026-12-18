@@ -4,10 +4,14 @@ import { orderRepository } from "#modules/orders/order.repository.js";
 
 import { RECENT_ORDER_LIMIT } from "./brand-overview.constants.js";
 import { brandOverviewRepository } from "./brand-overview.repository.js";
-import type { BrandOverview } from "./brand-overview.types.js";
+import type { BrandOverview, BrandOverviewVisibility } from "./brand-overview.types.js";
 
 export const brandOverviewService = {
-  async getOverview(brandId: string, periodDays: number): Promise<BrandOverview> {
+  async getOverview(
+    brandId: string,
+    periodDays: number,
+    { canSeeEarnings, canSeeOrders }: BrandOverviewVisibility,
+  ): Promise<BrandOverview> {
     const [
       revenueWindows,
       trend,
@@ -22,8 +26,10 @@ export const brandOverviewService = {
       brandOverviewRepository.getDailyTrend(brandId, periodDays),
       brandOverviewRepository.getCatalogCounts(brandId),
       brandOverviewRepository.getUnfulfilledItemCount(brandId),
-      brandPayoutService.getSummary(brandId),
-      orderRepository.listFulfilmentGroupsForBrand(brandId, { limit: RECENT_ORDER_LIMIT }),
+      canSeeEarnings ? brandPayoutService.getSummary(brandId) : null,
+      canSeeOrders
+        ? orderRepository.listFulfilmentGroupsForBrand(brandId, { limit: RECENT_ORDER_LIMIT })
+        : [],
       brandOverviewRepository.getTopProducts(brandId, periodDays),
       brandOverviewRepository.getLowStockProducts(brandId),
     ]);
@@ -35,8 +41,8 @@ export const brandOverviewService = {
         periodRevenue: revenueWindows.period,
         previousPeriodRevenue: revenueWindows.previousPeriod,
         periodOrderCount: revenueWindows.periodOrderCount,
-        availablePayout: payoutSummary.available,
-        pendingPayout: payoutSummary.pending,
+        availablePayout: payoutSummary?.available ?? null,
+        pendingPayout: payoutSummary?.pending ?? null,
         productCount: catalogCounts.productCount,
         lowStockCount: catalogCounts.lowStockCount,
         unfulfilledItemCount,

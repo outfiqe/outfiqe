@@ -32,7 +32,8 @@ export const PublicBuildDetailView = ({ build, showsTitle = true }: PublicBuildD
   const tBudget = useTranslations("outfitBuild.budget");
   const tBoard = useTranslations("outfitBuild.board");
   const locale = useLocale();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isWorkAccount } = useAuth();
+  const canReport = isAuthenticated && !isWorkAccount;
   const [isReporting, setIsReporting] = useState(false);
   const reportBuild = useReportContent(() => setIsReporting(false));
   const hasContributors = build.contributors.length > NO_CONTRIBUTORS;
@@ -50,7 +51,7 @@ export const PublicBuildDetailView = ({ build, showsTitle = true }: PublicBuildD
             {tPublished("lockedOn", { date: formatNepalDateTime(build.lockedAt, locale) })}
           </p>
         </div>
-        {isAuthenticated && (
+        {canReport && (
           <Button variant="ghost" size="sm" onClick={() => setIsReporting(true)}>
             <Flag className="size-4" aria-hidden />
             {t("reportBuild")}
@@ -78,7 +79,7 @@ export const PublicBuildDetailView = ({ build, showsTitle = true }: PublicBuildD
 
       <BuildReactionsBar build={build} />
 
-      <PublicBuildPhotos photos={build.photos} canReport={isAuthenticated} />
+      <PublicBuildPhotos photos={build.photos} canReport={canReport} />
 
       <ul className="grid gap-3 sm:grid-cols-2">
         {build.items.map((buildItem) => (

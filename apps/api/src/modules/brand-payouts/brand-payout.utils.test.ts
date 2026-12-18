@@ -10,13 +10,26 @@ import type {
 } from "./brand-payout.types.js";
 import {
   computeGatewayFee,
-  computeTieredPlatformFee,
+  computePlatformFeeForLine,
   toBrandCommissionExemptionView,
   toBrandPayoutView,
   toGatewayFeeRateView,
   toPlatformCommissionRuleView,
   toPlatformCommissionTierView,
 } from "./brand-payout.utils.js";
+
+const buildPercentBand = (
+  overrides: Partial<PlatformCommissionTierRecord>,
+): PlatformCommissionTierRecord => ({
+  id: "band-1",
+  minPrice: 0,
+  maxPrice: null,
+  feeType: PlatformFeeType.PERCENT,
+  flatAmount: null,
+  ratePercentBasisPoints: 500,
+  sortOrder: 0,
+  ...overrides,
+});
 
 const buildTier = (
   overrides: Partial<PlatformCommissionTierRecord>,
@@ -31,118 +44,61 @@ const buildTier = (
   ...overrides,
 });
 
-const LADDER: PlatformCommissionTierRecord[] = [
-  buildTier({
-    id: "tier-flat",
-    minPrice: 0,
-    maxPrice: 1_000,
-    feeType: PlatformFeeType.FLAT,
-    flatAmount: 30,
-  }),
-  buildTier({
-    id: "tier-5pct",
-    minPrice: 1_000,
-    maxPrice: 2_000,
-    feeType: PlatformFeeType.PERCENT,
-    flatAmount: null,
-    ratePercentBasisPoints: 500,
-  }),
-  buildTier({
-    id: "tier-4pct",
-    minPrice: 2_000,
-    maxPrice: null,
-    feeType: PlatformFeeType.PERCENT,
-    flatAmount: null,
-    ratePercentBasisPoints: 400,
-  }),
-];
+const buildRule = (
+  overrides: Partial<PlatformCommissionRuleRecord> = {},
+): PlatformCommissionRuleRecord => ({
+  id: "rule-1",
+  isActive: true,
+  minimumFeePerUnit: 30,
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+  tiers: [
+    buildPercentBand({
+      id: "band-5pct",
+      minPrice: 0,
+      maxPrice: 2_000,
+      ratePercentBasisPoints: 500,
+    }),
+    buildPercentBand({
+      id: "band-4pct",
+      minPrice: 2_000,
+      maxPrice: 3_000,
+      ratePercentBasisPoints: 400,
+    }),
+    buildPercentBand({
+      id: "band-3pct",
+      minPrice: 3_000,
+      maxPrice: null,
+      ratePercentBasisPoints: 300,
+    }),
+  ],
+  ...overrides,
+});
 
-describe("computeTieredPlatformFee", () => {
-  it("charges the flat amount for a price in the lowest band", () => {
-    expect(computeTieredPlatformFee(500, LADDER)).toEqual({ fee: 30, tierId: "tier-flat" });
-  });
-
-  it("charges the flat amount at the exact lower boundary", () => {
-    expect(computeTieredPlatformFee(0, LADDER)).toEqual({ fee: 30, tierId: "tier-flat" });
-  });
-
-  it("charges the flat amount at the exact upper boundary of the first band", () => {
-    expect(computeTieredPlatformFee(1_000, LADDER)).toEqual({ fee: 30, tierId: "tier-flat" });
-  });
-
-  it("charges a percent of the whole price, not a marginal slice, for a price in a higher band", () => {
-    expect(computeTieredPlatformFee(1_500, LADDER)).toEqual({ fee: 75, tierId: "tier-5pct" });
-  });
-
-  it("uses the open-ended top band for a very high price", () => {
-    expect(computeTieredPlatformFee(50_000, LADDER)).toEqual({ fee: 2_000, tierId: "tier-4pct" });
-  });
-
-  it("charges 0 when a FLAT tier has no flatAmount configured", () => {
-    const noAmountLadder = [
-      buildTier({
-        id: "tier-empty-flat",
-        minPrice: 0,
-        maxPrice: null,
-        feeType: PlatformFeeType.FLAT,
-        flatAmount: null,
-      }),
-    ];
-    expect(computeTieredPlatformFee(500, noAmountLadder)).toEqual({
-      fee: 0,
-      tierId: "tier-empty-flat",
+describe("computePlatformFeeForLine", () => {
+  it("charges the per-unit fee for every unit on the line", () => {
+    expect(computePlatformFeeForLine(900, 2, buildRule())).toEqual({
+      fee: 90,
+      tierId: "band-5pct",
     });
   });
 
-  it("rounds the percent fee to the nearest rupee", () => {
-    const oddLadder = [
-      buildTier({
-        id: "tier-odd",
-        minPrice: 0,
-        maxPrice: null,
-        feeType: PlatformFeeType.PERCENT,
-        flatAmount: null,
-        ratePercentBasisPoints: 333,
-      }),
-    ];
-    expect(computeTieredPlatformFee(1_000, oddLadder)).toEqual({ fee: 33, tierId: "tier-odd" });
-  });
-
-  it("charges 0 when a PERCENT tier has no rate configured", () => {
-    const noRateLadder = [
-      buildTier({
-        id: "tier-empty-percent",
-        minPrice: 0,
-        maxPrice: null,
-        feeType: PlatformFeeType.PERCENT,
-        ratePercentBasisPoints: null,
-      }),
-    ];
-    expect(computeTieredPlatformFee(500, noRateLadder)).toEqual({
-      fee: 0,
-      tierId: "tier-empty-percent",
+  it("charges each part of the price its own band's rate and reports the top band reached", () => {
+    expect(computePlatformFeeForLine(3_500, 1, buildRule())).toEqual({
+      fee: 100 + 40 + 15,
+      tierId: "band-3pct",
     });
   });
 
-  it("throws when no tier covers the price (an unreachable state given validated bands)", () => {
-    const gappedLadder = [
-      buildTier({
-        id: "tier-a",
-        minPrice: 0,
-        maxPrice: 1_000,
-        feeType: PlatformFeeType.FLAT,
-        flatAmount: 30,
-      }),
-      buildTier({
-        id: "tier-b",
-        minPrice: 2_000,
-        maxPrice: null,
-        feeType: PlatformFeeType.PERCENT,
-        flatAmount: null,
-        ratePercentBasisPoints: 500,
-      }),
-    ];
-    expect(() => computeTieredPlatformFee(1_500, gappedLadder)).toThrow();
+  it("raises a tiny fee up to the minimum fee per unit", () => {
+    expect(computePlatformFeeForLine(400, 3, buildRule()).fee).toBe(90);
+  });
+
+  it("never charges more than the item costs", () => {
+    expect(computePlatformFeeForLine(20, 1, buildRule()).fee).toBe(20);
+  });
+
+  it("reports no band when the rule has none", () => {
+    expect(computePlatformFeeForLine(500, 1, buildRule({ tiers: [] })).tierId).toBeNull();
   });
 });
 
@@ -193,12 +149,14 @@ describe("toPlatformCommissionRuleView", () => {
     const rule: PlatformCommissionRuleRecord = {
       id: "rule-1",
       isActive: true,
+      minimumFeePerUnit: 30,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       tiers: [buildTier({ id: "tier-1" }), buildTier({ id: "tier-2" })],
     };
 
     const view = toPlatformCommissionRuleView(rule);
 
+    expect(view.minimumFeePerUnit).toBe(30);
     expect(view.createdAt).toBe("2026-01-01T00:00:00.000Z");
     expect(view.tiers.map((tier) => tier.id)).toEqual(["tier-1", "tier-2"]);
   });

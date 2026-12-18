@@ -1,3 +1,4 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import {
@@ -12,6 +13,10 @@ import { outfitPersonSelect } from "../outfit.query-helpers.js";
 
 const ACTIVE_PHOTO_STATUSES = [OutfitPhotoStatus.PROCESSING, OutfitPhotoStatus.READY];
 const NO_ROWS = 0;
+
+const SHOWN_UPLOADER_WHERE = {
+  OR: [{ uploaderId: null }, { uploader: VISIBLE_PERSON_WHERE }],
+} satisfies Prisma.OutfitPhotoWhereInput;
 
 export const outfitPhotoSelect = {
   id: true,
@@ -128,7 +133,7 @@ export const outfitPhotoRepository = {
 
   listForBoard(client: DbClient, outfitId: string): Promise<OutfitPhotoRow[]> {
     return client.outfitPhoto.findMany({
-      where: { outfitId, status: { in: ACTIVE_PHOTO_STATUSES } },
+      where: { outfitId, status: { in: ACTIVE_PHOTO_STATUSES }, ...SHOWN_UPLOADER_WHERE },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: outfitPhotoSelect,
     });
@@ -142,6 +147,7 @@ export const outfitPhotoRepository = {
         kind: OutfitPhotoKind.COVER,
         status: { in: ACTIVE_PHOTO_STATUSES },
         coverPosition: { not: null },
+        ...SHOWN_UPLOADER_WHERE,
       },
       orderBy: [{ outfitId: "asc" }, { coverPosition: "asc" }],
       select: { ...outfitPhotoSelect, outfitId: true },

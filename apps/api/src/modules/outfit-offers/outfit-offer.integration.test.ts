@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 
 import { subDays } from "date-fns/subDays";
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HTTP_STATUS, IDEMPOTENCY_HEADER } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
   BrandRole,
   CreatorStatus,
   OutfitOfferPayoutStatus,
@@ -14,6 +15,7 @@ import {
   OutfitOfferStatus,
   UserRole,
 } from "#generated/prisma/enums.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import { OUTBOX_TOPIC } from "#outbox/outbox.constants.js";
@@ -22,6 +24,7 @@ import {
   createAdminSessionWithPlatformPermissions,
   createRoleLimitedStaffSession,
 } from "#test/integration/auth-helpers.js";
+import { buildUploadedPhotoFields } from "#test/integration/creator-look-fixtures.js";
 import { UNRELATED_PLATFORM_PERMISSION_KEY } from "#test/integration/crm-fixtures.js";
 import { turnKhaltiOff, turnKhaltiOn } from "#test/integration/khalti-fixtures.js";
 import {
@@ -58,7 +61,6 @@ vi.mock("#modules/payments/providers/esewa.provider.js", () => ({
 }));
 
 const OFFER_AMOUNT = 5_000;
-const LOOK_IMAGE_URL = "https://cdn.outfiqe.test/looks/offer.jpg";
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -173,12 +175,12 @@ const paidOffer = async (paymentMethod: "KHALTI" | "ESEWA" = "KHALTI") => {
   return { brandOwner, brandId, creator, offerId, ...build };
 };
 
-const postLookFromBuild = (creator: OutfitTestUser, outfitId: string, productIds: string[]) =>
+const postLookFromBuild = async (creator: OutfitTestUser, outfitId: string, productIds: string[]) =>
   request(testApp)
     .post(`/api/outfits/${outfitId}/look`)
     .set("Authorization", creator.auth)
     .send({
-      imageUrls: [LOOK_IMAGE_URL],
+      ...(await buildUploadedPhotoFields(creator.id)),
       caption: "My take",
       sizesWorn: productIds.map((productId) => ({ productId, sizeWorn: "M" })),
     });
@@ -391,5 +393,79 @@ describe("admin settling a dispute", () => {
       .send({ reason: "Trying" });
 
     expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+  });
+});
+
+describe("brand activity for offers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const findEntries = (brandId: string, action: BrandActivityAction) =>
+    prisma.brandActivityLog.findMany({ where: { brandId, action } });
+
+  it("records an offer sent with the build, the muse, the amount and the payment method", async () => {
+    const { brandOwner, brandId, creator, offerId, outfitId } = await paidOffer();
+
+    const [entry] = await findEntries(brandId, BrandActivityAction.OUTFIT_OFFER_SENT);
+
+    expect(entry).toMatchObject({
+      actorUserId: brandOwner.id,
+      targetId: offerId,
+      changes: {
+        outfitId: { from: null, to: outfitId },
+        creatorId: { from: null, to: creator.id },
+        amount: { from: null, to: OFFER_AMOUNT },
+        paymentMethod: { from: null, to: "KHALTI" },
+      },
+    });
+    expect(JSON.stringify(entry?.changes)).not.toContain("Style it your way");
+  });
+
+  it("creates no offer and takes no payment when the entry cannot be written", async () => {
+    const { brandOwner, brandId } = await createBrandOwner();
+    const creator = await createApprovedCreator("Sita");
+    const { outfitId } = await lockedBuildWith(brandOwner, [creator]);
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const sent = await sendOffer(brandOwner, outfitId, {
+      creatorId: creator.id,
+      amount: OFFER_AMOUNT,
+      paymentMethod: "KHALTI",
+    });
+
+    expect(sent.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    expect(await prisma.outfitOffer.count({ where: { brandId } })).toBe(0);
+    expect(khaltiInitiate).not.toHaveBeenCalled();
+  });
+
+  it("records a cancellation, and none for a second cancel", async () => {
+    const { brandOwner, brandId, offerId } = await paidOffer("ESEWA");
+
+    await callOffer(brandOwner, offerId, "/cancel");
+    const second = await callOffer(brandOwner, offerId, "/cancel");
+
+    expect(second.status).toBe(HTTP_STATUS.CONFLICT);
+    const entries = await findEntries(brandId, BrandActivityAction.OUTFIT_OFFER_CANCELLED);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      targetId: offerId,
+      changes: {
+        status: {
+          from: OutfitOfferStatus.AWAITING_RESPONSE,
+          to: OutfitOfferStatus.CANCELLED,
+        },
+      },
+    });
+  });
+
+  it("keeps the offer open when the cancellation entry cannot be written", async () => {
+    const { brandOwner, offerId } = await paidOffer("ESEWA");
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await callOffer(brandOwner, offerId, "/cancel");
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    expect((await offerRow(offerId)).status).toBe(OutfitOfferStatus.AWAITING_RESPONSE);
   });
 });

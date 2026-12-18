@@ -187,8 +187,7 @@ export const logisticsParcelBookingService = {
     if (!order) throw parcelNotFoundError();
     const partner = await logisticsParcelPartner.choosePartner({
       hubId: shipment.hubId,
-      city: order.city,
-      countryCode: order.countryCode,
+      locationId: order.locationId,
       requiresCod: shipment.codAmountToCollect > NOTHING_TO_COLLECT,
       requestedPartnerId: partnerId,
     });

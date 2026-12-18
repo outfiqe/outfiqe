@@ -12,6 +12,7 @@ import {
 import { Plus, Ruler } from "lucide-react";
 import { useState } from "react";
 
+import { useBrandComplianceOverview } from "@/features/brand-compliance/hooks/useBrandCompliance";
 import { useAssignableProductTypes } from "@/features/products/hooks/useProductTypes";
 import { AppImage } from "@/shared/components/AppImage";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
@@ -21,8 +22,12 @@ import type { BrandProduct } from "../api/brandProductsSchemas";
 const BRAND_PRODUCT_TILE_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
 import { useDebouncedSearch } from "@outfiqe/hooks";
 
+import { PickupAddressRequiredBanner } from "../../pickups/components/PickupAddressRequiredBanner";
+import { useCanUploadProducts } from "../../pickups/hooks/useCanUploadProducts";
 import { useBrandProducts } from "../hooks/useBrandProducts";
 import { useDeleteProduct } from "../hooks/useDeleteProduct";
+import { findBusinessDetailsGap } from "../utils/businessDetails";
+import { BusinessDetailsRequiredNotice } from "./BusinessDetailsRequiredNotice";
 import { DiscountModal } from "./DiscountModal";
 import { EditProductModal } from "./EditProductModal";
 import { ProductActionsMenu } from "./ProductActionsMenu";
@@ -61,6 +66,10 @@ export const ProductsSection = () => {
   const { searchText, setSearchText, search } = useDebouncedSearch();
   const products = useBrandProducts(search);
   const deleteProduct = useDeleteProduct();
+  const { canUploadProducts, needsCoveredPickupLocation } = useCanUploadProducts();
+  const { data: complianceOverview } = useBrandComplianceOverview();
+  const businessDetailsGap = findBusinessDetailsGap(complianceOverview);
+  const canAddProduct = canUploadProducts && !businessDetailsGap;
   const {
     data,
     isPending,
@@ -99,12 +108,15 @@ export const ProductsSection = () => {
             <Ruler className="size-4" />
             Size standards
           </Button>
-          <Button onClick={() => setModalOpen(true)}>
+          <Button onClick={() => setModalOpen(true)} disabled={!canAddProduct}>
             <Plus className="size-4" />
             Add product
           </Button>
         </div>
       </div>
+
+      {businessDetailsGap && <BusinessDetailsRequiredNotice gap={businessDetailsGap} />}
+      {needsCoveredPickupLocation && <PickupAddressRequiredBanner />}
 
       {isPending && (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -133,7 +145,12 @@ export const ProductsSection = () => {
               : "Nothing listed yet — add your first piece."}
           </p>
           {!search && (
-            <Button variant="outline" size="sm" onClick={() => setModalOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setModalOpen(true)}
+              disabled={!canAddProduct}
+            >
               Add a product
             </Button>
           )}

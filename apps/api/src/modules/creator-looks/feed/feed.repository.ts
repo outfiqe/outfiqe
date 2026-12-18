@@ -1,7 +1,9 @@
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import { CreatorStatus } from "#generated/prisma/enums.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
+import { visiblePersonSql } from "#lib/person-visibility.utils.js";
 
 import type { CreatorLookFeedPost, FeedPage, LookSearchPage } from "../creator-look.types.js";
 import type { FeaturedLookCursor, SearchLooksCursor, SimpleCursor } from "../creator-look.utils.js";
@@ -24,7 +26,7 @@ const listIdsByFilter = async (
     : {};
 
   const rows = await prisma.creatorLook.findMany({
-    where: { ...where, deletedAt: null, ...cursorWhere },
+    where: { AND: [where, { creator: VISIBLE_PERSON_WHERE }, cursorWhere], deletedAt: null },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
     select: { id: true, createdAt: true },
@@ -52,7 +54,11 @@ const listSavedIds = async (
     : {};
 
   const rows = await prisma.creatorLookSave.findMany({
-    where: { userId, creatorLook: { deletedAt: null }, ...cursorWhere },
+    where: {
+      userId,
+      creatorLook: { deletedAt: null, creator: VISIBLE_PERSON_WHERE },
+      ...cursorWhere,
+    },
     orderBy: [{ createdAt: "desc" }, { creatorLookId: "desc" }],
     take: limit + 1,
     select: { createdAt: true, creatorLookId: true },
@@ -95,6 +101,7 @@ const listFeaturedLookIds = async ({
         AND p.status = 'APPROVED'
         AND p.deleted_at IS NULL
         AND u.creator_status = 'APPROVED'
+        AND ${visiblePersonSql("u")}
       ORDER BY clp.product_id, engagement DESC, cl.id DESC
     ) featured
     WHERE TRUE ${cursorFilter}
@@ -137,6 +144,14 @@ export const creatorLookFeedRepository = {
       nextOffset < total ? encodeCursor<SearchLooksCursor>({ offset: nextOffset }) : null;
 
     return { posts, nextCursor, total };
+  },
+
+  async findVisibleLookIds(lookIds: string[]): Promise<Set<string>> {
+    const looks = await prisma.creatorLook.findMany({
+      where: { id: { in: lookIds }, deletedAt: null, creator: VISIBLE_PERSON_WHERE },
+      select: { id: true },
+    });
+    return new Set(looks.map(({ id }) => id));
   },
 
   async searchLookSuggestions(query: string, limit: number): Promise<CreatorLookFeedPost[]> {
@@ -201,7 +216,11 @@ export const creatorLookFeedRepository = {
           : { hashtags: { some: { tag: tab.replace(/^#/, "").toLowerCase() } } };
 
     return prisma.creatorLook.count({
-      where: { ...tabFilter, deletedAt: null, createdAt: { gt: since } },
+      where: {
+        AND: [tabFilter, { creator: VISIBLE_PERSON_WHERE }],
+        deletedAt: null,
+        createdAt: { gt: since },
+      },
     });
   },
 

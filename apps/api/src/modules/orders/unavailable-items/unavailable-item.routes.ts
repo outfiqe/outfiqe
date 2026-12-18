@@ -1,12 +1,11 @@
 import { millisecondsInMinute } from "date-fns/constants";
 import { Router } from "express";
 
-import { UserRole } from "#generated/prisma/enums.js";
 import { rateLimit } from "#middlewares/rate-limit.js";
 import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { getAuthPrincipal } from "#middlewares/require-auth.js";
-import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 
 import { fulfilmentGroupIdParamSchema } from "../order.schemas.js";
@@ -28,7 +27,7 @@ const unavailableItemWriteRateLimit = rateLimit({
   message: "Too many changes in a short time. Please wait a moment and try again.",
 });
 
-const requireBrandOwner = [...requireActiveAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireBrandOwner = [...requireActiveAuth, requireBrandWorker];
 
 export const orderUnavailableItemRoutes = Router();
 

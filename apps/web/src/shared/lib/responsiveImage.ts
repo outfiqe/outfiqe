@@ -8,6 +8,8 @@ export const responsiveImageSourceSchema = z.object({
 export const responsiveImageSchema = z.object({
   url: z.string(),
   lqip: z.string().nullable(),
+  width: z.number().nullish(),
+  height: z.number().nullish(),
   sources: z.array(responsiveImageSourceSchema),
 });
 

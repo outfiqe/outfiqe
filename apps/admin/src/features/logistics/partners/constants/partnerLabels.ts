@@ -17,6 +17,9 @@ export const CONNECTED_PARTNER_HINTS = [
 export const REFERENCE_PATTERN_HINT =
   "Checks the numbers staff type in. Use \\d+ for the digits, for example SANSAR-\\d+ accepts SANSAR-1001. Leave it empty to accept any number.";
 
+export const STANDARD_PARCEL_FEE_HINT =
+  "What this courier usually charges per parcel. It fills in the cost of parcels they haven't quoted or confirmed, so profit reports stay accurate. Leave it empty if unknown.";
+
 export const NO_WEBHOOKS: WebhookVerification = "NONE";
 
 export const WEBHOOK_VERIFICATION_LABELS: Record<WebhookVerification, string> = {
@@ -47,5 +50,4 @@ export const REPLAY_WINDOW_LABELS: Readonly<Record<number, string>> = {
 export const DEFAULT_PARTNER_COUNTRY_CODE = "NP";
 export const DEFAULT_COD_REMITTANCE_DAYS = 7;
 export const MAX_COD_REMITTANCE_DAYS = 60;
-export const MAX_ZONE_PRIORITY = 100;
 export const MAX_STATUS_SHEET_CHARACTERS = 80_000;

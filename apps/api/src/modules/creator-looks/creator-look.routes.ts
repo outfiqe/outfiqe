@@ -1,11 +1,14 @@
 import { Router } from "express";
 
+import { CLICK_TRACKING_LIMIT } from "#constants/request-limits.constants.js";
 import { optionalAuth } from "#middlewares/optional-auth.js";
 import { rateLimit } from "#middlewares/rate-limit.js";
 import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
 import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import {
   COMMENT_RATE_LIMIT_MAX_REQUESTS,
@@ -37,6 +40,13 @@ const recordViewRateLimit = rateLimit({
   namespace: "creator-look-view",
   windowMs: VIEW_RATE_LIMIT_WINDOW_MS,
   max: VIEW_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (req) => req.ip,
+});
+
+const tagClickRateLimit = rateLimit({
+  namespace: "creator-look-tag-click",
+  windowMs: CLICK_TRACKING_LIMIT.WINDOW_MS,
+  max: CLICK_TRACKING_LIMIT.MAX_REQUESTS,
   keyGenerator: (req) => req.ip,
 });
 
@@ -93,6 +103,7 @@ creatorLookRoutes.get(
 creatorLookRoutes.post(
   "/",
   requireAuth,
+  requireAcceptedPolicies([POLICY_AUDIENCE.USER, POLICY_AUDIENCE.CREATOR]),
   validate({ body: createCreatorLookSchema }),
   creatorLookController.create,
 );
@@ -181,6 +192,7 @@ creatorLookRoutes.post(
 
 creatorLookRoutes.post(
   "/:lookId/tags/:productId/click",
+  tagClickRateLimit,
   optionalAuth,
   validate({ params: tagClickParamsSchema, body: tagClickSchema }),
   creatorLookController.recordTagClick,

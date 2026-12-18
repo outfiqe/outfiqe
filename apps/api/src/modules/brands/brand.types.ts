@@ -2,6 +2,7 @@ import type { ResponsiveImage } from "@outfiqe/types";
 
 import type { AccountStatus, BrandRole, BrandTagReviewPolicy } from "#generated/prisma/enums.js";
 import type { ImageAssetForResponsiveImage } from "#lib/responsive-image.utils.js";
+import type { SeatUsage } from "#modules/crm-access/crm-access.types.js";
 
 export type BrandRecord = {
   id: string;
@@ -32,6 +33,20 @@ export type BrandRecord = {
 export type BrandWithImageAssets = BrandRecord & {
   bannerImageAsset: ImageAssetForResponsiveImage | null;
   avatarImageAsset: ImageAssetForResponsiveImage | null;
+};
+
+export type BrandWorkspaceAccess = {
+  brandId: string;
+  isActiveMember: boolean;
+  permissionKeys: string[];
+};
+
+export type WorkspaceBrandSummary = {
+  id: string;
+  name: string;
+  contactName: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
 };
 
 export type BrandProfile = {
@@ -76,4 +91,12 @@ export type PublicBrandPage = {
   brands: PublicBrandProfile[];
   nextCursor: string | null;
   total: number;
+};
+
+export type BrandWorkspace = {
+  id: string;
+  name: string;
+  subdomain: string;
+  seats: SeatUsage;
+  advancedFeaturesEnabled: boolean;
 };

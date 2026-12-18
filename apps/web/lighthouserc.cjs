@@ -22,7 +22,7 @@ module.exports = {
         "categories:best-practices": ["error", { minScore: 0.9 }],
         "unminified-javascript": ["error", { minScore: 1 }],
         "unminified-css": ["error", { minScore: 1 }],
-        "uses-text-compression": ["warn", { minScore: 1 }],
+        "document-latency-insight": ["warn", { minScore: 1 }],
         "total-byte-weight": ["warn", { maxNumericValue: 1200000 }],
         "errors-in-console": ["warn", { minScore: 1 }],
       },

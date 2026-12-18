@@ -1,11 +1,21 @@
-import { extractTenantSubdomain } from "@outfiqe/utils";
+import { extractTenantSubdomain, isStaffUserRole } from "@outfiqe/utils";
+import { isFuture } from "date-fns/isFuture";
 
-import { SELECTABLE_ROLE_PERMISSION_KEYS } from "./crm-access.constants.js";
+import { UserRole } from "#generated/prisma/enums.js";
+
+import {
+  BRAND_WORKSPACE_FREE_SEAT_LIMIT,
+  BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS,
+  SELECTABLE_ROLE_PERMISSION_KEYS,
+  WORKSPACE_OWNER_SEAT_COUNT,
+} from "./crm-access.constants.js";
 import type {
   ActingPermissionGrant,
   MembershipJoinRow,
   MembershipSummary,
   MembershipWithRole,
+  MyWorkspaceJoinRow,
+  MyWorkspaceSummary,
   OrganizationInviteRecord,
   OrganizationInviteStatus,
   OrganizationInviteSummary,
@@ -14,6 +24,24 @@ import type {
   OwnershipTransferJoinRow,
   PendingOwnershipTransferSummary,
 } from "./crm-access.types.js";
+
+export const resolveSeatLimit = (
+  {
+    linkedBrandId,
+    trialEndsAt,
+    trialStaffSeats,
+  }: Pick<OrganizationRecord, "linkedBrandId" | "trialEndsAt" | "trialStaffSeats">,
+  subscription: { seats: number } | null,
+): number | null => {
+  if (subscription) return subscription.seats;
+  if (!linkedBrandId) return null;
+
+  const isTrialRunning = trialEndsAt !== null && isFuture(trialEndsAt);
+  if (isTrialRunning && trialStaffSeats !== null) {
+    return WORKSPACE_OWNER_SEAT_COUNT + trialStaffSeats;
+  }
+  return BRAND_WORKSPACE_FREE_SEAT_LIMIT;
+};
 
 export const toOrganizationWithViewerContext = (
   organization: OrganizationRecord,
@@ -45,6 +73,15 @@ export const toPendingOwnershipTransferSummary = (
   fromUserName: request.fromMembership.user.name,
   removeSenderMembershipOnAccept: request.removeSenderMembershipOnAccept,
   expiresAt: request.expiresAt,
+});
+
+export const toMyWorkspaceSummary = ({
+  organization: { id, name, subdomain, linkedBrandId },
+}: MyWorkspaceJoinRow): MyWorkspaceSummary => ({
+  id,
+  name,
+  subdomain,
+  isBrandWorkspace: linkedBrandId !== null,
 });
 
 export const toMembershipSummary = (
@@ -101,9 +138,22 @@ export const buildOrganizationAdminUrl = (
 };
 
 const selectableRolePermissionKeys = new Set(SELECTABLE_ROLE_PERMISSION_KEYS);
+const brandWorkspaceSelectablePermissionKeys = new Set(BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS);
 
-export const findUnselectablePermissionKeys = (permissionKeys: string[]): string[] =>
-  permissionKeys.filter((key) => !selectableRolePermissionKeys.has(key));
+export const findUnselectablePermissionKeys = (
+  permissionKeys: string[],
+  { linkedBrandId }: Pick<OrganizationRecord, "linkedBrandId">,
+): string[] => {
+  const selectableKeys = linkedBrandId
+    ? brandWorkspaceSelectablePermissionKeys
+    : selectableRolePermissionKeys;
+  return permissionKeys.filter((key) => !selectableKeys.has(key));
+};
+
+export const canAccountRoleJoinByInvite = (
+  { linkedBrandId }: Pick<OrganizationRecord, "linkedBrandId">,
+  accountRole: UserRole,
+): boolean => (linkedBrandId ? accountRole === UserRole.CUSTOMER : isStaffUserRole(accountRole));
 
 export const canDeleteRole = (role: { isBuiltIn: boolean }, memberCount: number): boolean =>
   !role.isBuiltIn && memberCount === 0;

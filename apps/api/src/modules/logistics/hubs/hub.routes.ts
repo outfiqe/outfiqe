@@ -3,9 +3,10 @@ import { Router } from "express";
 import { validate } from "#middlewares/validate.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
 
+import { coverageDryRunQuerySchema } from "../delivery-coverage/coverage.schemas.js";
 import { logisticsStaffWriteRateLimit } from "../logistics.rate-limits.js";
 import { logisticsHubController } from "./hub.controller.js";
-import { hubBodySchema, hubIdParamSchema, setHubPickupZonesSchema } from "./hub.schemas.js";
+import { hubBodySchema, hubIdParamSchema, setHubPickupCoverageSchema } from "./hub.schemas.js";
 
 export const logisticsHubRoutes = Router();
 
@@ -28,9 +29,13 @@ logisticsHubRoutes.put(
 );
 
 logisticsHubRoutes.put(
-  "/:hubId/pickup-zones",
+  "/:hubId/pickup-coverage",
   ...platformGuards.logisticsManage,
   logisticsStaffWriteRateLimit,
-  validate({ params: hubIdParamSchema, body: setHubPickupZonesSchema }),
-  logisticsHubController.setPickupZones,
+  validate({
+    params: hubIdParamSchema,
+    query: coverageDryRunQuerySchema,
+    body: setHubPickupCoverageSchema,
+  }),
+  logisticsHubController.setPickupCoverage,
 );

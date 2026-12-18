@@ -11,6 +11,13 @@ export const crmInviteErrors = {
       HTTP_STATUS.CONFLICT,
     ),
 
+  inviteeNotEligibleForBrandWorkspace: () =>
+    new AppError(
+      "EMAIL_NOT_ELIGIBLE",
+      "That email belongs to an account that can't be added as brand staff. Use a regular shopper account.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   memberExists: () =>
     new AppError("MEMBER_EXISTS", "This person already has CRM access.", HTTP_STATUS.CONFLICT),
 

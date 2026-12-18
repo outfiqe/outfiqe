@@ -1,6 +1,8 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { prisma } from "#db/prisma.js";
 import { OutfitOfferStatus } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 import { outfitErrors } from "#modules/outfits/outfit.errors.js";
 import { outfitRepository } from "#modules/outfits/outfit.repository.js";
 
@@ -17,8 +19,8 @@ import { outfitOfferResponseService } from "./responses/response.service.js";
 import { outfitOfferSendingService } from "./sending/sending.service.js";
 
 export const outfitOfferService = {
-  async get(userId: string, offerId: string): Promise<OfferView> {
-    const { offer, side } = await requireOfferForViewer(offerId, userId);
+  async get(actor: BrandActor, offerId: string): Promise<OfferView> {
+    const { offer, side } = await requireOfferForViewer(offerId, actor);
     const isHiddenFromCreator =
       side === OFFER_VIEWER_SIDE.CREATOR &&
       (offer.status === OutfitOfferStatus.PAYMENT_PENDING ||
@@ -27,8 +29,8 @@ export const outfitOfferService = {
     return toOfferView(offer, side);
   },
 
-  async listSent(userId: string, page: ListOffersQuery): Promise<OfferPage> {
-    const brandId = await requireBrandId(userId);
+  async listSent(actor: BrandActor, page: ListOffersQuery): Promise<OfferPage> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.OUTFIT_OFFERS_MANAGE);
     const rows = await outfitOfferRepository.listForBrand(brandId, page);
     return pageOf(rows, page.limit, () => OFFER_VIEWER_SIDE.BRAND);
   },
@@ -38,10 +40,11 @@ export const outfitOfferService = {
     return pageOf(rows, page.limit, () => OFFER_VIEWER_SIDE.CREATOR);
   },
 
-  async listForBuild(userId: string, outfitId: string): Promise<OfferView[]> {
+  async listForBuild(actor: BrandActor, outfitId: string): Promise<OfferView[]> {
+    const { userId } = actor;
     const memberRole = await outfitRepository.findMemberRole(prisma, outfitId, userId);
     if (!memberRole) throw outfitErrors.notFound();
-    const brandId = await findViewerBrandId(userId);
+    const brandId = await findViewerBrandId(actor);
     const rows = await outfitOfferRepository.listForOutfit(outfitId, {
       brandId: brandId ?? undefined,
       creatorId: userId,

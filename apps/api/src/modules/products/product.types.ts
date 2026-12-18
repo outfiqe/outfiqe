@@ -1,4 +1,4 @@
-import type { ResponsiveImage } from "@outfiqe/types";
+import type { ProductDisclosureFields, ResponsiveImage, SellerDisclosure } from "@outfiqe/types";
 import type { FitRange, FitSizeMatch } from "@outfiqe/utils";
 
 import type {
@@ -9,6 +9,12 @@ import type {
   ThriftCondition,
 } from "#generated/prisma/enums.js";
 import type { ImageAssetForResponsiveImage } from "#lib/responsive-image.utils.js";
+import type { TrackedValue } from "#modules/brand-activity/brand-activity.types.js";
+
+import type {
+  DISCOUNT_ACTIVITY_FIELDS,
+  PRODUCT_ACTIVITY_SCALAR_FIELDS,
+} from "./product.constants.js";
 
 export type ProductTypeSummary = { slug: string; label: string };
 
@@ -44,7 +50,8 @@ export type ProductRecord = {
   thriftConditionNotes: string | null;
   isStretchable: boolean | null;
   sizeStandardId: string | null;
-} & ProductRatingSummary;
+} & ProductDisclosureFields &
+  ProductRatingSummary;
 
 export type ProductSizeRecord = {
   id: string;
@@ -185,7 +192,7 @@ export type ProductBrandSummary = {
   thriftConditionRating: ThriftCondition | null;
   thriftConditionNotes: string | null;
   isSoldOut: boolean;
-};
+} & ProductDisclosureFields;
 
 export type ProductBrandSummaryPage = {
   products: ProductBrandSummary[];
@@ -214,7 +221,7 @@ export type CreateProductInput = {
   isThrift?: boolean;
   thriftConditionRating?: ThriftCondition;
   thriftConditionNotes?: string;
-};
+} & Partial<ProductDisclosureFields>;
 
 type ClearableThriftConditionFields = {
   thriftConditionRating?: ThriftCondition | null;
@@ -294,6 +301,24 @@ export type PublicProductDetail = Omit<PublicProduct, "brand"> & {
   images: string[];
   wornByCount: number;
   seenOnCreators: SeenOnCreator[];
-};
+  seller: SellerDisclosure | null;
+} & ProductDisclosureFields;
 
 export type SizeChartEntry = { sizeId: string; fitRange: FitRange | null };
+
+export type ProductActivityScalarField = (typeof PRODUCT_ACTIVITY_SCALAR_FIELDS)[number];
+
+export type ProductActivitySource = Pick<ProductRecord, ProductActivityScalarField> & {
+  categories: { slug: string }[];
+  images: { url: string }[];
+  sizes: { label: string; fitRange: FitRange | null }[];
+};
+
+export type ProductActivityField =
+  ProductActivityScalarField | "categories" | "images" | "sizes" | "sizeFitRanges";
+
+export type ProductActivityState = Record<ProductActivityField, TrackedValue>;
+
+export type DiscountActivityField = (typeof DISCOUNT_ACTIVITY_FIELDS)[number];
+
+export type DiscountActivityState = Record<DiscountActivityField, TrackedValue>;

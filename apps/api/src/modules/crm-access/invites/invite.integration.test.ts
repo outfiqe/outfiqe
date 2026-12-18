@@ -89,11 +89,14 @@ describe("CRM invites", () => {
       },
     });
 
-    await crmAccessRepository.acceptInvite(invite, invitee.id);
+    const acceptInviteOnce = () =>
+      prisma.$transaction((tx) =>
+        crmAccessRepository.acceptInviteWithClient(invite, invitee.id, tx),
+      );
 
-    await expect(crmAccessRepository.acceptInvite(invite, invitee.id)).rejects.toSatisfy(
-      isUniqueConstraintError,
-    );
+    await acceptInviteOnce();
+
+    await expect(acceptInviteOnce()).rejects.toSatisfy(isUniqueConstraintError);
     expect(
       await prisma.membership.count({
         where: { userId: invitee.id, organizationId: organization.id },
@@ -177,6 +180,38 @@ describe("CRM invites", () => {
       .send({ token: rawToken });
 
     expect(response.status).toBe(403);
+  });
+
+  it("refuses a shopper account that matches the invite email and grants no membership", async () => {
+    const { organization, memberRole } = await seedOrganization();
+    const inviter = await createStaffUser("Inviter Three");
+    const shopper = await createCustomerUser("Matching Shopper");
+    const rawToken = generateOpaqueToken();
+
+    await prisma.organizationInvite.create({
+      data: {
+        organizationId: organization.id,
+        email: shopper.email,
+        roleId: memberRole.id,
+        tokenHash: hashToken(rawToken),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        invitedById: inviter.id,
+      },
+    });
+
+    const response = await request(testApp)
+      .post("/api/crm/invites/accept")
+      .set("Host", `${organization.subdomain}.localhost`)
+      .set("Authorization", authHeaderFor(shopper.id))
+      .send({ token: rawToken });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("INVITE_NEEDS_STAFF_ACCOUNT");
+    expect(
+      await prisma.membership.count({
+        where: { userId: shopper.id, organizationId: organization.id },
+      }),
+    ).toBe(0);
   });
 
   it("rejects inviting someone who already has CRM access", async () => {

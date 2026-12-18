@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildBankQrPayload, renderBlankPng, renderQrPng } from "#test/bank-qr-test-codes.js";
 
+import { UNSUPPORTED_QR_IMAGE_MESSAGE } from "./bank-qr-verification.constants.js";
 import { decodeQrTextFromImage } from "./bank-qr-verification.decoder.js";
 
 const QUARTER_TURN_DEGREES = 90;
@@ -52,5 +53,11 @@ describe("decodeQrTextFromImage", () => {
 
   it("throws for bytes that are not an image", async () => {
     await expect(decodeQrTextFromImage(Buffer.from("not an image"))).rejects.toThrow();
+  });
+
+  it("refuses an SVG before decoding it", async () => {
+    const svg = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'></svg>");
+
+    await expect(decodeQrTextFromImage(svg)).rejects.toThrow(UNSUPPORTED_QR_IMAGE_MESSAGE);
   });
 });

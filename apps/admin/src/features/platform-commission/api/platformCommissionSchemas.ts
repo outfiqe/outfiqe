@@ -3,7 +3,6 @@ import { z } from "zod";
 
 const feeTypeValues = ["FLAT", "PERCENT"] satisfies PlatformFeeType[];
 export const feeTypeSchema = z.enum(feeTypeValues);
-export type FeeTypeValue = z.infer<typeof feeTypeSchema>;
 
 const gatewayPaymentMethodValues = ["ESEWA", "KHALTI"] satisfies PaymentMethod[];
 export const gatewayPaymentMethodSchema = z.enum(gatewayPaymentMethodValues);
@@ -22,6 +21,7 @@ export type PlatformCommissionTier = z.infer<typeof platformCommissionTierSchema
 export const platformCommissionRuleSchema = z.object({
   id: z.string(),
   isActive: z.boolean(),
+  minimumFeePerUnit: z.number(),
   createdAt: z.string(),
   tiers: z.array(platformCommissionTierSchema),
 });

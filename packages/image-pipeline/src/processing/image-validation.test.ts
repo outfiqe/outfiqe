@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { createCorruptImageBuffer, createTestImageBuffer } from "../testing/fixtures.js";
@@ -6,8 +7,11 @@ import {
   CorruptImageError,
   ImageDimensionsExceededError,
   ImageTooLargeError,
+  UnsupportedImageFormatError,
 } from "./image-validation.errors.js";
 import { validateImageBuffer } from "./image-validation.js";
+
+const PNG_SIGNATURE_BYTES = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 describe("validateImageBuffer", () => {
   it("returns metadata for a valid image", async () => {
@@ -23,10 +27,29 @@ describe("validateImageBuffer", () => {
     });
   });
 
-  it("rejects a corrupt/non-image buffer", async () => {
+  it("rejects a non-image buffer as an unsupported format", async () => {
     await expect(validateImageBuffer(createCorruptImageBuffer())).rejects.toBeInstanceOf(
-      CorruptImageError,
+      UnsupportedImageFormatError,
     );
+  });
+
+  it("rejects a buffer with a valid signature but a corrupt body", async () => {
+    const corruptPng = Buffer.concat([
+      Buffer.from(PNG_SIGNATURE_BYTES),
+      createCorruptImageBuffer(),
+    ]);
+
+    await expect(validateImageBuffer(corruptPng)).rejects.toBeInstanceOf(CorruptImageError);
+  });
+
+  it.each(["gif", "avif"] as const)("accepts a %s image", async (format) => {
+    const buffer = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: { r: 1, g: 2, b: 3 } },
+    })
+      .toFormat(format)
+      .toBuffer();
+
+    await expect(validateImageBuffer(buffer)).resolves.toMatchObject({ width: 8, height: 8 });
   });
 
   it("rejects a buffer larger than the max file size", async () => {

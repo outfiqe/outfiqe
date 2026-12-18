@@ -18,6 +18,8 @@ import logger from "#lib/winston.utils.js";
 import { listOutboxQueues } from "#outbox/outbox.queues.js";
 import { describeError } from "#redis/redis.utils.js";
 
+import { accountClosureAdminRoutes } from "./modules/account-privacy/account-closure.admin.routes.js";
+import { accountPrivacyRoutes } from "./modules/account-privacy/account-privacy.routes.js";
 import { achievementRoutes } from "./modules/achievements/achievement.routes.js";
 import { addressRoutes } from "./modules/addresses/address.routes.js";
 import { adminInviteRoutes } from "./modules/admin-invites/admin-invite.routes.js";
@@ -28,11 +30,18 @@ import { oauthRoutes } from "./modules/auth/oauth/oauth.routes.js";
 import { badgeRoutes } from "./modules/badges/badge.routes.js";
 import { bankAccountRoutes } from "./modules/bank-accounts/bank-account.routes.js";
 import { bankQrVerificationRoutes } from "./modules/bank-qr-verification/bank-qr-verification.routes.js";
+import { brandActivityRoutes } from "./modules/brand-activity/brand-activity.routes.js";
 import { brandApplicationRoutes } from "./modules/brand-applications/brand-application.routes.js";
 import { brandBankAccountRoutes } from "./modules/brand-bank-accounts/brand-bank-account.routes.js";
+import { brandComplianceAdminRoutes } from "./modules/brand-compliance/brand-compliance.admin.routes.js";
+import { brandComplianceRoutes } from "./modules/brand-compliance/brand-compliance.routes.js";
 import { brandOverviewRoutes } from "./modules/brand-overview/brand-overview.routes.js";
 import { brandPayoutRoutes } from "./modules/brand-payouts/brand-payout.routes.js";
 import { brandRoutes } from "./modules/brands/brand.routes.js";
+import {
+  businessDetailsAdminRoutes,
+  businessDetailsRoutes,
+} from "./modules/business-details/business-details.routes.js";
 import { cartRoutes } from "./modules/cart/cart.routes.js";
 import { categoryRoutes } from "./modules/categories/category.routes.js";
 import { challengeRoutes } from "./modules/challenges/challenge.routes.js";
@@ -71,8 +80,11 @@ import { imageProcessingQueues } from "./modules/image-processing/image-processi
 import { imageProcessingRoutes } from "./modules/image-processing/image-processing.routes.js";
 import { resolvedImageStorageRootDir } from "./modules/image-processing/image-processing.storage.js";
 import { leaderboardRoutes } from "./modules/leaderboard/leaderboard.routes.js";
+import { legalHoldRoutes } from "./modules/legal-holds/legal-holds.routes.js";
+import { locationRoutes } from "./modules/locations/location.routes.js";
 import { logisticsRoutes } from "./modules/logistics/logistics.routes.js";
 import { partnerWebhookRoutes } from "./modules/logistics/partner-webhooks/partner-webhook.routes.js";
+import { moderationRecordRoutes } from "./modules/moderation-records/moderation-record.routes.js";
 import { nepalBankRoutes } from "./modules/nepal-banks/nepal-bank.routes.js";
 import { notificationRoutes } from "./modules/notifications/notification.routes.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
@@ -92,6 +104,8 @@ import { platformNavAccessRoutes } from "./modules/platform-nav-access/platform-
 import { platformRolesRoutes } from "./modules/platform-roles/platform-roles.routes.js";
 import { platformSettingsRoutes } from "./modules/platform-settings/platform-settings.routes.js";
 import { platformSuspensionsRoutes } from "./modules/platform-suspensions/platform-suspensions.routes.js";
+import { policyAdminRoutes } from "./modules/policies/policy.admin.routes.js";
+import { policyRoutes } from "./modules/policies/policy.routes.js";
 import { productAnalyticsRoutes } from "./modules/product-analytics/product-analytics.routes.js";
 import { productReviewRoutes } from "./modules/product-reviews/product-review.routes.js";
 import { productTypeRoutes } from "./modules/product-types/product-type.routes.js";
@@ -110,13 +124,12 @@ import { userRoutes } from "./modules/users/user.routes.js";
 import { wishlistRoutes } from "./modules/wishlist/wishlist.routes.js";
 import { withdrawRoutes } from "./modules/withdraw/withdraw.routes.js";
 import { xpRoutes } from "./modules/xp/xp.routes.js";
-import { resolveClientIp } from "./shared/middlewares/client-ip.js";
+import { resolveClientIp, TRUSTED_PROXY_HOPS } from "./shared/middlewares/client-ip.js";
 import { errorHandler } from "./shared/middlewares/error-handler.js";
 import { httpLogger } from "./shared/middlewares/http-logger.js";
 import { resolvedUploadsDir } from "./shared/storage/storage.factory.js";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
-const TRUSTED_PROXY_HOPS = 1;
 const LOCAL_STORAGE_DRIVER = "local";
 const CROSS_ORIGIN_RESOURCE_POLICY_HEADER = "Cross-Origin-Resource-Policy";
 const CROSS_ORIGIN_RESOURCE_POLICY = "cross-origin";
@@ -189,6 +202,7 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/brand-applications", brandApplicationRoutes);
   app.use("/api/brands", brandRoutes);
   app.use("/api/brands", brandOverviewRoutes);
+  app.use("/api/brands", brandActivityRoutes);
   app.use("/api/creators", creatorRoutes);
   app.use("/api/creators", creatorOverviewRoutes);
   app.use("/api/admin/invites", adminInviteRoutes);
@@ -204,10 +218,15 @@ const mountCoreRoutes = (app: Express): void => {
   app.use("/api/addresses", addressRoutes);
   app.use("/api/orders", orderRoutes);
   app.use("/api/delivery-zones", deliveryZoneRoutes);
+  app.use("/api/locations", locationRoutes);
   app.use("/api/logistics", logisticsRoutes);
   app.use("/api/payments", paymentRoutes);
   app.use("/api/commissions", commissionRoutes);
   app.use("/api/collections", collectionRoutes);
+  app.use("/api/policies", policyRoutes);
+  app.use("/api/brand-compliance", brandComplianceRoutes);
+  app.use("/api/business-details", businessDetailsRoutes);
+  app.use("/api/account", accountPrivacyRoutes);
 };
 
 const mountCrmRoutes = (app: Express): void => {
@@ -225,6 +244,7 @@ const mountCrmRoutes = (app: Express): void => {
 
 const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", platformAuditRoutes);
+  app.use("/api/platform/moderation-records", moderationRecordRoutes);
   app.use("/api/platform", platformMetricsRoutes);
   app.use("/api/platform", productAnalyticsRoutes);
   app.use("/api/platform", platformFeaturesRoutes);
@@ -236,6 +256,11 @@ const mountPlatformRoutes = (app: Express): void => {
   app.use("/api/platform", platformNavAccessRoutes);
   app.use("/api/platform", platformRolesRoutes);
   app.use("/api/platform", platformSuspensionsRoutes);
+  app.use("/api/platform", policyAdminRoutes);
+  app.use("/api/platform", brandComplianceAdminRoutes);
+  app.use("/api/platform", businessDetailsAdminRoutes);
+  app.use("/api/platform", accountClosureAdminRoutes);
+  app.use("/api/platform", legalHoldRoutes);
 };
 
 const mountCommunityAndFinanceRoutes = (app: Express): void => {

@@ -28,7 +28,10 @@ creator's earnings and can be withdrawn. In every other ending the brand is refu
 - `admin/admin.service.ts` — the admin dispute list and the release, refund and mark-refunded
   actions.
 - `outfit-offer.guards.ts` — which side of an offer the viewer is on, and the brand/creator-side
-  checks every action uses.
+  checks every action uses. They take the `BrandActor`, so on a brand's tenant host (the routes run
+  `resolveBrandWorkspace`) a workspace member with `outfit_offers:manage` acts as the brand. Sending
+  an offer to yourself or cancelling or retrying payment on an offer addressed to you is refused
+  with `403 BRAND_SELF_DEALING` and a denied activity entry.
 - `outfit-offer.settlement.ts` — the refund flow (`refundOffer`, `closeWithRefund`, the manual-refund
   alert) and `releaseToCreator`, shared by responses and admin.
 - `outfit-offer.views.ts` — reloading an offer as the viewer sees it, and paging offer lists.
@@ -76,6 +79,9 @@ when released and `PAID` when a withdrawal claims it.
 
 ## Non-obvious rationale
 
+- **Agreements.** Sending an offer and retrying its payment run `requireAcceptedPolicies` for the
+  user and brand documents (`../policies`). Verifying a payment already made is not gated.
+
 - **Every status change is a conditional update guarded by the status it leaves.** Two clicks,
   or a click racing the sweep, can't both win; the loser gets `409`.
 - **One open offer per creator per build** is a partial unique index, not a read-then-write
@@ -93,3 +99,7 @@ PENDING` commit first, so a crash mid-refund leaves the offer visibly waiting; t
 - Deadlines and limits are admin settings: `outfit.offerAcceptWithinDays`,
   `outfit.offerPostWithinDays`, `outfit.offerHoldDays`, `outfit.offerMinAmount`,
   `outfit.offerMaxAmount`.
+
+## Brand activity log
+
+The brand's own actions are recorded in the brand activity log (see `../brand-activity/README.md`): sending an offer (`OUTFIT_OFFER_SENT`: build id, muse id, amount, payment method, written with the offer and its payment row) and cancelling one (`OUTFIT_OFFER_CANCELLED`). Accepting and declining are the muse's actions, so `OUTFIT_OFFER_ACCEPTED` and `OUTFIT_OFFER_DECLINED` exist in the enum but are never written. The offer note is not recorded.

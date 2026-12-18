@@ -7,6 +7,9 @@ export type OrganizationRecord = {
   isPlatformOrg: boolean;
   plan: string;
   trialEndsAt: Date | null;
+  trialStaffSeats: number | null;
+  trialGrantedAt: Date | null;
+  trialEndedEarlyAt: Date | null;
   superAdminMembershipId: string | null;
   linkedBrandId: string | null;
   createdAt: Date;
@@ -107,6 +110,17 @@ export type MembershipJoinRow = {
   role: { name: string };
 };
 
+export type MyWorkspaceJoinRow = {
+  organization: { id: string; name: string; subdomain: string; linkedBrandId: string | null };
+};
+
+export type MyWorkspaceSummary = {
+  id: string;
+  name: string;
+  subdomain: string;
+  isBrandWorkspace: boolean;
+};
+
 export type OrganizationInviteStatus = "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
 
 export type OrganizationInviteRecord = {
@@ -186,6 +200,11 @@ export type OrganizationCreationSuggestion = {
   existingOrganizationForBrand: LinkedOrganizationRef | null;
 };
 
+export type SeatUsage = {
+  used: number;
+  limit: number | null;
+};
+
 export type CreateOrganizationInput = {
   name: string;
   subdomain: string;
@@ -199,6 +218,19 @@ export type CreateOrganizationParams = {
   subdomain: string;
   superAdminUserId: string;
   linkedBrandId?: string | null;
+  startsTrial?: boolean;
+};
+
+export type GrantWorkspaceTrialInput = {
+  endsAt: Date;
+  staffSeats: number;
+  grantedById: string;
+  grantedAt: Date;
+};
+
+export type TrimmedWorkspaceSeats = {
+  pausedMembers: { id: string; name: string }[];
+  revokedInviteCount: number;
 };
 
 export type CreateRoleInput = {

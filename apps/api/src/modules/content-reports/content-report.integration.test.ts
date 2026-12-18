@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { creatorLookRepository } from "#modules/creator-looks/creator-look.repository.js";
 import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
 import { redis } from "#redis/redis.client.js";
 import { createRoleLimitedStaffSession } from "#test/integration/auth-helpers.js";
@@ -20,6 +21,10 @@ import { uniquePhone } from "#test/integration/unique-values.js";
 
 beforeEach(async () => {
   await redis.flushdb();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 const authFor = (userId: string, role: UserRole = UserRole.CUSTOMER) => {
@@ -308,6 +313,42 @@ describe("POST /api/content-reports/:id/resolve", () => {
       where: { targetType: "CreatorLook", targetId: look.id },
     });
     expect(auditLog).toMatchObject({ actorUserId: moderatorId, onBehalfOfUserId: creator.id });
+  });
+
+  it("leaves the report open and writes no moderation record when removing the content fails", async () => {
+    const { authHeader } = await createAdminSessionWithPlatformPermissions(
+      CONTENT_MODERATE_PERMISSION_KEY,
+    );
+    const creator = await createCreator();
+    const look = await createLook(creator.id);
+    await request(testApp)
+      .post("/api/content-reports")
+      .set("User-Agent", REAL_BROWSER_UA)
+      .send({ targetType: "CREATOR_LOOK", targetId: look.id, reason: "SPAM" });
+    const report = await prisma.contentReport.findFirstOrThrow();
+    vi.spyOn(creatorLookRepository, "softDelete").mockRejectedValueOnce(new Error("write failed"));
+
+    const failedResponse = await request(testApp)
+      .post(`/api/content-reports/${report.id}/resolve`)
+      .set("Authorization", authHeader)
+      .send({ action: "REMOVE_CONTENT" });
+
+    expect(failedResponse.status).toBeGreaterThanOrEqual(500);
+    const openReport = await prisma.contentReport.findUniqueOrThrow({ where: { id: report.id } });
+    expect(openReport).toMatchObject({ status: "OPEN", resolvedById: null });
+    expect(await prisma.moderationRecord.count()).toBe(0);
+    const untouchedCreator = await prisma.user.findUniqueOrThrow({ where: { id: creator.id } });
+    expect(untouchedCreator.contentFlagCount).toBe(0);
+
+    const retryResponse = await request(testApp)
+      .post(`/api/content-reports/${report.id}/resolve`)
+      .set("Authorization", authHeader)
+      .send({ action: "REMOVE_CONTENT" });
+
+    expect(retryResponse.status).toBe(200);
+    expect(retryResponse.body.data).toEqual({ contentRemoved: true });
+    const removedLook = await prisma.creatorLook.findUniqueOrThrow({ where: { id: look.id } });
+    expect(removedLook.deletedAt).not.toBeNull();
   });
 
   it("removes a reported comment", async () => {

@@ -4,12 +4,22 @@ import {
   runIdempotencyKeyRetentionSweep,
 } from "#lib/idempotency.utils.js";
 import { nextIsoWeekStart } from "#lib/iso-week.utils.js";
+import { accountClosureReminderService } from "#modules/account-privacy/account-closure.reminder.js";
+import { accountErasureWorker } from "#modules/account-privacy/account-erasure.worker.js";
+import {
+  ERASURE_SWEEP_INTERVAL_MS,
+  REOPEN_REMINDER_SWEEP_INTERVAL_MS,
+} from "#modules/account-privacy/account-privacy.constants.js";
 import { DYNAMIC_BADGE_RECHECK_INTERVAL_MS } from "#modules/achievements/achievement.constants.js";
 import { achievementService } from "#modules/achievements/achievement.service.js";
 import { ANNOUNCEMENT_SCHEDULE_SWEEP_INTERVAL_MS } from "#modules/announcements/announcement.constants.js";
 import { runAnnouncementScheduledDispatch } from "#modules/announcements/announcement.lifecycle.js";
 import { AUTH_RETENTION_SWEEP_INTERVAL_MS } from "#modules/auth/auth.constants.js";
 import { runAuthRetentionSweep } from "#modules/auth/auth.retention.js";
+import { BRAND_ACTIVITY_RETENTION_SWEEP_INTERVAL_MS } from "#modules/brand-activity/brand-activity.constants.js";
+import { runBrandActivityRetentionSweep } from "#modules/brand-activity/brand-activity.retention.js";
+import { SELLING_HOLD_SWEEP_INTERVAL_MS } from "#modules/brand-compliance/selling-hold.constants.js";
+import { sellingHoldService } from "#modules/brand-compliance/selling-hold.service.js";
 import { runBrandPayoutLifecycleSweep } from "#modules/brand-payouts/brand-payout.lifecycle.js";
 import { COMMISSION_SWEEP_INTERVAL_MS } from "#modules/commissions/commission.constants.js";
 import { runCommissionLifecycleSweep } from "#modules/commissions/commission.lifecycle.js";
@@ -23,6 +33,8 @@ import {
   TRENDING_SCORING_INTERVAL_MS,
 } from "#modules/creator-looks/creator-look.constants.js";
 import { creatorLookService } from "#modules/creator-looks/creator-look.service.js";
+import { TRIAL_EXPIRY_SWEEP_INTERVAL_MS } from "#modules/crm-access/crm-access.constants.js";
+import { runCrmTrialExpirySweep } from "#modules/crm-access/organizations/organization-trial.jobs.js";
 import {
   INVOICE_RECONCILE_INTERVAL_MS,
   RENEWAL_SWEEP_INTERVAL_MS,
@@ -140,6 +152,16 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     intervalMs: RECONCILE_CHECK_INTERVAL_MS,
   },
   {
+    name: "closure-reopen-reminder",
+    run: () => accountClosureReminderService.sendDueReminders(),
+    intervalMs: REOPEN_REMINDER_SWEEP_INTERVAL_MS,
+  },
+  {
+    name: "account-erasure",
+    run: () => accountErasureWorker.runSweep(),
+    intervalMs: ERASURE_SWEEP_INTERVAL_MS,
+  },
+  {
     name: "commission-lifecycle",
     run: runCommissionLifecycleSweep,
     intervalMs: COMMISSION_SWEEP_INTERVAL_MS,
@@ -163,6 +185,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "crm-subscription-renewal",
     run: runCrmSubscriptionRenewalSweep,
     intervalMs: RENEWAL_SWEEP_INTERVAL_MS,
+  },
+  {
+    name: "crm-trial-expiry",
+    run: runCrmTrialExpirySweep,
+    intervalMs: TRIAL_EXPIRY_SWEEP_INTERVAL_MS,
   },
   {
     name: "crm-billing-reconciliation",
@@ -245,6 +272,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     intervalMs: AUTH_RETENTION_SWEEP_INTERVAL_MS,
   },
   {
+    name: "brand-activity-retention-sweep",
+    run: runBrandActivityRetentionSweep,
+    intervalMs: BRAND_ACTIVITY_RETENTION_SWEEP_INTERVAL_MS,
+  },
+  {
     name: "crm-counter-reconcile",
     run: recomputeCrmCounters,
     intervalMs: CRM_COUNTER_RECONCILE_INTERVAL_MS,
@@ -283,6 +315,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "refund-details-reminder",
     run: runRefundDetailsReminder,
     intervalMs: REFUND_DETAILS_REMINDER_INTERVAL_MS,
+  },
+  {
+    name: "brand-selling-hold-sweep",
+    run: () => sellingHoldService.recompute(),
+    intervalMs: SELLING_HOLD_SWEEP_INTERVAL_MS,
   },
   {
     name: "suspension-expiry-sweep",

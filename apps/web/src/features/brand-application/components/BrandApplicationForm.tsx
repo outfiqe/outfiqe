@@ -14,7 +14,9 @@ import {
 } from "@outfiqe/design-system";
 import { useForm } from "react-hook-form";
 
-import { CityAutocomplete } from "@/features/delivery-zones";
+import { LocationPicker } from "@/features/locations";
+import { SignupAgreementField } from "@/features/policies/components/SignupAgreementField";
+import { useSignupAgreement } from "@/features/policies/hooks/useSignupAgreement";
 import { useDelayedPending } from "@/shared/hooks/useDelayedPending";
 
 import { useSubmitBrandApplication } from "../hooks/useSubmitBrandApplication";
@@ -29,6 +31,7 @@ import { ProductionField } from "./ProductionField";
 export const BrandApplicationForm = () => {
   const submit = useSubmitBrandApplication();
   const showPending = useDelayedPending(submit.isPending);
+  const agreement = useSignupAgreement();
 
   const form = useForm<BrandApplicationInput>({
     resolver: zodResolver(brandApplicationSchema),
@@ -39,16 +42,18 @@ export const BrandApplicationForm = () => {
       phone: "",
       instagram: "",
       makesOwnPieces: "MAKES",
-      city: "",
+      location: undefined,
     },
     mode: "onBlur",
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (!agreement.confirmAcceptance()) return;
+    const { acceptedPolicyVersionIds } = agreement;
     try {
-      await submit.mutateAsync(values);
+      await submit.mutateAsync({ ...values, acceptedPolicyVersionIds });
     } catch {
-      // surfaced via submit.error below
+      agreement.refreshDocuments();
     }
   });
 
@@ -143,21 +148,22 @@ export const BrandApplicationForm = () => {
 
           <FormField
             control={form.control}
-            name="city"
+            name="location"
             render={({ field: { ref, name, value, onChange, onBlur } }) => (
               <FormItem>
-                <FormLabel>City (optional)</FormLabel>
                 <FormControl>
-                  <CityAutocomplete
+                  <LocationPicker
+                    limitsToDeliverablePlaces={false}
                     ref={ref}
                     name={name}
-                    value={value}
+                    value={value ?? null}
                     onChange={onChange}
                     onBlur={onBlur}
                   />
                 </FormControl>
                 <p className="mt-1.5 text-xs text-muted-foreground">
-                  Where you pack your orders. It tells us if Outfiqe riders can collect from you.
+                  Optional. Where you pack your orders. It tells us if Outfiqe riders can collect
+                  from you.
                 </p>
                 <FormMessage />
               </FormItem>
@@ -165,6 +171,8 @@ export const BrandApplicationForm = () => {
           />
 
           <ProductionField control={form.control} />
+
+          <SignupAgreementField agreement={agreement} />
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Button type="submit" disabled={submit.isPending} isLoading={showPending}>

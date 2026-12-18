@@ -9,7 +9,7 @@ import {
 } from "#generated/prisma/enums.js";
 
 import {
-  createDeliveryPartnerCovering,
+  createDeliveryPartnerCoveringLocations,
   createHubOrder,
   packGroupsIntoParcel,
   requireFixtureId,
@@ -40,9 +40,9 @@ export const createParcelWithApiPartner = async ({
   isBookedBefore = bookingStatus === PartnerBookingStatus.BOOKED,
 }: ParcelWithApiPartnerOptions = {}) => {
   const { hub, order, hubGroupIds } = await createHubOrder();
-  const partner = await createDeliveryPartnerCovering({
+  const partner = await createDeliveryPartnerCoveringLocations({
     hubId: hub.id,
-    deliveryZoneIds: [],
+    locationIds: [],
     apiConnection: { credentialsKey: PARTNER_CREDENTIALS_KEY, webhookVerification },
   });
   const [account] = partner.accounts;

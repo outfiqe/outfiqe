@@ -124,6 +124,7 @@ export type CreatorLookFeedPost = {
   imageUrl: string;
   images: string[];
   image: ResponsiveImage;
+  photos: ResponsiveImage[];
   layout: PostLayout;
   caption: string | null;
   likeCount: number;
@@ -177,15 +178,17 @@ export type CommentReplyRecord = {
 
 export type CommentRecord = {
   id: string;
-  userId: string;
+  userId: string | null;
   userName: string;
-  userHandle: string;
+  userHandle: string | null;
   userAvatarUrl: string | null;
   body: string;
   createdAt: Date;
   replyCount: number;
   previewReplies: CommentReplyRecord[];
 };
+
+export type AuthoredCommentRecord = CommentRecord & { userId: string; userHandle: string };
 
 export type CommentPage = {
   comments: CommentRecord[];

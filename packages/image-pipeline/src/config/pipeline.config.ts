@@ -8,7 +8,7 @@ const pipelineEnvSchema = z.object({
   IMAGE_QUEUE_REDIS_DB: z.coerce.number().int().min(0).default(0),
 
   IMAGE_STORAGE_ROOT_DIR: z.string().default("uploads/image-pipeline"),
-  IMAGE_TEMP_UPLOAD_DIR: z.string().default("uploads/image-pipeline-temp"),
+  IMAGE_TEMP_UPLOAD_DIR: z.string().default("image-pipeline-temp"),
 
   IMAGE_INGEST_WORKER_CONCURRENCY: z.coerce.number().int().positive().default(10),
   IMAGE_RESIZE_WORKER_CONCURRENCY: z.coerce.number().int().positive().default(4),

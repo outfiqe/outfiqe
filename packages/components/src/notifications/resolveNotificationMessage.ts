@@ -6,9 +6,13 @@ import {
   OrderRefundMethod,
 } from "@outfiqe/types";
 import {
+  describeBrandStaffChange,
+  describeOrderStatusChange,
+  describeRefundDetailsNeeded,
+  describeRefundIssued,
+  describeStaffPriceDrop,
   formatActorList,
   LOGISTICS_ALERT_LABELS,
-  ORDER_TRACKING_STAGE_MESSAGES,
 } from "@outfiqe/utils";
 
 const actorList = (notification: Notification): string =>
@@ -35,6 +39,12 @@ const soldOutMessage = (notification: Notification): string => {
   return `${soldOutSubject} in ${outfitName(notification)} sold out. Swap to lock`;
 };
 
+const refundCopyInput = ({ metadata }: Notification) => ({
+  amount: metadata.amount,
+  orderReference: metadata.orderReference,
+  productName: metadata.productName,
+});
+
 export const resolveNotificationMessage = (notification: Notification): string => {
   const { type, metadata } = notification;
 
@@ -58,9 +68,7 @@ export const resolveNotificationMessage = (notification: Notification): string =
     case NotificationType.NEW_ORDER:
       return "You received a new order";
     case NotificationType.ORDER_STATUS_CHANGED:
-      return metadata.trackingStage
-        ? ORDER_TRACKING_STAGE_MESSAGES[metadata.trackingStage]
-        : `Your order was ${(metadata.status ?? "updated").toLowerCase()}`;
+      return describeOrderStatusChange(metadata);
     case NotificationType.BRAND_APPLICATION_SUBMITTED:
       return `${metadata.brandName ?? "A brand"} submitted an application`;
     case NotificationType.PRODUCT_REVIEWED:
@@ -164,17 +172,35 @@ export const resolveNotificationMessage = (notification: Notification): string =
     case NotificationType.OUTFIT_OFFER_REFUNDED:
       return `Your ${offerAmount(notification)} offer on ${outfitName(notification)} is being refunded`;
     case NotificationType.ORDER_REFUND_ISSUED:
-      return metadata.method === OrderRefundMethod.CASH_NOT_COLLECTED
-        ? `You'll pay Rs. ${metadata.amount ?? ""} less on delivery`
-        : `We've refunded Rs. ${metadata.amount ?? ""} on your order`;
+      return describeRefundIssued({
+        ...refundCopyInput(notification),
+        isTakenOffCashToCollect: metadata.method === OrderRefundMethod.CASH_NOT_COLLECTED,
+        emptiesOrder: metadata.emptiesOrder,
+      });
     case NotificationType.ORDER_REFUND_DETAILS_NEEDED:
-      return `Tell us where to send your Rs. ${metadata.amount ?? ""} refund`;
+      return describeRefundDetailsNeeded(refundCopyInput(notification));
     case NotificationType.LOGISTICS_STAFF_ALERT:
       return metadata.logisticsAlertType
         ? LOGISTICS_ALERT_LABELS[metadata.logisticsAlertType]
         : "A delivery needs attention";
     case NotificationType.LOGISTICS_BRAND_NOTICE:
       return "An order is waiting for you to mark its bag ready for pickup";
+    case NotificationType.BRAND_STAFF_CHANGED:
+      return metadata.brandStaffChange
+        ? describeBrandStaffChange({
+            change: metadata.brandStaffChange,
+            memberName: metadata.crmMemberName,
+            actorName: metadata.actor?.name,
+            roleName: metadata.brandStaffRoleName,
+          })
+        : "A change was made to your brand's staff";
+    case NotificationType.BRAND_STAFF_PRICE_DROP:
+      return describeStaffPriceDrop({
+        staffName: metadata.actor?.name,
+        productName: metadata.productName,
+        priceFrom: metadata.priceDropFrom,
+        priceTo: metadata.priceDropTo,
+      });
     case NotificationType.ORDER_DELIVERY_LATE:
       return "Sorry, your order is running late. We're on it and will keep you posted";
     case NotificationType.ACCOUNT_APPROVED:

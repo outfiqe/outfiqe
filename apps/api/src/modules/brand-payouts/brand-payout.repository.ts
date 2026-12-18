@@ -37,6 +37,7 @@ export const brandPayoutRepository = {
 
   async createActiveRuleVersion(
     tiers: PlatformCommissionTierInput[],
+    minimumFeePerUnit: number,
     adminId: string,
   ): Promise<PlatformCommissionRuleRecord> {
     return prisma.$transaction(async (tx) => {
@@ -47,6 +48,7 @@ export const brandPayoutRepository = {
       return tx.platformCommissionRule.create({
         data: {
           isActive: true,
+          minimumFeePerUnit,
           updatedById: adminId,
           tiers: {
             create: tiers.map((tier, index) => ({ ...tier, sortOrder: index })),
@@ -103,6 +105,17 @@ export const brandPayoutRepository = {
       select: { brandId: true },
     });
     return new Set(rows.map((row) => row.brandId));
+  },
+
+  async listUnexpiredExemptions(
+    brandId: string,
+    at: Date,
+  ): Promise<{ id: string; startsAt: Date; endsAt: Date }[]> {
+    return prisma.brandCommissionExemption.findMany({
+      where: { brandId, endsAt: { gte: at }, revokedAt: null },
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      select: { id: true, startsAt: true, endsAt: true },
+    });
   },
 
   async listExemptions(brandId?: string): Promise<BrandCommissionExemptionRecord[]> {
@@ -240,8 +253,15 @@ export const brandPayoutRepository = {
     });
   },
 
-  async sumByStatusForBrand(brandId: string): Promise<Partial<Record<BrandPayoutStatus, number>>> {
-    const grouped = await prisma.brandPayout.groupBy({
+  countPendingForBrand(brandId: string, client: DbClient = prisma): Promise<number> {
+    return client.brandPayout.count({ where: { brandId, status: BrandPayoutStatus.PENDING } });
+  },
+
+  async sumByStatusForBrand(
+    brandId: string,
+    client: DbClient = prisma,
+  ): Promise<Partial<Record<BrandPayoutStatus, number>>> {
+    const grouped = await client.brandPayout.groupBy({
       by: ["status"],
       where: { brandId },
       _sum: { netAmount: true },

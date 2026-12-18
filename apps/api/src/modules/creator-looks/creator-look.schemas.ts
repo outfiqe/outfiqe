@@ -113,6 +113,10 @@ export const listSavedQuerySchema = z.object({
 
 const TAB_MAX = 60;
 
+export const commentSubscriptionSchema = z.object({
+  lookId: z.uuid(),
+});
+
 export const feedSyncRequestSchema = z.object({
   tab: z.string().min(1).max(TAB_MAX),
   since: z.iso.datetime(),

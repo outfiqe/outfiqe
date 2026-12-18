@@ -2,6 +2,7 @@
 
 import { requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
+import { resolveBrandWorkspace } from "#modules/crm-access/crm-access.middleware.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
 import { requirePlatformNavItem } from "#modules/platform-nav-access/platform-nav-access.middleware.js";
 
@@ -11,6 +12,7 @@ import {
   commissionScopeQuerySchema,
   commissionTierIdParamSchema,
   createCommissionTierSchema,
+  holdCommissionSchema,
   listAdminCommissionsQuerySchema,
   listCommissionTierHistoryQuerySchema,
   listEarningsQuerySchema,
@@ -41,11 +43,17 @@ commissionRoutes.get(
   commissionController.listMine,
 );
 
-commissionRoutes.get("/brand/summary", requireAuth, commissionController.getBrandBuildSummary);
+commissionRoutes.get(
+  "/brand/summary",
+  requireAuth,
+  resolveBrandWorkspace,
+  commissionController.getBrandBuildSummary,
+);
 
 commissionRoutes.get(
   "/brand",
   requireAuth,
+  resolveBrandWorkspace,
   validate({ query: listEarningsQuerySchema }),
   commissionController.listBrandBuildEarnings,
 );
@@ -115,6 +123,20 @@ commissionRoutes.post(
   ...requireCommissionMutationAdmin,
   validate({ params: commissionIdParamSchema, body: voidCommissionSchema }),
   commissionController.void,
+);
+
+commissionRoutes.post(
+  "/:id/hold",
+  ...requireCommissionMutationAdmin,
+  validate({ params: commissionIdParamSchema, body: holdCommissionSchema }),
+  commissionController.hold,
+);
+
+commissionRoutes.post(
+  "/:id/release",
+  ...requireCommissionMutationAdmin,
+  validate({ params: commissionIdParamSchema }),
+  commissionController.release,
 );
 
 commissionRoutes.post(

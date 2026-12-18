@@ -23,8 +23,8 @@ export const cartApi = {
     return cartSchema.parse(res.data);
   },
 
-  async updateCity(city: string): Promise<Cart> {
-    const res = await apiClient.patch<Cart>("/cart/city", { city });
+  async updateLocation(locationId: string): Promise<Cart> {
+    const res = await apiClient.patch<Cart>("/cart/location", { locationId });
     return cartSchema.parse(res.data);
   },
 

@@ -11,6 +11,7 @@ import {
   createApprovedProduct,
   createCreator,
   createLook,
+  createUploadedPhoto,
   tagProduct,
 } from "#test/integration/creator-look-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -18,6 +19,73 @@ import { testApp } from "#test/integration/test-app.js";
 beforeEach(async () => {
   await redis.flushdb();
   platformSettingsService.invalidate();
+});
+
+describe("per-photo details on feed posts", () => {
+  const BLUR_PLACEHOLDER = "data:image/webp;base64,blur";
+
+  it("returns one photo per image, in order, each with its own size and placeholder", async () => {
+    const creator = await createCreator("Photo Detail Muse", "photo-detail-creator");
+    const look = await createLook(creator.id, "Per photo detail marker-photos");
+    const [firstPhoto, secondPhoto] = await Promise.all([
+      createUploadedPhoto(creator.id),
+      createUploadedPhoto(creator.id, "SQUARE"),
+    ]);
+    await prisma.creatorLook.update({ where: { id: look.id }, data: { imageUrl: firstPhoto.url } });
+    await prisma.imageProcessingAsset.update({
+      where: { id: firstPhoto.imageAssetId },
+      data: { lqip: BLUR_PLACEHOLDER },
+    });
+    await prisma.creatorLookImage.createMany({
+      data: [
+        {
+          creatorLookId: look.id,
+          url: firstPhoto.url,
+          sortOrder: 0,
+          imageAssetId: firstPhoto.imageAssetId,
+        },
+        {
+          creatorLookId: look.id,
+          url: secondPhoto.url,
+          sortOrder: 1,
+          imageAssetId: secondPhoto.imageAssetId,
+        },
+        { creatorLookId: look.id, url: "https://cdn.outfiqe.test/legacy.jpg", sortOrder: 2 },
+      ],
+    });
+
+    const response = await request(testApp)
+      .get("/api/creator-looks/search")
+      .query({ q: "marker-photos" });
+
+    expect(response.status).toBe(200);
+    const [post] = response.body.data.posts;
+    expect(post.images).toEqual([
+      firstPhoto.url,
+      secondPhoto.url,
+      "https://cdn.outfiqe.test/legacy.jpg",
+    ]);
+    expect(post.photos).toHaveLength(post.images.length);
+    expect(post.photos[0]).toMatchObject({
+      url: firstPhoto.url,
+      width: 1280,
+      height: 1600,
+      lqip: BLUR_PLACEHOLDER,
+    });
+    expect(post.photos[1]).toMatchObject({
+      url: secondPhoto.url,
+      width: 1600,
+      height: 1600,
+      lqip: null,
+    });
+    expect(post.photos[2]).toMatchObject({
+      url: "https://cdn.outfiqe.test/legacy.jpg",
+      width: null,
+      height: null,
+      lqip: null,
+    });
+    expect(post.image.url).toBe(post.photos[0].url);
+  });
 });
 
 describe("GET /api/creator-looks/autocomplete", () => {

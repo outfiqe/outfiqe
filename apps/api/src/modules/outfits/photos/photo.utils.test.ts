@@ -17,7 +17,13 @@ const photoRow = (overrides: Partial<OutfitPhotoRow> = {}): OutfitPhotoRow => ({
   coverPosition: null,
   createdAt: new Date("2026-10-04T10:00:00.000Z"),
   uploader: { id: "user-1", name: "Sita", handle: "sita", avatarUrl: null },
-  imageAsset: { status: ImageProcessingStatus.PENDING, encodedVariants: null, lqip: null },
+  imageAsset: {
+    status: ImageProcessingStatus.PENDING,
+    encodedVariants: null,
+    lqip: null,
+    width: null,
+    height: null,
+  },
   ...overrides,
 });
 
@@ -27,7 +33,13 @@ describe("toOutfitPhotoView", () => {
       id: "photo-1",
       kind: OutfitPhotoKind.COVER,
       status: OutfitPhotoStatus.PROCESSING,
-      image: { url: "https://cdn.outfiqe.test/photo-1.jpg", lqip: null, sources: [] },
+      image: {
+        url: "https://cdn.outfiqe.test/photo-1.jpg",
+        lqip: null,
+        width: null,
+        height: null,
+        sources: [],
+      },
       uploadedBy: { id: "user-1", name: "Sita", handle: "sita", avatarUrl: null },
       coverPosition: null,
       createdAt: "2026-10-04T10:00:00.000Z",

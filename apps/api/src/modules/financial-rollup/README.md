@@ -56,6 +56,31 @@ of JSON" rather than a separate code path.
   minus platform coupons, and each item's value is the brand's net plus the platform fee. Gateway
   fees and muse commissions come out of the platform fee, so `platformKeeps` can go negative.
   `unexplained` is whatever is left, for example an item that never got a payout record.
+- **`platformMargin` in `GET /money-breakdown` is the accurate profit; `platformKeeps` is kept only
+  so nothing breaks.** `platformKeeps` leaves out delivery income, courier cost and refunds, and its
+  gateway cost comes from `BrandPayout.gatewayFee`, which covers items only. `platformMargin` is
+  worked out in the same SQL statement over the same paid orders:
+  - `platformProfit` = platform fees + delivery income + COD handling income - refunded delivery
+    and COD fees - gateway costs - courier costs - muse commissions - Build commissions paid to
+    brands - platform coupon costs - refunds Outfiqe covered.
+  - Gateway costs are `round(order total x Order.gatewayFeeRateBasisPoints / 10000)` for every
+    paid wallet order, cancelled or not, because the gateway keeps its fee. Cash on delivery has
+    no rate stored, so it costs nothing. Orders paid before the rate was stored were given the
+    rate active at the time of migration.
+  - Courier costs are per booked parcel (a live `BOOKED` booking or a COD remittance line): the
+    remittance line's `partnerFeeAmount` if recorded, else the booking's quoted `partnerFee`, else
+    the `standardParcelFee` copied onto the booking when it was created. A parcel with none of the
+    three is counted in `parcelsWithUnknownCost` and adds nothing, so the profit is overstated by
+    the real cost of those parcels until staff set a fee.
+  - Muse commissions and Build commissions to brands are both `creator_commissions` rows split by
+    whether `recipient_brand_id` is set, ignoring voided rows.
+  - Platform coupon costs are what coupons funded by the platform still cost after any release
+    (`platform_funded_amount - released_amount`), skipping fully released redemptions.
+  - Refunds Outfiqe covered are the amounts of `OrderRefundLine`s flagged `coveredByOutfiqe` when
+    the refund was applied. Refunds made before that flag existed are not included.
+  - Known gaps: the return leg of a refused or returned parcel (no cost field except a COD
+    remittance line), parcels delivered by Outfiqe riders (`rider-pay`), and brand-funded
+    discounts, which cost the platform nothing.
 - **One ledger row per item, even with several commissions.** `creator_commissions` has no unique
   order item, so a plain join could list an item twice and double its totals. The ledger reads
   commissions through a `LATERAL` sum that ignores voided rows unless every row is voided, and

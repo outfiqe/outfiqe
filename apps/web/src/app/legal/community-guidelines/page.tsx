@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { LegalDocument, MarketingShell } from "@/features/marketing";
+import { LegalDocument } from "@/features/marketing";
+import { PolicyPage } from "@/features/policies/components/PolicyPage";
 import { buildPageMetadata } from "@/shared/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -12,8 +13,8 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 const CommunityGuidelinesPage = () => (
-  <MarketingShell
-    width="prose"
+  <PolicyPage
+    documentType="COMMUNITY_GUIDELINES"
     breadcrumbs={[
       { name: "Home", path: "/" },
       { name: "Legal", path: "/legal/community-guidelines" },
@@ -73,7 +74,7 @@ const CommunityGuidelinesPage = () => (
         support request.
       </p>
     </LegalDocument>
-  </MarketingShell>
+  </PolicyPage>
 );
 
 export default CommunityGuidelinesPage;

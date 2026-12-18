@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { AccountStatus } from "#generated/prisma/enums.js";
 
 import type { BrandWithImageAssets } from "./brand.types.js";
-import { toPublicBrandProfile } from "./brand.utils.js";
+import {
+  toBrandProfileActivityState,
+  toPublicBrandProfile,
+  toWorkspaceBrandSummary,
+} from "./brand.utils.js";
 
 const baseBrand: BrandWithImageAssets = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -41,9 +45,9 @@ describe("toPublicBrandProfile", () => {
       id: baseBrand.id,
       name: baseBrand.name,
       avatarUrl: baseBrand.avatarUrl,
-      avatarImage: { url: baseBrand.avatarUrl, lqip: null, sources: [] },
+      avatarImage: { url: baseBrand.avatarUrl, lqip: null, width: null, height: null, sources: [] },
       bannerUrl: baseBrand.bannerUrl,
-      bannerImage: { url: baseBrand.bannerUrl, lqip: null, sources: [] },
+      bannerImage: { url: baseBrand.bannerUrl, lqip: null, width: null, height: null, sources: [] },
       madeInNepal: baseBrand.madeInNepal,
       rating: baseBrand.rating,
       productCount: 7,
@@ -81,5 +85,31 @@ describe("toPublicBrandProfile", () => {
     const profile = toPublicBrandProfile(baseBrand, 1, false);
 
     expect(profile.isFollowing).toBe(false);
+  });
+});
+
+describe("toBrandProfileActivityState", () => {
+  it("keeps only the editable profile fields and leaves the email and suspension data out", () => {
+    expect(toBrandProfileActivityState(baseBrand)).toEqual({
+      contactName: "Contact Person",
+      phone: "9811111111",
+      instagram: "@studionine",
+      avatarUrl: "https://cdn.outfiqe.test/avatar.jpg",
+      bannerUrl: "https://cdn.outfiqe.test/banner.jpg",
+      tagReviewPolicy: "TRUSTED_ONLY",
+      autoApproveVerifiedBuyers: true,
+    });
+  });
+});
+
+describe("toWorkspaceBrandSummary", () => {
+  it("exposes only the basic fields and none of the private ones", () => {
+    expect(toWorkspaceBrandSummary(baseBrand)).toEqual({
+      id: baseBrand.id,
+      name: "Studio Nine",
+      contactName: "Contact Person",
+      avatarUrl: "https://cdn.outfiqe.test/avatar.jpg",
+      bannerUrl: "https://cdn.outfiqe.test/banner.jpg",
+    });
   });
 });

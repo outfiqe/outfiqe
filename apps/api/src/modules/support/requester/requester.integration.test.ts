@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { env } from "#config/env.config.js";
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { UserRole } from "#generated/prisma/enums.js";
@@ -83,6 +84,33 @@ describe("POST /api/support/tickets", () => {
     });
     expect(stored.segment).toBe("BRAND");
     expect(stored.relatedBrandId).toBe(brand.id);
+  });
+
+  it("stores an attachment that points at a file uploaded to this app", async () => {
+    const requester = await createUser();
+    const attachmentUrl = `${env.API_PUBLIC_URL}/uploads/${randomUUID()}.png`;
+
+    const response = await request(testApp)
+      .post("/api/support/tickets")
+      .set("Authorization", authHeaderFor(requester.id))
+      .send(createBody({ attachmentUrls: [attachmentUrl] }));
+
+    expect(response.status).toBe(201);
+    const stored = await prisma.supportMessage.findFirstOrThrow({
+      where: { ticketId: response.body.data.id },
+    });
+    expect(stored.attachmentUrls).toEqual([attachmentUrl]);
+  });
+
+  it("rejects an attachment hosted anywhere else", async () => {
+    const requester = await createUser();
+
+    const response = await request(testApp)
+      .post("/api/support/tickets")
+      .set("Authorization", authHeaderFor(requester.id))
+      .send(createBody({ attachmentUrls: ["https://files.example.com/receipt.png"] }));
+
+    expect(response.status).toBe(422);
   });
 
   it("rejects a too-short message", async () => {

@@ -1,6 +1,10 @@
 import { prisma } from "#db/prisma.js";
+import type { DbClient } from "#types/db.types.js";
 
-import { SELECTABLE_ROLE_PERMISSION_KEYS } from "../crm-access.constants.js";
+import {
+  BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS,
+  SELECTABLE_ROLE_PERMISSION_KEYS,
+} from "../crm-access.constants.js";
 import { roleWithPermissionsInclude, toRoleWithPermissions } from "../crm-access.query-helpers.js";
 import type {
   CreateRoleInput,
@@ -10,15 +14,21 @@ import type {
 } from "../crm-access.types.js";
 
 export const crmRoleRepository = {
-  async listPermissions(): Promise<PermissionRecord[]> {
+  async listPermissions(includeBrandPermissions: boolean): Promise<PermissionRecord[]> {
+    const selectableKeys = includeBrandPermissions
+      ? BRAND_WORKSPACE_SELECTABLE_PERMISSION_KEYS
+      : SELECTABLE_ROLE_PERMISSION_KEYS;
     return prisma.permission.findMany({
-      where: { key: { in: SELECTABLE_ROLE_PERMISSION_KEYS } },
+      where: { key: { in: selectableKeys } },
       orderBy: [{ group: "asc" }, { key: "asc" }],
     });
   },
 
-  async createRole(input: CreateRoleInput): Promise<RoleWithPermissions> {
-    const role = await prisma.role.create({
+  async createRole(
+    input: CreateRoleInput,
+    client: DbClient = prisma,
+  ): Promise<RoleWithPermissions> {
+    const role = await client.role.create({
       data: {
         organizationId: input.organizationId,
         name: input.name,
@@ -44,8 +54,9 @@ export const crmRoleRepository = {
     organizationId: string,
     roleId: string,
     input: UpdateRoleInput,
+    client?: DbClient,
   ): Promise<RoleWithPermissions> {
-    const role = await prisma.$transaction(async (tx) => {
+    const applyUpdate = async (tx: DbClient) => {
       if (input.name !== undefined) {
         await tx.role.update({ where: { id: roleId, organizationId }, data: { name: input.name } });
       }
@@ -59,12 +70,17 @@ export const crmRoleRepository = {
         where: { id: roleId, organizationId },
         include: roleWithPermissionsInclude,
       });
-    });
+    };
+    const role = client ? await applyUpdate(client) : await prisma.$transaction(applyUpdate);
     return toRoleWithPermissions(role);
   },
 
-  async deleteRole(organizationId: string, roleId: string): Promise<void> {
-    await prisma.role.delete({ where: { id: roleId, organizationId } });
+  async deleteRole(
+    organizationId: string,
+    roleId: string,
+    client: DbClient = prisma,
+  ): Promise<void> {
+    await client.role.delete({ where: { id: roleId, organizationId } });
   },
 
   async countMembershipsForRole(organizationId: string, roleId: string): Promise<number> {

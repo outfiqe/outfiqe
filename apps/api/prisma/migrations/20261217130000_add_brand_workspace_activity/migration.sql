@@ -1,0 +1,1 @@
+ALTER TYPE "BrandActivityAction" ADD VALUE 'WORKSPACE_CREATED';

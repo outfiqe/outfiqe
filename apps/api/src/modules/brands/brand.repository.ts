@@ -1,12 +1,19 @@
 import { prisma } from "#db/prisma.js";
-import { type AccountStatus, BrandRole, ProductStatus } from "#generated/prisma/enums.js";
+import {
+  type AccountStatus,
+  BrandRole,
+  MembershipStatus,
+  ProductStatus,
+} from "#generated/prisma/enums.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT } from "#lib/responsive-image.utils.js";
+import type { DbClient } from "#types/db.types.js";
 
 import type {
   BrandProfile,
   BrandRecord,
   BrandWithImageAssets,
   BrandWithProductCount,
+  BrandWorkspaceAccess,
   UpdateBrandInput,
 } from "./brand.types.js";
 
@@ -32,8 +39,8 @@ export const brandRepository = {
     return { brand: membership.brand, membershipRole: membership.role };
   },
 
-  async findById(id: string): Promise<BrandWithImageAssets | null> {
-    return prisma.brand.findUnique({ where: { id }, include: withImageAssets });
+  async findById(id: string, client: DbClient = prisma): Promise<BrandWithImageAssets | null> {
+    return client.brand.findUnique({ where: { id }, include: withImageAssets });
   },
 
   async findOwnerUserId(brandId: string): Promise<string | null> {
@@ -51,8 +58,8 @@ export const brandRepository = {
     });
   },
 
-  async update(id: string, updates: UpdateBrandInput): Promise<BrandRecord> {
-    return prisma.brand.update({ where: { id }, data: updates });
+  async update(client: DbClient, id: string, updates: UpdateBrandInput): Promise<BrandRecord> {
+    return client.brand.update({ where: { id }, data: updates });
   },
 
   async countApprovedProducts(brandId: string): Promise<number> {
@@ -78,6 +85,61 @@ export const brandRepository = {
     return prisma.brand.count({
       where: q ? { name: { contains: q, mode: "insensitive" } } : undefined,
     });
+  },
+
+  async findWorkspaceAccess(
+    userId: string,
+    organizationId: string,
+  ): Promise<BrandWorkspaceAccess | null> {
+    const membership = await prisma.membership.findUnique({
+      where: { userId_organizationId: { userId, organizationId } },
+      select: {
+        status: true,
+        organization: { select: { linkedBrandId: true } },
+        role: { select: { permissions: { select: { permissionKey: true } } } },
+      },
+    });
+    if (!membership?.organization.linkedBrandId) return null;
+
+    return {
+      brandId: membership.organization.linkedBrandId,
+      isActiveMember: membership.status === MembershipStatus.ACTIVE,
+      permissionKeys: membership.role.permissions.map(({ permissionKey }) => permissionKey),
+    };
+  },
+
+  async listBrandIdsUserWorksFor(
+    userId: string,
+    brandIds: string[],
+    client: DbClient = prisma,
+  ): Promise<string[]> {
+    const workedForBrands = await client.brand.findMany({
+      where: {
+        id: { in: brandIds },
+        linkedOrganization: {
+          memberships: { some: { userId, status: MembershipStatus.ACTIVE } },
+        },
+      },
+      select: { id: true },
+    });
+    return workedForBrands.map(({ id }) => id);
+  },
+
+  async listBrandIdsUserWorksForAmongProducts(
+    userId: string,
+    productIds: string[],
+    client: DbClient = prisma,
+  ): Promise<string[]> {
+    const workedForBrands = await client.brand.findMany({
+      where: {
+        products: { some: { id: { in: productIds } } },
+        linkedOrganization: {
+          memberships: { some: { userId, status: MembershipStatus.ACTIVE } },
+        },
+      },
+      select: { id: true },
+    });
+    return workedForBrands.map(({ id }) => id);
   },
 
   async findAccountStatus(brandId: string): Promise<AccountStatus | null> {

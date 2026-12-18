@@ -20,7 +20,22 @@ const STATUS_TONE: Record<MembershipStatusValue, "neutral" | "positive" | "negat
   DEACTIVATED: "negative",
 };
 
+const MEMBERS_COPY = {
+  heading: "Members",
+  empty: "No CRM members yet.",
+  ownerBadge: "SUPERADMIN",
+} as const;
+
+const BRAND_STAFF_COPY = {
+  heading: "Staff",
+  empty: "No staff yet. Invite someone to give them access to your brand.",
+  ownerBadge: "Owner",
+} as const;
+
 export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
+  const { isBrandWorkspace = false, viewerIsSuperAdmin } = memberActionsOptions;
+  const copy = isBrandWorkspace ? BRAND_STAFF_COPY : MEMBERS_COPY;
+  const isReadOnly = isBrandWorkspace && !viewerIsSuperAdmin;
   const {
     members,
     isLoading,
@@ -54,7 +69,7 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
           <h3 className="font-display text-base font-bold text-foreground">{member.userName}</h3>
           {member.isSuperAdmin && (
             <Badge tone="positive" showDot={false}>
-              SUPERADMIN
+              {copy.ownerBadge}
             </Badge>
           )}
           <Badge tone={STATUS_TONE[member.status]} showDot={false}>
@@ -62,51 +77,55 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
           </Badge>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{member.userEmail}</p>
-        {isViewersOwnRow(member) && (
+        {isViewersOwnRow(member) && !(isBrandWorkspace && member.isSuperAdmin) && (
           <p className="mt-1 text-xs text-muted-foreground">
             You can&apos;t change your own role or access — ask another admin.
           </p>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={member.roleId}
-          disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
-          onChange={(e) => requestRoleChange(member, e.target.value)}
-          className="w-40"
-        >
-          {assignableRolesFor(member).map((role) => (
-            <option key={role.id} value={role.id}>
-              {role.name}
-            </option>
-          ))}
-        </Select>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
-          onClick={() =>
-            toggleStatus.mutate({
-              membershipId: member.id,
-              status: member.status === "ACTIVE" ? "DEACTIVATED" : "ACTIVE",
-            })
-          }
-        >
-          {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
-        </Button>
-        {canTransferOwnershipTo(member) && (
-          <Button variant="outline" size="sm" onClick={() => openTransferConfirm(member)}>
-            Transfer ownership
+      {isReadOnly ? (
+        <p className="text-sm text-muted-foreground">{member.roleName}</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={member.roleId}
+            disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
+            onChange={(e) => requestRoleChange(member, e.target.value)}
+            className="w-40"
+          >
+            {assignableRolesFor(member).map((role) => (
+              <option key={role.id} value={role.id}>
+                {role.name}
+              </option>
+            ))}
+          </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
+            onClick={() =>
+              toggleStatus.mutate({
+                membershipId: member.id,
+                status: member.status === "ACTIVE" ? "DEACTIVATED" : "ACTIVE",
+              })
+            }
+          >
+            {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
           </Button>
-        )}
-      </div>
+          {canTransferOwnershipTo(member) && (
+            <Button variant="outline" size="sm" onClick={() => openTransferConfirm(member)}>
+              Transfer ownership
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 
   return (
     <div>
-      <h2 className="font-display text-lg font-bold text-foreground">Members</h2>
+      <h2 className="font-display text-lg font-bold text-foreground">{copy.heading}</h2>
 
       <div className="mt-3 space-y-3">
         {isLoading &&
@@ -120,7 +139,7 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
           ))}
         {error && <p className="text-sm text-destructive">{getErrorMessage(error)}</p>}
         {!isLoading && !error && members?.length === 0 && (
-          <p className="text-sm text-muted-foreground">No CRM members yet.</p>
+          <p className="text-sm text-muted-foreground">{copy.empty}</p>
         )}
 
         {members?.map(renderRow)}

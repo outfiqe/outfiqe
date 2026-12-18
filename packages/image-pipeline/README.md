@@ -19,7 +19,9 @@ consuming app (see `apps/api/src/modules/image-processing`).
   stub — every method throws — that exists only to reserve the seam for the future R2 migration).
   `storage-adapter.contract.ts` is a shared Vitest suite every adapter is run through identically.
 - `processing/` — pure, side-effect-free sharp functions: `image-validation.ts` (decompression-bomb
-  and oversized/corrupt-file guards), `image-resize.ts` (Lanczos3, never-upscale breakpoint
+  and oversized/corrupt-file guards), `image-signature.ts` (`detectImageSignatureFormat`, the one
+  table of file signatures for JPEG, PNG, WebP, GIF, AVIF and HEIF; the API reuses it),
+  `image-resize.ts` (Lanczos3, never-upscale breakpoint
   variants), `image-optimize.ts` (avif/webp/mozjpeg-jpeg encoding), `image-thumbnail.ts` (thumbnail
   - base64 LQIP). None of these touch a `StorageAdapter` or disk — they take and return `Buffer`s.
 - `queue/` — BullMQ wiring: queue names, priority tiers, idempotent job IDs (checksum + stage
@@ -52,6 +54,13 @@ stage reads/writes state through the injected `ImageAssetRepository` (keyed by `
 through BullMQ job return values — see below for why.
 
 ## Non-obvious rationale
+
+**A file reaches `sharp` only after its leading bytes match a supported raster format.**
+`validateImageBuffer` checks `detectImageSignatureFormat` before it asks `sharp` for metadata, and
+throws `UnsupportedImageFormatError` otherwise. A declared content type or file extension is never
+proof of a format. Any new code that decodes uploaded bytes has to go through the same check first.
+For AVIF and HEIF the whole `ftyp` box must be present, no larger than `MAX_FTYP_BOX_BYTES`, and
+name a known image brand as its major or a compatible brand.
 
 **Why "ingest → resize → optimize → (thumbnail as sibling)" isn't one single `FlowProducer.add()`
 tree.** BullMQ's Flow parent/child mechanism is fan-_in_ only — a child job's `opts.parent` can
@@ -96,6 +105,11 @@ paginated, has no reliable "upload time" without extra metadata, and isn't a con
 promises to abstract). This is a stated, scoped exception, not an oversight: every other read/write
 in the pipeline (originals, resized/encoded variants, thumbnails) stays behind `StorageAdapter`.
 
+**The temp staging directory must stay outside any publicly served directory.** It holds uploads
+that have not been processed yet, so the `IMAGE_TEMP_UPLOAD_DIR` default (`image-pipeline-temp`,
+relative to the working directory) sits beside the app's `uploads` folder, not inside it. An
+override must follow the same rule.
+
 **The temp original is deleted only once _both_ `optimize` and `thumbnail` finish** —
 `maybeCleanupTempFile` checks `isImageAssetFullyComplete` (both `optimizeCompletedAt` and
 `thumbnailCompletedAt` set) before deleting, and is called from both workers' success paths. Since
@@ -114,8 +128,8 @@ to one instance. Revisit this before scaling workers past one instance.
 
 ## Failure modes
 
-- **Corrupt/oversized/decompression-bomb images** are rejected by `validateImageBuffer` before any
-  sharp resize/encode runs (`CorruptImageError`, `ImageTooLargeError`, `ImageDimensionsExceededError`).
+- **Unsupported/corrupt/oversized/decompression-bomb images** are rejected by `validateImageBuffer` before any
+  sharp resize/encode runs (`UnsupportedImageFormatError`, `CorruptImageError`, `ImageTooLargeError`, `ImageDimensionsExceededError`).
 - **A `StorageAdapter` throwing mid-pipeline** (e.g. a storage backend outage) rejects the stage's
   promise; BullMQ retries with exponential+jittered backoff up to `IMAGE_QUEUE_MAX_ATTEMPTS`, then
   the job is moved to the `image-dead-letter` queue via `attachDeadLetterOnExhaustion` rather than

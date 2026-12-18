@@ -2,16 +2,19 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { BrandRole, UserRole } from "#generated/prisma/enums.js";
+import { BrandRole, PolicyAcceptanceSource, UserRole } from "#generated/prisma/enums.js";
 import { runWithHandleCollisionRetry } from "#lib/handle.utils.js";
 import { hashToken } from "#lib/opaque-token.utils.js";
 import { hashPassword } from "#lib/password.utils.js";
+import { isPasswordBreached } from "#lib/password-breach.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { adminInviteRepository } from "#modules/admin-invites/admin-invite.repository.js";
 import { crmAccessService } from "#modules/crm-access/crm-access.service.js";
+import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
+import { PASSWORD_BREACHED_MESSAGE } from "../auth.constants.js";
 import { authErrors } from "../auth.errors.js";
 import { resolvePlatformFields } from "../auth.platform-fields.js";
 import { authRepository } from "../auth.repository.js";
@@ -86,7 +89,7 @@ export const authInviteService = {
   },
 
   async registerBrand(input: RegisterBrandInput): Promise<BrandAuthSession> {
-    const { inviteToken, name, phone, password } = input;
+    const { inviteToken, name, phone, password, acceptance } = input;
 
     const invite = await authRepository.findBrandInviteByTokenHash(hashToken(inviteToken));
     if (!invite) {
@@ -97,6 +100,9 @@ export const authInviteService = {
 
     assertInviteStillOpen(expiresAt, acceptedAt);
     await assertEmailAndPhoneFree(inviteEmail, phone);
+    const acceptedVersionIds = await policyAcceptanceService.assertUserAgreementsAccepted(
+      acceptance.versionIds,
+    );
 
     const passwordHash = await hashPassword(password);
     const user = await runRegistrationTransaction(async (tx) => {
@@ -122,6 +128,15 @@ export const authInviteService = {
         tx,
       );
       await authRepository.markBrandInviteAccepted(inviteId, tx);
+      await policyAcceptanceService.recordAccountCreation(
+        {
+          ...acceptance,
+          userId: createdUser.id,
+          versionIds: acceptedVersionIds,
+          source: PolicyAcceptanceSource.INVITE,
+        },
+        tx,
+      );
 
       return createdUser;
     });
@@ -170,7 +185,7 @@ export const authInviteService = {
   },
 
   async registerAdmin(input: RegisterAdminInput): Promise<AuthSession> {
-    const { inviteToken, phone, password } = input;
+    const { inviteToken, phone, password, acceptance } = input;
 
     const invite = await adminInviteRepository.findByTokenHash(hashToken(inviteToken));
     if (!invite) {
@@ -181,6 +196,9 @@ export const authInviteService = {
 
     assertInviteStillOpen(expiresAt, acceptedAt);
     await assertEmailAndPhoneFree(inviteEmail, phone);
+    const acceptedVersionIds = await policyAcceptanceService.assertUserAgreementsAccepted(
+      acceptance.versionIds,
+    );
 
     const passwordHash = await hashPassword(password);
     const user = await runRegistrationTransaction(async (tx) => {
@@ -198,6 +216,15 @@ export const authInviteService = {
       );
 
       await adminInviteRepository.markAccepted(inviteId, tx);
+      await policyAcceptanceService.recordAccountCreation(
+        {
+          ...acceptance,
+          userId: createdUser.id,
+          versionIds: acceptedVersionIds,
+          source: PolicyAcceptanceSource.INVITE,
+        },
+        tx,
+      );
 
       const platformMembership = await crmAccessService.grantPlatformStaffMembership(
         createdUser.id,
@@ -227,7 +254,7 @@ export const authInviteService = {
   },
 
   async registerFromCrmInvite(input: RegisterCrmInviteInput): Promise<CrmInviteAuthSession> {
-    const { inviteToken, name, phone, password } = input;
+    const { inviteToken, name, phone, password, acceptance } = input;
 
     const invite = await crmAccessService.findAcceptableInvite(inviteToken);
 
@@ -240,7 +267,17 @@ export const authInviteService = {
       );
     }
 
+    const organization = await crmAccessService.findOrganizationById(invite.organizationId);
+    if (!organization) throw authErrors.invalidInvite();
+    const isBrandWorkspaceInvite = organization.linkedBrandId !== null;
+
     await assertPhoneFree(phone);
+    if (isBrandWorkspaceInvite && (await isPasswordBreached(password))) {
+      throw new AppError("PASSWORD_BREACHED", PASSWORD_BREACHED_MESSAGE, HTTP_STATUS.BAD_REQUEST);
+    }
+    const acceptedVersionIds = await policyAcceptanceService.assertUserAgreementsAccepted(
+      acceptance.versionIds,
+    );
 
     const passwordHash = await hashPassword(password);
     const { user, membership } = await runRegistrationTransaction(async (tx) => {
@@ -251,7 +288,7 @@ export const authInviteService = {
           phone,
           password,
           passwordHash,
-          role: UserRole.TENANT_STAFF,
+          role: isBrandWorkspaceInvite ? UserRole.CUSTOMER : UserRole.TENANT_STAFF,
           emailVerified: true,
         },
         tx,
@@ -261,12 +298,31 @@ export const authInviteService = {
         invite,
         createdUser.id,
         tx,
+        acceptance.ipAddress,
+      );
+      await policyAcceptanceService.recordAccountCreation(
+        {
+          ...acceptance,
+          userId: createdUser.id,
+          versionIds: acceptedVersionIds,
+          source: PolicyAcceptanceSource.INVITE,
+        },
+        tx,
       );
 
       return { user: createdUser, membership: createdMembership };
     });
 
-    await eventBus.publish(DomainEvents.ADMIN_REGISTERED, { userId: user.id, email: user.email });
+    if (isBrandWorkspaceInvite) {
+      await eventBus.publish(DomainEvents.USER_CREATED, {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        signupMethod: "email",
+      });
+    } else {
+      await eventBus.publish(DomainEvents.ADMIN_REGISTERED, { userId: user.id, email: user.email });
+    }
     await crmAccessService.announceMemberJoined(membership);
 
     const tokens = await issueTokens(user);

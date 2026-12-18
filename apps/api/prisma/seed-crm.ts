@@ -8,6 +8,7 @@ import {
   UserRole,
 } from "../src/generated/prisma/enums.js";
 import {
+  BRAND_WORKSPACE_ROLE_PERMISSIONS,
   BUILT_IN_ROLE_NAME,
   BUILT_IN_ROLE_PERMISSIONS,
   PERMISSION_CATALOG,
@@ -312,7 +313,11 @@ async function seedDemoOrganizations() {
     });
 
     const roleIdByName = new Map<string, string>();
-    for (const [roleName, permissionKeys] of Object.entries(BUILT_IN_ROLE_PERMISSIONS)) {
+    const roleDefinitions = [
+      ...Object.entries(BUILT_IN_ROLE_PERMISSIONS),
+      ...(linkedBrandId ? Object.entries(BRAND_WORKSPACE_ROLE_PERMISSIONS) : []),
+    ];
+    for (const [roleName, permissionKeys] of roleDefinitions) {
       const role = await prisma.role.create({
         data: {
           organizationId: organization.id,

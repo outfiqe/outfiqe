@@ -12,7 +12,7 @@ type PostCardHeaderProps = {
   creatorHandle: string;
   creatorName: string;
   isOwnPost: boolean;
-  isStaff?: boolean;
+  isWorkAccount?: boolean;
   isFollowingCreator: boolean;
   onFollowToggle: () => void;
   isFollowToggling?: boolean;
@@ -26,7 +26,7 @@ export const PostCardHeader = ({
   creatorHandle,
   creatorName,
   isOwnPost,
-  isStaff,
+  isWorkAccount,
   isFollowingCreator,
   onFollowToggle,
   isFollowToggling,
@@ -50,7 +50,7 @@ export const PostCardHeader = ({
         <p className="truncate text-[11px] text-muted-foreground">@{creatorHandle}</p>
       </Link>
 
-      {!isOwnPost && !isStaff && (
+      {!isOwnPost && !isWorkAccount && (
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <button
             type="button"

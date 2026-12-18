@@ -1,20 +1,26 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import {
   type CommissionScope,
   CommissionStatus,
   OutfitOfferPayoutStatus,
 } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { isCommissionEarner, requireCommissionEarner } from "#lib/creator-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { isForeignKeyConstraintError } from "#lib/prisma.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 import { outfitOfferRepository } from "#modules/outfit-offers/outfit-offer.repository.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
+import { withdrawRepository } from "#modules/withdraw/withdraw.repository.js";
 
-import { COMMISSION_TIER_AUDIT_TARGET_TYPE } from "./commission.constants.js";
+import {
+  COMMISSION_AUDIT_TARGET_TYPE,
+  COMMISSION_TIER_AUDIT_TARGET_TYPE,
+} from "./commission.constants.js";
 import { commissionRepository } from "./commission.repository.js";
 import type {
   CreateCommissionTierBody,
@@ -111,18 +117,22 @@ export const commissionService = {
 
   async getEarningsSummary(userId: string): Promise<CreatorEarningsSummary> {
     await requireCommissionEarner(userId, NOT_AN_EARNER_MESSAGE);
-    const [commissionSums, offerPayoutSums, postedOfferTotal] = await Promise.all([
-      commissionRepository.sumByStatusForCreator(userId),
-      outfitOfferRepository.sumPayoutsByStatusForCreator(userId),
-      outfitOfferRepository.sumPostedForCreator(userId),
-    ]);
+    const [commissionSums, offerPayoutSums, postedOfferTotal, unspentClaimedAmount] =
+      await Promise.all([
+        commissionRepository.sumByStatusForCreator(userId),
+        outfitOfferRepository.sumPayoutsByStatusForCreator(userId),
+        outfitOfferRepository.sumPostedForCreator(userId),
+        withdrawRepository.sumUnspentClaimedAmount({ ownerType: "CREATOR", creatorId: userId }),
+      ]);
     const commissionSummary = summarizeEarnings(commissionSums);
     const pending = commissionSummary.pending + postedOfferTotal;
     const available =
       commissionSummary.available +
-      (offerPayoutSums[OutfitOfferPayoutStatus.AVAILABLE] ?? NO_EARNINGS);
-    const paid =
+      (offerPayoutSums[OutfitOfferPayoutStatus.AVAILABLE] ?? NO_EARNINGS) +
+      unspentClaimedAmount;
+    const claimedAsPaid =
       commissionSummary.paid + (offerPayoutSums[OutfitOfferPayoutStatus.PAID] ?? NO_EARNINGS);
+    const paid = Math.max(NO_EARNINGS, claimedAsPaid - unspentClaimedAmount);
     return { totalEarnings: pending + available + paid, pending, available, paid };
   },
 
@@ -137,16 +147,16 @@ export const commissionService = {
     return { items: pagedRows.map(toCreatorCommissionView), nextCursor };
   },
 
-  async getBrandBuildEarningsSummary(userId: string): Promise<CreatorEarningsSummary> {
-    const brandId = await requireBrandId(userId);
+  async getBrandBuildEarningsSummary(actor: BrandActor): Promise<CreatorEarningsSummary> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.EARNINGS_VIEW);
     return summarizeEarnings(await commissionRepository.sumByStatusForBrand(brandId));
   },
 
   async listBrandBuildEarnings(
-    userId: string,
+    actor: BrandActor,
     { cursor, limit }: ListEarningsQuery,
   ): Promise<{ items: CreatorCommissionView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(actor, BrandPermission.EARNINGS_VIEW);
     const rows = await commissionRepository.listForBrand(brandId, { cursor, limit });
     const { items: pagedRows, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);
 
@@ -277,6 +287,45 @@ export const commissionService = {
       );
     }
     logger.info(`Commission ${id} voided by admin ${adminUserId}: ${reason}`);
+  },
+
+  async hold(id: string, reason: string, adminUserId: string): Promise<void> {
+    const held = await commissionRepository.hold(id, reason);
+    if (!held) {
+      throw new AppError(
+        "INVALID_TRANSITION",
+        "This commission can't be held: it is already held or no longer unpaid.",
+        HTTP_STATUS.CONFLICT,
+      );
+    }
+    await platformAudit.record({
+      actorUserId: adminUserId,
+      action: PLATFORM_AUDIT_ACTION.COMMISSION_HELD,
+      summary: `Held commission ${id}: ${reason}`,
+      targetType: COMMISSION_AUDIT_TARGET_TYPE,
+      targetId: id,
+      metadata: { reason },
+    });
+    logger.info(`Commission ${id} held by admin ${adminUserId}: ${reason}`);
+  },
+
+  async release(id: string, adminUserId: string): Promise<void> {
+    const released = await commissionRepository.release(id);
+    if (!released) {
+      throw new AppError(
+        "INVALID_TRANSITION",
+        "This commission can't be released: it isn't held, or it is held while an account closure is reviewed.",
+        HTTP_STATUS.CONFLICT,
+      );
+    }
+    await platformAudit.record({
+      actorUserId: adminUserId,
+      action: PLATFORM_AUDIT_ACTION.COMMISSION_RELEASED,
+      summary: `Released commission ${id}`,
+      targetType: COMMISSION_AUDIT_TARGET_TYPE,
+      targetId: id,
+    });
+    logger.info(`Commission ${id} released by admin ${adminUserId}`);
   },
 
   async markPaid(id: string, adminUserId: string): Promise<void> {

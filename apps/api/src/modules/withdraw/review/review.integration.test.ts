@@ -26,6 +26,7 @@ import {
   WithdrawRequestStatus,
   WithdrawWindowType,
 } from "#generated/prisma/enums.js";
+import { commissionRepository } from "#modules/commissions/commission.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { createRoleLimitedStaffSession } from "#test/integration/auth-helpers.js";
 import {
@@ -36,6 +37,9 @@ import { UNRELATED_PLATFORM_PERMISSION_KEY } from "#test/integration/crm-fixture
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
+
+import { getAvailableLedgerBalance } from "../withdraw.balance.js";
+import { withdrawRepository } from "../withdraw.repository.js";
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -572,6 +576,50 @@ describe("PATCH /api/withdraw/admin/requests/:id/mark-paid", () => {
     );
   });
 
+  it("keeps the unpaid part of a claimed row spendable by the next withdrawals", async () => {
+    const { authHeader } = await createAdminSessionWithPlatformPermissions(
+      "platform:withdraw:manage",
+    );
+    const policy = await createOpenPolicy(WithdrawOwnerType.CREATOR);
+    const creator = await createUser();
+    const bankAccount = await createVerifiedBankAccount(creator.id);
+    const olderCommission = await grantAvailableCommission(creator.id, 1000);
+    const newerCommission = await grantAvailableCommission(creator.id, 1000);
+    const payApprovedWithdrawal = async (amount: number) => {
+      const withdrawRequest = await createWithdrawRequest(
+        creator,
+        bankAccount.id,
+        policy.id,
+        amount,
+        { status: WithdrawRequestStatus.APPROVED },
+      );
+      const response = await request(testApp)
+        .patch(`/api/withdraw/admin/requests/${withdrawRequest.id}/mark-paid`)
+        .set("Authorization", authHeader)
+        .send({ referenceNote: "TXN-PARTIAL" });
+      expect(response.status).toBe(HTTP_STATUS.OK);
+      return prisma.withdrawRequest.findUniqueOrThrow({ where: { id: withdrawRequest.id } });
+    };
+    const findCommissionStatus = async (id: string) =>
+      (await prisma.creatorCommission.findUniqueOrThrow({ where: { id } })).status;
+    const owner = { ownerType: "CREATOR", creatorId: creator.id } as const;
+
+    const firstPaid = await payApprovedWithdrawal(600);
+    expect(firstPaid.claimedAmount).toBe(1000);
+    expect(await withdrawRepository.sumUnspentClaimedAmount(owner)).toBe(400);
+    expect(await findCommissionStatus(newerCommission.id)).toBe(CommissionStatus.AVAILABLE);
+
+    const secondPaid = await payApprovedWithdrawal(400);
+    expect(secondPaid.claimedAmount).toBe(0);
+    expect(await findCommissionStatus(olderCommission.id)).toBe(CommissionStatus.PAID);
+    expect(await findCommissionStatus(newerCommission.id)).toBe(CommissionStatus.AVAILABLE);
+    expect(await withdrawRepository.sumUnspentClaimedAmount(owner)).toBe(0);
+
+    const thirdPaid = await payApprovedWithdrawal(1000);
+    expect(thirdPaid.claimedAmount).toBe(1000);
+    expect(await findCommissionStatus(newerCommission.id)).toBe(CommissionStatus.PAID);
+  });
+
   it("fails cleanly when there aren't enough available rows, leaving the request APPROVED", async () => {
     const { authHeader } = await createAdminSessionWithPlatformPermissions(
       "platform:withdraw:manage",
@@ -779,6 +827,105 @@ describe("PATCH /api/withdraw/admin/requests/:id/mark-paid", () => {
       LedgerEntryKind.BRAND_PAYOUT,
       LedgerEntryKind.CREATOR_COMMISSION,
     ]);
+  });
+
+  describe("a held brand build commission", () => {
+    const createHeldBuildCommission = async (brandId: string, orderItemId: string) => {
+      const buildTier = await prisma.commissionTier.create({
+        data: { scope: CommissionScope.OUTFIT_BUILD, minPrice: 0, maxPrice: null, amount: 60 },
+      });
+      return prisma.creatorCommission.create({
+        data: {
+          recipientBrandId: brandId,
+          orderItemId,
+          source: CommissionSource.OUTFIT_BUILD,
+          tierId: buildTier.id,
+          amount: 60,
+          status: CommissionStatus.AVAILABLE,
+          heldAt: new Date("2026-09-03T00:00:00.000Z"),
+          heldReason: "Disputed by the brand",
+          createdAt: new Date("2026-09-02T00:00:00.000Z"),
+        },
+      });
+    };
+
+    it("is not counted in the brand's available balance", async () => {
+      const { brand, orderItemId } = await createBrandWithAvailablePayout();
+      await createHeldBuildCommission(brand.id, orderItemId);
+
+      const availableBalance = await getAvailableLedgerBalance({
+        ownerType: "BUSINESS",
+        brandId: brand.id,
+      });
+
+      expect(availableBalance).toBe(1000);
+    });
+
+    it("is not claimed by mark-paid and stays AVAILABLE and held", async () => {
+      const { authHeader } = await createAdminSessionWithPlatformPermissions(
+        "platform:withdraw:manage",
+      );
+      const { brand, orderItemId, brandPayout, createApprovedBusinessRequest } =
+        await createBrandWithAvailablePayout();
+      const heldCommission = await createHeldBuildCommission(brand.id, orderItemId);
+      const withdrawRequest = await createApprovedBusinessRequest(1000);
+
+      const response = await request(testApp)
+        .patch(`/api/withdraw/admin/requests/${withdrawRequest.id}/mark-paid`)
+        .set("Authorization", authHeader)
+        .send({ referenceNote: "TXN-HELD" });
+
+      expect(response.status).toBe(HTTP_STATUS.OK);
+      const [updatedPayout, updatedCommission] = await Promise.all([
+        prisma.brandPayout.findUniqueOrThrow({ where: { id: brandPayout.id } }),
+        prisma.creatorCommission.findUniqueOrThrow({ where: { id: heldCommission.id } }),
+      ]);
+      expect(updatedPayout.status).toBe(BrandPayoutStatus.WITHDRAWN);
+      expect(updatedCommission.status).toBe(CommissionStatus.AVAILABLE);
+      expect(updatedCommission.heldAt).not.toBeNull();
+    });
+
+    it("cannot cover a request on its own, and becomes payable once released", async () => {
+      const { authHeader } = await createAdminSessionWithPlatformPermissions(
+        "platform:withdraw:manage",
+      );
+      const { brand, orderItemId, createApprovedBusinessRequest } =
+        await createBrandWithAvailablePayout();
+      const heldCommission = await createHeldBuildCommission(brand.id, orderItemId);
+      const withdrawRequest = await createApprovedBusinessRequest(1060);
+      const markPaid = () =>
+        request(testApp)
+          .patch(`/api/withdraw/admin/requests/${withdrawRequest.id}/mark-paid`)
+          .set("Authorization", authHeader)
+          .send({ referenceNote: "TXN-RELEASE" });
+
+      const blockedResponse = await markPaid();
+
+      expect(blockedResponse.status).toBe(HTTP_STATUS.CONFLICT);
+      expect(blockedResponse.body.code).toBe("INSUFFICIENT_LEDGER_ROWS");
+
+      await commissionRepository.release(heldCommission.id);
+      const releasedResponse = await markPaid();
+
+      expect(releasedResponse.status).toBe(HTTP_STATUS.OK);
+      const paidCommission = await prisma.creatorCommission.findUniqueOrThrow({
+        where: { id: heldCommission.id },
+      });
+      expect(paidCommission.status).toBe(CommissionStatus.PAID);
+    });
+
+    it("is never marked paid by the repository even when its id is passed", async () => {
+      const { brand, orderItemId } = await createBrandWithAvailablePayout();
+      const heldCommission = await createHeldBuildCommission(brand.id, orderItemId);
+
+      const paidCount = await commissionRepository.markAvailableAsPaid(prisma, [heldCommission.id]);
+
+      expect(paidCount).toBe(0);
+      const unchanged = await prisma.creatorCommission.findUniqueOrThrow({
+        where: { id: heldCommission.id },
+      });
+      expect(unchanged.status).toBe(CommissionStatus.AVAILABLE);
+    });
   });
 });
 

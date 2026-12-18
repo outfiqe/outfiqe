@@ -37,10 +37,10 @@ const ContactAvatar = ({
   </span>
 );
 
-const ContactIdentity = ({ name, handle }: { name: string; handle: string }) => (
+const ContactIdentity = ({ name, handle }: { name: string; handle: string | null }) => (
   <span className="min-w-0 flex-1 leading-tight">
     <span className="block truncate text-[13.5px] font-semibold text-foreground">{name}</span>
-    <span className="block truncate text-xs text-muted-foreground">@{handle}</span>
+    {handle && <span className="block truncate text-xs text-muted-foreground">@{handle}</span>}
   </span>
 );
 

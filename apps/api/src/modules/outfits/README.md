@@ -11,7 +11,8 @@ notifications. The web board and the rest of the feature are added on top (see
 ## Structure
 
 - `outfit.routes.ts` — `/api/outfits`. Every route needs a signed-in, active account and the
-  `outfit_builder` flag. Every write also needs an `Idempotency-Key` header and is rate limited
+  `outfit_builder` flag. Starting a build, changing who can see it and inviting editors are limited
+  to shopper and brand accounts; staff and rider accounts get 403. Every write also needs an `Idempotency-Key` header and is rate limited
   per person (30 board edits a minute, 20 new builds an hour).
 
   | Route                                                                                                    | What it does                                                       |
@@ -226,15 +227,16 @@ Who can see and react:
 
 | Build is | Can see it and its comments               | Can like, save and comment                    |
 | -------- | ----------------------------------------- | --------------------------------------------- |
-| Public   | Anyone, while `outfit_public_feed` is on  | Any signed-in person who isn't staff          |
+| Public   | Anyone, while `outfit_public_feed` is on  | Any signed-in shopper or brand account        |
 | Shared   | Its members and the people it was sent to | The same people, while `outfit_builder` is on |
 | Private  | Nobody here (members use the board)       | Nobody                                        |
 | Removed  | Nobody                                    | Nobody                                        |
 | Archived | Nobody                                    | Nobody                                        |
 
 Anyone else gets 404. Comments are checked by the same content check. Reports of a build or a
-build comment go into the shared moderation queue (`../content-reports`), and removing one calls
-`outfitSocialService.removeBuild` / `removeComment` here, which audit the removal.
+build comment go into the shared moderation queue (`../content-reports`), and removing one runs
+`outfitSocialService.removeReportedBuild` / `removeReportedComment` here inside the report's
+transaction, and the removal's audit entry is written after it commits.
 
 **Buying from a build**: `POST /:id/cart` with `{ isFullSet, sizes: [{ productId, sizeLabel }] }`,
 shopper accounts only, rate limited.
@@ -272,7 +274,8 @@ as in stock only if one of its buyable sizes is.
    the covers; with no covers the web app shows the first three items. The public view carries
    every photo, with try-on photos only while `outfit_try_on` is on.
 6. Photos on a shared or public build can be reported (`OUTFIT_PHOTO`). A moderator removing one
-   calls `outfitPhotoService.removeReportedPhoto`, which audits it.
+   runs `outfitPhotoService.removeReportedPhoto` inside the report's transaction and audits it
+   after the commit.
 
 ## Non-obvious rationale
 
@@ -406,3 +409,21 @@ as in stock only if one of its buyable sizes is.
   so for them a name can take up to a minute to disappear.
 - **Simultaneous edits are tested below the rate limiter.** Fifty parallel requests from one
   person would trip the 30-a-minute limit, so the concurrency test calls the service directly.
+
+## Hidden accounts
+
+For an account that is not `ACTIVE`:
+
+- on a shared board it stays a member, shown as "Deactivated account" with no handle or avatar,
+  including on the pieces it added;
+- its build photos and cover photos are not returned, and it is left out of contributor and share
+  recipient lists;
+- its chimes are not returned, except as an unavailable placeholder where visible replies need one;
+- a build it owns is not public: it leaves the public feed and saved lists, and its link opens only
+  for members and share recipients.
+
+Nothing stored changes, so everything returns when the account is active again.
+
+## Brand staff can't swap in their own brand
+
+Replacing a filled position (`ITEM_SWAPPED`) with an item of a brand whose workspace the actor is an active member of is refused with `403 STAFF_OWN_BRAND_SWAP`, before anything is written, via `assertNotSwappingInOwnBrand` in `item.service.ts`. Buying a build from the bag goes through `../cart`, which carries its own check, and checkout is the authoritative gate. The refused attempt is logged as a denied entry in the brand activity log.

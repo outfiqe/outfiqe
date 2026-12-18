@@ -9,6 +9,8 @@ const REFRESH_TOKEN_COOKIE_NAME = "refresh_token";
 const HAS_SESSION_COOKIE_NAME = "has_session";
 export const CSRF_TOKEN_COOKIE_NAME = "csrf_token";
 const AUTH_COOKIE_PATH = "/";
+const OAUTH_BROWSER_COOKIE_NAME_PREFIX = "oauth_flow_";
+const OAUTH_BROWSER_COOKIE_PATH = "/api/auth/oauth";
 
 const baseCookieOptions: CookieOptions = {
   httpOnly: true,
@@ -20,6 +22,13 @@ const baseCookieOptions: CookieOptions = {
 
 const hasSessionCookieOptions: CookieOptions = { ...baseCookieOptions, httpOnly: false };
 const csrfTokenCookieOptions: CookieOptions = { ...baseCookieOptions, httpOnly: false };
+const oauthBrowserCookieOptions: CookieOptions = {
+  ...baseCookieOptions,
+  path: OAUTH_BROWSER_COOKIE_PATH,
+};
+
+const buildOAuthBrowserCookieName = (state: string): string =>
+  `${OAUTH_BROWSER_COOKIE_NAME_PREFIX}${state}`;
 
 export const setRefreshCookie = (res: Response, token: string, ttlSeconds: number): void => {
   const maxAge = ttlSeconds * millisecondsInSecond;
@@ -37,4 +46,25 @@ export const clearRefreshCookie = (res: Response): void => {
 export const getRefreshTokenCookie = (req: Request): string | undefined => {
   const value: unknown = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
   return typeof value === "string" ? value : undefined;
+};
+
+export const setOAuthBrowserCookie = (
+  res: Response,
+  state: string,
+  browserSecret: string,
+  maxAgeMs: number,
+): void => {
+  res.cookie(buildOAuthBrowserCookieName(state), browserSecret, {
+    ...oauthBrowserCookieOptions,
+    maxAge: maxAgeMs,
+  });
+};
+
+export const getOAuthBrowserCookie = (req: Request, state: string): string | undefined => {
+  const value: unknown = req.cookies?.[buildOAuthBrowserCookieName(state)];
+  return typeof value === "string" ? value : undefined;
+};
+
+export const clearOAuthBrowserCookie = (res: Response, state: string): void => {
+  res.clearCookie(buildOAuthBrowserCookieName(state), oauthBrowserCookieOptions);
 };

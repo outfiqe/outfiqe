@@ -342,8 +342,9 @@ export const outfitOfferRepository = {
 
   async sumPayoutsByStatusForCreator(
     creatorId: string,
+    client: DbClient = prisma,
   ): Promise<Partial<Record<OutfitOfferPayoutStatus, number>>> {
-    const grouped = await prisma.outfitOffer.groupBy({
+    const grouped = await client.outfitOffer.groupBy({
       by: ["payoutStatus"],
       where: { creatorId },
       _sum: { amount: true },
@@ -361,6 +362,20 @@ export const outfitOfferRepository = {
       _sum: { amount: true },
     });
     return _sum.amount ?? NOTHING;
+  },
+
+  async sumAvailablePayoutsForCreators(
+    creatorIds: string[],
+    client: DbClient = prisma,
+  ): Promise<Map<string, number>> {
+    const grouped = await client.outfitOffer.groupBy({
+      by: ["creatorId"],
+      where: { creatorId: { in: creatorIds }, payoutStatus: OutfitOfferPayoutStatus.AVAILABLE },
+      _sum: { amount: true },
+    });
+    return new Map(
+      grouped.map(({ creatorId, _sum }) => [creatorId, _sum.amount ?? NOTHING] as const),
+    );
   },
 
   async hasPayoutForCreator(creatorId: string): Promise<boolean> {

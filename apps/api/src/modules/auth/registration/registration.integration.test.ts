@@ -13,7 +13,10 @@ import {
 } from "#test/integration/auth-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 
-import { REGISTER_IP_RATE_LIMIT_MAX_REQUESTS } from "../auth.constants.js";
+import {
+  REGISTER_IP_RATE_LIMIT_MAX_REQUESTS,
+  VERIFY_EMAIL_IP_RATE_LIMIT_MAX_REQUESTS,
+} from "../auth.constants.js";
 
 describe("POST /api/auth/register", () => {
   it("creates an unverified user and returns their id", async () => {
@@ -81,7 +84,33 @@ describe("POST /api/auth/register", () => {
   });
 });
 
+describe.each(["/api/auth/register/brand", "/api/auth/register/admin"])("POST %s", (path) => {
+  it("rate limits repeated attempts from the same ip", async () => {
+    for (let attempt = 0; attempt < REGISTER_IP_RATE_LIMIT_MAX_REQUESTS; attempt += 1) {
+      const response = await request(testApp).post(path).send({});
+      expect(response.status).toBe(422);
+    }
+
+    const limited = await request(testApp).post(path).send({});
+
+    expect(limited.status).toBe(429);
+    expect(limited.body.code).toBe("RATE_LIMITED");
+  });
+});
+
 describe("POST /api/auth/verify-email", () => {
+  it("rate limits repeated verification attempts from the same ip", async () => {
+    for (let attempt = 0; attempt < VERIFY_EMAIL_IP_RATE_LIMIT_MAX_REQUESTS; attempt += 1) {
+      const response = await request(testApp).post("/api/auth/verify-email").send({});
+      expect(response.status).toBe(422);
+    }
+
+    const limited = await request(testApp).post("/api/auth/verify-email").send({});
+
+    expect(limited.status).toBe(429);
+    expect(limited.body.code).toBe("RATE_LIMITED");
+  });
+
   it("marks the user's email verified", async () => {
     const { user } = await createUser({ emailVerified: false });
     const token = mintPurposeToken(user.id, TokenPurpose.EMAIL_VERIFICATION);

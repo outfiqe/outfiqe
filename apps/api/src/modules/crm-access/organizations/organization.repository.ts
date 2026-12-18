@@ -2,9 +2,12 @@ import { addDays } from "date-fns/addDays";
 
 import { TENANT_ORGANIZATION_SCOPE } from "#constants/organization.constants.js";
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import { DEFAULT_PIPELINE_STAGES } from "#modules/crm-pipeline/crm-pipeline.constants.js";
+import type { DbClient } from "#types/db.types.js";
 
 import {
+  BRAND_WORKSPACE_ROLE_PERMISSIONS,
   BUILT_IN_ROLE_NAME,
   BUILT_IN_ROLE_PERMISSIONS,
   CRM_TRIAL_LENGTH_DAYS,
@@ -16,6 +19,36 @@ import type {
   OrganizationRecord,
 } from "../crm-access.types.js";
 
+const organizationListInclude = {
+  linkedBrand: { select: { name: true } },
+  subscription: { select: { status: true } },
+  _count: { select: { memberships: true } },
+} as const;
+
+const toOrganizationListItems = async (
+  organizations: Prisma.OrganizationGetPayload<{ include: typeof organizationListInclude }>[],
+): Promise<OrganizationListItem[]> => {
+  const ownerMemberships = await prisma.membership.findMany({
+    where: {
+      id: {
+        in: organizations.flatMap(({ superAdminMembershipId }) =>
+          superAdminMembershipId ? [superAdminMembershipId] : [],
+        ),
+      },
+    },
+    select: { id: true, user: { select: { name: true } } },
+  });
+  const ownerNameByMembershipId = new Map(ownerMemberships.map(({ id, user }) => [id, user.name]));
+
+  return organizations.map(({ linkedBrand, subscription, _count, ...organization }) => ({
+    ...organization,
+    linkedBrandName: linkedBrand?.name ?? null,
+    subscriptionStatus: subscription?.status ?? null,
+    memberCount: _count.memberships,
+    ownerName: ownerNameByMembershipId.get(organization.superAdminMembershipId ?? "") ?? null,
+  }));
+};
+
 export const crmOrganizationRepository = {
   async listOrganizations(params: {
     cursor?: string;
@@ -26,104 +59,110 @@ export const crmOrganizationRepository = {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: params.limit + 1,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
-      include: {
-        linkedBrand: { select: { name: true } },
-        subscription: { select: { status: true } },
-        _count: { select: { memberships: true } },
-      },
+      include: organizationListInclude,
     });
-    const ownerMemberships = await prisma.membership.findMany({
-      where: {
-        id: {
-          in: organizations.flatMap(({ superAdminMembershipId }) =>
-            superAdminMembershipId ? [superAdminMembershipId] : [],
-          ),
-        },
-      },
-      select: { id: true, user: { select: { name: true } } },
-    });
-    const ownerNameByMembershipId = new Map(
-      ownerMemberships.map(({ id, user }) => [id, user.name]),
-    );
+    return toOrganizationListItems(organizations);
+  },
 
-    return organizations.map(({ linkedBrand, subscription, _count, ...organization }) => ({
-      ...organization,
-      linkedBrandName: linkedBrand?.name ?? null,
-      subscriptionStatus: subscription?.status ?? null,
-      memberCount: _count.memberships,
-      ownerName: ownerNameByMembershipId.get(organization.superAdminMembershipId ?? "") ?? null,
-    }));
+  async findOrganizationListItem(organizationId: string): Promise<OrganizationListItem | null> {
+    const organization = await prisma.organization.findFirst({
+      where: { id: organizationId, ...TENANT_ORGANIZATION_SCOPE },
+      include: organizationListInclude,
+    });
+    if (!organization) return null;
+
+    const [organizationListItem] = await toOrganizationListItems([organization]);
+    return organizationListItem ?? null;
   },
 
   async findPlatformOrganization(): Promise<OrganizationRecord | null> {
     return prisma.organization.findFirst({ where: { isPlatformOrg: true } });
   },
 
-  async findOrganizationByLinkedBrandId(brandId: string): Promise<OrganizationRecord | null> {
-    return prisma.organization.findUnique({ where: { linkedBrandId: brandId } });
+  async findOrganizationByLinkedBrandId(
+    brandId: string,
+    client: DbClient = prisma,
+  ): Promise<OrganizationRecord | null> {
+    return client.organization.findUnique({ where: { linkedBrandId: brandId } });
   },
 
   async findOrganizationBySubdomain(subdomain: string): Promise<OrganizationRecord | null> {
     return prisma.organization.findUnique({ where: { subdomain } });
   },
 
-  async findOrganizationById(organizationId: string): Promise<OrganizationRecord | null> {
-    return prisma.organization.findUnique({ where: { id: organizationId } });
+  async findOrganizationById(
+    organizationId: string,
+    client: DbClient = prisma,
+  ): Promise<OrganizationRecord | null> {
+    return client.organization.findUnique({ where: { id: organizationId } });
+  },
+
+  async createOrganizationWithClient(
+    tx: DbClient,
+    input: CreateOrganizationParams,
+  ): Promise<{ organization: OrganizationRecord; membership: MembershipRecord }> {
+    const organization = await tx.organization.create({
+      data: {
+        name: input.name,
+        subdomain: input.subdomain,
+        linkedBrandId: input.linkedBrandId ?? null,
+        trialEndsAt:
+          input.startsTrial === false ? null : addDays(new Date(), CRM_TRIAL_LENGTH_DAYS),
+      },
+    });
+
+    const roleDefinitions = [
+      ...Object.entries(BUILT_IN_ROLE_PERMISSIONS),
+      ...(input.linkedBrandId ? Object.entries(BRAND_WORKSPACE_ROLE_PERMISSIONS) : []),
+    ];
+
+    let adminRoleId: string | undefined;
+    for (const [roleName, permissionKeys] of roleDefinitions) {
+      const role = await tx.role.create({
+        data: {
+          organizationId: organization.id,
+          name: roleName,
+          isBuiltIn: true,
+          permissions: { create: permissionKeys.map((permissionKey) => ({ permissionKey })) },
+        },
+      });
+      if (roleName === BUILT_IN_ROLE_NAME.ADMIN) adminRoleId = role.id;
+    }
+    if (!adminRoleId) throw new Error("built-in Admin role was not created");
+
+    await tx.pipelineStage.createMany({
+      data: DEFAULT_PIPELINE_STAGES.map((stage) => ({
+        organizationId: organization.id,
+        name: stage.name,
+        sortOrder: stage.sortOrder,
+        isWon: stage.isWon,
+        isLost: stage.isLost,
+      })),
+    });
+
+    const membership = await tx.membership.create({
+      data: {
+        userId: input.superAdminUserId,
+        organizationId: organization.id,
+        roleId: adminRoleId,
+        status: "ACTIVE",
+      },
+    });
+
+    const superAdminOrganization = await tx.organization.update({
+      where: { id: organization.id },
+      data: { superAdminMembershipId: membership.id },
+    });
+
+    return { organization: superAdminOrganization, membership };
   },
 
   async createOrganization(
     input: CreateOrganizationParams,
   ): Promise<{ organization: OrganizationRecord; membership: MembershipRecord }> {
-    return prisma.$transaction(async (tx) => {
-      const organization = await tx.organization.create({
-        data: {
-          name: input.name,
-          subdomain: input.subdomain,
-          linkedBrandId: input.linkedBrandId ?? null,
-          trialEndsAt: addDays(new Date(), CRM_TRIAL_LENGTH_DAYS),
-        },
-      });
-
-      let adminRoleId: string | undefined;
-      for (const [roleName, permissionKeys] of Object.entries(BUILT_IN_ROLE_PERMISSIONS)) {
-        const role = await tx.role.create({
-          data: {
-            organizationId: organization.id,
-            name: roleName,
-            isBuiltIn: true,
-            permissions: { create: permissionKeys.map((permissionKey) => ({ permissionKey })) },
-          },
-        });
-        if (roleName === BUILT_IN_ROLE_NAME.ADMIN) adminRoleId = role.id;
-      }
-      if (!adminRoleId) throw new Error("built-in Admin role was not created");
-
-      await tx.pipelineStage.createMany({
-        data: DEFAULT_PIPELINE_STAGES.map((stage) => ({
-          organizationId: organization.id,
-          name: stage.name,
-          sortOrder: stage.sortOrder,
-          isWon: stage.isWon,
-          isLost: stage.isLost,
-        })),
-      });
-
-      const membership = await tx.membership.create({
-        data: {
-          userId: input.superAdminUserId,
-          organizationId: organization.id,
-          roleId: adminRoleId,
-          status: "ACTIVE",
-        },
-      });
-
-      const superAdminOrganization = await tx.organization.update({
-        where: { id: organization.id },
-        data: { superAdminMembershipId: membership.id },
-      });
-
-      return { organization: superAdminOrganization, membership };
-    });
+    return prisma.$transaction((tx) =>
+      crmOrganizationRepository.createOrganizationWithClient(tx, input),
+    );
   },
 
   async updateOrganizationName(organizationId: string, name: string): Promise<OrganizationRecord> {

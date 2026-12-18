@@ -16,11 +16,13 @@ import { useReportContent } from "./useReportContent";
 import { useReportTag } from "./useReportTag";
 import { useSaveLook } from "./useSaveLook";
 
-const STAFF_CANNOT_LIKE_MESSAGE =
-  "Staff accounts can't cheriq drops — this keeps trending and payouts based on real audience activity.";
+const WORK_ACCOUNT_CANNOT_SAVE_MESSAGE = "Staff and rider accounts can't stash drops.";
+
+const WORK_ACCOUNT_CANNOT_LIKE_MESSAGE =
+  "Staff and rider accounts can't cheriq drops — this keeps trending and payouts based on real audience activity.";
 
 export const usePostCardState = ({ id, creator, caption, taggedProducts }: FeedPost) => {
-  const { state, isStaff } = useAuth();
+  const { state, isWorkAccount } = useAuth();
   const { isAuthenticated, gated } = useExploreAuthGate();
   const likeMutation = useLikeLook();
   const saveMutation = useSaveLook();
@@ -33,7 +35,8 @@ export const usePostCardState = ({ id, creator, caption, taggedProducts }: FeedP
   const hasTaggedProducts = taggedProducts.length > 0;
 
   const isOwnPost = state.user?.id === creator.id;
-  const likeDisabledReason = isStaff ? STAFF_CANNOT_LIKE_MESSAGE : undefined;
+  const likeDisabledReason = isWorkAccount ? WORK_ACCOUNT_CANNOT_LIKE_MESSAGE : undefined;
+  const saveDisabledReason = isWorkAccount ? WORK_ACCOUNT_CANNOT_SAVE_MESSAGE : undefined;
 
   const { comments, draft, setDraft, submitComment } = useLookComments(id, commentsOpen);
 
@@ -50,8 +53,9 @@ export const usePostCardState = ({ id, creator, caption, taggedProducts }: FeedP
   return {
     isAuthenticated,
     isOwnPost,
-    isStaff,
+    isWorkAccount,
     likeDisabledReason,
+    saveDisabledReason,
     taggedProducts,
     gated,
     likeMutation,

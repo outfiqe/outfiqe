@@ -16,6 +16,7 @@ const pickupLocation: PickupLocation = {
   contactPhone: "+9779812345678",
   address: "Jhamsikhel Road",
   landmark: null,
+  locationId: "location-lalitpur",
   city: "Lalitpur",
   countryCode: "NP",
   latitude: 27.6766,
@@ -44,9 +45,16 @@ describe("pickup location form conversion", () => {
     expect(toPickupLocationFormValues(pickupLocation)).toMatchObject({
       label: "Studio",
       landmark: "",
+      location: { locationId: "location-lalitpur", label: "Lalitpur" },
       mapPin: "27.6766, 85.3132",
       openingNote: "",
     });
+  });
+
+  it("asks for a place again on a location saved before places existed", () => {
+    expect(
+      toPickupLocationFormValues({ ...pickupLocation, locationId: null }).location,
+    ).toBeUndefined();
   });
 
   it("starts empty for a new location", () => {
@@ -60,7 +68,7 @@ describe("pickup location form conversion", () => {
         contactName: "Studio Manager",
         contactPhone: "9812345678",
         address: "Jhamsikhel Road",
-        city: "Lalitpur",
+        location: { locationId: "location-lalitpur", label: "Lalitpur" },
         landmark: "",
         mapPin: "27.6766, 85.3132",
         openingNote: "",
@@ -70,7 +78,7 @@ describe("pickup location form conversion", () => {
       contactName: "Studio Manager",
       contactPhone: "9812345678",
       address: "Jhamsikhel Road",
-      city: "Lalitpur",
+      locationId: "location-lalitpur",
       landmark: null,
       openingNote: null,
       latitude: 27.6766,

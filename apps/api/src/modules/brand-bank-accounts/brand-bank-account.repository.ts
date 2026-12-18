@@ -8,9 +8,6 @@ import type {
   CreateBrandBankAccountRepositoryInput,
 } from "./brand-bank-account.types.js";
 
-const DEFAULT_NOT_CHANGED = false;
-const DEFAULT_CHANGED = true;
-
 const withBankName = { bank: { select: { name: true } } };
 
 const flattenBankName = <T extends { bank: { name: string } }>({
@@ -77,21 +74,27 @@ export const brandBankAccountRepository = {
     return prisma.brandBankAccount.findUnique({ where: { id } });
   },
 
-  async setDefault(brandId: string, id: string): Promise<boolean> {
-    return prisma.$transaction(async (tx) => {
-      const owned = await tx.brandBankAccount.findFirst({
-        where: { id, brandId },
-        select: { id: true },
-      });
-      if (!owned) return DEFAULT_NOT_CHANGED;
-
-      await tx.brandBankAccount.updateMany({
-        where: { brandId, isDefault: true },
-        data: { isDefault: false },
-      });
-      await tx.brandBankAccount.update({ where: { id }, data: { isDefault: true } });
-      return DEFAULT_CHANGED;
+  async setDefault(
+    client: DbClient,
+    brandId: string,
+    id: string,
+  ): Promise<{ bankName: string; accountNumberLast4: string; wasDefault: boolean } | null> {
+    const owned = await client.brandBankAccount.findFirst({
+      where: { id, brandId },
+      select: { accountNumberLast4: true, isDefault: true, bank: { select: { name: true } } },
     });
+    if (!owned) return null;
+
+    await client.brandBankAccount.updateMany({
+      where: { brandId, isDefault: true },
+      data: { isDefault: false },
+    });
+    await client.brandBankAccount.update({ where: { id }, data: { isDefault: true } });
+    return {
+      bankName: owned.bank.name,
+      accountNumberLast4: owned.accountNumberLast4,
+      wasDefault: owned.isDefault,
+    };
   },
 
   async verify(id: string, adminId: string): Promise<boolean> {

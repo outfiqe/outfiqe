@@ -2,6 +2,7 @@ import type { AdminPageSkeletonSpec } from "./adminPageSkeleton.types";
 import { brandTenantsPageSkeletonSpecs } from "./brandTenantsPageSkeletonSpecs";
 import { catalogPageSkeletonSpecs } from "./catalogPageSkeletonSpecs";
 import { commercePageSkeletonSpecs } from "./commercePageSkeletonSpecs";
+import { compliancePageSkeletonSpecs } from "./compliancePageSkeletonSpecs";
 import { financePageSkeletonSpecs } from "./financePageSkeletonSpecs";
 import { growthPageSkeletonSpecs } from "./growthPageSkeletonSpecs";
 import { moderationPageSkeletonSpecs } from "./moderationPageSkeletonSpecs";
@@ -84,6 +85,7 @@ export const ADMIN_PAGE_SKELETON_SPECS: Record<string, AdminPageSkeletonSpec> = 
   ...catalogPageSkeletonSpecs,
   ...commercePageSkeletonSpecs,
   ...moderationPageSkeletonSpecs,
+  ...compliancePageSkeletonSpecs,
   ...financePageSkeletonSpecs,
   ...growthPageSkeletonSpecs,
   ...brandTenantsPageSkeletonSpecs,

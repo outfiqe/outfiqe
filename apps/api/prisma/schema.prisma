@@ -50,6 +50,7 @@ model User {
   updatedAt               DateTime      @updatedAt @map("updated_at")
 
   memberships                              BrandMembership[]
+  brandActivityEntries                     BrandActivityLog[]          @relation("BrandActivityActor")
   refreshTokens                            RefreshToken[]
   reviewedApplications                     BrandApplication[]          @relation("BrandApplicationReviewer")
   approvedInvites                          BrandInvite[]               @relation("BrandInviteApprover")
@@ -137,6 +138,7 @@ model User {
   revokedBrandCommissionExemptions         BrandCommissionExemption[]  @relation("BrandCommissionExemptionRevokedBy")
   crmMemberships                           Membership[]
   sentOrganizationInvites                  OrganizationInvite[]        @relation("OrganizationInviteSender")
+  grantedWorkspaceTrials                   Organization[]              @relation("WorkspaceTrialGrantedBy")
   imageProcessingAssets                    ImageProcessingAsset[]      @relation("ImageProcessingAssetOwner")
   avatarImageAssetId                       String?                     @map("avatar_image_asset_id") @db.Uuid
   avatarImageAsset                         ImageProcessingAsset?       @relation("UserAvatarImage", fields: [avatarImageAssetId], references: [id], onDelete: SetNull)
@@ -175,6 +177,11 @@ model User {
   voidedRiderEarnings                      RiderEarning[]              @relation("RiderEarningVoider")
   partnerStatusImports                     PartnerStatusImport[]       @relation("PartnerStatusImportUploader")
   decidedBrandUnavailables                 BrandUnavailableRequest[]   @relation("BrandUnavailableDecider")
+  policyAcceptances                        PolicyAcceptance[]          @relation("PolicyAcceptanceUser")
+  reviewedBrandVerifications               BrandVerification[]         @relation("BrandVerificationReviewer")
+  accountClosureRequests                   AccountClosureRequest[]     @relation("AccountClosureRequester")
+  closedIdentity                           ClosedAccountIdentity?
+  resolvedAccountClosureRequests           AccountClosureRequest[]     @relation("AccountClosureResolver")
 
   @@index([isCreator, creatorStatus, followerCount])
   @@index([handle(ops: raw("gin_trgm_ops"))], type: Gin, map: "users_handle_trgm_idx")
@@ -196,6 +203,9 @@ enum AccountStatus {
   ACTIVE
   SUSPENDED
   BANNED
+  CLOSURE_REQUESTED
+  ERASURE_PENDING
+  ERASED
 }
 
 enum CreatorStatus {
@@ -277,14 +287,20 @@ model BrandApplication {
   instagram      String
   makesOwnPieces MakesOwnPieces         @map("makes_own_pieces")
   city           String?
+  locationId     String?                @map("location_id") @db.Uuid
+  location       Location?              @relation(fields: [locationId], references: [id], onDelete: Restrict)
   status         BrandApplicationStatus @default(PENDING)
   reviewedAt     DateTime?              @map("reviewed_at")
   reviewedById   String?                @map("reviewed_by_id") @db.Uuid
   reviewedBy     User?                  @relation("BrandApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   createdAt      DateTime               @default(now()) @map("created_at")
 
+  acceptedPolicyVersionIds String[]  @default([]) @map("accepted_policy_version_ids") @db.Uuid
+  acceptedPoliciesAt       DateTime? @map("accepted_policies_at")
+
   brand Brand?
 
+  @@index([locationId])
   @@map("brand_applications")
 }
 
@@ -327,12 +343,14 @@ model Brand {
   suspendedBy         String?       @map("suspended_by") @db.Uuid
   suspensionReason    String?       @map("suspension_reason")
   suspensionExpiresAt DateTime?     @map("suspension_expires_at")
+  sellingHeldAt       DateTime?     @map("selling_held_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   invites                  BrandInvite[]
   memberships              BrandMembership[]
+  activityEntries          BrandActivityLog[]
   trustedCreators          BrandTrustedCreator[]
   products                 Product[]
   sponsoredBadges          Badge[]
@@ -352,6 +370,8 @@ model Brand {
   logisticsAlerts          LogisticsAlert[]
   fulfilmentIncidents      BrandFulfilmentIncident[]
   brandReturns             BrandReturn[]
+  verification             BrandVerification?
+  policyAcceptances        PolicyAcceptance[]
 
   @@index([bannerImageAssetId])
   @@index([avatarImageAssetId])
@@ -361,24 +381,30 @@ model Brand {
 }
 
 model Product {
-  id            String        @id @default(uuid()) @db.Uuid
-  brandId       String        @map("brand_id") @db.Uuid
-  brand         Brand         @relation(fields: [brandId], references: [id], onDelete: Cascade)
-  name          String
-  price         Int
-  productTypeId String        @map("product_type_id") @db.Uuid
-  productType   ProductType   @relation(fields: [productTypeId], references: [id])
-  categories    Category[]
-  imageUrl      String?       @map("image_url")
-  lowStock      Boolean       @default(false) @map("low_stock")
-  status        ProductStatus @default(PENDING)
-  reviewedAt    DateTime?     @map("reviewed_at")
-  reviewedById  String?       @map("reviewed_by_id") @db.Uuid
-  reviewedBy    User?         @relation("ProductReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  createdAt     DateTime      @default(now()) @map("created_at")
-  updatedAt     DateTime      @updatedAt @map("updated_at")
-  wornByCount   Int           @default(0) @map("worn_by_count")
-  deletedAt     DateTime?     @map("deleted_at")
+  id               String        @id @default(uuid()) @db.Uuid
+  brandId          String        @map("brand_id") @db.Uuid
+  brand            Brand         @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  name             String
+  price            Int
+  productTypeId    String        @map("product_type_id") @db.Uuid
+  productType      ProductType   @relation(fields: [productTypeId], references: [id])
+  categories       Category[]
+  imageUrl         String?       @map("image_url")
+  lowStock         Boolean       @default(false) @map("low_stock")
+  status           ProductStatus @default(PENDING)
+  reviewedAt       DateTime?     @map("reviewed_at")
+  reviewedById     String?       @map("reviewed_by_id") @db.Uuid
+  reviewedBy       User?         @relation("ProductReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  wornByCount      Int           @default(0) @map("worn_by_count")
+  deletedAt        DateTime?     @map("deleted_at")
+  description      String?
+  material         String?
+  countryOfOrigin  String?       @map("country_of_origin")
+  careInstructions String?       @map("care_instructions")
+  warrantyTerms    String?       @map("warranty_terms")
+  manufacturerName String?       @map("manufacturer_name")
 
   sizeStandardId String?            @map("size_standard_id") @db.Uuid
   sizeStandard   BrandSizeStandard? @relation(fields: [sizeStandardId], references: [id], onDelete: SetNull)
@@ -829,6 +855,7 @@ model CreatorLook {
   saveCount           Int        @default(0) @map("save_count")
   viewCount           Int        @default(0) @map("view_count")
   deletedAt           DateTime?  @map("deleted_at")
+  erasedAt            DateTime?  @map("erased_at")
   createdAt           DateTime   @default(now()) @map("created_at")
 
   taggedProducts       CreatorLookProduct[]
@@ -1025,6 +1052,7 @@ model CreatorLookComment {
   body            String
   replyCount      Int                  @default(0) @map("reply_count")
   deletedAt       DateTime?            @map("deleted_at")
+  erasedAt        DateTime?            @map("erased_at")
   createdAt       DateTime             @default(now()) @map("created_at")
   creatorLook     CreatorLook          @relation(fields: [creatorLookId], references: [id], onDelete: Cascade)
   user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1042,6 +1070,7 @@ enum ContentReportTarget {
   OUTFIT_BUILD
   OUTFIT_BUILD_COMMENT
   OUTFIT_PHOTO
+  PRODUCT
 }
 
 enum ContentReportReason {
@@ -1053,6 +1082,7 @@ enum ContentReportReason {
   SCAM_OR_MISLEADING
   INTELLECTUAL_PROPERTY
   OTHER
+  COUNTERFEIT
 }
 
 enum ContentReportStatus {
@@ -1080,6 +1110,40 @@ model ContentReport {
   @@index([status, createdAt])
   @@index([targetType, targetId])
   @@map("content_reports")
+}
+
+enum ModerationDecision {
+  REMOVE_CONTENT
+  DISMISS
+}
+
+enum ModerationDecidedBy {
+  MODERATOR
+  SYSTEM
+  UNKNOWN
+}
+
+model ModerationRecord {
+  id            String              @id @default(uuid()) @db.Uuid
+  reportId      String              @unique @map("report_id") @db.Uuid
+  targetType    ContentReportTarget @map("target_type")
+  targetId      String              @map("target_id") @db.Uuid
+  reportReason  ContentReportReason @map("report_reason")
+  reportNote    String?             @map("report_note")
+  reportedAt    DateTime            @map("reported_at")
+  decision      ModerationDecision
+  decisionNote  String?             @map("decision_note")
+  decidedAt     DateTime            @map("decided_at")
+  decidedBy     ModerationDecidedBy @map("decided_by")
+  decidedById   String?             @map("decided_by_id") @db.Uuid
+  targetExisted Boolean?            @map("target_existed")
+  isBackfilled  Boolean             @default(false) @map("is_backfilled")
+  purgeAfter    DateTime?           @map("purge_after")
+  createdAt     DateTime            @default(now()) @map("created_at")
+
+  @@index([targetType, targetId])
+  @@index([decidedAt])
+  @@map("moderation_records")
 }
 
 model CreatorLookHashtag {
@@ -1188,6 +1252,7 @@ enum PostLayout {
   PORTRAIT
   SQUARE
   TALL
+  LANDSCAPE
 }
 
 model BrandMembership {
@@ -1204,6 +1269,80 @@ model BrandMembership {
 enum BrandRole {
   OWNER
   STAFF
+}
+
+enum BrandActivityAction {
+  PRODUCT_CREATED
+  PRODUCT_UPDATED
+  PRODUCT_PRICE_CHANGED
+  PRODUCT_DELETED
+  PRODUCT_SIZE_CHART_CHANGED
+  DISCOUNT_SET
+  DISCOUNT_UPDATED
+  DISCOUNT_REMOVED
+  STOCK_ADJUSTED
+  SIZE_STANDARD_CREATED
+  SIZE_STANDARD_UPDATED
+  SIZE_STANDARD_ARCHIVED
+  ORDER_ADVANCED
+  ORDER_CANCELLATION_REQUESTED
+  ORDER_ITEMS_REPORTED_UNAVAILABLE
+  ORDER_MARKED_READY_FOR_PICKUP
+  RETURN_CONFIRMED
+  PICKUP_LOCATION_CREATED
+  PICKUP_LOCATION_UPDATED
+  PICKUP_LOCATION_MADE_DEFAULT
+  PICKUP_LOCATION_REMOVED
+  TAG_APPROVED
+  TAG_REJECTED
+  OUTFIT_OFFER_ACCEPTED
+  OUTFIT_OFFER_DECLINED
+  OUTFIT_OFFER_SENT
+  OUTFIT_OFFER_CANCELLED
+  STAFF_INVITED
+  STAFF_INVITE_REVOKED
+  STAFF_REMOVED
+  STAFF_ROLE_CHANGED
+  ROLE_CREATED
+  ROLE_UPDATED
+  ROLE_DELETED
+  BANK_ACCOUNT_ADDED
+  BANK_ACCOUNT_MADE_DEFAULT
+  WITHDRAWAL_REQUESTED
+  BRAND_PROFILE_UPDATED
+  WORKSPACE_CREATED
+  STAFF_JOINED
+  STAFF_REACTIVATED
+  DATA_EXPORTED
+  PERMISSION_DENIED
+}
+
+enum BrandActivityOutcome {
+  SUCCESS
+  DENIED
+}
+
+model BrandActivityLog {
+  id                  String               @id @default(uuid()) @db.Uuid
+  brandId             String               @map("brand_id") @db.Uuid
+  brand               Brand                @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  actorUserId         String?              @map("actor_user_id") @db.Uuid
+  actor               User?                @relation("BrandActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorBrandRole      BrandRole            @map("actor_brand_role")
+  action              BrandActivityAction
+  outcome             BrandActivityOutcome @default(SUCCESS)
+  attemptedPermission String?              @map("attempted_permission")
+  targetType          String               @map("target_type")
+  targetId            String?              @map("target_id") @db.Uuid
+  changes             Json                 @default("{}")
+  ipAddress           String?              @map("ip_address")
+  createdAt           DateTime             @default(now()) @map("created_at")
+
+  @@index([brandId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([brandId, actorUserId, createdAt])
+  @@index([brandId, action, createdAt])
+  @@index([createdAt])
+  @@map("brand_activity_logs")
 }
 
 model AdminInvite {
@@ -1228,16 +1367,19 @@ model AdminInvite {
 // ---------------------------------------------------------------------------
 
 model Cart {
-  id                String   @id @default(uuid()) @db.Uuid
-  userId            String   @unique @map("user_id") @db.Uuid
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @unique @map("user_id") @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   city              String?
-  appliedCouponCode String?  @map("applied_coupon_code")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  locationId        String?   @map("location_id") @db.Uuid
+  location          Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  appliedCouponCode String?   @map("applied_coupon_code")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   items CartItem[]
 
+  @@index([locationId])
   @@map("carts")
 }
 
@@ -1415,30 +1557,33 @@ enum DeliveryFailureReason {
 model Order {
   id     String @id @default(uuid()) @db.Uuid
   userId String @map("user_id") @db.Uuid
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  fullName    String  @map("full_name")
+  fullName    String    @map("full_name")
   phone       String
-  phoneE164   String? @map("phone_e164")
+  phoneE164   String?   @map("phone_e164")
   address     String
   city        String
+  locationId  String?   @map("location_id") @db.Uuid
+  location    Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
   landmark    String?
   region      String?
-  postalCode  String? @map("postal_code")
-  countryCode String  @default("NP") @map("country_code") @db.Char(2)
-  currency    String  @default("NPR") @db.Char(3)
+  postalCode  String?   @map("postal_code")
+  countryCode String    @default("NP") @map("country_code") @db.Char(2)
+  currency    String    @default("NPR") @db.Char(3)
 
   paymentMethod     PaymentMethod          @map("payment_method")
   paymentStatus     PaymentStatus          @default(INITIATED) @map("payment_status")
   fulfilmentStatus  FulfilmentStatus       @default(PLACED) @map("fulfilment_status")
   fulfilmentSummary OrderFulfilmentSummary @default(UNFULFILLED) @map("fulfilment_summary")
 
-  subtotal              Int
-  deliveryFee           Int @map("delivery_fee")
-  codFee                Int @default(0) @map("cod_fee")
-  total                 Int
-  platformDiscountTotal Int @default(0) @map("platform_discount_total")
-  brandDiscountTotal    Int @default(0) @map("brand_discount_total")
+  subtotal                  Int
+  deliveryFee               Int  @map("delivery_fee")
+  codFee                    Int  @default(0) @map("cod_fee")
+  total                     Int
+  gatewayFeeRateBasisPoints Int? @map("gateway_fee_rate_basis_points")
+  platformDiscountTotal     Int  @default(0) @map("platform_discount_total")
+  brandDiscountTotal        Int  @default(0) @map("brand_discount_total")
 
   /**
    * Set when a gateway payment settles as PAID but the atomic stock
@@ -1471,6 +1616,7 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([paymentMethod, createdAt])
+  @@index([locationId])
   @@map("orders")
 }
 
@@ -1546,7 +1692,7 @@ model Hub {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  pickupZones      HubPickupZone[]
+  pickupCoverage   HubPickupCoverage[]
   fulfilmentGroups OrderFulfilmentGroup[]
   shipments        Shipment[]
   riderInvites     RiderInvite[]
@@ -1554,44 +1700,46 @@ model Hub {
   riderTasks       RiderTask[]
   bagTagBatches    BagTagBatch[]
   partnerAccounts  DeliveryPartnerAccount[]
-  partnerZones     DeliveryPartnerZone[]
+  partnerCoverage  DeliveryPartnerCoverage[]
   brandReturns     BrandReturn[]
   logisticsAlerts  LogisticsAlert[]
 
   @@map("hubs")
 }
 
-model HubPickupZone {
-  id             String       @id @default(uuid()) @db.Uuid
-  hubId          String       @map("hub_id") @db.Uuid
-  hub            Hub          @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  deliveryZoneId String       @map("delivery_zone_id") @db.Uuid
-  deliveryZone   DeliveryZone @relation(fields: [deliveryZoneId], references: [id], onDelete: Cascade)
+model HubPickupCoverage {
+  id         String   @id @default(uuid()) @db.Uuid
+  hubId      String   @map("hub_id") @db.Uuid
+  hub        Hub      @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  locationId String   @map("location_id") @db.Uuid
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  isExcluded Boolean  @default(false) @map("is_excluded")
 
   createdAt DateTime @default(now()) @map("created_at")
 
-  @@unique([hubId, deliveryZoneId])
-  @@index([deliveryZoneId])
-  @@map("hub_pickup_zones")
+  @@unique([hubId, locationId])
+  @@index([locationId])
+  @@map("hub_pickup_coverage")
 }
 
 model BrandPickupLocation {
-  id               String   @id @default(uuid()) @db.Uuid
-  brandId          String   @map("brand_id") @db.Uuid
-  brand            Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  id               String    @id @default(uuid()) @db.Uuid
+  brandId          String    @map("brand_id") @db.Uuid
+  brand            Brand     @relation(fields: [brandId], references: [id], onDelete: Cascade)
   label            String
-  contactName      String   @map("contact_name")
-  contactPhoneE164 String   @map("contact_phone_e164")
+  contactName      String    @map("contact_name")
+  contactPhoneE164 String    @map("contact_phone_e164")
   address          String
   landmark         String?
   city             String
-  cityNormalized   String   @map("city_normalized")
-  countryCode      String   @map("country_code") @db.Char(2)
-  latitude         Decimal? @db.Decimal(9, 6)
-  longitude        Decimal? @db.Decimal(9, 6)
-  openingNote      String?  @map("opening_note")
-  isDefault        Boolean  @default(false) @map("is_default")
-  isActive         Boolean  @default(true) @map("is_active")
+  locationId       String?   @map("location_id") @db.Uuid
+  location         Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  countryCode      String    @map("country_code") @db.Char(2)
+  latitude         Decimal?  @db.Decimal(9, 6)
+  longitude        Decimal?  @db.Decimal(9, 6)
+  openingNote      String?   @map("opening_note")
+  isDefault        Boolean   @default(false) @map("is_default")
+  isActive         Boolean   @default(true) @map("is_active")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1600,7 +1748,7 @@ model BrandPickupLocation {
   riderTasks       RiderTask[]
 
   @@index([brandId, isActive])
-  @@index([cityNormalized])
+  @@index([locationId])
   @@map("brand_pickup_locations")
 }
 
@@ -1696,12 +1844,13 @@ model DeliveryPartner {
   referencePattern        String?                    @map("reference_pattern")
   codRemittanceDays       Int                        @default(7) @map("cod_remittance_days")
   trackingUrlTemplate     String?                    @map("tracking_url_template")
+  standardParcelFee       Int?                       @map("standard_parcel_fee")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   accounts        DeliveryPartnerAccount[]
-  zones           DeliveryPartnerZone[]
+  coverage        DeliveryPartnerCoverage[]
   statusMappings  DeliveryPartnerStatusMap[]
   bookings        ShipmentPartnerBooking[]
   statusImports   PartnerStatusImport[]
@@ -1733,22 +1882,23 @@ model DeliveryPartnerAccount {
   @@map("delivery_partner_accounts")
 }
 
-model DeliveryPartnerZone {
-  id             String          @id @default(uuid()) @db.Uuid
-  partnerId      String          @map("partner_id") @db.Uuid
-  partner        DeliveryPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
-  hubId          String          @map("hub_id") @db.Uuid
-  hub            Hub             @relation(fields: [hubId], references: [id], onDelete: Cascade)
-  deliveryZoneId String          @map("delivery_zone_id") @db.Uuid
-  deliveryZone   DeliveryZone    @relation(fields: [deliveryZoneId], references: [id], onDelete: Cascade)
-  priority       Int             @default(0)
-  isActive       Boolean         @default(true) @map("is_active")
+model DeliveryPartnerCoverage {
+  id         String          @id @default(uuid()) @db.Uuid
+  partnerId  String          @map("partner_id") @db.Uuid
+  partner    DeliveryPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  hubId      String          @map("hub_id") @db.Uuid
+  hub        Hub             @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  locationId String          @map("location_id") @db.Uuid
+  location   Location        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  isExcluded Boolean         @default(false) @map("is_excluded")
+  priority   Int             @default(0)
 
   createdAt DateTime @default(now()) @map("created_at")
 
-  @@unique([partnerId, hubId, deliveryZoneId])
-  @@index([hubId, deliveryZoneId, isActive])
-  @@map("delivery_partner_zones")
+  @@unique([partnerId, hubId, locationId])
+  @@index([hubId, locationId])
+  @@index([locationId])
+  @@map("delivery_partner_coverage")
 }
 
 model DeliveryPartnerStatusMap {
@@ -1781,6 +1931,7 @@ model ShipmentPartnerBooking {
   partnerLabelUrl    String?                   @map("partner_label_url")
   partnerTrackingUrl String?                   @map("partner_tracking_url")
   partnerFee         Int?                      @map("partner_fee")
+  standardParcelFee  Int?                      @map("standard_parcel_fee")
   failureReason      String?                   @map("failure_reason")
   bookingAttempts    Int                       @default(0) @map("booking_attempts")
   lastAttemptAt      DateTime?                 @map("last_attempt_at")
@@ -1859,18 +2010,21 @@ model SavedAddress {
   userId String @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  label     String?
-  fullName  String  @map("full_name")
-  phone     String
-  address   String
-  city      String
-  landmark  String?
-  isDefault Boolean @default(false) @map("is_default")
+  label      String?
+  fullName   String    @map("full_name")
+  phone      String
+  address    String
+  city       String
+  locationId String?   @map("location_id") @db.Uuid
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  landmark   String?
+  isDefault  Boolean   @default(false) @map("is_default")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([userId, isDefault])
+  @@index([locationId])
   @@map("saved_addresses")
 }
 
@@ -2091,7 +2245,7 @@ model CommissionTier {
 model CreatorCommission {
   id               String            @id @default(uuid()) @db.Uuid
   creatorId        String?           @map("creator_id") @db.Uuid
-  creator          User?             @relation("CreatorCommissions", fields: [creatorId], references: [id], onDelete: Cascade)
+  creator          User?             @relation("CreatorCommissions", fields: [creatorId], references: [id], onDelete: Restrict)
   recipientBrandId String?           @map("recipient_brand_id") @db.Uuid
   recipientBrand   Brand?            @relation("BrandBuildCommissions", fields: [recipientBrandId], references: [id], onDelete: Cascade)
   orderItemId      String            @map("order_item_id") @db.Uuid
@@ -2123,11 +2277,17 @@ model CreatorCommission {
   // deleted, so a creator's dashboard can explain a missing earning instead
   // of it silently vanishing.
   voidedReason String?   @map("voided_reason")
+  heldAt       DateTime? @map("held_at")
+  heldReason   String?   @map("held_reason")
+
+  heldForClosureRequestId String?                @map("held_for_closure_request_id") @db.Uuid
+  heldForClosureRequest   AccountClosureRequest? @relation("ClosureHeldCommissions", fields: [heldForClosureRequestId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now()) @map("created_at")
 
   ledgerEntry WithdrawRequestLedgerEntry?
 
+  @@index([heldForClosureRequestId])
   @@index([creatorId, status])
   @@index([recipientBrandId, status])
   @@index([orderItemId])
@@ -2196,25 +2356,23 @@ model DeliveryZone {
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
-  cities         DeliveryZoneCity[]
-  history        DeliveryZoneHistory[]
-  hubPickupZones HubPickupZone[]
-  partnerZones   DeliveryPartnerZone[]
+  locations DeliveryZoneLocation[]
+  history   DeliveryZoneHistory[]
 
   @@map("delivery_zones")
 }
 
-model DeliveryZoneCity {
-  id             String       @id @default(uuid()) @db.Uuid
-  zoneId         String       @map("zone_id") @db.Uuid
-  zone           DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
-  city           String
-  cityNormalized String       @map("city_normalized")
-  countryCode    String       @default("NP") @map("country_code") @db.Char(2)
+model DeliveryZoneLocation {
+  id         String       @id @default(uuid()) @db.Uuid
+  zoneId     String       @map("zone_id") @db.Uuid
+  zone       DeliveryZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  locationId String       @map("location_id") @db.Uuid
+  location   Location     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now()) @map("created_at")
 
-  @@unique([countryCode, cityNormalized])
+  @@unique([locationId])
   @@index([zoneId])
-  @@map("delivery_zone_cities")
+  @@map("delivery_zone_locations")
 }
 
 model DeliveryZoneHistory {
@@ -2562,6 +2720,8 @@ enum NotificationType {
   LOGISTICS_STAFF_ALERT
   LOGISTICS_BRAND_NOTICE
   ORDER_DELIVERY_LATE
+  BRAND_STAFF_CHANGED
+  BRAND_STAFF_PRICE_DROP
 }
 
 enum NotificationEntityType {
@@ -2733,7 +2893,7 @@ model NepalBank {
 model BankAccount {
   id                      String    @id @default(uuid()) @db.Uuid
   userId                  String    @map("user_id") @db.Uuid
-  user                    User      @relation("BankAccountOwner", fields: [userId], references: [id], onDelete: Cascade)
+  user                    User      @relation("BankAccountOwner", fields: [userId], references: [id], onDelete: Restrict)
   bankId                  String    @map("bank_id") @db.Uuid
   bank                    NepalBank @relation(fields: [bankId], references: [id])
   accountName             String    @map("account_name")
@@ -2856,12 +3016,13 @@ model BrandBankAccountAccessLog {
 }
 
 model PlatformCommissionRule {
-  id          String   @id @default(uuid()) @db.Uuid
-  isActive    Boolean  @default(true) @map("is_active")
-  updatedById String?  @map("updated_by_id") @db.Uuid
-  updatedBy   User?    @relation("PlatformCommissionRuleUpdatedBy", fields: [updatedById], references: [id])
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id                String   @id @default(uuid()) @db.Uuid
+  isActive          Boolean  @default(true) @map("is_active")
+  minimumFeePerUnit Int      @default(0) @map("minimum_fee_per_unit")
+  updatedById       String?  @map("updated_by_id") @db.Uuid
+  updatedBy         User?    @relation("PlatformCommissionRuleUpdatedBy", fields: [updatedById], references: [id])
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
 
   tiers   PlatformCommissionTier[]
   payouts BrandPayout[]
@@ -2982,14 +3143,19 @@ enum WithdrawRequestStatus {
   REJECTED
 }
 
+enum WithdrawRequestSource {
+  STANDARD
+  ACCOUNT_CLOSURE
+}
+
 model WithdrawRequest {
   id            String            @id @default(uuid()) @db.Uuid
   ownerType     WithdrawOwnerType @map("owner_type")
   requestedById String            @map("requested_by_id") @db.Uuid
-  requestedBy   User              @relation("WithdrawRequestSubmitter", fields: [requestedById], references: [id], onDelete: Cascade)
+  requestedBy   User              @relation("WithdrawRequestSubmitter", fields: [requestedById], references: [id], onDelete: Restrict)
 
   creatorId String? @map("creator_id") @db.Uuid
-  creator   User?   @relation("WithdrawRequestCreatorOwner", fields: [creatorId], references: [id], onDelete: Cascade)
+  creator   User?   @relation("WithdrawRequestCreatorOwner", fields: [creatorId], references: [id], onDelete: Restrict)
   brandId   String? @map("brand_id") @db.Uuid
   brand     Brand?  @relation("WithdrawRequestBrandOwner", fields: [brandId], references: [id], onDelete: Cascade)
 
@@ -3002,7 +3168,9 @@ model WithdrawRequest {
   policy   WithdrawPolicy @relation(fields: [policyId], references: [id])
 
   amount          Int
+  claimedAmount   Int?                  @map("claimed_amount")
   status          WithdrawRequestStatus @default(PENDING)
+  source          WithdrawRequestSource @default(STANDARD)
   rejectionReason String?               @map("rejection_reason")
   referenceNote   String?               @map("reference_note")
 
@@ -3278,6 +3446,7 @@ model Outfit {
   commentCount         Int              @default(0) @map("comment_count")
   madePublicAt         DateTime?        @map("made_public_at")
   removedAt            DateTime?        @map("removed_at")
+  erasedAt             DateTime?        @map("erased_at")
   createdAt            DateTime         @default(now()) @map("created_at")
   updatedAt            DateTime         @updatedAt @map("updated_at")
 
@@ -3335,6 +3504,7 @@ model OutfitComment {
   body            String
   replyCount      Int             @default(0) @map("reply_count")
   deletedAt       DateTime?       @map("deleted_at")
+  erasedAt        DateTime?       @map("erased_at")
   createdAt       DateTime        @default(now()) @map("created_at")
   outfit          Outfit          @relation(fields: [outfitId], references: [id], onDelete: Cascade)
   user            User            @relation("OutfitComments", fields: [userId], references: [id], onDelete: Cascade)
@@ -3582,6 +3752,12 @@ model Organization {
   isPlatformOrg          Boolean   @default(false) @map("is_platform_org")
   plan                   String    @default("trial")
   trialEndsAt            DateTime? @map("trial_ends_at")
+  trialStaffSeats        Int?      @map("trial_staff_seats")
+  trialGrantedById       String?   @map("trial_granted_by_id") @db.Uuid
+  trialGrantedBy         User?     @relation("WorkspaceTrialGrantedBy", fields: [trialGrantedById], references: [id], onDelete: SetNull)
+  trialGrantedAt         DateTime? @map("trial_granted_at")
+  trialEndedEarlyAt      DateTime? @map("trial_ended_early_at")
+  trialSeatsTrimmedAt    DateTime? @map("trial_seats_trimmed_at")
   superAdminMembershipId String?   @unique @map("super_admin_membership_id") @db.Uuid
   linkedBrandId          String?   @unique @map("linked_brand_id") @db.Uuid
   linkedBrand            Brand?    @relation(fields: [linkedBrandId], references: [id], onDelete: SetNull)
@@ -3653,7 +3829,7 @@ model Deal {
   partnerCreator    User          @relation("DealPartnerCreator", fields: [partnerCreatorId], references: [id], onDelete: Cascade)
   status            DealStatus    @default(OPEN)
   closedAt          DateTime?     @map("closed_at")
-  stageEnteredAt DateTime @default(now()) @map("stage_entered_at")
+  stageEnteredAt    DateTime      @default(now()) @map("stage_entered_at")
   createdAt         DateTime      @default(now()) @map("created_at")
   updatedAt         DateTime      @updatedAt @map("updated_at")
 
@@ -4146,6 +4322,9 @@ model ImageProcessingAsset {
   encodedVariants      Json?                       @map("encoded_variants")
   thumbnailStorageKey  String?                     @map("thumbnail_storage_key")
   lqip                 String?
+  width                Int?
+  height               Int?
+  sourceUrl            String?                     @map("source_url")
   optimizeCompletedAt  DateTime?                   @map("optimize_completed_at")
   thumbnailCompletedAt DateTime?                   @map("thumbnail_completed_at")
   errorMessage         String?                     @map("error_message")
@@ -4468,6 +4647,7 @@ enum OrderRefundCause {
   CUSTOMER_REFUSED
   STAFF_ADJUSTMENT
   PARTNER_FAILED
+  SOLD_OUT_AT_PAYMENT
 }
 
 enum OrderRefundStatus {
@@ -4525,14 +4705,15 @@ model OrderRefund {
 }
 
 model OrderRefundLine {
-  id          String      @id @default(uuid()) @db.Uuid
-  refundId    String      @map("refund_id") @db.Uuid
-  refund      OrderRefund @relation(fields: [refundId], references: [id], onDelete: Cascade)
-  orderItemId String      @map("order_item_id") @db.Uuid
-  orderItem   OrderItem   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  qty         Int
-  amount      Int
-  couponShare Int         @default(0) @map("coupon_share")
+  id               String      @id @default(uuid()) @db.Uuid
+  refundId         String      @map("refund_id") @db.Uuid
+  refund           OrderRefund @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  orderItemId      String      @map("order_item_id") @db.Uuid
+  orderItem        OrderItem   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  qty              Int
+  amount           Int
+  couponShare      Int         @default(0) @map("coupon_share")
+  coveredByOutfiqe Boolean     @default(false) @map("covered_by_outfiqe")
 
   @@unique([refundId, orderItemId])
   @@index([orderItemId])
@@ -4838,4 +5019,376 @@ model LogisticsAlert {
   @@index([fulfilmentGroupId, alertType])
   @@index([shipmentId, alertType])
   @@map("logistics_alerts")
+}
+
+enum LocationLevel {
+  PROVINCE
+  DISTRICT
+  MUNICIPALITY
+  AREA
+}
+
+enum LocalLevelCategory {
+  METROPOLITAN_CITY
+  SUB_METROPOLITAN_CITY
+  MUNICIPALITY
+  RURAL_MUNICIPALITY
+}
+
+model Location {
+  id                String              @id @default(uuid()) @db.Uuid
+  countryCode       String              @map("country_code") @db.Char(2)
+  level             LocationLevel
+  parentId          String?             @map("parent_id") @db.Uuid
+  name              String
+  shortName         String              @map("short_name")
+  nameNe            String?             @map("name_ne")
+  nameNormalized    String              @map("name_normalized")
+  sourceCode        String?             @map("source_code")
+  category          LocalLevelCategory?
+  ancestorIds       String[]            @default([]) @map("ancestor_ids") @db.Uuid
+  isActive          Boolean             @default(true) @map("is_active")
+  isDeliveryEnabled Boolean             @default(true) @map("is_delivery_enabled")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  parent   Location?  @relation("LocationHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children Location[] @relation("LocationHierarchy")
+
+  deliveryZoneLocation DeliveryZoneLocation?
+  hubPickupCoverage    HubPickupCoverage[]
+  partnerCoverage      DeliveryPartnerCoverage[]
+  carts                Cart[]
+  savedAddresses       SavedAddress[]
+  brandPickupLocations BrandPickupLocation[]
+  brandApplications    BrandApplication[]
+  orders               Order[]
+
+  @@unique([countryCode, sourceCode])
+  @@unique([parentId, nameNormalized])
+  @@index([countryCode, level])
+  @@index([parentId])
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "locations_name_normalized_trgm_idx")
+  @@index([ancestorIds], type: Gin, map: "locations_ancestor_ids_idx")
+  @@map("locations")
+}
+
+enum PolicyDocumentType {
+  TERMS_OF_SERVICE
+  PRIVACY_POLICY
+  SELLER_AGREEMENT
+  CREATOR_TERMS
+  RETURNS_POLICY
+  SHIPPING_POLICY
+  COOKIE_POLICY
+  COMMUNITY_GUIDELINES
+}
+
+enum PolicyVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum PolicyAcceptanceSource {
+  REGISTRATION
+  SOCIAL_SIGN_IN
+  INVITE
+  PROMPT
+  SETTINGS
+  BRAND_APPLICATION
+}
+
+model PolicyVersion {
+  id                   String              @id @default(uuid()) @db.Uuid
+  documentType         PolicyDocumentType  @map("document_type")
+  versionNumber        Int                 @map("version_number")
+  title                String
+  body                 String
+  changeSummary        String?             @map("change_summary")
+  requiresReacceptance Boolean             @default(false) @map("requires_reacceptance")
+  status               PolicyVersionStatus @default(DRAFT)
+  effectiveAt          DateTime?           @map("effective_at")
+  publishedAt          DateTime?           @map("published_at")
+  publishedById        String?             @map("published_by_id") @db.Uuid
+  createdById          String              @map("created_by_id") @db.Uuid
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  acceptances PolicyAcceptance[]
+
+  @@unique([documentType, versionNumber])
+  @@map("policy_versions")
+}
+
+model PolicyAcceptance {
+  id              String                 @id @default(uuid()) @db.Uuid
+  policyVersionId String                 @map("policy_version_id") @db.Uuid
+  policyVersion   PolicyVersion          @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
+  userId          String                 @map("user_id") @db.Uuid
+  user            User                   @relation("PolicyAcceptanceUser", fields: [userId], references: [id], onDelete: Restrict)
+  brandId         String?                @map("brand_id") @db.Uuid
+  brand           Brand?                 @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  signatoryName   String?                @map("signatory_name")
+  signatoryRole   String?                @map("signatory_role")
+  source          PolicyAcceptanceSource
+  ipAddress       String?                @map("ip_address")
+  userAgent       String?                @map("user_agent")
+  acceptedAt      DateTime               @default(now()) @map("accepted_at")
+
+  @@index([userId, acceptedAt])
+  @@index([brandId])
+  @@index([policyVersionId])
+  @@index([acceptedAt])
+  @@map("policy_acceptances")
+}
+
+enum BrandVerificationStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+}
+
+enum BrandBusinessType {
+  SOLE_PROPRIETORSHIP
+  PARTNERSHIP
+  PRIVATE_LIMITED
+  PUBLIC_LIMITED
+  COOPERATIVE
+  OTHER
+}
+
+enum BrandVerificationDocumentKind {
+  BUSINESS_REGISTRATION
+  TAX_REGISTRATION
+  REPRESENTATIVE_AUTHORITY
+  OTHER
+}
+
+model BrandVerification {
+  id                    String                  @id @default(uuid()) @db.Uuid
+  brandId               String                  @unique @map("brand_id") @db.Uuid
+  brand                 Brand                   @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  status                BrandVerificationStatus @default(SUBMITTED)
+  legalName             String                  @map("legal_name")
+  businessType          BrandBusinessType       @map("business_type")
+  registrationNumber    String                  @map("registration_number")
+  registrationAuthority String                  @map("registration_authority")
+  panNumber             String                  @map("pan_number")
+  isVatRegistered       Boolean                 @default(false) @map("is_vat_registered")
+  vatNumber             String?                 @map("vat_number")
+  registeredAddress     String                  @map("registered_address")
+  representativeName    String                  @map("representative_name")
+  representativeRole    String                  @map("representative_role")
+  representativePhone   String                  @map("representative_phone")
+  representativeEmail   String                  @map("representative_email")
+  complaintContact      String                  @map("complaint_contact")
+  returnTerms           String                  @map("return_terms")
+  submittedAt           DateTime                @default(now()) @map("submitted_at")
+  reviewedAt            DateTime?               @map("reviewed_at")
+  reviewedById          String?                 @map("reviewed_by_id") @db.Uuid
+  reviewedBy            User?                   @relation("BrandVerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  rejectionReason       String?                 @map("rejection_reason")
+  approvalNote          String?                 @map("approval_note")
+  createdAt             DateTime                @default(now()) @map("created_at")
+  updatedAt             DateTime                @updatedAt @map("updated_at")
+
+  documents BrandVerificationDocument[]
+
+  @@index([status, submittedAt])
+  @@map("brand_verifications")
+}
+
+model BrandVerificationDocument {
+  id                  String                        @id @default(uuid()) @db.Uuid
+  brandVerificationId String                        @map("brand_verification_id") @db.Uuid
+  brandVerification   BrandVerification             @relation(fields: [brandVerificationId], references: [id], onDelete: Cascade)
+  kind                BrandVerificationDocumentKind
+  fileName            String                        @map("file_name")
+  mimeType            String                        @map("mime_type")
+  sizeBytes           Int                           @map("size_bytes")
+  content             Bytes
+  uploadedById        String                        @map("uploaded_by_id") @db.Uuid
+  createdAt           DateTime                      @default(now()) @map("created_at")
+  removedAt           DateTime?                     @map("removed_at")
+
+  @@index([brandVerificationId, removedAt])
+  @@map("brand_verification_documents")
+}
+
+enum AccountClosureSource {
+  SELF_SERVICE
+  FACEBOOK_DATA_DELETION
+}
+
+enum AccountClosureStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  REOPENED
+}
+
+model AccountClosureRequest {
+  id                     String                    @id @default(uuid()) @db.Uuid
+  userId                 String                    @map("user_id") @db.Uuid
+  user                   User                      @relation("AccountClosureRequester", fields: [userId], references: [id], onDelete: Restrict)
+  source                 AccountClosureSource
+  reason                 String?
+  status                 AccountClosureStatus      @default(PENDING)
+  confirmationCode       String                    @unique @map("confirmation_code")
+  requestedAt            DateTime                  @default(now()) @map("requested_at")
+  resolvedAt             DateTime?                 @map("resolved_at")
+  resolvedById           String?                   @map("resolved_by_id") @db.Uuid
+  resolvedBy             User?                     @relation("AccountClosureResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolutionNote         String?                   @map("resolution_note")
+  reopenableUntil        DateTime?                 @map("reopenable_until")
+  reopenedAt             DateTime?                 @map("reopened_at")
+  erasureClaimedAt       DateTime?                 @map("erasure_claimed_at")
+  erasureStatus          AccountErasureStatus?     @map("erasure_status")
+  reopenReminderSentAt   DateTime?                 @map("reopen_reminder_sent_at")
+  erasureNoticeSentAt    DateTime?                 @map("erasure_notice_sent_at")
+  erasureNoticeAttempts  Int                       @default(0) @map("erasure_notice_attempts")
+  forfeitedBalanceAmount Int?                      @map("forfeited_balance_amount")
+  balanceForfeitedAt     DateTime?                 @map("balance_forfeited_at")
+  heldCommissions        CreatorCommission[]       @relation("ClosureHeldCommissions")
+  erasureSteps           AccountErasureStep[]
+  queuedFiles            FileDeletionQueueEntry[]
+  closedIdentity         ClosedAccountIdentity?
+  externalDeletions      ExternalDeletionRequest[]
+
+  @@index([userId, requestedAt])
+  @@index([status, requestedAt])
+  @@map("account_closure_requests")
+}
+
+enum AccountErasureStepName {
+  PERSONAL_EXTRAS
+  CONTENT_POSTS
+  CONTENT_COMMENTS
+  CONTENT_REVIEWS
+  CONTENT_BUILDS
+  FILE_DELETION
+  CACHE_REFRESH
+  IDENTITY_RECORD
+  EXTERNAL_DELETION
+  FINALIZE
+}
+
+model AccountErasureStep {
+  id               String                 @id @default(uuid()) @db.Uuid
+  closureRequestId String                 @map("closure_request_id") @db.Uuid
+  closureRequest   AccountClosureRequest  @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
+  step             AccountErasureStepName
+  doneAt           DateTime?              @map("done_at")
+  attempts         Int                    @default(0)
+  lastError        String?                @map("last_error")
+  nextAttemptAt    DateTime?              @map("next_attempt_at")
+  alertedAt        DateTime?              @map("alerted_at")
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+
+  @@unique([closureRequestId, step])
+  @@index([doneAt, nextAttemptAt])
+  @@map("account_erasure_steps")
+}
+
+model FileDeletionQueueEntry {
+  id               String                 @id @default(uuid()) @db.Uuid
+  storageKey       String                 @unique @map("storage_key")
+  closureRequestId String?                @map("closure_request_id") @db.Uuid
+  closureRequest   AccountClosureRequest? @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
+  queuedAt         DateTime               @default(now()) @map("queued_at")
+  doneAt           DateTime?              @map("done_at")
+  attempts         Int                    @default(0)
+  lastError        String?                @map("last_error")
+
+  @@index([doneAt, queuedAt])
+  @@index([closureRequestId])
+  @@map("file_deletion_queue")
+}
+
+enum AccountErasureStatus {
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  FAILED
+}
+
+enum ExternalDeletionService {
+  POSTHOG
+}
+
+enum ExternalDeletionStatus {
+  PENDING
+  DONE
+  NOT_APPLICABLE
+}
+
+enum LegalHoldTarget {
+  CREATOR_LOOK
+  OUTFIT_BUILD
+  OUTFIT_PHOTO
+  USER
+}
+
+enum LegalHoldReason {
+  COPYRIGHT_COMPLAINT
+  FRAUD_INVESTIGATION
+  LEGAL_DEMAND
+  LIVE_DISPUTE
+}
+
+enum LegalHoldStatus {
+  ACTIVE
+  RELEASED
+}
+
+model ClosedAccountIdentity {
+  id               String                @id @default(uuid()) @db.Uuid
+  userId           String                @unique @map("user_id") @db.Uuid
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  closureRequestId String                @unique @map("closure_request_id") @db.Uuid
+  closureRequest   AccountClosureRequest @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
+  name             String
+  email            String
+  phone            String?
+  capturedAt       DateTime              @default(now()) @map("captured_at")
+  purgeAfter       DateTime?             @map("purge_after")
+
+  @@index([purgeAfter])
+  @@map("closed_account_identities")
+}
+
+model ExternalDeletionRequest {
+  id               String                  @id @default(uuid()) @db.Uuid
+  closureRequestId String                  @map("closure_request_id") @db.Uuid
+  closureRequest   AccountClosureRequest   @relation(fields: [closureRequestId], references: [id], onDelete: Restrict)
+  service          ExternalDeletionService
+  status           ExternalDeletionStatus  @default(PENDING)
+  attempts         Int                     @default(0)
+  lastError        String?                 @map("last_error")
+  doneAt           DateTime?               @map("done_at")
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+
+  @@unique([closureRequestId, service])
+  @@map("external_deletion_requests")
+}
+
+model LegalHold {
+  id           String          @id @default(uuid()) @db.Uuid
+  targetType   LegalHoldTarget @map("target_type")
+  targetId     String          @map("target_id") @db.Uuid
+  reason       LegalHoldReason
+  note         String
+  status       LegalHoldStatus @default(ACTIVE)
+  reviewDueAt  DateTime        @map("review_due_at")
+  createdById  String          @map("created_by_id") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at")
+  releasedAt   DateTime?       @map("released_at")
+  releasedById String?         @map("released_by_id") @db.Uuid
+  releaseNote  String?         @map("release_note")
+
+  @@index([targetType, targetId, status])
+  @@index([status, reviewDueAt])
+  @@map("legal_holds")
 }

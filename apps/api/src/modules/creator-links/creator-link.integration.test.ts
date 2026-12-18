@@ -4,6 +4,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { CLICK_TRACKING_LIMIT } from "#constants/request-limits.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
   CreatorLinkStatus,
@@ -166,5 +167,22 @@ describe("DELETE /api/creator-links/:id", () => {
     expect(response.status).toBe(HTTP_STATUS.OK);
     expect(response.body.data.id).not.toBe(oldLink.id);
     expect(response.body.data.status).toBe(CreatorLinkStatus.ACTIVE);
+  });
+});
+
+describe("POST /api/creator-links/:token/click limit", () => {
+  it("refuses a visitor who records clicks too quickly", async () => {
+    const recordClick = () =>
+      request(testApp)
+        .post("/api/creator-links/unknown-token/click")
+        .send({ sessionId: randomUUID() });
+
+    for (let sent = 0; sent < CLICK_TRACKING_LIMIT.MAX_REQUESTS; sent += 1) {
+      const response = await recordClick();
+      expect(response.status).not.toBe(HTTP_STATUS.TOO_MANY_REQUESTS);
+    }
+
+    const refused = await recordClick();
+    expect(refused.status).toBe(HTTP_STATUS.TOO_MANY_REQUESTS);
   });
 });

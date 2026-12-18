@@ -1,19 +1,25 @@
 import { subHours } from "date-fns/subHours";
 
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
 import {
+  BrandActivityAction,
   BrandReturnSource,
+  BrandReturnStatus,
   InventoryMovementKind,
   InventoryMovementSource,
   TrackingEventCode,
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
-import { requireBrandId } from "#lib/brand-guard.utils.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 import { productService } from "#modules/products/product.service.js";
 import { describeError } from "#redis/redis.utils.js";
 
@@ -69,6 +75,7 @@ const confirmInTransaction = async (
   tx: TransactionClient,
   brandReturn: BrandReturnToConfirmRecord,
   confirmation: { confirmedById: string | null; isAutoConfirmed: boolean },
+  actor: BrandActor | null,
 ): Promise<RecordTrackingEventOutcome | null> => {
   const confirmedAt = new Date();
   const isConfirmed = await logisticsBrandReturnRepository.markConfirmed(tx, {
@@ -82,6 +89,17 @@ const confirmInTransaction = async (
       "You can confirm a return once our rider has handed it to you.",
       HTTP_STATUS.CONFLICT,
     );
+  }
+  if (actor) {
+    await brandActivityRepository.insert(tx, {
+      brandId: brandReturn.brandId,
+      actor,
+      action: BrandActivityAction.RETURN_CONFIRMED,
+      target: { type: BRAND_ACTIVITY_TARGET_TYPE.RETURN, id: brandReturn.id },
+      changes: {
+        status: { from: BrandReturnStatus.DROPPED_OFF, to: BrandReturnStatus.CONFIRMED },
+      },
+    });
   }
   const resellableLines = brandReturn.lines
     .filter(({ resellableQty }) => resellableQty > NO_UNITS)
@@ -111,19 +129,20 @@ const confirmInTransaction = async (
 const confirmBrandReturn = async (
   brandReturn: BrandReturnToConfirmRecord,
   confirmation: { confirmedById: string | null; isAutoConfirmed: boolean },
+  actor: BrandActor | null,
 ) => {
   const pickupOutcome = await prisma.$transaction((tx) =>
-    confirmInTransaction(tx, brandReturn, confirmation),
+    confirmInTransaction(tx, brandReturn, confirmation, actor),
   );
   if (pickupOutcome) await logisticsTrackingService.announceStageChange(pickupOutcome);
 };
 
 export const logisticsBrandReturnService = {
   async listMyBrandReturns(
-    userId: string,
+    actor: BrandActor,
     { status, cursor, limit }: ListBrandReturnsQuery,
   ): Promise<{ items: BrandReturnView[]; nextCursor: string | null }> {
-    const brandId = await requireBrandId(userId);
+    const brandId = await requireBrandAccess(actor, BrandPermission.RETURNS_HANDLE);
     const brandReturns = await logisticsBrandReturnRepository.listForBrand({
       brandId,
       ...(status ? { status } : {}),
@@ -134,11 +153,18 @@ export const logisticsBrandReturnService = {
     return { items: items.map(toBrandReturnView), nextCursor };
   },
 
-  async confirmMyBrandReturn(userId: string, brandReturnId: string): Promise<BrandReturnView> {
-    const brandId = await requireBrandId(userId);
+  async confirmMyBrandReturn(actor: BrandActor, brandReturnId: string): Promise<BrandReturnView> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.RETURNS_HANDLE);
     const brandReturn = await logisticsBrandReturnRepository.findToConfirm(prisma, brandReturnId);
     if (brandReturn?.brandId !== brandId) throw brandReturnNotFoundError();
-    await confirmBrandReturn(brandReturn, { confirmedById: userId, isAutoConfirmed: false });
+    if (brandReturn.fulfilmentGroup.order.userId === actor.userId) {
+      return refuseSelfDealing(actor, brandId);
+    }
+    await confirmBrandReturn(
+      brandReturn,
+      { confirmedById: actor.userId, isAutoConfirmed: false },
+      actor,
+    );
     return requireBrandReturnView(brandReturnId);
   },
 
@@ -154,7 +180,11 @@ export const logisticsBrandReturnService = {
           brandReturnId,
         );
         if (brandReturn) {
-          await confirmBrandReturn(brandReturn, { confirmedById: null, isAutoConfirmed: true });
+          await confirmBrandReturn(
+            brandReturn,
+            { confirmedById: null, isAutoConfirmed: true },
+            null,
+          );
         }
       } catch (error) {
         logger.error(`Couldn't confirm brand return ${brandReturnId}: ${describeError(error)}`);

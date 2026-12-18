@@ -79,7 +79,7 @@ Same shape as brand registration, but for the `ADMIN` role, gated by a separatel
 **Technical:**
 
 1. Browser navigates to `GET /api/auth/oauth/:provider/start?redirect=<safe-path>`.
-2. `oauthService.startOAuthFlow` generates a PKCE verifier/challenge and an opaque `state`, stores `{intent: SIGN_IN, provider, codeVerifier, redirectAfter}` in Redis (~10 min TTL), and redirects to the provider's real authorization endpoint.
+2. `oauthService.startOAuthFlow` generates a PKCE verifier/challenge, a random browser secret and a `state` that is the secret's hash, stores `{intent: SIGN_IN, provider, codeVerifier, redirectAfter}` in Redis (~10 min TTL), sets the secret in a short-lived cookie that the callback must present, and redirects to the provider's real authorization endpoint.
 3. The provider redirects back to `GET /api/auth/oauth/:provider/callback?code=...&state=...`.
 4. The state is consumed (get-then-delete) and validated; the authorization code is exchanged with the provider (`providers/google.provider.ts` / `providers/facebook.provider.ts`), verifying the identity token/access token server-side.
 5. `resolveSignInIdentity` branches three ways:
@@ -98,7 +98,7 @@ Same shape as brand registration, but for the `ADMIN` role, gated by a separatel
 
 **User-facing:** an already-signed-in user visits Dashboard → Settings → Security, sees which providers are connected, and clicks "Connect" on one that isn't.
 
-**Technical:** navigates to `GET /api/auth/oauth/:provider/link/start` (`requireAuth`), which stores `{intent: LINK, provider, codeVerifier, linkForUserId}` instead of a sign-in state. The shared callback route detects `intent: LINK`, attaches the identity to `linkForUserId` (reviving a previously-disconnected identity if it's the same account's, rejecting with `409` if it belongs to someone else), and redirects back into Settings — no new session is issued, since the caller already has one.
+**Technical:** the web app calls `POST /api/auth/oauth/:provider/link/start` (`requireAuth`), which stores `{intent: LINK, provider, codeVerifier, linkForUserId}` instead of a sign-in state, sets the flow's browser cookie and returns `{ authorizationUrl }`; the app then sends the browser there. The shared callback route detects `intent: LINK`, attaches the identity to `linkForUserId` (reviving a previously-disconnected identity if it's the same account's, rejecting with `409` if it belongs to someone else), and redirects back into Settings — no new session is issued, since the caller already has one.
 
 ## 13. Disconnecting a provider
 

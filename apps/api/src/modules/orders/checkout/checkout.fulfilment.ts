@@ -4,7 +4,7 @@ import {
   PLATFORM_DEFAULT_COUNTRY_CODE,
   PLATFORM_DEFAULT_COUNTRY_SETTINGS,
 } from "#constants/country.constants.js";
-import { FulfilmentMode, PickupStatus } from "#generated/prisma/enums.js";
+import { PickupStatus } from "#generated/prisma/enums.js";
 import { toE164PhoneNumber } from "#lib/phone.utils.js";
 import { generateRandomCode } from "#lib/random-code.utils.js";
 import { calendarDateToUtcMidnight } from "#lib/working-days.utils.js";
@@ -12,10 +12,11 @@ import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.servi
 import { logisticsFlowService } from "#modules/logistics/flow/flow.service.js";
 
 import type { FulfilmentGroupSpec } from "../order.types.js";
+import { toCheckoutHubAssignments } from "./checkout.delivery-coverage.js";
 
 type CheckoutFulfilmentInput = {
   brandIds: string[];
-  city: string;
+  locationId: string;
   phone: string;
   orderPlacedAt: Date;
   requiresCashOnDelivery: boolean;
@@ -32,21 +33,20 @@ export type CheckoutFulfilmentPlan = {
 
 export const planCheckoutFulfilment = async ({
   brandIds,
-  city,
+  locationId,
   phone,
   orderPlacedAt,
   requiresCashOnDelivery,
 }: CheckoutFulfilmentInput): Promise<CheckoutFulfilmentPlan> => {
   const countryCode = PLATFORM_DEFAULT_COUNTRY_CODE;
-  const [assignments, deliveryEstimate] = await Promise.all([
-    logisticsFlowService.resolveFulfilmentAssignments({
+  const [deliveryCoverage, deliveryEstimate] = await Promise.all([
+    logisticsFlowService.resolveDeliveryCoverageForBrands({
       brandIds,
-      deliveryCity: city,
-      countryCode,
-      requiresCashOnDelivery,
+      deliveryLocationId: locationId,
     }),
-    deliveryZoneService.estimateDeliveryWindow(city, orderPlacedAt, countryCode),
+    deliveryZoneService.estimateDeliveryWindowForLocation(locationId, orderPlacedAt),
   ]);
+  const assignments = toCheckoutHubAssignments(deliveryCoverage, requiresCashOnDelivery);
 
   return {
     countryCode,
@@ -58,14 +58,11 @@ export const planCheckoutFulfilment = async ({
     promisedDeliveryBy: deliveryEstimate
       ? calendarDateToUtcMidnight(deliveryEstimate.latestDate)
       : null,
-    fulfilmentGroupSpecs: assignments.map((assignment) => {
-      const isHubFlow = assignment.fulfilmentMode === FulfilmentMode.OUTFIQE_LOGISTICS;
-      return {
-        ...assignment,
-        pickupStatus: isHubFlow ? PickupStatus.AWAITING_BRAND : null,
-        pickupStatusChangedAt: isHubFlow ? orderPlacedAt : null,
-        pickupCode: isHubFlow ? generateRandomCode(PICKUP_CODE_LENGTH) : null,
-      };
-    }),
+    fulfilmentGroupSpecs: assignments.map((assignment) => ({
+      ...assignment,
+      pickupStatus: PickupStatus.AWAITING_BRAND,
+      pickupStatusChangedAt: orderPlacedAt,
+      pickupCode: generateRandomCode(PICKUP_CODE_LENGTH),
+    })),
   };
 };

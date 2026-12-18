@@ -24,7 +24,9 @@ Used by both `bank-accounts` (creators) and `brand-bank-accounts` (brands).
   - `previewQr` returns what the form may fill in.
 - `bank-qr-verification.decoder.ts`: turns image bytes into QR text with `sharp` (EXIF rotation,
   shrinking, RGBA pixels) and `jsqr`. It tries a few passes (full size, higher contrast, smaller)
-  and stops at the first one that finds a code.
+  and stops at the first one that finds a code. It first requires a JPEG, PNG or WebP signature
+  (`#lib/image-type.utils.js`) and throws for anything else, which the service treats like any other
+  unreadable image.
 - `bank-qr-verification.reader.ts`: `readBankQr` works out which of the two formats below the QR
   text is in, and parses it.
 - `bank-qr-verification.account-json-parser.ts`: parses the bank account QR that Nepali mobile

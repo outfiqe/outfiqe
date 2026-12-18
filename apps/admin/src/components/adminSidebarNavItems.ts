@@ -2,15 +2,19 @@ import { type SidebarIcon, type SidebarNavItem } from "@outfiqe/components";
 import {
   Activity,
   Award,
+  BadgePercent,
   Banknote,
   BanknoteArrowUp,
   BarChart3,
   Bike,
   Blocks,
+  Briefcase,
   Building2,
   ClipboardList,
   CreditCard,
   Crown,
+  FileCheck,
+  FileText,
   Fingerprint,
   Flag,
   GalleryHorizontal,
@@ -26,6 +30,7 @@ import {
   LifeBuoy,
   ListChecks,
   MapPin,
+  MapPinned,
   Megaphone,
   MessageSquareWarning,
   Package,
@@ -34,6 +39,8 @@ import {
   Percent,
   PiggyBank,
   QrCode,
+  Ruler,
+  Scale,
   ScanLine,
   ScrollText,
   Settings2,
@@ -45,25 +52,34 @@ import {
   Siren,
   SlidersHorizontal,
   Star,
+  Store,
   Tags,
   TicketPercent,
   ToggleRight,
   TrendingUp,
+  TriangleAlert,
   Trophy,
   Truck,
   Undo2,
   UserCog,
   UserRound,
   Users,
+  UserX,
   VenetianMask,
   Wallet,
   Warehouse,
   Zap,
 } from "lucide-react";
 
+import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
+
 import { type PlatformNavGroupKey, type PlatformNavItem } from "./AdminSidebar.utils";
 
-type CrmSubItem = SidebarNavItem & { permissionKey: string | null; requiresLinkedBrand?: boolean };
+type CrmSubItem = SidebarNavItem & {
+  permissionKey: string | null;
+  requiresLinkedBrand?: boolean;
+  requiresWorkspaceOwner?: boolean;
+};
 
 export const CRM_SUB_ITEMS: CrmSubItem[] = [
   { id: "crm-overview", href: "/crm", label: "Overview", icon: LayoutGrid, permissionKey: null },
@@ -142,9 +158,110 @@ export const CRM_SUB_ITEMS: CrmSubItem[] = [
   },
 ];
 
+export const BRAND_SUB_ITEMS: CrmSubItem[] = [
+  {
+    id: "brand-overview",
+    href: "/brand",
+    label: "Overview",
+    icon: Store,
+    permissionKey: BRAND_PERMISSION.OVERVIEW_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-products",
+    href: "/brand/products",
+    label: "Products",
+    icon: Shirt,
+    permissionKey: BRAND_PERMISSION.PRODUCTS_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-discounts",
+    href: "/brand/discounts",
+    label: "Discounts",
+    icon: BadgePercent,
+    permissionKey: BRAND_PERMISSION.PRICES_MANAGE,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-size-standards",
+    href: "/brand/size-standards",
+    label: "Size standards",
+    icon: Ruler,
+    permissionKey: BRAND_PERMISSION.PRODUCTS_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-orders",
+    href: "/brand/orders",
+    label: "Orders",
+    icon: ShoppingBag,
+    permissionKey: BRAND_PERMISSION.ORDERS_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-returns",
+    href: "/brand/returns",
+    label: "Returns",
+    icon: Undo2,
+    permissionKey: BRAND_PERMISSION.RETURNS_HANDLE,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-pickup-locations",
+    href: "/brand/pickup-locations",
+    label: "Pickup locations",
+    icon: MapPin,
+    permissionKey: BRAND_PERMISSION.PICKUP_LOCATIONS_MANAGE,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-tag-reviews",
+    href: "/brand/tag-reviews",
+    label: "Tag reviews",
+    icon: Tags,
+    permissionKey: BRAND_PERMISSION.TAG_REVIEWS_MANAGE,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-outfit-offers",
+    href: "/brand/outfit-offers",
+    label: "Outfit offers",
+    icon: Handshake,
+    permissionKey: BRAND_PERMISSION.OUTFIT_OFFERS_MANAGE,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-earnings",
+    href: "/brand/earnings",
+    label: "Earnings",
+    icon: Wallet,
+    permissionKey: BRAND_PERMISSION.EARNINGS_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-staff",
+    href: "/brand/staff",
+    label: "Staff",
+    icon: UserCog,
+    permissionKey: null,
+    requiresLinkedBrand: true,
+    requiresWorkspaceOwner: true,
+  },
+  {
+    id: "brand-activity",
+    href: "/brand/activity",
+    label: "Activity",
+    icon: Activity,
+    permissionKey: BRAND_PERMISSION.ACTIVITY_LOG_VIEW,
+    requiresLinkedBrand: true,
+  },
+];
+
 export const toNavItem = ({
   permissionKey: _permissionKey,
   requiresLinkedBrand: _requiresLinkedBrand,
+  requiresWorkspaceOwner: _requiresWorkspaceOwner,
   ...item
 }: CrmSubItem): SidebarNavItem => item;
 
@@ -281,6 +398,45 @@ export const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
     group: "moderation",
   },
   {
+    id: "compliance",
+    href: "/compliance",
+    label: "Compliance",
+    icon: Scale,
+    group: "moderation",
+    items: [
+      {
+        id: "compliance-agreements",
+        href: "/compliance/agreements",
+        label: "Agreements",
+        icon: FileText,
+      },
+      {
+        id: "compliance-acceptances",
+        href: "/compliance/acceptances",
+        label: "Acceptance records",
+        icon: FileCheck,
+      },
+      {
+        id: "compliance-business-details",
+        href: "/compliance/business-details",
+        label: "Business details",
+        icon: Briefcase,
+      },
+      {
+        id: "compliance-selling-requirements",
+        href: "/compliance/selling-requirements",
+        label: "Selling requirements",
+        icon: Store,
+      },
+      {
+        id: "compliance-account-closures",
+        href: "/compliance/account-closures",
+        label: "Account closures",
+        icon: UserX,
+      },
+    ],
+  },
+  {
     id: "content-browser",
     href: "/content-browser",
     label: "Browse drops",
@@ -391,6 +547,20 @@ export const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
     label: "Delivery zones",
     icon: MapPin,
     group: "commerce",
+    items: [
+      {
+        id: "delivery-zones-locations",
+        href: "/delivery-zones/locations",
+        label: "Locations",
+        icon: MapPinned,
+      },
+      {
+        id: "delivery-zones-coverage-gaps",
+        href: "/delivery-zones/coverage-gaps",
+        label: "Coverage gaps",
+        icon: TriangleAlert,
+      },
+    ],
   },
   {
     id: "logistics",

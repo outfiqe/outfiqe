@@ -1,4 +1,5 @@
 import { IDEMPOTENCY_HEADER } from "@outfiqe/client";
+import type { OrderReceipt } from "@outfiqe/types";
 
 import { apiClient } from "@/shared/lib/apiClient";
 
@@ -21,6 +22,11 @@ import {
 } from "./trackingSchemas";
 
 export const ordersApi = {
+  async getReceipt(orderId: string): Promise<OrderReceipt> {
+    const res = await apiClient.get<OrderReceipt>(`/orders/${orderId}/receipt`);
+    return res.data;
+  },
+
   async get(orderId: string): Promise<Order> {
     const res = await apiClient.get<Order>(`/orders/${orderId}`);
     return orderSchema.parse(res.data);

@@ -7,8 +7,12 @@ import { requireActiveAuth } from "#middlewares/require-active-account.js";
 import { getAuthPrincipal } from "#middlewares/require-auth.js";
 import { requireRole } from "#middlewares/require-role.js";
 import { validate } from "#middlewares/validate.js";
+import { requireBrandWorker } from "#modules/crm-access/crm-access.middleware.js";
 import { platformGuards } from "#modules/platform-access/platform-access.guards.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
+import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
+import { orderCancellationRequestRoutes } from "./cancellation-requests/cancellation-request.routes.js";
 import { orderController } from "./order.controller.js";
 import {
   advanceBrandFulfilmentGroupSchema,
@@ -16,6 +20,7 @@ import {
   cancelMyOrderSchema,
   cancelOrderSchema,
   checkoutBodySchema,
+  checkoutDeliveryCoverageQuerySchema,
   fulfilmentGroupIdParamSchema,
   listAdminOrdersQuerySchema,
   listBrandFulfilmentGroupsQuerySchema,
@@ -49,6 +54,17 @@ const checkoutBurstRateLimit = rateLimit({
   message: "Too many checkout attempts. Please wait a moment and try again.",
 });
 
+const DELIVERY_COVERAGE_WINDOW_MS = millisecondsInMinute;
+const DELIVERY_COVERAGE_MAX_REQUESTS = 60;
+
+const deliveryCoverageRateLimit = rateLimit({
+  namespace: "checkout-delivery-coverage",
+  windowMs: DELIVERY_COVERAGE_WINDOW_MS,
+  max: DELIVERY_COVERAGE_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+  message: "Too many delivery checks. Please wait a moment and try again.",
+});
+
 const CANCEL_WINDOW_MS = millisecondsInHour;
 const CANCEL_MAX_REQUESTS = 10;
 
@@ -71,13 +87,14 @@ const brandFulfilmentRateLimit = rateLimit({
   message: "Too many shipment updates. Please wait a moment and try again.",
 });
 
-const requireBrandOwner = [...requireActiveAuth, requireRole(UserRole.BRAND_OWNER)];
+const requireBrandOwner = [...requireActiveAuth, requireBrandWorker];
 const requireShopper = [...requireActiveAuth, requireRole(UserRole.CUSTOMER)];
 
 export const orderRoutes = Router();
 
 orderRoutes.use(orderRefundRoutes);
 orderRoutes.use(orderUnavailableItemRoutes);
+orderRoutes.use(orderCancellationRequestRoutes);
 
 /*
   Static/prefixed paths first — Express would otherwise never reach them once the
@@ -95,6 +112,13 @@ orderRoutes.get(
   ...platformGuards.ordersRead,
   validate({ params: orderIdParamSchema }),
   orderController.getAdmin,
+);
+
+orderRoutes.get(
+  "/admin/:orderId/receipt",
+  ...platformGuards.ordersRead,
+  validate({ params: orderIdParamSchema }),
+  orderController.getReceiptAdmin,
 );
 
 orderRoutes.patch(
@@ -148,9 +172,18 @@ orderRoutes.post(
   orderController.requestMyBrandFulfilmentGroupCancellation,
 );
 
+orderRoutes.get(
+  "/checkout/delivery-coverage",
+  ...requireShopper,
+  deliveryCoverageRateLimit,
+  validate({ query: checkoutDeliveryCoverageQuerySchema }),
+  orderController.getCheckoutDeliveryCoverage,
+);
+
 orderRoutes.post(
   "/checkout",
   ...requireShopper,
+  requireAcceptedPolicies([POLICY_AUDIENCE.USER]),
   checkoutBurstRateLimit,
   checkoutRateLimit,
   validate({ body: checkoutBodySchema }),
@@ -169,6 +202,13 @@ orderRoutes.get(
   ...requireShopper,
   validate({ params: orderIdParamSchema }),
   orderController.get,
+);
+
+orderRoutes.get(
+  "/:orderId/receipt",
+  ...requireShopper,
+  validate({ params: orderIdParamSchema }),
+  orderController.getReceipt,
 );
 
 orderRoutes.post(

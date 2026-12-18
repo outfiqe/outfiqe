@@ -25,6 +25,8 @@ mark-paid`, `PUT /admin/policy` (versioned — creates a new active row for the 
   ledger rows it pays out), and the status-change event. Its integration test sits beside it.
 - `withdraw.repository.ts` — Prisma queries scoped by `OwnerContext` (`creatorId` or `brandId`,
   never both) for the user-facing side; unscoped admin queries/transitions for the review queue.
+- `withdraw.balance.ts` — `getAvailableLedgerBalance`, the one computation of what an owner can
+  still withdraw, also used by the account closure check.
 - `withdraw.constants.ts` — `DEFAULT_WITHDRAW_POLICY`, the code-level fallback values per
   `ownerType` (see Non-obvious rationale).
 - `withdraw.window.utils.ts` — pure window-math for `MONTHLY`/`WEEKLY`/`CUSTOM_DAYS`, no I/O.
@@ -60,7 +62,7 @@ and sees it move through their request history with a status badge. Admin review
     sold.
   - Anyone else gets `403` (`NOT_A_CREATOR`) on `GET /eligibility`, `POST /requests` and
     `GET /requests`.
-    The `BUSINESS` side still goes through `requireBrandId`. `GET /policy` is not gated — it
+    The `BUSINESS` side still goes through `requireBrandOwnership` (owner-only). `GET /policy` is not gated — it
     returns only the public fee/window schedule and takes no user context.
 - **A brand's balance includes its Build commission.** When someone on a build is a brand owner,
   that share is a `CreatorCommission` row with `recipientBrandId` (see `../commissions/README.md`).
@@ -71,6 +73,8 @@ UNDER_REVIEW, APPROVED))`. A `PAID` request doesn't need subtracting separately 
   ledger rows are no longer `AVAILABLE` by the time it's `PAID` (see the admin-review chunk), so
   they fall out of the `AVAILABLE` sum on their own. This is a **hard rule**, not a policy knob:
   balance is only ever what's `AVAILABLE`, regardless of what a policy's min/max says.
+- The request transaction first makes a no-op write to the requester's user row and refuses a closed
+  account with `ACCOUNT_CLOSED`, so a withdrawal cannot be filed while the account closes.
 - **The ledger-balance read and the withdraw-request-creation transaction are deliberately split.**
   `getAvailableLedgerBalance` (reading `CreatorCommission`/`BrandPayout`) runs _outside_ the
   `Serializable` transaction; only the withdraw-request-specific reads (active policy, attempts
@@ -117,6 +121,15 @@ UNDER_REVIEW, APPROVED))`. A `PAID` request doesn't need subtracting separately 
   `WHERE status = AVAILABLE` guard somehow raced. If the claim can't find enough rows, the whole
   transaction aborts with `INSUFFICIENT_LEDGER_ROWS` (`409`) and the request stays `APPROVED` —
   no silent partial payout; an admin has to reject or adjust.
+- **A claimed row can be worth more than the withdrawal, and the difference stays spendable.**
+  Money rows are never split, so `mark-paid` stores the total of the rows it claimed in
+  `WithdrawRequest.claimedAmount`. `sumUnspentClaimedAmount` (claimed minus paid out, over `PAID`
+  requests) is part of the owner's balance, and the next `mark-paid` spends it before claiming new
+  rows, sometimes claiming none. `mark-paid` runs `Serializable` so two payments to one owner
+  cannot both spend the same leftover. The migration filled `claimedAmount` for requests paid
+  earlier, which returned past leftovers to those balances. The muse and brand earning summaries
+  add the leftover to "available" and take it off "paid"; the rider earnings summary and the admin
+  financial rollup still count each claimed row in full.
 - **`WithdrawRequest.paidById` exists separately from `reviewedById`** — `reviewedById` is stamped
   by whichever admin action moved the request to `APPROVED` or `REJECTED`; `paidById` is stamped
   by whichever admin executed `mark-paid`. Two different actions, two different actors to audit,
@@ -158,3 +171,15 @@ NOTHING` never raises, so the losing side of a concurrent first-insert just fall
   Reference/config data this module actually depends on ships via migration instead (see above),
   never via the seed script — that split is what makes "was this environment ever seeded"
   irrelevant to whether withdrawals work.
+
+- **A withdraw request has a `source`.** `STANDARD` requests follow the policy. `ACCOUNT_CLOSURE`
+  is the final payout staff create for a pending account closure
+  (`POST /api/platform/account-closure-requests/:requestId/final-payout`, see `account-privacy`).
+  It covers the whole payable balance, skips the minimum, window, attempt limit and cooldown, and
+  then follows the normal approval and mark-paid steps. The source is shown in the admin withdraw
+  list. `getPayableBalance` and `getPayableCreatorBalances` (`withdraw.balance.ts`) are the single
+  definition of what a person can still withdraw; account closure reuses them.
+
+## Brand activity log
+
+A brand's withdrawal request (`WITHDRAWAL_REQUESTED`: amount and the last four digits of the payout account) is recorded in the brand activity log (see `../brand-activity/README.md`) inside the serializable request transaction, so a failed entry rolls the request back. A muse's withdrawal writes no brand entry. Admin approve, reject and mark-paid are platform actions and are audited elsewhere.

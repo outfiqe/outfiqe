@@ -62,7 +62,7 @@ export type BankQrPreview = {
 };
 
 export type BankAccountQrCheckFields = BankQrCheckForSave & {
-  qrCheckedAt: Date;
+  qrCheckedAt: Date | null;
   isVerified: boolean;
   verifiedAt: Date | null;
   verificationMethod: BankAccountVerificationMethod | null;

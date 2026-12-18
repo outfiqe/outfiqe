@@ -32,6 +32,11 @@ const requireBlockableTarget = async (targetId: string) => {
   return target;
 };
 
+const UNREACHABLE_WORK_ROLES: ReadonlySet<UserRole> = new Set([
+  UserRole.TENANT_STAFF,
+  UserRole.RIDER,
+]);
+
 const computeChatAvailability = async (
   callerId: string,
   recipientId: string,
@@ -49,7 +54,7 @@ const computeChatAvailability = async (
   if (caller.role === UserRole.ADMIN || recipient.role === UserRole.ADMIN) {
     return { isAvailable: true };
   }
-  if (caller.role === UserRole.TENANT_STAFF || recipient.role === UserRole.TENANT_STAFF) {
+  if (UNREACHABLE_WORK_ROLES.has(caller.role) || UNREACHABLE_WORK_ROLES.has(recipient.role)) {
     return { isAvailable: false, reason: ChatUnavailableReason.RECIPIENT_UNREACHABLE };
   }
 

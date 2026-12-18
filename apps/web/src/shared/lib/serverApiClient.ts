@@ -3,6 +3,7 @@ import "server-only";
 import type { ApiErrorEnvelope, ApiSuccessEnvelope } from "@outfiqe/types";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
+const CSRF_TOKEN_HEADER_NAME = "X-CSRF-Token";
 
 export class ServerApiError extends Error {
   code: string;
@@ -20,6 +21,7 @@ type ServerRequestOptions = {
   method?: "GET" | "POST";
   body?: unknown;
   cookie?: string;
+  csrfToken?: string;
   accessToken?: string;
   revalidateSeconds?: number;
   cacheTags?: string[];
@@ -27,7 +29,15 @@ type ServerRequestOptions = {
 
 export const serverApiRequest = async <T>(
   path: string,
-  { method, body, cookie, accessToken, revalidateSeconds, cacheTags }: ServerRequestOptions = {},
+  {
+    method,
+    body,
+    cookie,
+    csrfToken,
+    accessToken,
+    revalidateSeconds,
+    cacheTags,
+  }: ServerRequestOptions = {},
 ): Promise<T> => {
   const isCacheable = revalidateSeconds !== undefined;
 
@@ -47,6 +57,7 @@ export const serverApiRequest = async <T>(
     headers: {
       "Content-Type": "application/json",
       ...(cookie ? { Cookie: cookie } : {}),
+      ...(csrfToken ? { [CSRF_TOKEN_HEADER_NAME]: csrfToken } : {}),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,

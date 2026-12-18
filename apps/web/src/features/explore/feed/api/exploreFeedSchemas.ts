@@ -10,6 +10,7 @@ const contentReportTargetValues = [
   "OUTFIT_BUILD",
   "OUTFIT_BUILD_COMMENT",
   "OUTFIT_PHOTO",
+  "PRODUCT",
 ] satisfies ContentReportTarget[];
 const contentReportReasonValues = [
   "SPAM",
@@ -19,6 +20,7 @@ const contentReportReasonValues = [
   "VIOLENCE_OR_DANGEROUS_ACTS",
   "SCAM_OR_MISLEADING",
   "INTELLECTUAL_PROPERTY",
+  "COUNTERFEIT",
   "OTHER",
 ] satisfies ContentReportReason[];
 
@@ -78,6 +80,7 @@ export const feedPostSchema = z.object({
   imageUrl: z.string(),
   images: z.array(z.string()),
   image: responsiveImageSchema.nullish(),
+  photos: z.array(responsiveImageSchema).default([]),
   layout: z.enum(POST_LAYOUT_VALUES),
   caption: z.string().nullable(),
   likeCount: z.number(),
@@ -137,9 +140,9 @@ export type FeedCommentReply = z.infer<typeof commentReplySchema>;
 
 export const commentSchema = z.object({
   id: z.string(),
-  userId: z.string(),
+  userId: z.string().nullable(),
   userName: z.string(),
-  userHandle: z.string(),
+  userHandle: z.string().nullable(),
   userAvatarUrl: z.string().nullable(),
   body: z.string(),
   createdAt: z.string(),

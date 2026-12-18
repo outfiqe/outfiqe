@@ -68,6 +68,13 @@ to the bare API origin (`https://api.<domain>`) drops the `/api` path segment th
 mounted under, so every call 404s and the auth gate falls into a redirect loop with the web
 login.
 
+`vercel.json` sets the security response headers (`X-Content-Type-Options`, `Referrer-Policy`,
+`X-Frame-Options`, `Permissions-Policy`, HSTS). Keep each value identical to what
+`apps/web/next.config.ts` sends for `/admin`, since that path is proxied here and two different
+values would conflict. The camera stays allowed for this origin because hub check-in and handover
+scan QR codes. No Content-Security-Policy is set here: the web proxy already sends one for `/admin`,
+and `index.html` relies on an inline script.
+
 ### Which branches Vercel deploys
 
 Vercel is meant to build **only `main`** -- there is no staging site and feature-branch previews

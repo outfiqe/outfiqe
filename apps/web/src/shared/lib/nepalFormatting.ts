@@ -16,3 +16,9 @@ export const formatNepalDateTime = (isoDate: string, locale: string): string =>
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(isoDate));
+
+export const formatNepalDate = (isoDate: string): string =>
+  new Intl.DateTimeFormat(ENGLISH_DATE_LOCALE, {
+    timeZone: NEPAL_TIME_ZONE,
+    dateStyle: "long",
+  }).format(new Date(isoDate));

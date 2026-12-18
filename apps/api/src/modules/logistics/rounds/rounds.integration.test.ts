@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { IDEMPOTENCY_HEADER } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  AccountStatus,
   FulfilmentStatus,
   PickupStatus,
   RiderStatus,
@@ -152,6 +153,40 @@ describe("pickup board and visit assignment", () => {
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("RIDER_NOT_ACTIVE");
+  });
+
+  it("refuses a rider whose account is closed, and accepts them again once it is reopened", async () => {
+    const staff = await createAdminSessionWithPlatformPermissions("platform:logistics:manage");
+    const hub = await createHub();
+    const rider = await createRiderSession({ hubId: hub.id });
+    const { pickupLocation, groups } = await createReadyPickupsAtLocation(hub.id, ONE_PICKUP);
+    const assignmentBody = {
+      riderId: rider.riderId,
+      pickupLocationId: pickupLocation.id,
+      fulfilmentGroupIds: groups.map((group) => group.id),
+      roundStartsAt: new Date().toISOString(),
+    };
+    await prisma.user.update({
+      where: { id: rider.userId },
+      data: { accountStatus: AccountStatus.CLOSURE_REQUESTED },
+    });
+
+    const whileClosed = await request(testApp)
+      .post(ADMIN_TASKS_PATH)
+      .set("Authorization", staff.authHeader)
+      .send(assignmentBody);
+    await prisma.user.update({
+      where: { id: rider.userId },
+      data: { accountStatus: AccountStatus.ACTIVE },
+    });
+    const afterReopening = await request(testApp)
+      .post(ADMIN_TASKS_PATH)
+      .set("Authorization", staff.authHeader)
+      .send(assignmentBody);
+
+    expect(whileClosed.status).toBe(409);
+    expect(whileClosed.body.code).toBe("RIDER_ACCOUNT_INACTIVE");
+    expect(afterReopening.status).toBe(201);
   });
 
   it("cancels an untouched visit and puts its pickups back on the board", async () => {

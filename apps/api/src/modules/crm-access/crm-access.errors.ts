@@ -10,6 +10,34 @@ export const crmAccessErrors = {
   memberExists: () =>
     new AppError("MEMBER_EXISTS", "You already have CRM access.", HTTP_STATUS.CONFLICT),
 
+  inviteNeedsStaffAccount: () =>
+    new AppError(
+      "INVITE_NEEDS_STAFF_ACCOUNT",
+      "This invite can only be accepted by a staff account. Ask for the invite to be sent to a different email address.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
+  inviteNeedsShopperAccount: () =>
+    new AppError(
+      "INVITE_NEEDS_SHOPPER_ACCOUNT",
+      "This invite can only be accepted by a regular Outfiqe shopper account. Ask for the invite to be sent to a different email address.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
+  brandOwnerOnly: () =>
+    new AppError(
+      "BRAND_OWNER_ONLY",
+      "Only the brand owner can manage staff and roles.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
+  targetOwnerNotEligible: () =>
+    new AppError(
+      "TARGET_OWNER_NOT_ELIGIBLE",
+      "Only a brand owner or staff account can own an organization.",
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    ),
+
   transferInvalid: () =>
     new AppError(
       "TRANSFER_INVALID",

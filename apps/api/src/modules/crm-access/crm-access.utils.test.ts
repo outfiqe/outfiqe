@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { MembershipStatus } from "#generated/prisma/enums.js";
+import { MembershipStatus, UserRole } from "#generated/prisma/enums.js";
 
 import type {
   MembershipJoinRow,
   MembershipWithRole,
+  MyWorkspaceJoinRow,
   OrganizationInviteRecord,
   OrganizationRecord,
   OwnershipTransferJoinRow,
 } from "./crm-access.types.js";
 import {
   buildOrganizationAdminUrl,
+  canAccountRoleJoinByInvite,
   canDeleteRole,
   extractSubdomain,
   findUnselectablePermissionKeys,
+  resolveSeatLimit,
   resolveTenantHostname,
   toInviteSummary,
   toMembershipSummary,
+  toMyWorkspaceSummary,
   toOrganizationWithViewerContext,
   toPendingOwnershipTransferSummary,
 } from "./crm-access.utils.js";
@@ -30,6 +34,9 @@ const organization: OrganizationRecord = {
   isPlatformOrg: false,
   plan: "pro",
   trialEndsAt: null,
+  trialStaffSeats: null,
+  trialGrantedAt: null,
+  trialEndedEarlyAt: null,
   superAdminMembershipId: "mem-super",
   linkedBrandId: null,
   createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -187,20 +194,79 @@ describe("resolveTenantHostname", () => {
 });
 
 describe("findUnselectablePermissionKeys", () => {
+  const platformLikeOrganization = { linkedBrandId: null };
+  const brandWorkspace = { linkedBrandId: "brand-1" };
+
   it("returns nothing when every key is a grantable catalog key", () => {
-    expect(findUnselectablePermissionKeys(["tickets:read", "deals:write", "reports:read"])).toEqual(
-      [],
-    );
+    expect(
+      findUnselectablePermissionKeys(
+        ["tickets:read", "deals:write", "reports:read"],
+        platformLikeOrganization,
+      ),
+    ).toEqual([]);
   });
 
   it("flags SUPERADMIN-only and platform keys", () => {
     expect(
-      findUnselectablePermissionKeys(["tickets:read", "org:transfer_ownership", "platform:access"]),
+      findUnselectablePermissionKeys(
+        ["tickets:read", "org:transfer_ownership", "platform:access"],
+        platformLikeOrganization,
+      ),
     ).toEqual(["org:transfer_ownership", "platform:access"]);
   });
 
   it("flags keys that aren't in the catalog at all", () => {
-    expect(findUnselectablePermissionKeys(["tickets:read", "made:up"])).toEqual(["made:up"]);
+    expect(
+      findUnselectablePermissionKeys(["tickets:read", "made:up"], platformLikeOrganization),
+    ).toEqual(["made:up"]);
+  });
+
+  it("only allows brand permission keys in a brand workspace", () => {
+    expect(findUnselectablePermissionKeys(["orders:handle"], platformLikeOrganization)).toEqual([
+      "orders:handle",
+    ]);
+    expect(
+      findUnselectablePermissionKeys(["orders:handle", "tickets:read"], brandWorkspace),
+    ).toEqual([]);
+  });
+
+  it("never allows owner-only actions as keys in a brand workspace", () => {
+    expect(
+      findUnselectablePermissionKeys(
+        ["withdrawals:request", "bank_accounts:manage", "staff:manage"],
+        brandWorkspace,
+      ),
+    ).toEqual(["withdrawals:request", "bank_accounts:manage", "staff:manage"]);
+  });
+});
+
+describe("canAccountRoleJoinByInvite", () => {
+  it.each([UserRole.ADMIN, UserRole.TENANT_STAFF])(
+    "lets a %s account join a platform workspace",
+    (accountRole) => {
+      expect(canAccountRoleJoinByInvite({ linkedBrandId: null }, accountRole)).toBe(true);
+    },
+  );
+
+  it.each([UserRole.CUSTOMER, UserRole.RIDER, UserRole.BRAND_OWNER])(
+    "keeps a %s account out of a platform workspace",
+    (accountRole) => {
+      expect(canAccountRoleJoinByInvite({ linkedBrandId: null }, accountRole)).toBe(false);
+    },
+  );
+
+  it("lets only shopper accounts join a brand workspace by invite", () => {
+    const brandWorkspace = { linkedBrandId: "brand-1" };
+
+    expect(canAccountRoleJoinByInvite(brandWorkspace, UserRole.CUSTOMER)).toBe(true);
+    for (const refusedRole of [
+      UserRole.ADMIN,
+      UserRole.TENANT_STAFF,
+      UserRole.RIDER,
+      UserRole.BRAND_OWNER,
+    ]) {
+      expect(canAccountRoleJoinByInvite(brandWorkspace, refusedRole)).toBe(false);
+    }
   });
 });
 
@@ -326,6 +392,25 @@ describe("toMembershipSummary", () => {
   });
 });
 
+describe("toMyWorkspaceSummary", () => {
+  const workspaceRow = (linkedBrandId: string | null): MyWorkspaceJoinRow => ({
+    organization: { id: "org-1", name: "Acme", subdomain: "acme", linkedBrandId },
+  });
+
+  it("flattens the organization and flags a workspace linked to a brand", () => {
+    expect(toMyWorkspaceSummary(workspaceRow("brand-1"))).toEqual({
+      id: "org-1",
+      name: "Acme",
+      subdomain: "acme",
+      isBrandWorkspace: true,
+    });
+  });
+
+  it("does not flag an organization without a linked brand", () => {
+    expect(toMyWorkspaceSummary(workspaceRow(null)).isBrandWorkspace).toBe(false);
+  });
+});
+
 describe("toInviteSummary", () => {
   it("reports ACCEPTED once the invite has been accepted", () => {
     expect(toInviteSummary(inviteRecord({ acceptedAt: new Date() })).status).toBe("ACCEPTED");
@@ -345,5 +430,48 @@ describe("toInviteSummary", () => {
     const summary = toInviteSummary(inviteRecord({}));
     expect(summary.status).toBe("PENDING");
     expect(summary.roleName).toBe("Support");
+  });
+});
+
+describe("resolveSeatLimit", () => {
+  const noTrial = { trialEndsAt: null, trialStaffSeats: null };
+  const brandWorkspace = { linkedBrandId: "brand-1", ...noTrial };
+  const platformStaffOrganization = { linkedBrandId: null, ...noTrial };
+  const runningTrial = { trialEndsAt: new Date(Date.now() + AN_HOUR_MS) };
+  const endedTrial = { trialEndsAt: new Date(Date.now() - AN_HOUR_MS) };
+
+  it("uses the subscription's seats whenever one exists", () => {
+    expect(resolveSeatLimit(brandWorkspace, { seats: 5 })).toBe(5);
+    expect(resolveSeatLimit(platformStaffOrganization, { seats: 3 })).toBe(3);
+    expect(
+      resolveSeatLimit({ ...brandWorkspace, ...runningTrial, trialStaffSeats: 9 }, { seats: 5 }),
+    ).toBe(5);
+  });
+
+  it("gives a brand workspace without a subscription the owner plus the free staff seat", () => {
+    expect(resolveSeatLimit(brandWorkspace, null)).toBe(2);
+  });
+
+  it("gives a brand workspace on a granted trial the owner plus the trial's staff seats", () => {
+    expect(resolveSeatLimit({ ...brandWorkspace, ...runningTrial, trialStaffSeats: 5 }, null)).toBe(
+      6,
+    );
+  });
+
+  it("keeps the free staff seat on a running trial that granted no staff seats", () => {
+    expect(resolveSeatLimit({ ...brandWorkspace, ...runningTrial }, null)).toBe(2);
+  });
+
+  it("returns a brand workspace to the free tier once its trial has ended", () => {
+    expect(resolveSeatLimit({ ...brandWorkspace, ...endedTrial, trialStaffSeats: 5 }, null)).toBe(
+      2,
+    );
+  });
+
+  it("leaves an organization that is not linked to a brand unlimited without a subscription", () => {
+    expect(resolveSeatLimit(platformStaffOrganization, null)).toBeNull();
+    expect(
+      resolveSeatLimit({ ...platformStaffOrganization, ...runningTrial, trialStaffSeats: 5 }, null),
+    ).toBeNull();
   });
 });

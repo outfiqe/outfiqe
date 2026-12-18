@@ -83,13 +83,13 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
         kind: "section",
         title: "Delivery zones",
         description:
-          "Delivery and cash-on-delivery fees, matched by city. An order from a city that doesn't match any zone uses the default zone's rates.",
+          "Delivery and cash-on-delivery fees, matched by place. A place is priced by the zone that lists it, or by the closest place above it, such as its district. Any place no zone lists is priced by the default zone.",
         blocks: [
           {
             kind: "formCard",
             fields: [
               { label: "Zone name", width: "medium" },
-              { label: "Cities", width: "large" },
+              { label: "Places", width: "large" },
               { label: "Standard delivery fee (Rs.)", width: "small" },
               { label: "Free delivery threshold (Rs.)", width: "small" },
               { label: "COD handling fee (Rs.)", width: "small" },
@@ -116,6 +116,37 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
       `${FEATURES_DIR}/delivery-zones/components/DeliveryZonesPage.tsx`,
       `${FEATURES_DIR}/delivery-zones/components/DeliveryZonesSection.tsx`,
       `${FEATURES_DIR}/delivery-zones/components/DeliveryZoneHistorySection.tsx`,
+    ],
+  },
+  "/delivery-zones/coverage-gaps": {
+    title: "Coverage gaps",
+    description:
+      "Places where delivery, cash collection or brand pickup doesn't line up with what shoppers and brands are promised.",
+    blocks: [
+      {
+        kind: "cardRows",
+        count: ROW_COUNT,
+        hasChipRow: true,
+        actionLabels: [],
+      },
+    ],
+    sourceFiles: [`${FEATURES_DIR}/logistics/delivery-coverage/components/CoverageGapsPage.tsx`],
+  },
+  "/delivery-zones/locations": {
+    title: "Locations",
+    description:
+      "Provinces, districts and municipalities are official and can't be changed. Add the neighbourhoods Outfiqe delivers to as areas under a municipality.",
+    blocks: [
+      {
+        kind: "cardRows",
+        count: ROW_COUNT,
+        hasBadge: true,
+        actionLabels: ["Open"],
+      },
+    ],
+    sourceFiles: [
+      `${FEATURES_DIR}/locations/components/LocationsPage.tsx`,
+      `${FEATURES_DIR}/locations/components/LocationRow.tsx`,
     ],
   },
   "/logistics/hubs": {

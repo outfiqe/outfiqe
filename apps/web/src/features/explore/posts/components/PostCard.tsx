@@ -29,6 +29,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
     id,
     creator,
     images,
+    photos,
     layout,
     isFollowingCreator,
     caption,
@@ -46,8 +47,9 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
 
   const {
     isOwnPost,
-    isStaff,
+    isWorkAccount,
     likeDisabledReason,
+    saveDisabledReason,
     taggedProducts,
     gated,
     likeMutation,
@@ -80,7 +82,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
         creatorHandle={creatorHandle}
         creatorName={creatorName}
         isOwnPost={isOwnPost}
-        isStaff={isStaff}
+        isWorkAccount={isWorkAccount}
         isFollowingCreator={isFollowingCreator}
         onFollowToggle={() =>
           gated(() => toggleFollow({ creatorId, following: isFollowingCreator }))
@@ -99,6 +101,7 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
           aspectRatio={String(POST_LAYOUT_ASPECT[layout])}
           imageFrameClassName={LIST_POST_MEDIA_CLASS_NAME}
           showsWholeImage
+          placeholderLqips={photos.map((photo) => photo.lqip)}
           onImageClick={onImageClick}
           onDoubleTapLike={
             likeDisabledReason
@@ -134,10 +137,11 @@ export const PostCard = ({ post, onImageClick, onOpenComments, trendingRank }: P
           isLiking={isLiking}
           likeDisabledReason={likeDisabledReason}
           commentCount={commentCount}
-          onCommentClick={isStaff ? undefined : onOpenComments}
+          onCommentClick={isWorkAccount ? undefined : onOpenComments}
           isSaved={isSaved}
           onSave={() => gated(() => toggleSave({ lookId: id, saved: isSaved }))}
           isSaving={isSaving}
+          saveDisabledReason={saveDisabledReason}
           onShare={() => void shareLook()}
           className={hasCaptionContent ? "mt-2.5 border-t border-border pt-2.5" : undefined}
         />

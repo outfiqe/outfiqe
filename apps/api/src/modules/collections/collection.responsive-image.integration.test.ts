@@ -83,6 +83,12 @@ describe("GET /api/collections responsive image", () => {
     const collection = response.body.data.collections.find(
       (candidate: { imageUrl: string }) => candidate.imageUrl === imageUrl,
     );
-    expect(collection.image).toEqual({ url: imageUrl, lqip: null, sources: [] });
+    expect(collection.image).toEqual({
+      url: imageUrl,
+      lqip: null,
+      width: null,
+      height: null,
+      sources: [],
+    });
   });
 });

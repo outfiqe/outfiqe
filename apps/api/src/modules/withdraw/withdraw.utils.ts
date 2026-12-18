@@ -28,6 +28,7 @@ export const toWithdrawRequestView = (request: WithdrawRequestRecord): WithdrawR
   id: request.id,
   ownerType: request.ownerType,
   amount: request.amount,
+  source: request.source,
   status: request.status,
   rejectionReason: request.rejectionReason,
   referenceNote: request.referenceNote,
@@ -62,6 +63,9 @@ export const pickOldestRowsCoveringAmount = (
   }
   return runningTotal >= amount ? picked : null;
 };
+
+export const sumLedgerRows = (rows: readonly LedgerRow[]): number =>
+  rows.reduce((total, row) => total + row.amount, EMPTY_TOTAL);
 
 export const idsOfKind = (rows: readonly LedgerRow[], kind: LedgerRowKind): string[] =>
   rows.filter((row) => row.kind === kind).map(({ id }) => id);

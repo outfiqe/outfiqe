@@ -6,8 +6,13 @@ import { UserRole } from "#generated/prisma/enums.js";
 import { describeRouteHandler } from "#lib/route-docs.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
+import { requireRole } from "#middlewares/require-role.js";
+import { OWNER_ONLY_ATTEMPT } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRecorder } from "#modules/brand-activity/brand-activity.recorder.js";
+import { brandRepository } from "#modules/brands/brand.repository.js";
 import { platformAccessService } from "#modules/platform-access/platform-access.service.js";
 
+import { crmAccessErrors } from "./crm-access.errors.js";
 import { crmAccessRepository } from "./crm-access.repository.js";
 import { crmAccessService } from "./crm-access.service.js";
 import type { MembershipWithRole, OrganizationRecord } from "./crm-access.types.js";
@@ -103,6 +108,72 @@ export const requireAnyPermission = (permissionKeys: string[]) => {
     acceptedKeys: permissionKeys,
   });
 };
+
+export const requireBrandOwnerInBrandWorkspace = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const { linkedBrandId } = getResolvedOrganization(res);
+  if (!linkedBrandId) return next();
+
+  const { userId } = requireAuthPrincipal(res);
+  const brandOwnerUserId = await brandRepository.findOwnerUserId(linkedBrandId);
+  if (brandOwnerUserId === userId) return next();
+
+  await brandActivityRecorder.recordDeniedAccess({
+    brandId: linkedBrandId,
+    userId,
+    attemptedPermission: OWNER_ONLY_ATTEMPT,
+  });
+  next(crmAccessErrors.brandOwnerOnly());
+};
+
+const requireBrandOwnerRole = requireRole(UserRole.BRAND_OWNER);
+
+const resolveRequestSubdomain = (req: Request): string | null =>
+  extractSubdomain(
+    resolveTenantHostname(req.get("x-forwarded-host"), req.hostname),
+    env.TENANT_BASE_DOMAIN,
+  );
+
+export const resolveBrandWorkspace = async (req: Request, res: Response, next: NextFunction) => {
+  const subdomain = resolveRequestSubdomain(req);
+  if (!subdomain) return next();
+
+  const organization = await crmAccessRepository.findOrganizationBySubdomain(subdomain);
+  if (!organization) {
+    return next(
+      new AppError(
+        "ORGANIZATION_NOT_FOUND",
+        "No CRM organization is configured.",
+        HTTP_STATUS.NOT_FOUND,
+      ),
+    );
+  }
+  if (!organization.linkedBrandId) {
+    return next(new AppError("FORBIDDEN", FORBIDDEN_MESSAGE, HTTP_STATUS.FORBIDDEN));
+  }
+
+  const { userId } = requireAuthPrincipal(res);
+  const membership = await crmAccessRepository.findMembershipByUserAndOrg(userId, organization.id);
+  if (!membership || membership.status !== "ACTIVE") {
+    return next(new AppError("FORBIDDEN", FORBIDDEN_MESSAGE, HTTP_STATUS.FORBIDDEN));
+  }
+
+  res.locals.crmOrganization = organization;
+  res.locals.crmMembership = membership;
+  res.locals.brandWorkspace = { organizationId: organization.id };
+  next();
+};
+
+export const requireBrandWorker = (req: Request, res: Response, next: NextFunction) =>
+  resolveRequestSubdomain(req)
+    ? resolveBrandWorkspace(req, res, next)
+    : requireBrandOwnerRole(req, res, next);
+
+describeRouteHandler(requireBrandWorker, { kind: "role", roles: [UserRole.BRAND_OWNER] });
+describeRouteHandler(resolveBrandWorkspace, { kind: "tenant" });
 
 export const requirePlatformAccess = async (_req: Request, res: Response, next: NextFunction) => {
   const principal = requireAuthPrincipal(res);

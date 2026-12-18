@@ -22,6 +22,7 @@ import {
 } from "../oauth.constants.js";
 import { oauthRepository } from "../oauth.repository.js";
 import type {
+  OAuthAuthorizationRequest,
   OAuthIdentityResolution,
   OAuthLinkPendingRecord,
   OAuthProfile,
@@ -129,7 +130,10 @@ const resolveSignInIdentity = async (
 };
 
 export const oauthSignInService = {
-  async startOAuthFlow(provider: OAuthProviderParam, redirectAfter: string): Promise<string> {
+  async startOAuthFlow(
+    provider: OAuthProviderParam,
+    redirectAfter: string,
+  ): Promise<OAuthAuthorizationRequest> {
     const sanitizedRedirectAfter = sanitizeOAuthRedirectPath(redirectAfter);
 
     return startAuthorizationRequest(provider, (codeVerifier) => ({

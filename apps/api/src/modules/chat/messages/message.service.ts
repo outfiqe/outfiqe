@@ -3,6 +3,7 @@ import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { ConversationType } from "#generated/prisma/enums.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { userRepository } from "#modules/users/user.repository.js";
 import { isUserOnline } from "#socket/socket.presence.js";
 
 import { chatErrors } from "../chat.errors.js";
@@ -15,6 +16,8 @@ import type { MessageRecord, MessagesPage, NewMessageAttachmentInput } from "./m
 import {
   combineReaderCursors,
   conversationPreviewFor,
+  parseSystemEvent,
+  peopleNamedBySystemEvent,
   toMessageBroadcast,
   toMessageRecord,
 } from "./message.utils.js";
@@ -123,8 +126,15 @@ export const messageService = {
     }
 
     const otherReaders = combineReaderCursors(otherReaderCursors);
+    const namedPersonIds = [
+      ...new Set(
+        items.flatMap((row) => peopleNamedBySystemEvent(parseSystemEvent(row.systemEvent))),
+      ),
+    ];
+    const visiblePersonIds = await userRepository.findVisibleIds(namedPersonIds);
+    const hiddenPersonIds = new Set(namedPersonIds.filter((id) => !visiblePersonIds.has(id)));
     return {
-      items: items.map((row) => toMessageRecord(row, callerId, otherReaders)),
+      items: items.map((row) => toMessageRecord(row, callerId, otherReaders, hiddenPersonIds)),
       nextCursor,
     };
   },

@@ -101,6 +101,17 @@ recipientIsStaff })`: pure, the single place that decides where a notification c
   pattern as `commissions/commission.lifecycle.ts`'s sweep — the logic lives in the owning module,
   `src/jobs/` only lists it.
 
+- `event-consumers/brand-staff.events.ts` — tells the brand owner about sensitive staff changes.
+  `BRAND_STAFF_CHANGED` (joined, reactivated, deactivated, role changed) comes from
+  `DomainEvents.BRAND_STAFF_ACCESS_CHANGED` (published by `crm-access.staff-alerts.ts`) and, for a
+  join, from `CRM_MEMBER_JOINED`, which `event-consumers/crm.events.ts` hands to
+  `notifyBrandOwnerOfStaffChange` inside its existing handler (a second subscription on the same
+  consumer group would split the stream between the two handlers). `BRAND_STAFF_PRICE_DROP` comes
+  from `DomainEvents.BRAND_STAFF_PRICE_DROPPED` (see the products README). The recipient is the
+  brand's owner, resolved from the workspace's linked brand; the actor is the person who made the
+  change, so an owner's own action never notifies them. Idempotent through `sourceEventId`. Both
+  types are in-app and push only: comparable owner alerts (bank details) don't email either.
+
 ## Funnel
 
 **Technical:** a producing module publishes a domain event it already publishes for its own
@@ -206,6 +217,14 @@ a `Notification` against at review time. The existing `brandApprovedTemplate`/
 **`ORDER_STATUS_CHANGED`'s recipient is the order's buyer, not a creator/business role** — the one
 notification type any authenticated customer can receive regardless of `isCreator`/`role`. The
 bell therefore mounts for every authenticated user on `apps/web`, not just creators/businesses.
+
+**Order notifications name their order.** `ORDER_STATUS_CHANGED` and the refund notifications store
+`orderReference` (the `#28A55BF3` shoppers see, from `formatOrderReference` in `@outfiqe/utils`) in
+their metadata, and a refund also stores `emptiesOrder` and, when it covers a single product,
+`productName`. `emptiesOrder` is worked out when the refund is announced
+(`refund.payment.ts`): every item of the order is fully refunded. It lets a cash-on-delivery
+shopper whose whole order was cancelled read "nothing to pay" instead of "you'll pay less on
+delivery". Notifications saved before these fields existed still render, with "your order" wording.
 
 **`REVIEW_REQUESTED` piggybacks on the existing `ORDER_STATUS_CHANGED` handler instead of a new
 domain event.** `product-reviews` doesn't own a consumer file of its own — the order module
@@ -390,3 +409,15 @@ out of `vitest.config.ts`'s `coverage.include` — matching the same convention 
 boundary short of standing up a real Redis Streams round-trip, which no consumer module in this
 codebase currently does in tests; `notification.service.integration.test.ts` exercises the same
 write logic these handlers call into directly against a real DB instead.
+
+## Hidden accounts
+
+`notification.visibility.ts` applies on read only; stored rows are unchanged.
+
+- A notification about one person's action (like, chime, reply, follow, review, tag submission,
+  build invite, share or publish) is left out of the feed and the unread count while that person's
+  account is not `ACTIVE`.
+- A grouped notification drops the hidden people from its recent actors. Its actor count is
+  unchanged.
+- Other notifications keep their place and show "Deactivated account".
+- A look preview and link are removed when the look's owner is hidden.

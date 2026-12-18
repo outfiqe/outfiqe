@@ -15,7 +15,7 @@ export const logisticsPickupRepository = {
         pickupStatus: true,
         pickupCode: true,
         readyForPickupAt: true,
-        order: { select: { paymentStatus: true } },
+        order: { select: { paymentStatus: true, userId: true } },
       },
     });
   },

@@ -28,3 +28,11 @@ export const extractTenantSubdomain = (hostHeader: string, baseDomain: string): 
 
 export const isTenantHost = (hostHeader: string, baseDomain: string): boolean =>
   extractTenantSubdomain(hostHeader, baseDomain) !== null;
+
+export const WORKSPACE_TRIAL_LIMITS = {
+  MIN_DAYS: 1,
+  MAX_DAYS: 365,
+  MIN_STAFF_SEATS: 1,
+  MAX_STAFF_SEATS: 50,
+  DEFAULT_STAFF_SEATS: 1,
+} as const;

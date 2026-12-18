@@ -42,13 +42,18 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 };
 
 const renderRolesSection = (
-  overrides: { viewerIsSuperAdmin?: boolean; viewerPermissionKeys?: string[] } = {},
+  overrides: {
+    viewerIsSuperAdmin?: boolean;
+    viewerPermissionKeys?: string[];
+    isBrandWorkspace?: boolean;
+  } = {},
 ) =>
   render(
     <RolesSection
       organizationName="Meridian"
       viewerIsSuperAdmin={overrides.viewerIsSuperAdmin ?? false}
       viewerPermissionKeys={overrides.viewerPermissionKeys ?? []}
+      isBrandWorkspace={overrides.isBrandWorkspace}
     />,
     { wrapper },
   );
@@ -298,5 +303,147 @@ describe("RolesSection", () => {
       await within(dialog).findByText("Choose at least one permission for this role."),
     ).toBeInTheDocument();
     expect(createRequested).not.toHaveBeenCalled();
+  });
+});
+
+describe("RolesSection in a brand workspace", () => {
+  const BRAND_PERMISSIONS = [
+    { key: "orders:view", label: "View orders", group: "Brand workspace" },
+    { key: "orders:handle", label: "Handle orders", group: "Brand workspace" },
+    { key: "stock:manage", label: "Adjust stock", group: "Brand workspace" },
+    { key: "deals:write", label: "Edit opportunities", group: "Sales" },
+  ];
+  const BRAND_ROLES = [
+    {
+      id: "role-viewer",
+      name: "Viewer",
+      isBuiltIn: true,
+      permissionKeys: ["org:read", "orders:view"],
+    },
+    {
+      id: "role-packer",
+      name: "Packer",
+      isBuiltIn: false,
+      permissionKeys: ["org:read", "orders:view", "tickets:read"],
+    },
+  ];
+
+  const mockBrandLists = () =>
+    mswServer.use(
+      http.get(`${API_BASE}/crm/roles`, () =>
+        HttpResponse.json({ success: true, data: BRAND_ROLES }),
+      ),
+      http.get(`${API_BASE}/crm/permissions`, () =>
+        HttpResponse.json({ success: true, data: BRAND_PERMISSIONS }),
+      ),
+    );
+
+  it("summarises each role by the brand areas it covers and lists what no role can grant", async () => {
+    mockBrandLists();
+    renderRolesSection({ isBrandWorkspace: true, viewerIsSuperAdmin: true });
+
+    expect(await screen.findByText("Packer")).toBeInTheDocument();
+    expect(screen.getAllByText("Orders")).toHaveLength(2);
+    expect(screen.getByText("Only the brand owner can do these")).toBeInTheDocument();
+    expect(screen.getByText("Bank details")).toBeInTheDocument();
+    expect(screen.getByText("Transferring ownership")).toBeInTheDocument();
+  });
+
+  it("shows built-in roles without edit or delete controls", async () => {
+    mockBrandLists();
+    renderRolesSection({ isBrandWorkspace: true, viewerIsSuperAdmin: true });
+
+    const viewerRow = (await screen.findByText("Viewer")).closest("div.rounded-xl");
+    if (!(viewerRow instanceof HTMLElement)) throw new Error("Viewer row not found");
+    expect(within(viewerRow).getByText("Built-in")).toBeInTheDocument();
+    expect(within(viewerRow).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
+  it("builds a role from brand areas, keeping workspace access and hiding other permissions", async () => {
+    mockBrandLists();
+    let createdBody: unknown;
+    mswServer.use(
+      http.post(`${API_BASE}/crm/roles`, async ({ request }) => {
+        createdBody = await request.json();
+        return HttpResponse.json(
+          {
+            success: true,
+            data: { id: "role-new", name: "Stocker", isBuiltIn: false, permissionKeys: [] },
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    renderRolesSection({ isBrandWorkspace: true, viewerIsSuperAdmin: true });
+    const user = userEvent.setup({ delay: null });
+
+    await user.click(await screen.findByRole("button", { name: "New role" }));
+    const dialog = screen.getByRole("dialog");
+
+    expect(
+      within(dialog).getByText("Adjust how many of each item you have in stock."),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText("Edit opportunities")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Only the brand owner can do these")).toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText("Role name"), "Stocker");
+    await user.click(within(dialog).getByRole("checkbox", { name: "Adjust stock" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create role" }));
+
+    await waitFor(() =>
+      expect(createdBody).toEqual({
+        name: "Stocker",
+        permissionKeys: ["org:read", "stock:manage"],
+      }),
+    );
+  });
+
+  it("keeps the non-brand permissions a role already holds when its brand areas change", async () => {
+    mockBrandLists();
+    let patchedBody: unknown;
+    mswServer.use(
+      http.patch(`${API_BASE}/crm/roles/role-packer`, async ({ request }) => {
+        patchedBody = await request.json();
+        return HttpResponse.json({ success: true, data: BRAND_ROLES[1] });
+      }),
+    );
+    renderRolesSection({ isBrandWorkspace: true, viewerIsSuperAdmin: true });
+    const user = userEvent.setup({ delay: null });
+
+    const packerRow = (await screen.findByText("Packer")).closest("div.rounded-xl");
+    if (!(packerRow instanceof HTMLElement)) throw new Error("Packer row not found");
+    await user.click(within(packerRow).getByRole("button", { name: "Edit" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("checkbox", { name: "View orders" })).toBeChecked();
+    await user.click(within(dialog).getByRole("checkbox", { name: "Handle orders" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save role" }));
+
+    await waitFor(() =>
+      expect(patchedBody).toEqual({
+        name: "Packer",
+        permissionKeys: ["org:read", "tickets:read", "orders:view", "orders:handle"],
+      }),
+    );
+  });
+
+  it("is read-only for a member who isn't the owner even if their role manages roles", async () => {
+    mockBrandLists();
+    renderRolesSection({
+      isBrandWorkspace: true,
+      viewerPermissionKeys: ["roles:read", "roles:manage"],
+    });
+
+    await screen.findByText("Packer");
+    expect(screen.queryByRole("button", { name: "New role" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
+  it("leaves a non-brand workspace without the owner-only note", async () => {
+    mockLists();
+    renderRolesSection({ viewerPermissionKeys: ["roles:read"] });
+
+    await screen.findByText("Support agent");
+    expect(screen.getByText("1 permission")).toBeInTheDocument();
+    expect(screen.queryByText("Only the brand owner can do these")).not.toBeInTheDocument();
   });
 });

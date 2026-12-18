@@ -4,6 +4,7 @@ import { env } from "#config/env.config.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { adminInviteTemplate } from "#email-templates/account.templates.js";
 import { sendEmail } from "#lib/email.utils.js";
+import { maskEmailAddress } from "#lib/email-mask.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -65,7 +66,7 @@ export const adminInviteService = {
       html,
     });
 
-    logger.info(`Admin invite sent to ${email} by ${invitedById}`);
+    logger.info(`Admin invite sent to ${maskEmailAddress(email)} by ${invitedById}`);
   },
 
   async list(viewerUserId: string): Promise<AdminInviteListResult> {

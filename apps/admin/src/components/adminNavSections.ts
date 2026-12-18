@@ -11,6 +11,7 @@ import {
   shouldShowPlatformSection,
 } from "./AdminSidebar.utils";
 import {
+  BRAND_SUB_ITEMS,
   CRM_SUB_ITEMS,
   PLATFORM_NAV_GROUP_ICONS,
   PLATFORM_NAV_ITEMS,
@@ -35,9 +36,16 @@ export const buildAdminNavSections = (
     isCrmSubItemVisible(crmItem, crmOrganization),
   ).map(toNavItem);
 
+  const visibleBrandItems = BRAND_SUB_ITEMS.filter((brandItem) =>
+    isCrmSubItemVisible(brandItem, crmOrganization),
+  ).map(toNavItem);
+
   return [
     ...(shouldShowCrmSection(crmOrganization)
       ? [{ id: "crm", label: "CRM", items: visibleCrmItems }]
+      : []),
+    ...(shouldShowCrmSection(crmOrganization) && visibleBrandItems.length > 0
+      ? [{ id: "brand", label: "Brand", items: visibleBrandItems }]
       : []),
     ...(shouldShowPlatformSection(user?.hasPlatformAccess ?? false, crmOrganization)
       ? [{ id: "platform", label: "Platform", items: listPlatformNavItems(user) }]

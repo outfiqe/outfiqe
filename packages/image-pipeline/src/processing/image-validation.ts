@@ -4,8 +4,10 @@ import {
   MAX_DECODED_PIXELS,
   MAX_INPUT_FILE_SIZE_BYTES,
   SUPPORTED_INPUT_FORMATS,
+  UNRECOGNISED_IMAGE_FORMAT,
 } from "./image-processing.constants.js";
 import type { ImageMetadataSummary } from "./image-processing.types.js";
+import { detectImageSignatureFormat } from "./image-signature.js";
 import {
   CorruptImageError,
   ImageDimensionsExceededError,
@@ -19,6 +21,10 @@ const isSupportedFormat = (format: string): format is (typeof SUPPORTED_INPUT_FO
 export const validateImageBuffer = async (buffer: Buffer): Promise<ImageMetadataSummary> => {
   if (buffer.byteLength > MAX_INPUT_FILE_SIZE_BYTES) {
     throw new ImageTooLargeError(buffer.byteLength, MAX_INPUT_FILE_SIZE_BYTES);
+  }
+
+  if (!detectImageSignatureFormat(buffer)) {
+    throw new UnsupportedImageFormatError(UNRECOGNISED_IMAGE_FORMAT);
   }
 
   let metadata;

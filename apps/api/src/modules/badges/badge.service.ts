@@ -4,6 +4,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { XpActivityType } from "#generated/prisma/enums.js";
+import { detectImageMimeType } from "#lib/image-type.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { achievementService } from "#modules/achievements/achievement.service.js";
@@ -217,6 +218,10 @@ const findBadgeAdmin = async (badgeId: string): Promise<BadgeAdminRecord> => {
 };
 
 const processIconImage = async (fileBuffer: Buffer): Promise<{ url: string }> => {
+  if (!detectImageMimeType(fileBuffer)) {
+    throw badgeErrors.unsupportedIconImage();
+  }
+
   const normalized = await sharp(fileBuffer)
     .resize(ICON_IMAGE_EDGE_PX, ICON_IMAGE_EDGE_PX, {
       fit: "contain",

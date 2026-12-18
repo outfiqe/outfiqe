@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   accountBannedTemplate,
+  accountClosedTemplate,
+  accountClosureCodeTemplate,
+  accountClosureRequestDeclinedTemplate,
+  accountClosureRequestReceivedTemplate,
+  accountReopenedTemplate,
   accountRestoredTemplate,
   accountSuspendedTemplate,
   adminInviteTemplate,
@@ -13,9 +18,12 @@ import {
 import {
   brandApplicationReceivedInternalTemplate,
   brandApprovedTemplate,
+  brandBankDetailsCodeTemplate,
   brandRejectedTemplate,
   brandRestoredTemplate,
   brandSuspendedTemplate,
+  brandVerificationApprovedTemplate,
+  brandVerificationRejectedTemplate,
   productApprovedTemplate,
   productRejectedTemplate,
   staleShipmentReminderTemplate,
@@ -24,9 +32,12 @@ import {
   crmOrganizationInviteTemplate,
   crmOwnershipTransferRequestTemplate,
   crmSubscriptionRenewalDueTemplate,
+  crmTrialGrantedTemplate,
+  crmTrialStaffPausedTemplate,
 } from "./crm.templates.js";
 import {
-  manualRefundNeededTemplate,
+  brandCancellationDecidedTemplate,
+  brandCancellationRequestedInternalTemplate,
   newOrderNotificationTemplate,
   orderCancelledTemplate,
   orderConfirmationTemplate,
@@ -151,11 +162,39 @@ describe("order and payment templates", () => {
     expect(paymentSettledTemplate({ orderId: "ORD-3", total: 1200 }).html).toContain("Rs. 1,200");
   });
 
-  it("manualRefundNeededTemplate and refundFailedTemplate flag the amount to refund", () => {
-    expect(manualRefundNeededTemplate({ orderId: "ORD-4", total: 3000 }).html).toContain(
-      "Rs. 3,000",
-    );
+  it("refundFailedTemplate flags the amount to refund", () => {
     expect(refundFailedTemplate({ orderId: "ORD-5", total: 3000 }).html).toContain("Rs. 3,000");
+  });
+
+  it("brandCancellationRequestedInternalTemplate names the order, brand and escaped reason", () => {
+    const { subject, html } = brandCancellationRequestedInternalTemplate({
+      orderId: "ORD-8",
+      brandName: "Maison",
+      reason: "<b>No stock</b>",
+      reviewUrl: "https://admin.test/orders/unavailable-items",
+    });
+    expect(subject).toContain("ORD-8");
+    expect(html).toContain("Maison");
+    expect(html).toContain("&lt;b&gt;No stock&lt;/b&gt;");
+    expect(html).toContain("https://admin.test/orders/unavailable-items");
+  });
+
+  it("brandCancellationDecidedTemplate shows the staff note only when one is given", () => {
+    const declined = brandCancellationDecidedTemplate({
+      orderId: "ORD-9",
+      isApproved: false,
+      staffNote: "Stock found at the hub",
+    });
+    expect(declined.subject).toContain("declined");
+    expect(declined.html).toContain("Stock found at the hub");
+
+    const approved = brandCancellationDecidedTemplate({
+      orderId: "ORD-9",
+      isApproved: true,
+      staffNote: null,
+    });
+    expect(approved.subject).toContain("approved");
+    expect(approved.html).not.toContain("Note from Outfiqe");
   });
 
   it("orderCancelledTemplate omits the refund row when nothing was refunded", () => {
@@ -199,6 +238,53 @@ describe("withdrawal, admin and crm templates", () => {
       crmOwnershipTransferRequestTemplate(XSS_PAYLOAD, "https://meridian.admin.outfiqe.com", false)
         .html,
     ).not.toContain(XSS_PAYLOAD);
+  });
+
+  it("crmTrialGrantedTemplate states the length, end date and seats and escapes the name", () => {
+    const { subject, html } = crmTrialGrantedTemplate({
+      organizationName: XSS_PAYLOAD,
+      trialDays: 30,
+      endsOnLabel: "16 January 2027",
+      staffSeats: 3,
+      crmUrl: "https://aamo.outfiqe.com/admin/crm",
+    });
+    expect(subject).toContain("30-day");
+    expect(html).not.toContain(XSS_PAYLOAD);
+    expect(html).toContain("16 January 2027");
+    expect(html).toContain("30 days");
+  });
+
+  it("crmTrialGrantedTemplate says day in the singular for a one-day trial", () => {
+    const { html } = crmTrialGrantedTemplate({
+      organizationName: "Aamo",
+      trialDays: 1,
+      endsOnLabel: "18 December 2026",
+      staffSeats: 1,
+      crmUrl: "https://aamo.outfiqe.com/admin/crm",
+    });
+    expect(html).toContain("1 day<");
+  });
+
+  it("crmTrialStaffPausedTemplate lists who was paused and escapes names", () => {
+    const { html } = crmTrialStaffPausedTemplate({
+      organizationName: "Aamo",
+      pausedMemberNames: ["Sita Rai", XSS_PAYLOAD],
+      revokedInviteCount: 2,
+      billingUrl: "https://aamo.outfiqe.com/admin/crm/billing",
+    });
+    expect(html).not.toContain(XSS_PAYLOAD);
+    expect(html).toContain("Sita Rai");
+    expect(html).toContain("Invites cancelled");
+  });
+
+  it("crmTrialStaffPausedTemplate omits the invites row when none were cancelled", () => {
+    const { html } = crmTrialStaffPausedTemplate({
+      organizationName: "Aamo",
+      pausedMemberNames: ["Sita Rai"],
+      revokedInviteCount: 0,
+      billingUrl: "https://aamo.outfiqe.com/admin/crm/billing",
+    });
+    expect(html).not.toContain("Invites cancelled");
   });
 
   it("crmOwnershipTransferRequestTemplate tells a new brand its CRM is ready", () => {
@@ -314,5 +400,87 @@ describe("account moderation templates", () => {
 
   it("accountRestoredTemplate returns a fixed subject", () => {
     expect(accountRestoredTemplate().subject).toBe("Your Outfiqe account is active again");
+  });
+
+  it("accountClosedTemplate states the deletion date and links the reopen button", () => {
+    const { subject, html } = accountClosedTemplate(
+      "https://outfiqe.com/reopen-account?token=abc",
+      "23 December 2026",
+    );
+
+    expect(subject).toBe("Your Outfiqe account is scheduled for deletion");
+    expect(html).toContain("permanently deleted on 23 December 2026");
+    expect(html).toContain("https://outfiqe.com/reopen-account?token=abc");
+    expect(html).toContain("Reopen my account");
+  });
+
+  it("accountClosureCodeTemplate shows the code, its lifetime and a warning to keep it private", () => {
+    const { subject, html } = accountClosureCodeTemplate("048213", 10);
+
+    expect(subject).toBe("Your Outfiqe account closure code");
+    expect(html).toContain("048213");
+    expect(html).toContain("It expires in 10 minutes");
+    expect(html).toContain("don&#39;t share this code");
+  });
+
+  it("brandBankDetailsCodeTemplate shows the code, its lifetime and a warning to keep it private", () => {
+    const { subject, html } = brandBankDetailsCodeTemplate("048213", 10);
+
+    expect(subject).toBe("Your Outfiqe bank details code");
+    expect(html).toContain("048213");
+    expect(html).toContain("It expires in 10 minutes");
+    expect(html).toContain("don&#39;t share this code");
+  });
+
+  it("accountClosureRequestReceivedTemplate explains the review and links the settings", () => {
+    const { subject, html } = accountClosureRequestReceivedTemplate(
+      "https://outfiqe.com/settings/privacy",
+    );
+
+    expect(subject).toBe("We've received your request to close your Outfiqe account");
+    expect(html).toContain("https://outfiqe.com/settings/privacy");
+    expect(html).toContain("withdraw the request from your account settings");
+  });
+
+  it("accountClosureRequestDeclinedTemplate quotes the staff note with markup escaped", () => {
+    const { subject, html } = accountClosureRequestDeclinedTemplate("<b>Open orders</b>");
+
+    expect(subject).toBe("Your Outfiqe account closure request was not completed");
+    expect(html).toContain("Note from our team: &lt;b&gt;Open orders&lt;/b&gt;");
+    expect(html).not.toContain("<b>Open orders</b>");
+  });
+
+  it("accountClosureRequestDeclinedTemplate omits the note line when there is none", () => {
+    const { html } = accountClosureRequestDeclinedTemplate(null);
+
+    expect(html).not.toContain("Note from our team");
+  });
+
+  it("accountReopenedTemplate links sign-in and warns to change the password", () => {
+    const { subject, html } = accountReopenedTemplate("https://outfiqe.com/login");
+
+    expect(subject).toBe("Your Outfiqe account was reopened");
+    expect(html).toContain("https://outfiqe.com/login");
+    expect(html).toContain("If you didn&#39;t do this, change your password now.");
+  });
+});
+
+describe("brand verification templates", () => {
+  it("links the approval to the compliance page", () => {
+    const { subject, html } = brandVerificationApprovedTemplate(
+      "Example Brand",
+      "https://outfiqe.com/compliance",
+    );
+    expect(subject).toContain("Example Brand");
+    expect(html).toContain("https://outfiqe.com/compliance");
+  });
+
+  it("quotes the rejection reason with markup escaped", () => {
+    const { html } = brandVerificationRejectedTemplate(
+      "Example Brand",
+      "<b>Wrong number</b>",
+      "https://outfiqe.com/compliance",
+    );
+    expect(html).toContain("&lt;b&gt;Wrong number&lt;/b&gt;");
   });
 });

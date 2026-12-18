@@ -35,6 +35,7 @@ export const buildBuyNowCart = (
     deliveryFee: 0,
     platformDiscountTotal,
     total: subtotal - platformDiscountTotal,
+    locationId: null,
     city: null,
     appliedCoupon,
   };

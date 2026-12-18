@@ -22,6 +22,7 @@ export type PlatformCommissionTierView = {
 export type PlatformCommissionRuleRecord = {
   id: string;
   isActive: boolean;
+  minimumFeePerUnit: number;
   createdAt: Date;
   tiers: PlatformCommissionTierRecord[];
 };
@@ -29,6 +30,7 @@ export type PlatformCommissionRuleRecord = {
 export type PlatformCommissionRuleView = {
   id: string;
   isActive: boolean;
+  minimumFeePerUnit: number;
   createdAt: string;
   tiers: PlatformCommissionTierView[];
 };

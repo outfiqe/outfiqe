@@ -48,6 +48,12 @@ export const brandProductSchema = z.object({
   thriftConditionRating: thriftConditionSchema.nullable(),
   thriftConditionNotes: z.string().nullable(),
   isSoldOut: z.boolean(),
+  description: z.string().nullish(),
+  material: z.string().nullish(),
+  countryOfOrigin: z.string().nullish(),
+  careInstructions: z.string().nullish(),
+  warrantyTerms: z.string().nullish(),
+  manufacturerName: z.string().nullish(),
 });
 export type BrandProduct = z.infer<typeof brandProductSchema>;
 

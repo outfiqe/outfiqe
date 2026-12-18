@@ -12,3 +12,13 @@ export type PublicImageAsset = {
   lqip: string | null;
   errorMessage: string | null;
 };
+
+export type UploadedImageAsset = { asset: PublicImageAsset; sourceUrl: string | null };
+
+export type ImageAssetShape = {
+  width: number | null;
+  height: number | null;
+  sourceUrl: string | null;
+};
+
+export type ImagePixelSize = { width: number; height: number };

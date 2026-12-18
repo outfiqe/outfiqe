@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hubBodySchema, setHubPickupZonesSchema } from "./hub.schemas.js";
+import { hubBodySchema } from "./hub.schemas.js";
 
 const validHub = {
   name: "Kathmandu Hub",
@@ -58,15 +58,5 @@ describe("hubBodySchema", () => {
 
   it("rejects an unknown time zone", () => {
     expect(issuePathsFor({ ...validHub, timeZone: "Mars/Olympus" })).toContain("timeZone");
-  });
-});
-
-describe("setHubPickupZonesSchema", () => {
-  it("rejects the same zone listed twice", () => {
-    const zoneId = "11111111-1111-4111-8111-111111111111";
-
-    expect(setHubPickupZonesSchema.safeParse({ deliveryZoneIds: [zoneId, zoneId] }).success).toBe(
-      false,
-    );
   });
 });

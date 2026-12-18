@@ -4,6 +4,7 @@ import { HTTP_STATUS, IDEMPOTENCY_HEADER } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import type {
   AdvanceBrandFulfilmentGroupBody,
@@ -11,6 +12,7 @@ import type {
   CancelMyOrderBody,
   CancelOrderBody,
   CheckoutBody,
+  CheckoutDeliveryCoverageQuery,
   FulfilmentGroupIdParam,
   ListAdminOrdersQuery,
   ListBrandFulfilmentGroupsQuery,
@@ -20,6 +22,7 @@ import type {
   ReturnOrderBody,
 } from "./order.schemas.js";
 import { orderService } from "./order.service.js";
+import { receiptService } from "./receipt/receipt.service.js";
 
 const BUYER_CANCEL_DEFAULT_REASON = "Cancelled by buyer";
 
@@ -33,12 +36,34 @@ export const orderController = {
     sendSuccess(res, order, "Order placed.", HTTP_STATUS.CREATED);
   },
 
+  async getCheckoutDeliveryCoverage(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const query = validated.query<CheckoutDeliveryCoverageQuery>(res);
+
+    const coverage = await orderService.getCheckoutDeliveryCoverage(userId, query);
+    sendSuccess(res, coverage, "Delivery coverage.");
+  },
+
   async get(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
     const { orderId } = validated.params<OrderIdParam>(res);
 
     const order = await orderService.getOrder(userId, orderId);
     sendSuccess(res, order, "Order.");
+  },
+
+  async getReceipt(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const { orderId } = validated.params<OrderIdParam>(res);
+
+    const receipt = await receiptService.getForBuyer(userId, orderId);
+    sendSuccess(res, receipt, "Order receipt.");
+  },
+
+  async getReceiptAdmin(_req: Request, res: Response) {
+    const { orderId } = validated.params<OrderIdParam>(res);
+    const receipt = await receiptService.getForPlatform(orderId);
+    sendSuccess(res, receipt, "Order receipt.");
   },
 
   async list(_req: Request, res: Response) {
@@ -99,37 +124,37 @@ export const orderController = {
     sendSuccess(res, null, "Order cancelled.");
   },
 
-  async listMyBrandFulfilmentGroups(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async listMyBrandFulfilmentGroups(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const query = validated.query<ListBrandFulfilmentGroupsQuery>(res);
 
-    const page = await orderService.listBrandFulfilmentGroups(userId, query);
+    const page = await orderService.listBrandFulfilmentGroups(actor, query);
     sendSuccess(res, page, "Your brand's shipments.");
   },
 
-  async getMyBrandFulfilmentGroup(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async getMyBrandFulfilmentGroup(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
 
-    const group = await orderService.getBrandFulfilmentGroup(userId, groupId);
+    const group = await orderService.getBrandFulfilmentGroup(actor, groupId);
     sendSuccess(res, group, "Shipment.");
   },
 
-  async advanceMyBrandFulfilmentGroup(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async advanceMyBrandFulfilmentGroup(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
     const body = validated.body<AdvanceBrandFulfilmentGroupBody>(res);
 
-    const group = await orderService.advanceBrandFulfilmentGroup(userId, groupId, body);
+    const group = await orderService.advanceBrandFulfilmentGroup(actor, groupId, body);
     sendSuccess(res, group, "Shipment updated.");
   },
 
-  async requestMyBrandFulfilmentGroupCancellation(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async requestMyBrandFulfilmentGroupCancellation(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
     const { reason } = validated.body<RequestGroupCancellationBody>(res);
 
-    await orderService.requestBrandFulfilmentGroupCancellation(userId, groupId, reason);
+    await orderService.requestBrandFulfilmentGroupCancellation(actor, groupId, reason);
     sendSuccess(res, null, "Cancellation requested.");
   },
 };

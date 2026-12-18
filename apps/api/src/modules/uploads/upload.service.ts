@@ -26,27 +26,49 @@ const detectedImageTypeOrReject = (file: Express.Multer.File): ImageMimeType => 
   return detectedMimeType;
 };
 
+const discardStoredUpload = async (storedKey: string, tempStorageKey: string): Promise<void> => {
+  await Promise.allSettled([
+    storage.delete(storedKey),
+    imageTempStorageAdapter.delete(tempStorageKey),
+  ]);
+};
+
 const submitFileToPipeline = async (
   file: Express.Multer.File,
   ownerId: string,
 ): Promise<PipelineUploadedFile> => {
   const detectedMimeType = detectedImageTypeOrReject(file);
+  await imageProcessingService.assertImageReadable(file.buffer);
+
   const stored = await storage.upload({
     buffer: file.buffer,
     originalName: file.originalname,
     mimeType: detectedMimeType,
   });
-
   const tempStorageKey = `${randomUUID()}${imageExtensionForMimeType(detectedMimeType)}`;
-  await imageTempStorageAdapter.put(tempStorageKey, file.buffer);
 
-  const asset = await imageProcessingService.submitUploadForOwner({
-    ownerId,
-    tempStorageKey,
-    qualityTier: "standard",
-  });
+  const submitted = await imageTempStorageAdapter
+    .put(tempStorageKey, file.buffer)
+    .then(() =>
+      imageProcessingService.submitUploadForOwner({
+        ownerId,
+        tempStorageKey,
+        qualityTier: "standard",
+        sourceUrl: stored.url,
+      }),
+    )
+    .catch(async (submitError: unknown) => {
+      await discardStoredUpload(stored.key, tempStorageKey);
+      throw submitError;
+    });
+  const { asset, sourceUrl: assetSourceUrl } = submitted;
 
-  return { ...stored, assetId: asset.id };
+  const isDuplicateOfEarlierUpload = assetSourceUrl !== null && assetSourceUrl !== stored.url;
+  if (!isDuplicateOfEarlierUpload) return { ...stored, assetId: asset.id };
+
+  await storage.delete(stored.key);
+  const earlierKey = storage.keyFromPublicUrl(assetSourceUrl) ?? stored.key;
+  return { url: assetSourceUrl, key: earlierKey, assetId: asset.id };
 };
 
 export const uploadService = {

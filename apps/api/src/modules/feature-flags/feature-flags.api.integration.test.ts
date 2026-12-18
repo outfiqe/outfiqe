@@ -31,7 +31,7 @@ const probeApp = express()
   })
   .use(errorHandler);
 
-const createShopper = async () => {
+const createShopper = async (role: UserRole = UserRole.CUSTOMER) => {
   const suffix = randomUUID().slice(0, 8);
   const shopper = await prisma.user.create({
     data: {
@@ -40,10 +40,10 @@ const createShopper = async () => {
       handle: `flag-${suffix}`,
       phone: uniquePhone(),
       passwordHash: "not-used-in-tests",
-      role: UserRole.CUSTOMER,
+      role,
     },
   });
-  const { accessToken } = generateTokenpair({ sub: shopper.id, role: UserRole.CUSTOMER });
+  const { accessToken } = generateTokenpair({ sub: shopper.id, role });
   return { shopper, authHeader: `Bearer ${accessToken}` };
 };
 
@@ -113,7 +113,7 @@ describe("feature flags API", () => {
 
   it("lists who is on each allow list by name, so admins never have to read raw ids", async () => {
     const { authHeader } = await createAdminSession();
-    const { shopper } = await createShopper();
+    const { shopper } = await createShopper(UserRole.BRAND_OWNER);
     const brand = await createBrandWithMember(shopper.id);
     await setOutfitBuilderFlag(authHeader, {
       rollout: FeatureFlagRollout.ALLOW_LIST,
@@ -168,7 +168,7 @@ describe("GET /api/feature-flags/mine", () => {
 
   it("returns a feature only to people it is rolled out to, including through their brand", async () => {
     const { authHeader: adminAuth } = await createAdminSession();
-    const brandMember = await createShopper();
+    const brandMember = await createShopper(UserRole.BRAND_OWNER);
     const outsider = await createShopper();
     const brand = await createBrandWithMember(brandMember.shopper.id);
     await setOutfitBuilderFlag(adminAuth, {
@@ -211,7 +211,7 @@ describe("requireFeatureFlag", () => {
   it("lets through allow-listed people and members of allow-listed brands, nobody else", async () => {
     const { authHeader: adminAuth } = await createAdminSession();
     const allowedPerson = await createShopper();
-    const brandMember = await createShopper();
+    const brandMember = await createShopper(UserRole.BRAND_OWNER);
     const outsider = await createShopper();
     const brand = await createBrandWithMember(brandMember.shopper.id);
     await setOutfitBuilderFlag(adminAuth, {

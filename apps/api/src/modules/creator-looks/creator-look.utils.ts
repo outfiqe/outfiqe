@@ -1,7 +1,9 @@
+import { POST_LAYOUT_ASPECT } from "@outfiqe/utils";
+
 import type { PostLayout, TagRejectionReason } from "#generated/prisma/enums.js";
 import { TagReviewStatus } from "#generated/prisma/enums.js";
 
-import { MAX_TAG_RE_REQUESTS } from "./creator-look.constants.js";
+import { MAX_TAG_RE_REQUESTS, PHOTO_SHAPE_TOLERANCE } from "./creator-look.constants.js";
 import type {
   CreatorLookEditDetail,
   CreatorLookFeedPost,
@@ -108,6 +110,27 @@ export const toEditDetail = ({
     }),
   ),
 });
+
+export type LookPhotoInput = { url: string; imageAssetId: string | null };
+
+export const listNewPhotos = (
+  imageUrls: string[],
+  imageAssetIds: (string | null)[] | undefined,
+  existingImageUrls: ReadonlySet<string>,
+): LookPhotoInput[] =>
+  imageUrls
+    .map((url, position) => ({ url, imageAssetId: imageAssetIds?.[position] ?? null }))
+    .filter(({ url }) => !existingImageUrls.has(url));
+
+export const isPhotoShapeMatchingLayout = (
+  { width, height }: { width: number | null; height: number | null },
+  layout: PostLayout,
+): boolean => {
+  if (!width || !height) return false;
+  const layoutAspect = POST_LAYOUT_ASPECT[layout];
+  const relativeDifference = Math.abs(width / height - layoutAspect) / layoutAspect;
+  return relativeDifference <= PHOTO_SHAPE_TOLERANCE;
+};
 
 export type SimpleCursor = { c: string; i: string };
 export type TrendingSnapshotCursor = { sessionId: string; offset: number };

@@ -10,7 +10,7 @@ const calendarDayFormatter = new Intl.DateTimeFormat("en", {
 const formatCalendarDate = (calendarDate: string): string =>
   calendarDayFormatter.format(new Date(`${calendarDate}T00:00:00.000Z`));
 
-export const formatDeliveryWindow = ({ earliestDate, latestDate }: DeliveryEstimate): string =>
-  earliestDate === latestDate
-    ? formatCalendarDate(earliestDate)
-    : `${formatCalendarDate(earliestDate)} – ${formatCalendarDate(latestDate)}`;
+export const formatDeliveryWindow = ({ from, by }: DeliveryEstimate): string =>
+  from === by
+    ? formatCalendarDate(from)
+    : `${formatCalendarDate(from)} – ${formatCalendarDate(by)}`;

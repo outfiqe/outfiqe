@@ -91,6 +91,12 @@ describe("GET /api/hero-slides responsive image", () => {
     const slide = response.body.data.find(
       (candidate: { imageUrl: string }) => candidate.imageUrl === imageUrl,
     );
-    expect(slide.image).toEqual({ url: imageUrl, lqip: null, sources: [] });
+    expect(slide.image).toEqual({
+      url: imageUrl,
+      lqip: null,
+      width: null,
+      height: null,
+      sources: [],
+    });
   });
 });

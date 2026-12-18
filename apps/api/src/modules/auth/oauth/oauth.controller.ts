@@ -2,14 +2,19 @@ import type { Request, Response } from "express";
 
 import { env } from "#config/env.config.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
-import { setRefreshCookie } from "#lib/cookie.utils.js";
+import {
+  clearOAuthBrowserCookie,
+  getOAuthBrowserCookie,
+  setOAuthBrowserCookie,
+  setRefreshCookie,
+} from "#lib/cookie.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 import { describeError } from "#redis/redis.utils.js";
 
-import { OAuthCallbackStatus } from "./oauth.constants.js";
+import { OAUTH_STATE_TTL_MS, OAuthCallbackStatus } from "./oauth.constants.js";
 import type {
   OAuthCallbackQuery,
   OAuthLinkConfirmBody,
@@ -18,6 +23,7 @@ import type {
   OAuthUnlinkBody,
 } from "./oauth.schemas.js";
 import { oauthService } from "./oauth.service.js";
+import type { OAuthAuthorizationRequest } from "./oauth.types.js";
 import { sanitizeOAuthRedirectPath } from "./oauth.utils.js";
 
 const OAUTH_CALLBACK_PAGE_PATH = "/auth/oauth-callback";
@@ -41,27 +47,40 @@ const redirectToCallbackPageWithError = (res: Response, errorCode: string): void
   res.redirect(buildFrontendUrl(OAUTH_CALLBACK_PAGE_PATH, { [OAUTH_ERROR_QUERY_KEY]: errorCode }));
 };
 
+const bindFlowToBrowser = (
+  res: Response,
+  { state, browserSecret }: OAuthAuthorizationRequest,
+): void => {
+  setOAuthBrowserCookie(res, state, browserSecret, OAUTH_STATE_TTL_MS);
+};
+
 export const oauthController = {
   async start(_req: Request, res: Response) {
     const { provider } = validated.params<OAuthProviderParams>(res);
     const { redirect } = validated.query<OAuthStartQuery>(res);
 
-    const authorizationUrl = await oauthService.startOAuthFlow(
+    const authorizationRequest = await oauthService.startOAuthFlow(
       provider,
       sanitizeOAuthRedirectPath(redirect),
     );
-    res.redirect(authorizationUrl);
+    bindFlowToBrowser(res, authorizationRequest);
+    res.redirect(authorizationRequest.authorizationUrl);
   },
 
   async linkStart(_req: Request, res: Response) {
     const { provider } = validated.params<OAuthProviderParams>(res);
     const { userId } = requireAuthPrincipal(res);
 
-    const authorizationUrl = await oauthService.startOAuthLinkFlow(provider, userId);
-    res.redirect(authorizationUrl);
+    const authorizationRequest = await oauthService.startOAuthLinkFlow(provider, userId);
+    bindFlowToBrowser(res, authorizationRequest);
+    sendSuccess(
+      res,
+      { authorizationUrl: authorizationRequest.authorizationUrl },
+      "Continue with your provider to connect the account.",
+    );
   },
 
-  async callback(_req: Request, res: Response) {
+  async callback(req: Request, res: Response) {
     const { provider } = validated.params<OAuthProviderParams>(res);
     const { code, state, error } = validated.query<OAuthCallbackQuery>(res);
 
@@ -71,6 +90,9 @@ export const oauthController = {
     }
 
     try {
+      oauthService.assertFlowStartedInThisBrowser(state, getOAuthBrowserCookie(req, state));
+      clearOAuthBrowserCookie(res, state);
+
       const outcome = await oauthService.handleOAuthCallback(provider, code, state);
 
       if (outcome.status === OAuthCallbackStatus.SIGNED_IN) {

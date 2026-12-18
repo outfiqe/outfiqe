@@ -1,6 +1,14 @@
 import { apiClient } from "@/lib/apiClient";
 
-import { type Hub, hubListSchema, type HubRequestBody, hubSchema } from "./hubsSchemas";
+import type { CoverageRuleBody } from "../../delivery-coverage/api/coverageSchemas";
+import {
+  type Hub,
+  hubListSchema,
+  type HubPickupCoverageResult,
+  hubPickupCoverageResultSchema,
+  type HubRequestBody,
+  hubSchema,
+} from "./hubsSchemas";
 
 const HUBS_PATH = "/logistics/admin/hubs";
 
@@ -20,8 +28,11 @@ export const hubsApi = {
     return hubSchema.parse(res.data);
   },
 
-  async setPickupZones(hubId: string, deliveryZoneIds: string[]): Promise<Hub> {
-    const res = await apiClient.put(`${HUBS_PATH}/${hubId}/pickup-zones`, { deliveryZoneIds });
-    return hubSchema.parse(res.data);
+  async setPickupCoverage(
+    hubId: string,
+    rules: CoverageRuleBody[],
+  ): Promise<HubPickupCoverageResult> {
+    const res = await apiClient.put(`${HUBS_PATH}/${hubId}/pickup-coverage`, { rules });
+    return hubPickupCoverageResultSchema.parse(res.data);
   },
 };

@@ -61,8 +61,11 @@ export const productInventoryRepository = {
     return sizes.map((size) => size.id);
   },
 
-  async listSizesForProduct(productId: string): Promise<BrandProductSize[]> {
-    return prisma.productSize.findMany({
+  async listSizesForProduct(
+    productId: string,
+    client: DbClient = prisma,
+  ): Promise<BrandProductSize[]> {
+    return client.productSize.findMany({
       where: { productId },
       orderBy: { sortOrder: "asc" },
       select: { id: true, label: true, stock: true },

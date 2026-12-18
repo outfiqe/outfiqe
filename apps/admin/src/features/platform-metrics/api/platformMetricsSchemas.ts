@@ -72,6 +72,9 @@ export const platformActivityTrendSchema = z.array(platformActivityTrendPointSch
 export const tenantMetricDetailSchema = tenantMetricRowSchema.extend({
   ownerEmail: z.string().nullable(),
   trialEndsAt: z.string().nullable(),
+  trialStaffSeats: z.number().nullable(),
+  trialGrantedAt: z.string().nullable(),
+  trialEndedEarlyAt: z.string().nullable(),
   seats: z.number().nullable(),
   currentPeriodEnd: z.string().nullable(),
   cancelAtPeriodEnd: z.boolean(),

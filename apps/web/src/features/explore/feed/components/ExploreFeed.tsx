@@ -7,7 +7,7 @@ import { Fragment, useEffect, useState } from "react";
 import Masonry from "react-masonry-css";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { useStaffViewerHint } from "@/features/auth/utils/staffViewerHint";
+import { useWorkAccountViewerHint } from "@/features/auth/utils/workAccountViewerHint";
 import { PublicBuildsFeed } from "@/features/outfit-build/public-builds/components/PublicBuildsFeed";
 import { useIsHydrated } from "@/shared/hooks/useIsHydrated";
 import { useLoadMoreOnVisible } from "@/shared/hooks/useLoadMoreOnVisible";
@@ -24,8 +24,8 @@ import {
   FEED_LAYOUT,
   type FeedLayout,
   LIST_FEED_COLUMN_CLASS_NAME,
-  STAFF_LOCKED_EXPLORE_TABS,
-  STAFF_LOCKED_TAB_TOOLTIP,
+  WORK_ACCOUNT_LOCKED_EXPLORE_TABS,
+  WORK_ACCOUNT_LOCKED_TAB_TOOLTIP,
 } from "../../constants/explore.constants";
 import { useExploreAuthGate } from "../../hooks/useExploreAuthGate";
 import { PostCard } from "../../posts/components/PostCard";
@@ -70,8 +70,8 @@ export const ExploreFeed = ({
   initialGridColumnCount = EXPLORE_GRID_BREAKPOINT_COLUMNS.default,
 }: ExploreFeedProps) => {
   const { isAuthenticated, isAuthResolved, viewerId, goToSignIn } = useExploreAuthGate();
-  const { isStaff } = useAuth();
-  const isLastViewerStaff = useStaffViewerHint();
+  const { isWorkAccount } = useAuth();
+  const wasLastViewerWorkAccount = useWorkAccountViewerHint();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [detailPostId, setDetailPostId] = useState<string | null>(null);
@@ -94,15 +94,15 @@ export const ExploreFeed = ({
     setHasJustDismissedForYouHint(true);
   };
 
-  const isStaffViewer = isAuthResolved ? isStaff : isLastViewerStaff;
-  const lockedTabs: readonly string[] = isStaffViewer ? STAFF_LOCKED_EXPLORE_TABS : [];
-  const lockedTabTooltip = isStaffViewer ? STAFF_LOCKED_TAB_TOOLTIP : undefined;
+  const isWorkAccountViewer = isAuthResolved ? isWorkAccount : wasLastViewerWorkAccount;
+  const lockedTabs: readonly string[] = isWorkAccountViewer ? WORK_ACCOUNT_LOCKED_EXPLORE_TABS : [];
+  const lockedTabTooltip = isWorkAccountViewer ? WORK_ACCOUNT_LOCKED_TAB_TOOLTIP : undefined;
   const requestedTab = searchParams.get(EXPLORE_QUERY_PARAM.TAB) ?? EXPLORE_TAB.FOR_YOU;
   const committedTab = lockedTabs.includes(requestedTab) ? EXPLORE_TAB.TRENDING : requestedTab;
   const committedLayout = readFeedLayout(searchParams);
 
   const isRequestedTabLockedForAdmin =
-    isAuthResolved && isStaff && lockedTabs.includes(requestedTab);
+    isAuthResolved && isWorkAccount && lockedTabs.includes(requestedTab);
   useEffect(() => {
     if (!isRequestedTabLockedForAdmin) return;
     const params = new URLSearchParams(searchParams.toString());

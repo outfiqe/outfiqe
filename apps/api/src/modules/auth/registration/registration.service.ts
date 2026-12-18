@@ -1,14 +1,19 @@
 import { env } from "#config/env.config.js";
 import { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { prisma } from "#db/prisma.js";
 import { verifyEmailTemplate } from "#email-templates/account.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
+import { PolicyAcceptanceSource } from "#generated/prisma/enums.js";
 import { sendEmail } from "#lib/email.utils.js";
+import { maskEmailAddress } from "#lib/email-mask.utils.js";
+import { runWithHandleCollisionRetry } from "#lib/handle.utils.js";
 import { hashPassword } from "#lib/password.utils.js";
 import { isPasswordBreached } from "#lib/password-breach.utils.js";
 import { signPurposeToken } from "#lib/purpose-token.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 
@@ -86,12 +91,32 @@ const assertRegistrationAllowed = async ({
 
 export const authRegistrationService = {
   async register(input: RegisterInput): Promise<{ userId: string }> {
-    const { name, email, phone, password, remoteIp } = input;
+    const { name, email, phone, password, remoteIp, acceptance } = input;
 
+    const acceptedVersionIds = await policyAcceptanceService.assertUserAgreementsAccepted(
+      acceptance.versionIds,
+    );
     await assertRegistrationAllowed(input);
 
     const passwordHash = await hashPassword(password);
-    const user = await userRepository.create({ name, email, phone, password, passwordHash });
+    const user = await runWithHandleCollisionRetry(() =>
+      prisma.$transaction(async (tx) => {
+        const createdUser = await userRepository.create(
+          { name, email, phone, password, passwordHash },
+          tx,
+        );
+        await policyAcceptanceService.recordAccountCreation(
+          {
+            ...acceptance,
+            userId: createdUser.id,
+            versionIds: acceptedVersionIds,
+            source: PolicyAcceptanceSource.REGISTRATION,
+          },
+          tx,
+        );
+        return createdUser;
+      }),
+    );
 
     await sendVerificationEmail(user);
 
@@ -145,7 +170,7 @@ export const authRegistrationService = {
   async resendVerification(email: string): Promise<void> {
     const user = await userRepository.findByEmail(email);
     if (!user || user.emailVerified) {
-      logger.info(`Resend verification requested for ${email} (no-op)`);
+      logger.info(`Resend verification requested for ${maskEmailAddress(email)} (no-op)`);
       return;
     }
 

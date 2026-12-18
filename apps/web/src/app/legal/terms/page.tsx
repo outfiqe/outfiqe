@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LegalDocument, MarketingShell } from "@/features/marketing";
+import { LegalDocument } from "@/features/marketing";
+import { PolicyPage } from "@/features/policies/components/PolicyPage";
 import { buildPageMetadata } from "@/shared/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -12,8 +13,8 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 const TermsPage = () => (
-  <MarketingShell
-    width="prose"
+  <PolicyPage
+    documentType="TERMS_OF_SERVICE"
     breadcrumbs={[
       { name: "Home", path: "/" },
       { name: "Legal", path: "/legal/terms" },
@@ -130,7 +131,7 @@ const TermsPage = () => (
         without affecting any mandatory consumer-protection right to bring a claim locally.
       </p>
     </LegalDocument>
-  </MarketingShell>
+  </PolicyPage>
 );
 
 export default TermsPage;

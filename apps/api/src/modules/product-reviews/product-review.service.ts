@@ -65,7 +65,10 @@ export const productReviewService = {
         )
       : new Set<string>();
 
-    return { reviews: items.map((item) => toReviewRecord(item, votedReviewIds)), nextCursor };
+    return {
+      reviews: items.map((item) => toReviewRecord(item, votedReviewIds, viewerId)),
+      nextCursor,
+    };
   },
 
   async create(
@@ -114,7 +117,7 @@ export const productReviewService = {
       rating,
     });
 
-    return toReviewRecord(review, new Set());
+    return toReviewRecord(review, new Set(), userId);
   },
 
   async update(
@@ -138,7 +141,7 @@ export const productReviewService = {
     await productService.recomputeRatingSummary(productId);
 
     const votedReviewIds = await productReviewRepository.findVotedReviewIds([reviewId], userId);
-    return toReviewRecord(review, votedReviewIds);
+    return toReviewRecord(review, votedReviewIds, userId);
   },
 
   async remove(

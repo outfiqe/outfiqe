@@ -7,10 +7,7 @@ import { IDEMPOTENCY_HEADER } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { PaymentMethod, PaymentStatus, UserRole } from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
-import {
-  enableOrderLogisticsForBrands,
-  requireFixtureId,
-} from "#test/integration/logistics-fixtures.js";
+import { requireFixtureId } from "#test/integration/logistics-fixtures.js";
 import { authHeaderFor } from "#test/integration/order-fixtures.js";
 import { createRefundableOrder } from "#test/integration/refund-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -32,7 +29,6 @@ describe("cancelling a whole order after cancelling one item", () => {
         { unitPrice: 300, qty: 2 },
       ],
     });
-    await enableOrderLogisticsForBrands(items.map(({ group }) => group.brandId));
     const buyerAuthHeader = authHeaderFor(buyer.id, UserRole.CUSTOMER);
     const twoUnitSizeId = requireFixtureId(items[1]?.size.id);
     const stockBefore = await readStock(twoUnitSizeId);

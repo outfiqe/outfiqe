@@ -16,7 +16,7 @@ export type DeliveryZoneHistoryPage = z.infer<typeof deliveryZoneHistoryPageSche
 
 export type DeliveryZoneInput = {
   name: string;
-  cities: string[];
+  locationIds: string[];
   standardDeliveryFee: number;
   freeDeliveryThreshold: number;
   codHandlingFee: number;

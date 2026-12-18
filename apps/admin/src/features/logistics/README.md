@@ -12,13 +12,14 @@ The feature is built in steps. Each topic folder has its own layer folders, foll
 feature layout.
 
 - `hubs/` — the Hubs page (`/logistics/hubs`).
-  - `api/hubsApi.ts` — list, create, update and set pickup areas, against
+  - `api/hubsApi.ts` — list, create, update and set pickup coverage (`PUT .../pickup-coverage`), against
     `/api/logistics/admin/hubs`. `api/hubsSchemas.ts` holds the matching Zod schemas.
   - `components/`:
     - `HubsPage.tsx` — the heading, "Add hub", the list, loading, empty and error states.
-    - `HubCard.tsx` — one hub's schedule and pickup areas.
+    - `HubCard.tsx` — one hub's schedule and pickup places (a place the hub does not cover reads "Not X").
     - `HubFormModal.tsx` — add or edit a hub.
-    - `HubPickupZonesModal.tsx` — tick the delivery zones the hub's riders collect from.
+    - `HubPickupCoverageModal.tsx` — choose the places the hub's riders collect from with the shared
+      `CoverageRulesEditor`, each with an Include/Exclude switch.
   - `schemas/hubForm.schema.ts` — form validation: times as HH:mm, closing after opening, at
     least one working day, round times as a comma-separated list.
   - `utils/hubForm.utils.ts` — form ↔ request conversion, round-time parsing and the
@@ -26,6 +27,17 @@ feature layout.
   - `constants/` — the query key and the weekday list with Nepal's defaults (Sunday–Friday,
     `Asia/Kathmandu`).
   - `hooks/useHubs.ts` — the hubs query.
+- `delivery-coverage/` — location-based coverage, shared by Hubs and Delivery partners, and the Coverage
+  gaps page (`/delivery-zones/coverage-gaps`, a sub-page of Delivery zones next to Locations). It is
+  not named `coverage/` because that folder name is git-ignored.
+  - `api/coverageSchemas.ts` — rule views, the four gap kinds and gap rows; `api/coverageGapsApi.ts`
+    reads `GET /api/logistics/admin/coverage-gaps`.
+  - `components/CoverageRulesEditor.tsx` — `LocationTreePicker` plus, inside each chip, an
+    Include/Exclude switch (and a priority field for couriers). `CoverageGapList.tsx` lists gaps;
+    `CoverageGapsPage.tsx` groups them by kind with an explanation and fix links, an empty state
+    ("No coverage gaps"), loading skeletons and an error with retry.
+  - `utils/coverageRules.utils.ts` — draft rules from the API views, picker selection merging and
+    request bodies; `utils/coverageGroups.utils.ts` — gaps grouped in a stable kind order.
 - Feature root, shared by the pages below:
   - `hooks/useSelectedHub.ts` — the open hubs and the one being looked at (the first open hub
     until staff pick another).
@@ -103,13 +115,15 @@ feature layout.
     `@page parcel-label` in `src/index.css` set the page size.
 - `partners/` — delivery partners, against `/api/logistics/admin/partners`.
   - `PartnersPage` (`/logistics/partners`) and `PartnerFormModal` (name, code, connection,
-    parcel-number pattern, cash days, tracking link, collects cash, active). A pattern with no part
+    parcel-number pattern, cash days, tracking link, usual fee per parcel, collects cash, active).
+    The usual fee is optional and feeds the courier cost in the margin report. A pattern with no part
     that changes (`SANSAR-`) would refuse every real number, so the form says so under the field,
     suggests `SANSAR-\d+` and keeps Save off until it's fixed. The API refuses it too, but its
     validation errors only reach this screen as "Invalid request", so the form has to explain it.
   - `PartnerDetailPage` (`/logistics/partners/$partnerId`) — `PartnerAccountsSection` (our merchant
-    account per hub in the partner's country), `PartnerAreasSection` (delivery zones per hub with
-    a priority), `PartnerStatusNamesSection` (their status words → ours) and
+    account per hub in the partner's country), `PartnerCoverageSection` (places the courier delivers to
+    per hub, with include/exclude and a priority; "Edit coverage" opens `PartnerCoverageModal`, which
+    asks the API for the gaps a save would leave using `?dryRun=true` and warns before "Save anyway"), `PartnerStatusNamesSection` (their status words → ours) and
     `PartnerStatusImportSection` (upload a CSV; a row-by-row report comes back).
     `utils/readTextFile.ts` reads the file with `FileReader`.
   - Picking a connected option shows `CONNECTED_PARTNER_HINTS` under it:
@@ -169,8 +183,9 @@ feature layout.
 1. Someone with `platform:logistics:manage` opens Logistics → Hubs and adds a hub: address, phone,
    time zone, working days, opening hours, pickup round times, the ready-by cutoff and when the
    delivery partner collects.
-2. They open "Pickup areas" and tick the delivery zones that hub's riders cover.
-3. Brands with a pickup location in those zones are then shown as covered by Outfiqe pickup.
+2. They open "Pickup areas", pick the provinces, districts, municipalities or areas that hub's
+   riders cover, and switch off any place inside one that the hub does not reach.
+3. Brands with a pickup location in those places are then shown as covered by Outfiqe pickup.
 4. Someone with only `platform:logistics:read` sees the hubs but can't change them.
 5. Under Riders they invite a rider by email, then, when a contractor comes in, look at the
    original ID and record its type and last 4 characters ("Check ID"), then activate them.
@@ -178,8 +193,10 @@ feature layout.
 7. On the Pickup board they see each brand location with bags marked ready, untick any bag that
    shouldn't go yet, and assign the rest to a rider for a round. The visit then shows under
    "Rider visits" with its progress as the rider scans.
-8. Under Delivery partners they add each courier once: the merchant account at the hub, the zones
-   they deliver to and their status names.
+8. Under Delivery partners they add each courier once: the merchant account at the hub, the places
+   they deliver to from each hub (a warning lists any coverage gap the change would leave) and
+   their status names. Delivery zones, Coverage gaps lists every gap that exists right now, with
+   links to fix each kind.
 9. When riders bring bags in, "Check in bags" takes a unit count and a scan per bag. "Inspect and
    pack" then shows each order: inspect every bag, then pack the parcel.
 10. Under Parcels, "To book" lists new parcels: copy our code into the partner's portal, type
@@ -192,7 +209,7 @@ feature layout.
     reference. Those parcels leave the list and the payment shows under "Payments received".
 
 **Technical:** `routes/_authenticated.logistics.hubs.tsx` → `HubsPage` → `useHubs` /
-`HubFormModal` / `HubPickupZonesModal` → `hubsApi` → `/api/logistics/admin/hubs` (guarded by
+`HubFormModal` / `HubPickupCoverageModal` → `hubsApi` → `/api/logistics/admin/hubs` (guarded by
 `platformGuards.logisticsRead` / `logisticsManage`).
 
 The other pages follow the same shape: route file → page component → topic hooks → topic API →
@@ -204,9 +221,16 @@ Logistics group is the `logistics` platform nav key, opened by either logistics 
 
 ## Non-obvious rationale
 
-- A hub's pickup areas are chosen from the existing delivery zones, filtered to the hub's
-  country, rather than typed as a new list of cities. That way coverage, delivery fees and
-  delivery estimates all use the same cities.
+- Hub pickup and courier delivery coverage are rules on locations at any level, chosen with the
+  shared location picker, rather than lists of delivery zones or typed cities. A place can be
+  excluded only inside an included one; the API refuses anything else and the modal shows its
+  reason. Delivery fees are priced per place in Delivery zones, so coverage, fees and estimates all
+  use the same location tree.
+- The courier modal always runs the dry run first and only saves directly when it returns no gaps,
+  so a courier edit can't silently leave a priced place without delivery. Hub saves go straight
+  through and mention any resulting gaps in the success message.
+- The Coverage gaps page needs the logistics read permission to load; the Delivery zones section
+  inherits its navigation access like Locations does.
 - No ID document is uploaded or stored. Staff check the original in person; the app keeps only
   the document type and last 4 characters, plus who checked and when.
 - The round start is entered in the staff member's own browser time. Hub staff work at the hub,

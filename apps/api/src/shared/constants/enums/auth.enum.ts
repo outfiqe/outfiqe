@@ -6,4 +6,5 @@ export enum TokenTypeEnum {
 export enum TokenPurpose {
   EMAIL_VERIFICATION = "email-verification",
   PASSWORD_RESET = "password-reset",
+  ACCOUNT_REOPEN = "account-reopen",
 }

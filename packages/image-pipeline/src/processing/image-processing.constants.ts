@@ -13,4 +13,6 @@ export const JPEG_CHROMA_SUBSAMPLING = "4:2:0";
 export const MAX_DECODED_PIXELS = 40_000_000;
 export const MAX_INPUT_FILE_SIZE_BYTES = 25 * 1024 * 1024;
 
+export const UNRECOGNISED_IMAGE_FORMAT = "unrecognised";
+
 export const SUPPORTED_INPUT_FORMATS = ["jpeg", "png", "webp", "avif", "heif", "gif"] as const;

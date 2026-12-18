@@ -11,6 +11,7 @@ export type PageSkeletonKind = (typeof PAGE_SKELETON_KIND)[keyof typeof PAGE_SKE
 const ADMIN_BASE_PATH = "/admin";
 
 const DASHBOARD_PATHS = new Set([
+  "/brand",
   "/platform",
   "/platform/metrics",
   "/crm",
@@ -35,7 +36,9 @@ const DETAIL_FORM_PATHS = new Set([
 ]);
 
 const DETAIL_FORM_PATH_PATTERNS = [
+  /^\/brand\/orders\/[^/]+$/,
   /^\/orders\/(?!refunds$|unavailable-items$)[^/]+$/,
+  /^\/compliance\/brands\/[^/]+$/,
   /^\/support\/[^/]+$/,
   /^\/crm\/customers\/[^/]+$/,
   /^\/crm\/partners\/[^/]+$/,
@@ -47,10 +50,27 @@ const DETAIL_FORM_PATH_PATTERNS = [
 ];
 
 const LIST_PATHS = new Set([
+  "/brand/activity",
+  "/brand/discounts",
+  "/brand/earnings",
+  "/brand/orders",
+  "/brand/outfit-offers",
+  "/brand/pickup-locations",
+  "/brand/products",
+  "/brand/returns",
+  "/brand/size-standards",
+  "/brand/staff",
+  "/brand/tag-reviews",
   "/announcements",
   "/categories",
   "/collections",
   "/commissions",
+  "/compliance",
+  "/compliance/acceptances",
+  "/compliance/account-closures",
+  "/compliance/agreements",
+  "/compliance/business-details",
+  "/compliance/selling-requirements",
   "/content-browser",
   "/content-reports",
   "/coupons",
@@ -63,6 +83,8 @@ const LIST_PATHS = new Set([
   "/crm/support",
   "/crm/tasks",
   "/delivery-zones",
+  "/delivery-zones/coverage-gaps",
+  "/delivery-zones/locations",
   "/gamification/badges",
   "/gamification/leaderboards",
   "/gamification/manual-actions",

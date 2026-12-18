@@ -140,7 +140,7 @@ domain write.
 
 ## Non-obvious rationale
 
-**Tenant staff are unreachable in chat, except by platform staff.** `computeChatAvailability` returns `RECIPIENT_UNREACHABLE` whenever either side is `UserRole.TENANT_STAFF`, after the platform-staff bypass has already returned true. A tenant's employees therefore can't message customers or creators, and can't be found in the contact search (`searchContacts` excludes both staff types), while Outfiqe support can still reach a tenant's staff to help them. Chat between tenant staff and customers is a deliberate later product decision, not a side effect of an account type.
+**Tenant staff and riders are unreachable in chat, except by platform staff.** `computeChatAvailability` returns `RECIPIENT_UNREACHABLE` whenever either side is `UserRole.TENANT_STAFF` or `UserRole.RIDER`, after the platform-staff bypass has already returned true. A tenant's employees therefore can't message customers or creators, and can't be found in the contact search (`searchContacts` excludes both staff types), while Outfiqe support can still reach a tenant's staff to help them. Chat between tenant staff and customers is a deliberate later product decision, not a side effect of an account type.
 
 **A single `ChatBlock` row represents a mutual block, not two** (Phase 1) — see `findBlockBetween`'s
 `OR` lookup; unchanged by Phase 2, the availability check is called as-is from `sendMessage`.
@@ -201,7 +201,7 @@ own change.
 
 **Who can be added to a group is the same question as "could I message them directly?"** Adding
 someone runs `resolveChatAvailability(adder, person)` for each person. A block in either direction,
-chat turned off, a suspended account or a tenant-staff account all refuse the add. The refusal
+chat turned off, a suspended account, a tenant-staff account or a rider account all refuse the add. The refusal
 lists the ids that couldn't be added (`MEMBERS_UNREACHABLE`), the same level of detail a failed
 direct start already gives, without saying which reason applied. Once someone is in a group, a
 block between two members doesn't stop either of them sending there. That's the "a block only
@@ -263,3 +263,11 @@ plumbing rather than introducing a parallel mechanism:
 6. Remaining hardening not already covered by Phase 2's day-one rate limiting: socket message-size
    caps, reconnection message replay, an origin-allowlist review for the socket handshake (OWASP
    WebSocket Security Cheat Sheet).
+
+## Hidden accounts
+
+Messages from an account that is not `ACTIVE` stay for the other people. The sender, the other
+participant, group members, blocked contacts and the names inside system messages show
+"Deactivated account" with no handle, avatar, online state or last seen time. Contact search and
+conversation search by name do not match the account, and a new direct conversation with it cannot
+be started. Stored messages and previews are unchanged.

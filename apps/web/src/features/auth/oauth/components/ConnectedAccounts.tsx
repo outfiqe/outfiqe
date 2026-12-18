@@ -3,9 +3,12 @@
 import { Badge, Button, FormBanner, Skeleton } from "@outfiqe/design-system";
 import { useState } from "react";
 
+import { useDelayedPending } from "@/shared/hooks/useDelayedPending";
+
 import { OAuthProvider } from "../../types";
-import { buildOAuthLinkStartUrl } from "../api/oauthApi";
+import { getAuthErrorMessage } from "../../utils/authErrors";
 import { useLinkedAccounts } from "../hooks/useLinkedAccounts";
+import { useStartOAuthLink } from "../hooks/useStartOAuthLink";
 import { UnlinkAccountModal } from "./UnlinkAccountModal";
 
 const PROVIDER_LABELS: Record<OAuthProvider, string> = {
@@ -16,6 +19,13 @@ const PROVIDER_LABELS: Record<OAuthProvider, string> = {
 export const ConnectedAccounts = ({ hasPassword }: { hasPassword: boolean }) => {
   const { data: linkedAccounts, isPending, isError } = useLinkedAccounts();
   const [unlinkTarget, setUnlinkTarget] = useState<OAuthProvider | null>(null);
+  const {
+    mutate: startLink,
+    variables: connectingProvider,
+    isPending: isStartingLink,
+    error: startLinkError,
+  } = useStartOAuthLink();
+  const isStartingLinkVisible = useDelayedPending(isStartingLink);
 
   if (isPending) {
     return (
@@ -37,6 +47,8 @@ export const ConnectedAccounts = ({ hasPassword }: { hasPassword: boolean }) => 
 
   return (
     <div className="space-y-3">
+      {startLinkError && <FormBanner>{getAuthErrorMessage(startLinkError.code)}</FormBanner>}
+
       {Object.values(OAuthProvider).map((provider) => {
         const linkedAccount = linkedByProvider.get(provider);
 
@@ -65,8 +77,16 @@ export const ConnectedAccounts = ({ hasPassword }: { hasPassword: boolean }) => 
                 </Button>
               </div>
             ) : (
-              <Button variant="outline" size="sm" className="shrink-0" asChild>
-                <a href={buildOAuthLinkStartUrl(provider)}>Connect</a>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                onClick={() => startLink(provider)}
+                disabled={isStartingLink}
+                isLoading={isStartingLinkVisible && connectingProvider === provider}
+              >
+                Connect
               </Button>
             )}
           </div>

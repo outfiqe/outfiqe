@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { MessageKind } from "#generated/prisma/enums.js";
+import { AccountStatus } from "#generated/prisma/enums.js";
 
 import { CHAT_SYSTEM_EVENT } from "../chat.constants.js";
-import type { ConversationParticipantSummary } from "../conversations/conversation.types.js";
+import type { ChatPersonRow } from "../conversations/conversation.utils.js";
 import {
   combineReaderCursors,
   conversationPreviewFor,
@@ -15,7 +16,8 @@ import {
   usersNotifiedBySystemEvent,
 } from "./message.utils.js";
 
-const SENDER: ConversationParticipantSummary = {
+const SENDER: ChatPersonRow = {
+  accountStatus: AccountStatus.ACTIVE,
   id: "sender-1",
   name: "Ada",
   handle: "ada",

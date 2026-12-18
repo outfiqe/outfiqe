@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { buildTenantOrigin, isOnTenantHost } from "./tenantHost";
+import {
+  buildTenantOrigin,
+  buildTenantWorkspaceUrl,
+  getCurrentTenantSubdomain,
+  isOnTenantHost,
+} from "./tenantHost";
 
 const BASE_DOMAIN = import.meta.env.VITE_TENANT_BASE_DOMAIN ?? "localhost";
 
@@ -59,5 +64,32 @@ describe("buildTenantOrigin", () => {
     });
 
     expect(buildTenantOrigin("studio")).toBe(`http://studio.${BASE_DOMAIN}:5173`);
+  });
+});
+
+describe("getCurrentTenantSubdomain", () => {
+  it("returns the workspace subdomain when standing on a tenant host", () => {
+    setHostname(`studio.${BASE_DOMAIN}`);
+
+    expect(getCurrentTenantSubdomain()).toBe("studio");
+  });
+
+  it("returns nothing on the bare base domain or a reserved subdomain", () => {
+    setHostname(BASE_DOMAIN);
+    expect(getCurrentTenantSubdomain()).toBeNull();
+
+    setHostname(`admin.${BASE_DOMAIN}`);
+    expect(getCurrentTenantSubdomain()).toBeNull();
+  });
+});
+
+describe("buildTenantWorkspaceUrl", () => {
+  it("points at the workspace home on the tenant origin", () => {
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...originalLocation, protocol: "https:", port: "", hostname: BASE_DOMAIN },
+    });
+
+    expect(buildTenantWorkspaceUrl("studio")).toBe(`https://studio.${BASE_DOMAIN}/admin/crm`);
   });
 });

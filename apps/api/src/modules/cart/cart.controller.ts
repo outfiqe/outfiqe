@@ -8,8 +8,8 @@ import type { ApplyCartCouponBody } from "#modules/coupons/coupon.schemas.js";
 import type {
   AddCartItemBody,
   CartItemIdParam,
-  UpdateCartCityBody,
   UpdateCartItemBody,
+  UpdateCartLocationBody,
 } from "./cart.schemas.js";
 import { cartService } from "./cart.service.js";
 
@@ -45,12 +45,12 @@ export const cartController = {
     sendSuccess(res, cart, "Removed from bag.");
   },
 
-  async updateCity(_req: Request, res: Response) {
+  async updateLocation(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
-    const { city } = validated.body<UpdateCartCityBody>(res);
+    const { locationId } = validated.body<UpdateCartLocationBody>(res);
 
-    const cart = await cartService.setCity(userId, city);
-    sendSuccess(res, cart, "Delivery city updated.");
+    const cart = await cartService.setLocation(userId, locationId);
+    sendSuccess(res, cart, "Delivery location updated.");
   },
 
   async applyCoupon(_req: Request, res: Response) {

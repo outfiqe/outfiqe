@@ -141,6 +141,8 @@ Ways in from the rest of the app:
   `POST /api/outfits/:id/cart`, then the bag query is refreshed). The panel then says how many
   items were added, links to the bag, and lists anything left out with the reason. Signed-out
   visitors get a sign-in link; brand and staff accounts don't see the panel.
+- Staff and rider accounts (`isWorkAccount`) can read public builds but get no like, stash, comment,
+  reply or report controls, and no "New build" button; the API refuses the same actions.
 - Photos (while `outfit_photos` is on): `BoardPhotosPanel` in the board's side column shows the
   build's photos, lets members add more through `AddBuildPhotosModal` (the same cropper and
   `resolvePendingPhotoAssets` upload as posting a look, then `outfitApi.addPhotos`), lets the

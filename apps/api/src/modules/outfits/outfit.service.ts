@@ -95,8 +95,11 @@ const canSeePublishedVersion = async (
   viewerId: string,
 ): Promise<boolean> => {
   if (outfit.removedAt !== null) return CANNOT_SEE_VERSION;
-  if (outfit.visibility === OutfitVisibility.PUBLIC) return CAN_SEE_VERSION;
-  if (outfit.visibility !== OutfitVisibility.SHARED) return CANNOT_SEE_VERSION;
+  if (outfit.visibility === OutfitVisibility.PRIVATE) return CANNOT_SEE_VERSION;
+  const isPublic =
+    outfit.visibility === OutfitVisibility.PUBLIC &&
+    !(await outfitShareRepository.hasHiddenOwner(prisma, outfit.id));
+  if (isPublic) return CAN_SEE_VERSION;
   return outfitShareRepository.hasShare(prisma, outfit.id, viewerId);
 };
 

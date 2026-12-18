@@ -1,18 +1,21 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
+import { assertNotAddingOwnBrandProductsToBag } from "#lib/own-brand-work.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { couponService } from "#modules/coupons/coupon.service.js";
 import type { CouponLine } from "#modules/coupons/coupon.types.js";
 import { deliveryZoneService } from "#modules/delivery-zones/delivery-zone.service.js";
+import { calculateDeliveryCharges } from "#modules/delivery-zones/delivery-zone.utils.js";
 import {
   computeDiscountPercent,
   resolveBrandFundedUnitPrice,
   toActiveBrandDiscount,
 } from "#modules/discounts/discount.utils.js";
+import { locationService } from "#modules/locations/location.service.js";
 import { productRepository } from "#modules/products/product.repository.js";
 
 import { CART_LOW_STOCK_THRESHOLD } from "./cart.constants.js";
 import { cartRepository } from "./cart.repository.js";
-import type { AppliedCouponView, CartItemView, CartView } from "./cart.types.js";
+import type { AppliedCouponView, CartDelivery, CartItemView, CartView } from "./cart.types.js";
 import { isCartRowSellable } from "./cart.utils.js";
 
 const NO_STOCK = 0;
@@ -118,7 +121,7 @@ const previewCoupon = async (
 
 const buildCartView = async (
   cartId: string,
-  city: string | null,
+  delivery: CartDelivery,
   appliedCouponCode: string | null,
   userId: string,
 ): Promise<CartView> => {
@@ -134,11 +137,15 @@ const buildCartView = async (
     : null;
   const platformDiscountTotal = appliedCoupon?.discountAmount ?? 0;
 
-  const feeValues = await deliveryZoneService.resolveFeeValuesForCity(city);
-  const deliveryFee =
-    subtotal === 0 || subtotal >= feeValues.freeDeliveryThreshold
-      ? 0
-      : feeValues.standardDeliveryFee;
+  const feeValues = await deliveryZoneService.resolveFeeValuesForOptionalLocation(
+    delivery.locationId,
+  );
+  const { deliveryFee } = calculateDeliveryCharges({
+    feeValues,
+    subtotal,
+    paymentMethod: null,
+    waivesDeliveryFeeOnEmptySubtotal: true,
+  });
 
   return {
     items,
@@ -147,18 +154,25 @@ const buildCartView = async (
     deliveryFee,
     platformDiscountTotal,
     total: subtotal - platformDiscountTotal + deliveryFee,
-    city,
+    city: delivery.city,
+    locationId: delivery.locationId,
     appliedCoupon,
   };
 };
 
 export const cartService = {
   async getCart(userId: string): Promise<CartView> {
-    const { id: cartId, city, appliedCouponCode } = await cartRepository.getOrCreateCart(userId);
-    return buildCartView(cartId, city, appliedCouponCode, userId);
+    const {
+      id: cartId,
+      city,
+      locationId,
+      appliedCouponCode,
+    } = await cartRepository.getOrCreateCart(userId);
+    return buildCartView(cartId, { city, locationId }, appliedCouponCode, userId);
   },
 
   async addItem(userId: string, productId: string, sizeId: string, qty: number): Promise<CartView> {
+    await assertNotAddingOwnBrandProductsToBag(userId, [productId]);
     const ownedSizeIds = await productRepository.findSizeIdsForProduct(productId, [sizeId]);
     if (ownedSizeIds.length === 0) {
       throw new AppError(
@@ -167,7 +181,12 @@ export const cartService = {
         HTTP_STATUS.NOT_FOUND,
       );
     }
-    const { id: cartId, city, appliedCouponCode } = await cartRepository.getOrCreateCart(userId);
+    const {
+      id: cartId,
+      city,
+      locationId,
+      appliedCouponCode,
+    } = await cartRepository.getOrCreateCart(userId);
     const [existing, stockBySizeId] = await Promise.all([
       cartRepository.findItemBySizeId(cartId, sizeId),
       productRepository.getStockBySizeIds([sizeId]),
@@ -182,14 +201,23 @@ export const cartService = {
       await cartRepository.upsertItem(cartId, productId, sizeId, clampedQty);
     }
 
-    return buildCartView(cartId, city, appliedCouponCode, userId);
+    return buildCartView(cartId, { city, locationId }, appliedCouponCode, userId);
   },
 
   async addItems(
     userId: string,
     lines: { productId: string; sizeId: string; qty: number }[],
   ): Promise<CartView> {
-    const { id: cartId, city, appliedCouponCode } = await cartRepository.getOrCreateCart(userId);
+    await assertNotAddingOwnBrandProductsToBag(
+      userId,
+      lines.map(({ productId }) => productId),
+    );
+    const {
+      id: cartId,
+      city,
+      locationId,
+      appliedCouponCode,
+    } = await cartRepository.getOrCreateCart(userId);
     const ownedSizeIds = await findSizeIdsOwnedByTheirProducts(lines);
     const ownedLines = lines.filter(({ sizeId }) => ownedSizeIds.has(sizeId));
     const sizeIds = ownedLines.map(({ sizeId }) => sizeId);
@@ -210,15 +238,20 @@ export const cartService = {
       }
     }
 
-    return buildCartView(cartId, city, appliedCouponCode, userId);
+    return buildCartView(cartId, { city, locationId }, appliedCouponCode, userId);
   },
 
   async updateItemQty(userId: string, cartItemId: string, qty: number): Promise<CartView> {
-    const { id: cartId, city, appliedCouponCode } = await cartRepository.getOrCreateCart(userId);
+    const {
+      id: cartId,
+      city,
+      locationId,
+      appliedCouponCode,
+    } = await cartRepository.getOrCreateCart(userId);
 
     if (qty <= 0) {
       await cartRepository.removeItem(cartId, cartItemId);
-      return buildCartView(cartId, city, appliedCouponCode, userId);
+      return buildCartView(cartId, { city, locationId }, appliedCouponCode, userId);
     }
 
     const item = await cartRepository.findItemById(cartId, cartItemId);
@@ -235,23 +268,29 @@ export const cartService = {
       await cartRepository.updateItemQty(cartId, cartItemId, clampedQty);
     }
 
-    return buildCartView(cartId, city, appliedCouponCode, userId);
+    return buildCartView(cartId, { city, locationId }, appliedCouponCode, userId);
   },
 
   async removeItem(userId: string, cartItemId: string): Promise<CartView> {
-    const { id: cartId, city, appliedCouponCode } = await cartRepository.getOrCreateCart(userId);
+    const {
+      id: cartId,
+      city,
+      locationId,
+      appliedCouponCode,
+    } = await cartRepository.getOrCreateCart(userId);
     await cartRepository.removeItem(cartId, cartItemId);
-    return buildCartView(cartId, city, appliedCouponCode, userId);
+    return buildCartView(cartId, { city, locationId }, appliedCouponCode, userId);
   },
 
-  async setCity(userId: string, city: string): Promise<CartView> {
+  async setLocation(userId: string, locationId: string): Promise<CartView> {
+    const { label } = await locationService.resolveSelectableLocation(locationId);
     const { id: cartId, appliedCouponCode } = await cartRepository.getOrCreateCart(userId);
-    await cartRepository.updateCity(cartId, city);
-    return buildCartView(cartId, city, appliedCouponCode, userId);
+    await cartRepository.updateLocation(cartId, { locationId, city: label });
+    return buildCartView(cartId, { city: label, locationId }, appliedCouponCode, userId);
   },
 
   async applyCoupon(userId: string, code: string): Promise<CartView> {
-    const { id: cartId, city } = await cartRepository.getOrCreateCart(userId);
+    const { id: cartId, city, locationId } = await cartRepository.getOrCreateCart(userId);
     const { couponLines } = await buildCartLines(cartId);
 
     await couponService.resolveForContext(code, {
@@ -263,12 +302,12 @@ export const cartService = {
 
     const normalizedCode = code.trim().toUpperCase();
     await cartRepository.updateAppliedCouponCode(cartId, normalizedCode);
-    return buildCartView(cartId, city, normalizedCode, userId);
+    return buildCartView(cartId, { city, locationId }, normalizedCode, userId);
   },
 
   async removeCoupon(userId: string): Promise<CartView> {
-    const { id: cartId, city } = await cartRepository.getOrCreateCart(userId);
+    const { id: cartId, city, locationId } = await cartRepository.getOrCreateCart(userId);
     await cartRepository.updateAppliedCouponCode(cartId, null);
-    return buildCartView(cartId, city, null, userId);
+    return buildCartView(cartId, { city, locationId }, null, userId);
   },
 };

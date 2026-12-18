@@ -1,7 +1,6 @@
 "use client";
 
 import { Modal } from "@outfiqe/design-system";
-import { isStaffUserRole } from "@outfiqe/utils";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -25,17 +24,16 @@ const FAB_POSITION_DEFAULT = "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] 
 type ComposeTarget = (typeof COMPOSE_TARGET)[keyof typeof COMPOSE_TARGET] | null;
 
 export const AddPostButton = () => {
-  const { state } = useAuth();
+  const { state, isWorkAccount } = useAuth();
   const { isAuthenticated, goToSignIn } = useExploreAuthGate();
   const [target, setTarget] = useState<ComposeTarget>(null);
 
   const creatorStatus = state.user?.creatorStatus ?? CreatorStatus.NONE;
   const isApprovedCreator = creatorStatus === CreatorStatus.APPROVED;
   const isBrandOwner = state.user?.role === UserRole.BRAND_OWNER;
-  const isStaff = isStaffUserRole(state.user?.role);
   const close = () => setTarget(null);
 
-  if (isBrandOwner || isStaff) return null;
+  if (isBrandOwner || isWorkAccount) return null;
 
   const handleClick = () => {
     if (!isAuthenticated) {

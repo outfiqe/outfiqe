@@ -41,10 +41,11 @@ export const logisticsPickupLocationRepository = {
   },
 
   async updateLocation(
+    client: DbClient,
     locationId: string,
     fields: PickupLocationWriteFields,
   ): Promise<PickupLocationRecord> {
-    return prisma.brandPickupLocation.update({ where: { id: locationId }, data: fields });
+    return client.brandPickupLocation.update({ where: { id: locationId }, data: fields });
   },
 
   async clearBrandDefault(client: DbClient, brandId: string): Promise<void> {
@@ -65,17 +66,6 @@ export const logisticsPickupLocationRepository = {
     await client.brandPickupLocation.update({
       where: { id: locationId },
       data: { isActive: false, isDefault: false },
-    });
-  },
-
-  async findOldestActiveLocation(
-    client: DbClient,
-    brandId: string,
-  ): Promise<{ id: string } | null> {
-    return client.brandPickupLocation.findFirst({
-      where: { brandId, isActive: true },
-      orderBy: { createdAt: "asc" },
-      select: { id: true },
     });
   },
 };

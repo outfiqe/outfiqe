@@ -1,3 +1,5 @@
+import type { DefaultValues } from "react-hook-form";
+
 import type { PickupLocation, PickupLocationRequestBody } from "../api/pickupLocationSchemas";
 import type { PickupLocationFormInput } from "../schemas/pickupLocationForm.schema";
 
@@ -26,12 +28,14 @@ const emptyToNull = (value: string): string | null => (value === "" ? null : val
 
 export const toPickupLocationFormValues = (
   location: PickupLocation | undefined,
-): PickupLocationFormInput => ({
+): DefaultValues<PickupLocationFormInput> => ({
   label: location?.label ?? "",
   contactName: location?.contactName ?? "",
   contactPhone: location?.contactPhone ?? "",
   address: location?.address ?? "",
-  city: location?.city ?? "",
+  location: location?.locationId
+    ? { locationId: location.locationId, label: location.city }
+    : undefined,
   landmark: location?.landmark ?? "",
   mapPin: location ? formatMapPin(location) : "",
   openingNote: location?.openingNote ?? "",
@@ -41,11 +45,13 @@ export const toPickupLocationRequestBody = ({
   mapPin,
   landmark,
   openingNote,
-  ...location
+  location,
+  ...pickupFields
 }: PickupLocationFormInput): PickupLocationRequestBody => {
   const parsedMapPin = parseMapPin(mapPin);
   return {
-    ...location,
+    ...pickupFields,
+    locationId: location.locationId,
     landmark: emptyToNull(landmark),
     openingNote: emptyToNull(openingNote),
     latitude: parsedMapPin?.latitude ?? null,

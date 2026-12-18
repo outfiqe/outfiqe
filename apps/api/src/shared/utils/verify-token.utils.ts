@@ -5,8 +5,8 @@ import { TOKEN } from "#config/token.config.js";
 import { TokenTypeEnum } from "#constants/enums/auth.enum.js";
 import type { JWTPayload, TokenType } from "#types/token.types.js";
 
-export const isJWTPayload = (payload: JwtPayload | string): payload is JWTPayload =>
-  typeof payload !== "string" && typeof payload.sub === "string";
+export const isAccessTokenPayload = (payload: JwtPayload | string): payload is JWTPayload =>
+  typeof payload !== "string" && typeof payload.sub === "string" && !("purpose" in payload);
 
 export const verifyToken = (
   token: string,

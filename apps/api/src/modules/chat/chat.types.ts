@@ -1,7 +1,7 @@
 export type ChatContact = {
   id: string;
   name: string;
-  handle: string;
+  handle: string | null;
   avatarUrl: string | null;
 };
 

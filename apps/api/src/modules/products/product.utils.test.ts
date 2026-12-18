@@ -20,7 +20,9 @@ import {
   sumStock,
   toBrandSummary,
   toDiscountView,
+  toProductActivityState,
   toPublicProduct,
+  toStockChanges,
   toSuggestion,
 } from "./product.utils.js";
 
@@ -62,6 +64,12 @@ const buildProduct = (overrides: Partial<ProductFixture> = {}): ProductFixture =
   thriftConditionNotes: null,
   isStretchable: null,
   sizeStandardId: null,
+  description: null,
+  material: null,
+  countryOfOrigin: null,
+  careInstructions: null,
+  warrantyTerms: null,
+  manufacturerName: null,
   brand: { name: "Acme" },
   categories: [{ slug: "outerwear", name: "Outerwear" }],
   productType: { slug: "jacket", label: "Jacket" },
@@ -189,7 +197,13 @@ describe("toPublicProduct", () => {
 
   it("exposes a fallback-only responsive image when the first image has no processed asset", () => {
     const view = toPublicProduct(buildProduct());
-    expect(view.image).toEqual({ url: "jacket.png", lqip: null, sources: [] });
+    expect(view.image).toEqual({
+      url: "jacket.png",
+      lqip: null,
+      width: null,
+      height: null,
+      sources: [],
+    });
   });
 
   it("returns a null responsive image when the product has no imageUrl", () => {
@@ -231,6 +245,8 @@ describe("toPublicProduct", () => {
             imageAsset: {
               status: ImageProcessingStatus.COMPLETED,
               lqip: "data:image/webp;base64,lqip",
+              width: 1200,
+              height: 1500,
               encodedVariants: [
                 { width: 320, format: "avif", storageKey: "variants/abc/320w.avif", bytes: 10 },
                 { width: 640, format: "avif", storageKey: "variants/abc/640w.avif", bytes: 20 },
@@ -359,5 +375,84 @@ describe("recommendInStockFitSize", () => {
         { heightCm: 165, weightKg: 60 },
       ),
     ).toBeNull();
+  });
+});
+
+describe("toProductActivityState", () => {
+  const TRACKED_SOURCE = {
+    name: "Jacket",
+    price: 2_000,
+    productTypeId: "type-1",
+    lowStock: false,
+    description: null,
+    material: "Wool",
+    countryOfOrigin: null,
+    careInstructions: null,
+    warrantyTerms: null,
+    manufacturerName: null,
+    sizeStandardId: null,
+    isStretchable: null,
+    isThrift: false,
+    thriftConditionRating: null,
+    thriftConditionNotes: null,
+    categories: [{ slug: "winter" }, { slug: "outerwear" }],
+    images: [{ url: "front.png" }, { url: "back.png" }],
+    sizes: [
+      { label: "S", fitRange: null },
+      {
+        label: "M",
+        fitRange: { minHeightCm: 160, maxHeightCm: 170, minWeightKg: 55, maxWeightKg: 65 },
+      },
+    ],
+  };
+
+  it("keeps the scalar fields and flattens the lists into names", () => {
+    const state = toProductActivityState(TRACKED_SOURCE);
+
+    expect(state).toMatchObject({
+      name: "Jacket",
+      price: 2_000,
+      material: "Wool",
+      categories: ["outerwear", "winter"],
+      images: ["front.png", "back.png"],
+      sizes: ["S", "M"],
+    });
+  });
+
+  it("maps each size label to its fit range", () => {
+    const { sizeFitRanges } = toProductActivityState(TRACKED_SOURCE);
+
+    expect(sizeFitRanges).toEqual({
+      S: null,
+      M: { minHeightCm: 160, maxHeightCm: 170, minWeightKg: 55, maxWeightKg: 65 },
+    });
+  });
+});
+
+describe("toStockChanges", () => {
+  const SIZES_AFTER = [
+    { id: "size-s", label: "S", stock: 8 },
+    { id: "size-m", label: "M", stock: 2 },
+    { id: "size-l", label: "L", stock: 5 },
+  ];
+
+  it("reports the old and new quantity for each adjusted size", () => {
+    const changes = toStockChanges(SIZES_AFTER, [
+      { sizeId: "size-s", delta: 3 },
+      { sizeId: "size-m", delta: -4 },
+    ]);
+
+    expect(changes).toEqual({ S: { from: 5, to: 8 }, M: { from: 6, to: 2 } });
+  });
+
+  it("adds up repeated adjustments of one size and ignores sizes left unchanged", () => {
+    const changes = toStockChanges(SIZES_AFTER, [
+      { sizeId: "size-s", delta: 2 },
+      { sizeId: "size-s", delta: 1 },
+      { sizeId: "size-l", delta: 4 },
+      { sizeId: "size-l", delta: -4 },
+    ]);
+
+    expect(changes).toEqual({ S: { from: 5, to: 8 } });
   });
 });

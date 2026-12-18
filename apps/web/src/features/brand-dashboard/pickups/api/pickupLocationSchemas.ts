@@ -7,6 +7,7 @@ export const pickupLocationSchema = z.object({
   contactPhone: z.string(),
   address: z.string(),
   landmark: z.string().nullable(),
+  locationId: z.string().nullable(),
   city: z.string(),
   countryCode: z.string(),
   latitude: z.number().nullable(),
@@ -27,7 +28,7 @@ export type PickupLocationRequestBody = {
   contactPhone: string;
   address: string;
   landmark: string | null;
-  city: string;
+  locationId: string;
   latitude: number | null;
   longitude: number | null;
   openingNote: string | null;

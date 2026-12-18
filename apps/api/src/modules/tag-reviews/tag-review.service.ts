@@ -1,8 +1,20 @@
+import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
+import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { TagRejectionReason } from "#generated/prisma/enums.js";
-import { TagApprovalSource, TagReviewStatus } from "#generated/prisma/enums.js";
+import {
+  BrandActivityAction,
+  TagApprovalSource,
+  TagReviewStatus,
+} from "#generated/prisma/enums.js";
+import { refuseSelfDealing, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { canTransitionTagReview } from "#lib/tag-review.utils.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { productService } from "#modules/products/product.service.js";
+import type { DbClient } from "#types/db.types.js";
 
 import { tagReviewErrors } from "./tag-review.errors.js";
 import { tagReviewRepository } from "./tag-review.repository.js";
@@ -22,10 +34,13 @@ import type {
 
 type TagRejection = { reason: TagRejectionReason; note: string | null };
 
-const requireReviewableTag = async (userId: string, tagId: string): Promise<ReviewableTag> => {
-  const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
-  const tag = await tagReviewRepository.findReviewableTag(tagId, brandIds);
+type RecordTagActivity = (tx: DbClient) => Promise<void>;
+
+const requireReviewableTag = async (actor: BrandActor, tagId: string): Promise<ReviewableTag> => {
+  const brandId = await requireBrandAccess(actor, BrandPermission.TAG_REVIEWS_MANAGE);
+  const tag = await tagReviewRepository.findReviewableTag(tagId, [brandId]);
   if (!tag) throw tagReviewErrors.notFound();
+  if (tag.creatorId === actor.userId) return refuseSelfDealing(actor, brandId);
   return tag;
 };
 
@@ -81,16 +96,26 @@ const publishTagApprovalEffects = async (
 export const applyTagRejection = async (
   tag: TransitionableTag,
   { reason, note, reviewedById }: TagRejection & { reviewedById: string },
+  recordActivity?: RecordTagActivity,
 ): Promise<boolean> => {
   const wasApproved = tag.reviewStatus === TagReviewStatus.APPROVED;
 
-  const applied = await tagReviewRepository.transitionTag(tag.id, tag.reviewStatus, {
-    reviewStatus: TagReviewStatus.REJECTED,
-    approvalSource: null,
-    reviewedById,
-    reviewedAt: new Date(),
-    rejectionReason: reason,
-    rejectionNote: note,
+  const applied = await prisma.$transaction(async (tx) => {
+    const transitioned = await tagReviewRepository.transitionTag(
+      tag.id,
+      tag.reviewStatus,
+      {
+        reviewStatus: TagReviewStatus.REJECTED,
+        approvalSource: null,
+        reviewedById,
+        reviewedAt: new Date(),
+        rejectionReason: reason,
+        rejectionNote: note,
+      },
+      tx,
+    );
+    if (transitioned) await recordActivity?.(tx);
+    return transitioned;
   });
 
   if (applied) await publishTagRejectionEffects(tag, wasApproved, { reason, note });
@@ -100,14 +125,24 @@ export const applyTagRejection = async (
 export const applyTagApproval = async (
   tag: TransitionableTag,
   { source, reviewedById }: { source: TagApprovalSource; reviewedById: string | null },
+  recordActivity?: RecordTagActivity,
 ): Promise<boolean> => {
-  const applied = await tagReviewRepository.transitionTag(tag.id, tag.reviewStatus, {
-    reviewStatus: TagReviewStatus.APPROVED,
-    approvalSource: source,
-    reviewedById,
-    reviewedAt: new Date(),
-    rejectionReason: null,
-    rejectionNote: null,
+  const applied = await prisma.$transaction(async (tx) => {
+    const transitioned = await tagReviewRepository.transitionTag(
+      tag.id,
+      tag.reviewStatus,
+      {
+        reviewStatus: TagReviewStatus.APPROVED,
+        approvalSource: source,
+        reviewedById,
+        reviewedAt: new Date(),
+        rejectionReason: null,
+        rejectionNote: null,
+      },
+      tx,
+    );
+    if (transitioned) await recordActivity?.(tx);
+    return transitioned;
   });
 
   if (applied) await publishTagApprovalEffects(tag, source);
@@ -115,14 +150,14 @@ export const applyTagApproval = async (
 };
 
 export const tagReviewService = {
-  async listQueue(userId: string, query: ListTagReviewsQuery): Promise<TagReviewQueuePage> {
-    const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
-    return tagReviewRepository.listQueue(brandIds, query);
+  async listQueue(actor: BrandActor, query: ListTagReviewsQuery): Promise<TagReviewQueuePage> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.TAG_REVIEWS_MANAGE);
+    return tagReviewRepository.listQueue([brandId], query);
   },
 
-  async countPending(userId: string): Promise<{ pendingCount: number }> {
-    const brandIds = await tagReviewRepository.listMemberBrandIds(userId);
-    return { pendingCount: await tagReviewRepository.countPending(brandIds) };
+  async countPending(actor: BrandActor): Promise<{ pendingCount: number }> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.TAG_REVIEWS_MANAGE);
+    return { pendingCount: await tagReviewRepository.countPending([brandId]) };
   },
 
   getMetrics(): Promise<TagReviewMetrics> {
@@ -133,30 +168,61 @@ export const tagReviewService = {
     return tagReviewRepository.listMetricTags(query);
   },
 
-  async approveTag(userId: string, tagId: string, { trustCreator }: ApproveTagBody): Promise<void> {
-    const tag = await requireReviewableTag(userId, tagId);
+  async approveTag(
+    actor: BrandActor,
+    tagId: string,
+    { trustCreator }: ApproveTagBody,
+  ): Promise<void> {
+    const { userId } = actor;
+    const tag = await requireReviewableTag(actor, tagId);
     requireTransition(tag.reviewStatus, TagReviewStatus.APPROVED);
 
     if (trustCreator) {
       await tagReviewRepository.trustCreator(tag.brandId, tag.creatorId, userId);
     }
 
-    const applied = await applyTagApproval(tag, {
-      source: TagApprovalSource.BRAND,
-      reviewedById: userId,
-    });
+    const applied = await applyTagApproval(
+      tag,
+      { source: TagApprovalSource.BRAND, reviewedById: userId },
+      (tx) =>
+        brandActivityRepository.insert(tx, {
+          brandId: tag.brandId,
+          actor,
+          action: BrandActivityAction.TAG_APPROVED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.TAG_REVIEW, id: tag.id },
+          changes: {
+            reviewStatus: { from: tag.reviewStatus, to: TagReviewStatus.APPROVED },
+            ...(trustCreator ? { creatorTrusted: toAddedField(true) } : {}),
+          },
+        }),
+    );
     requireAppliedTransition(applied);
   },
 
-  async rejectTag(userId: string, tagId: string, { reason, note }: RejectTagBody): Promise<void> {
-    const tag = await requireReviewableTag(userId, tagId);
+  async rejectTag(
+    actor: BrandActor,
+    tagId: string,
+    { reason, note }: RejectTagBody,
+  ): Promise<void> {
+    const { userId } = actor;
+    const tag = await requireReviewableTag(actor, tagId);
     requireTransition(tag.reviewStatus, TagReviewStatus.REJECTED);
 
-    const applied = await applyTagRejection(tag, {
-      reason,
-      note: note ?? null,
-      reviewedById: userId,
-    });
+    const applied = await applyTagRejection(
+      tag,
+      { reason, note: note ?? null, reviewedById: userId },
+      (tx) =>
+        brandActivityRepository.insert(tx, {
+          brandId: tag.brandId,
+          actor,
+          action: BrandActivityAction.TAG_REJECTED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.TAG_REVIEW, id: tag.id },
+          changes: {
+            reviewStatus: { from: tag.reviewStatus, to: TagReviewStatus.REJECTED },
+            rejectionReason: toAddedField(reason),
+          },
+        }),
+    );
     requireAppliedTransition(applied);
   },
 

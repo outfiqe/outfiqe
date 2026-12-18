@@ -35,6 +35,13 @@ describe("getSafeRedirect", () => {
     expect(getSafeRedirect("/\\evil.com")).toBeNull();
   });
 
+  it.each(["/\t/evil.com", "/\n/evil.com", "/\r/evil.com"])(
+    "rejects %j, which url parsing reads as another host",
+    (candidate) => {
+      expect(getSafeRedirect(candidate)).toBeNull();
+    },
+  );
+
   it("rejects the auth screens to avoid redirect loops", () => {
     expect(getSafeRedirect("/login")).toBeNull();
     expect(getSafeRedirect("/register")).toBeNull();

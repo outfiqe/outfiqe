@@ -1,9 +1,14 @@
 import {
+  describeBrandStaffChange,
+  describeOrderStatusChange,
+  describeRefundDetailsNeeded,
+  describeRefundIssued,
+  describeStaffPriceDrop,
+  isBrandStaffChangeKind,
   isExternalNotificationPath,
   isLogisticsAlertType,
   isOrderTrackingStage,
   LOGISTICS_ALERT_LABELS,
-  ORDER_TRACKING_STAGE_MESSAGES,
 } from "@outfiqe/utils";
 
 import type { NotificationBroadcastPayload } from "#events/event-bus.types.js";
@@ -55,6 +60,28 @@ const thresholdPercentFrom = (payload: NotificationBroadcastPayload): string =>
     ? String(payload.metadata.thresholdPercent)
     : "its";
 
+const textFrom = (metadataValue: unknown): string | undefined =>
+  typeof metadataValue === "string" && metadataValue ? metadataValue : undefined;
+
+const numberFrom = (metadataValue: unknown): number | undefined =>
+  typeof metadataValue === "number" ? metadataValue : undefined;
+
+const actorNameFrom = ({ metadata }: NotificationBroadcastPayload): string | undefined =>
+  typeof metadata.actor === "object" && metadata.actor !== null && "name" in metadata.actor
+    ? textFrom(metadata.actor.name)
+    : undefined;
+
+const refundAmountFrom = (payload: NotificationBroadcastPayload): number | string | undefined => {
+  const { amount } = payload.metadata;
+  return typeof amount === "number" || typeof amount === "string" ? amount : undefined;
+};
+
+const refundCopyInputFrom = (payload: NotificationBroadcastPayload) => ({
+  amount: refundAmountFrom(payload),
+  orderReference: textFrom(payload.metadata.orderReference),
+  productName: textFrom(payload.metadata.productName),
+});
+
 const COPY_BY_TYPE: Record<NotificationType, MessageCopy> = {
   [NotificationType.LOOK_LIKED]: {
     title: "New cheriq",
@@ -94,10 +121,14 @@ const COPY_BY_TYPE: Record<NotificationType, MessageCopy> = {
   },
   [NotificationType.ORDER_STATUS_CHANGED]: {
     title: "Order update",
-    body: (payload) =>
-      isOrderTrackingStage(payload.metadata.trackingStage)
-        ? ORDER_TRACKING_STAGE_MESSAGES[payload.metadata.trackingStage]
-        : "There's an update on one of your orders",
+    body: ({ metadata }) =>
+      describeOrderStatusChange({
+        trackingStage: isOrderTrackingStage(metadata.trackingStage)
+          ? metadata.trackingStage
+          : undefined,
+        status: textFrom(metadata.status),
+        orderReference: textFrom(metadata.orderReference),
+      }),
   },
   [NotificationType.BRAND_APPLICATION_SUBMITTED]: {
     title: "New brand application",
@@ -272,14 +303,15 @@ const COPY_BY_TYPE: Record<NotificationType, MessageCopy> = {
   [NotificationType.ORDER_REFUND_ISSUED]: {
     title: "Refund on its way",
     body: (payload) =>
-      payload.metadata.method === OrderRefundMethod.CASH_NOT_COLLECTED
-        ? `Rs. ${String(payload.metadata.amount ?? "")} less to pay on delivery`
-        : `We've refunded Rs. ${String(payload.metadata.amount ?? "")} on your order`,
+      describeRefundIssued({
+        ...refundCopyInputFrom(payload),
+        isTakenOffCashToCollect: payload.metadata.method === OrderRefundMethod.CASH_NOT_COLLECTED,
+        emptiesOrder: payload.metadata.emptiesOrder === true,
+      }),
   },
   [NotificationType.ORDER_REFUND_DETAILS_NEEDED]: {
     title: "Where should we send your refund?",
-    body: (payload) =>
-      `Add your Khalti, eSewa or bank details for your Rs. ${String(payload.metadata.amount ?? "")} refund`,
+    body: (payload) => describeRefundDetailsNeeded(refundCopyInputFrom(payload)),
   },
   [NotificationType.LOGISTICS_STAFF_ALERT]: {
     title: "Delivery alert",
@@ -291,6 +323,28 @@ const COPY_BY_TYPE: Record<NotificationType, MessageCopy> = {
   [NotificationType.LOGISTICS_BRAND_NOTICE]: {
     title: "Bag waiting to be marked ready",
     body: () => "An order is waiting for you to mark its bag ready for pickup",
+  },
+  [NotificationType.BRAND_STAFF_CHANGED]: {
+    title: "Brand staff change",
+    body: (payload) =>
+      isBrandStaffChangeKind(payload.metadata.brandStaffChange)
+        ? describeBrandStaffChange({
+            change: payload.metadata.brandStaffChange,
+            memberName: textFrom(payload.metadata.crmMemberName),
+            actorName: actorNameFrom(payload),
+            roleName: textFrom(payload.metadata.brandStaffRoleName) ?? null,
+          })
+        : "A change was made to your brand's staff",
+  },
+  [NotificationType.BRAND_STAFF_PRICE_DROP]: {
+    title: "Big price drop by staff",
+    body: (payload) =>
+      describeStaffPriceDrop({
+        staffName: actorNameFrom(payload),
+        productName: textFrom(payload.metadata.productName),
+        priceFrom: numberFrom(payload.metadata.priceDropFrom),
+        priceTo: numberFrom(payload.metadata.priceDropTo),
+      }),
   },
   [NotificationType.ORDER_DELIVERY_LATE]: {
     title: "Sorry, your order is late",

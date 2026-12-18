@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { maskEmailAddress } from "./email-mask.utils.js";
+
 const envMock = {
   env: {
     MAIL_FROM: "noreply@outfiqe.com",
@@ -12,9 +14,12 @@ const envMock = {
   },
 };
 
+const appEnvMock = { IS_DEPLOYED: false };
+
 const loggerMock = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
 vi.mock("#config/env.config.js", () => envMock);
+vi.mock("#config/app-env.js", () => appEnvMock);
 vi.mock("./winston.utils.js", () => ({ default: loggerMock }));
 
 const { sendEmail } = await import("./email.utils.js");
@@ -28,6 +33,7 @@ const message = {
 
 beforeEach(() => {
   envMock.env.RESEND_API_KEY = "re_test_key";
+  appEnvMock.IS_DEPLOYED = false;
   loggerMock.info.mockClear();
   loggerMock.warn.mockClear();
   loggerMock.error.mockClear();
@@ -82,15 +88,42 @@ describe("sendEmail", () => {
     expect(loggerMock.error).toHaveBeenCalledWith(expect.stringContaining("Email send failed"));
   });
 
+  it("logs a masked recipient address when delivery fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("network down"))),
+    );
+
+    await sendEmail(message);
+
+    const [loggedFailure] = loggerMock.error.mock.calls[0] ?? [];
+    expect(loggedFailure).toContain(`to=${maskEmailAddress(message.to)}`);
+    expect(loggedFailure).not.toContain(message.to);
+  });
+
   it("falls back to the console stub when no transport is configured", async () => {
     envMock.env.RESEND_API_KEY = undefined;
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    await sendEmail(message);
+    await expect(sendEmail(message)).resolves.toBe(true);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(loggerMock.warn).toHaveBeenCalledOnce();
-    expect(loggerMock.info).toHaveBeenCalledWith(expect.stringContaining(message.subject));
+    expect(loggerMock.info).toHaveBeenCalledWith(expect.stringContaining(message.body));
+  });
+
+  it("keeps the body and recipient out of the logs on a deployment with no transport", async () => {
+    envMock.env.RESEND_API_KEY = undefined;
+    appEnvMock.IS_DEPLOYED = true;
+
+    await expect(sendEmail(message)).resolves.toBe(false);
+
+    const loggedLines = [loggerMock.info, loggerMock.warn, loggerMock.error]
+      .flatMap((logMock) => logMock.mock.calls.flat())
+      .join("\n");
+    expect(loggedLines).toContain(message.subject);
+    expect(loggedLines).not.toContain(message.body);
+    expect(loggedLines).not.toContain(message.to);
   });
 });
