@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   validate-branch:
@@ -14,9 +15,13 @@ jobs:
       - name: Check branch name
         env:
           BRANCH: ${{ github.head_ref }}
-          BASE: ${{ github.base_ref }}
+          EVENT_BASE: ${{ github.base_ref }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
+          # GitHub stacked pull requests report the stack trunk as base_ref, so read the live base.
+          BASE=$(gh pr view "$PR_URL" --json baseRefName --jq .baseRefName || echo "$EVENT_BASE")
           echo "Checking branch: $BRANCH -> $BASE"
 
           if [[ "$AUTHOR" == "dependabot[bot]" && "$BRANCH" == dependabot/* && "$BASE" == "dev" ]]; then
