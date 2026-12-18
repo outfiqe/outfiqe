@@ -46,8 +46,19 @@ describe("buildAdminNavSections", () => {
       "Tag reviews",
       "Outfit offers",
       "Earnings",
+      "Staff",
       "Activity",
     ]);
+  });
+
+  it("keeps the Staff page for the workspace owner, whatever a staff role grants", () => {
+    expect(
+      brandItemLabels(
+        organization({
+          viewerPermissionKeys: ["orders:view", "members:read", "members:manage", "roles:manage"],
+        }),
+      ),
+    ).toEqual(["Orders"]);
   });
 
   it("shows the returns and pickup location pages only to roles that hold their permission", () => {

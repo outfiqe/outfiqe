@@ -31,6 +31,7 @@ describe("resolvePageSkeletonKind", () => {
     ["/brand/outfit-offers", PAGE_SKELETON_KIND.LIST],
     ["/brand/earnings", PAGE_SKELETON_KIND.LIST],
     ["/brand/activity", PAGE_SKELETON_KIND.LIST],
+    ["/brand/staff", PAGE_SKELETON_KIND.LIST],
     ["/team", PAGE_SKELETON_KIND.GENERIC],
     ["/somewhere-new", PAGE_SKELETON_KIND.GENERIC],
   ])("maps %s to the %s skeleton", (pathname, expectedKind) => {

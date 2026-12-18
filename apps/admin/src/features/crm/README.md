@@ -463,3 +463,5 @@ The audit panel doesn't show IP addresses. They stay stored, but they mean littl
 ## Sales board limit
 
 Each column loads its latest 100 opportunities, so a busy brand's board stays quick. The limit lives in `MAX_BOARD_DEALS_PER_STAGE` on the API and `pipeline/utils/boardLimit.utils.ts` here; change both together. A note appears once a column reaches it, and the CSV export still covers every opportunity.
+
+- **Brand mode.** `MembersSection`, `InviteSection` and `RolesSection` take `isBrandWorkspace` (from `organization.linkedBrandId`). In a brand workspace the members read as "Staff", the invite form explains staff need a personal shopper account and maps the staff error codes to plain sentences (`getBrandStaffErrorMessage`), the owner badge reads "Owner", the controls show only to the super admin (the API makes staff and role writes owner-only; others see a read-only list), and the role builder groups the brand permissions by area with a fixed owner-only note. Outside a brand workspace nothing changes. The standalone Staff page is `brand-workspace/components/BrandStaffPage.tsx`.

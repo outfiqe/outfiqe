@@ -75,7 +75,11 @@ import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPerm
 
 import { type PlatformNavGroupKey, type PlatformNavItem } from "./AdminSidebar.utils";
 
-type CrmSubItem = SidebarNavItem & { permissionKey: string | null; requiresLinkedBrand?: boolean };
+type CrmSubItem = SidebarNavItem & {
+  permissionKey: string | null;
+  requiresLinkedBrand?: boolean;
+  requiresWorkspaceOwner?: boolean;
+};
 
 export const CRM_SUB_ITEMS: CrmSubItem[] = [
   { id: "crm-overview", href: "/crm", label: "Overview", icon: LayoutGrid, permissionKey: null },
@@ -236,6 +240,15 @@ export const BRAND_SUB_ITEMS: CrmSubItem[] = [
     requiresLinkedBrand: true,
   },
   {
+    id: "brand-staff",
+    href: "/brand/staff",
+    label: "Staff",
+    icon: UserCog,
+    permissionKey: null,
+    requiresLinkedBrand: true,
+    requiresWorkspaceOwner: true,
+  },
+  {
     id: "brand-activity",
     href: "/brand/activity",
     label: "Activity",
@@ -248,6 +261,7 @@ export const BRAND_SUB_ITEMS: CrmSubItem[] = [
 export const toNavItem = ({
   permissionKey: _permissionKey,
   requiresLinkedBrand: _requiresLinkedBrand,
+  requiresWorkspaceOwner: _requiresWorkspaceOwner,
   ...item
 }: CrmSubItem): SidebarNavItem => item;
 

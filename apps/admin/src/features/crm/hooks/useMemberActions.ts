@@ -4,12 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
+import { BRAND_SEAT_USAGE_QUERY_KEY } from "@/features/brand-workspace/hooks/useBrandSeatUsage";
+import { getBrandStaffErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { crmApi } from "../api/crmApi";
 import type { MembershipStatusValue, MembershipSummary } from "../api/crmSchemas";
 
-const MEMBERS_INVALIDATE_KEYS = [["crm-members"], ["crm-organization"]];
+const MEMBERS_INVALIDATE_KEYS = [["crm-members"], ["crm-organization"], BRAND_SEAT_USAGE_QUERY_KEY];
 
 type PendingRoleChange = { member: MembershipSummary; nextRoleId: string };
 
@@ -17,13 +19,16 @@ export type MemberActionsOptions = {
   viewerIsSuperAdmin: boolean;
   viewerPermissionKeys: string[];
   hasPendingOwnershipTransfer: boolean;
+  isBrandWorkspace?: boolean;
 };
 
 export const useMemberActions = ({
   viewerIsSuperAdmin,
   viewerPermissionKeys,
   hasPendingOwnershipTransfer,
+  isBrandWorkspace = false,
 }: MemberActionsOptions) => {
+  const toErrorMessage = isBrandWorkspace ? getBrandStaffErrorMessage : getErrorMessage;
   const { state: authState } = useAuth();
   const viewerUserId = authState.status === "signed-in" ? authState.user.id : null;
   const [transferTarget, setTransferTarget] = useState<MembershipSummary | null>(null);
@@ -43,7 +48,7 @@ export const useMemberActions = ({
       crmApi.updateMember(membershipId, { roleId }),
     invalidateKeys: MEMBERS_INVALIDATE_KEYS,
     onSuccess: () => setPendingRoleChange(null),
-    onError: (mutationError) => toast.error(getErrorMessage(mutationError)),
+    onError: (mutationError) => toast.error(toErrorMessage(mutationError)),
   });
 
   const toggleStatus = useApiMutation({
@@ -55,7 +60,7 @@ export const useMemberActions = ({
       status: MembershipStatusValue;
     }) => crmApi.updateMember(membershipId, { status }),
     invalidateKeys: MEMBERS_INVALIDATE_KEYS,
-    onError: (mutationError) => toast.error(getErrorMessage(mutationError)),
+    onError: (mutationError) => toast.error(toErrorMessage(mutationError)),
   });
 
   const transferOwnership = useApiMutation({
@@ -63,7 +68,7 @@ export const useMemberActions = ({
       crmApi.createOwnershipTransfer(toMembershipId, removeSenderMembership),
     invalidateKeys: [["crm-organization"]],
     onSuccess: () => setTransferTarget(null),
-    onError: (mutationError) => setTransferError(getErrorMessage(mutationError)),
+    onError: (mutationError) => setTransferError(toErrorMessage(mutationError)),
   });
 
   const isActing = changeRole.isPending || toggleStatus.isPending;
