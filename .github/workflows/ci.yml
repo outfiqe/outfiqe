@@ -88,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Check formatting
@@ -104,7 +104,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Fail on high or critical advisories
@@ -117,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Run tsc --noEmit
@@ -130,7 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Build all packages
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Run unit tests (no coverage — fast feedback)
@@ -158,7 +158,7 @@ jobs:
       NEXT_PUBLIC_PWA_ENABLED: "true"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Install Chromium
@@ -169,7 +169,7 @@ jobs:
         run: pnpm --filter @outfiqe/web test:e2e
       - name: Upload failure traces
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: playwright-report
           path: apps/web/playwright-report
@@ -216,7 +216,7 @@ jobs:
       DATABASE_POOL_MAX: "5"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Generate the Prisma client
@@ -261,7 +261,7 @@ jobs:
       DATABASE_POOL_MAX: "5"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Run every other package's integration tests (no coverage)
@@ -321,7 +321,7 @@ jobs:
       PORT: "4000"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Generate the Prisma client
@@ -365,7 +365,7 @@ jobs:
       SITE_URL: http://127.0.0.1:3100
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Install Chromium
@@ -376,7 +376,7 @@ jobs:
         run: pnpm --filter @outfiqe/web exec lhci autorun
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: lighthouse-reports
           path: apps/web/.lighthouseci
