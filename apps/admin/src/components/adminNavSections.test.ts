@@ -38,6 +38,7 @@ describe("buildAdminNavSections", () => {
     expect(brandItemLabels(organization({ viewerIsSuperAdmin: true }))).toEqual([
       "Overview",
       "Products",
+      "Discounts",
       "Size standards",
       "Orders",
       "Returns",
@@ -73,7 +74,10 @@ describe("buildAdminNavSections", () => {
     ]);
   });
 
-  it("shows size standards to roles that view products", () => {
+  it("shows discounts to roles that manage prices and size standards to roles that view products", () => {
+    expect(brandItemLabels(organization({ viewerPermissionKeys: ["prices:manage"] }))).toEqual([
+      "Discounts",
+    ]);
     expect(brandItemLabels(organization({ viewerPermissionKeys: ["products:view"] }))).toEqual([
       "Products",
       "Size standards",

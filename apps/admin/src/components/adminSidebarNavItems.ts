@@ -2,6 +2,7 @@ import { type SidebarIcon, type SidebarNavItem } from "@outfiqe/components";
 import {
   Activity,
   Award,
+  BadgePercent,
   Banknote,
   BanknoteArrowUp,
   BarChart3,
@@ -168,6 +169,14 @@ export const BRAND_SUB_ITEMS: CrmSubItem[] = [
     label: "Products",
     icon: Shirt,
     permissionKey: BRAND_PERMISSION.PRODUCTS_VIEW,
+    requiresLinkedBrand: true,
+  },
+  {
+    id: "brand-discounts",
+    href: "/brand/discounts",
+    label: "Discounts",
+    icon: BadgePercent,
+    permissionKey: BRAND_PERMISSION.PRICES_MANAGE,
     requiresLinkedBrand: true,
   },
   {

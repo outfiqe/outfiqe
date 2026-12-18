@@ -25,6 +25,7 @@ describe("resolvePageSkeletonKind", () => {
     ["/brand/orders/9c1d", PAGE_SKELETON_KIND.DETAIL_FORM],
     ["/brand/returns", PAGE_SKELETON_KIND.LIST],
     ["/brand/pickup-locations", PAGE_SKELETON_KIND.LIST],
+    ["/brand/discounts", PAGE_SKELETON_KIND.LIST],
     ["/brand/size-standards", PAGE_SKELETON_KIND.LIST],
     ["/brand/tag-reviews", PAGE_SKELETON_KIND.LIST],
     ["/brand/outfit-offers", PAGE_SKELETON_KIND.LIST],
