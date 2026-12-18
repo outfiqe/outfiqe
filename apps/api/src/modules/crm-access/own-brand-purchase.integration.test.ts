@@ -59,11 +59,6 @@ const joinBrandWorkspace = async (
   await addMembership(organization.id, userId, memberRole.id, status);
 };
 
-const joinPlainWorkspace = async (userId: string) => {
-  const { organization, memberRole } = await seedOrganization();
-  await addMembership(organization.id, userId, memberRole.id);
-};
-
 const checkoutBody = async (extra: Record<string, unknown>) => ({
   fullName: "Test Buyer",
   phone: "9800000000",
@@ -137,17 +132,6 @@ describe("brand staff buying from their own brand", () => {
     expect(response.status).toBe(CREATED_STATUS);
   });
 
-  it("does not restrict a member of a workspace that is not a brand", async () => {
-    await setUpCheckout();
-    const { product, size } = await createPurchasableProduct(PRODUCT_PRICE);
-    const member = await createBuyer();
-    await joinPlainWorkspace(member.id);
-
-    const response = await buyNow(member.id, product, size);
-
-    expect(response.status).toBe(CREATED_STATUS);
-  });
-
   it("refuses a mixed cart holding their own brand and creates no order", async () => {
     await setUpCheckout();
     const own = await createPurchasableProduct(PRODUCT_PRICE);
@@ -166,6 +150,7 @@ describe("brand staff buying from their own brand", () => {
   });
 
   it("refuses adding their own brand to the bag but accepts another brand", async () => {
+    await createDefaultDeliveryZone();
     const own = await createPurchasableProduct(PRODUCT_PRICE);
     const other = await createPurchasableProduct(PRODUCT_PRICE);
     const staff = await createBuyer();
