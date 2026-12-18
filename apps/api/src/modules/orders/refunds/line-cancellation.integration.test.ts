@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IDEMPOTENCY_HEADER } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
   BrandUnavailableRequestStatus,
   FulfilmentStatus,
   OrderRefundCause,
@@ -14,6 +15,7 @@ import {
   PaymentStatus,
   UserRole,
 } from "#generated/prisma/enums.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSessionWithPlatformPermissions } from "#test/integration/auth-helpers.js";
 import { requireFixtureId } from "#test/integration/logistics-fixtures.js";
@@ -302,5 +304,65 @@ describe("brand unavailable items", () => {
       });
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("brand activity for unavailable item reports", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const createReportableGroup = async () => {
+    const { items } = await createRefundableOrder({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [{ unitPrice: 900, qty: 2 }],
+    });
+    const groupId = requireFixtureId(items[0]?.group.id);
+    const { brandId } = await prisma.orderFulfilmentGroup.findUniqueOrThrow({
+      where: { id: groupId },
+    });
+    const owner = await createOwnerSessionForBrand(brandId);
+    const orderItemId = requireFixtureId(items[0]?.item.id);
+    const report = () =>
+      request(testApp)
+        .post(`/api/orders/brand/fulfilment-groups/${groupId}/unavailable-items`)
+        .set("Authorization", owner.authHeader)
+        .send({ reason: "Last one was damaged", lines: [{ orderItemId, qty: 1 }] });
+    return { brandId, groupId, orderItemId, report };
+  };
+
+  it("records the group and the reported lines, not the reason text", async () => {
+    const { brandId, groupId, orderItemId, report } = await createReportableGroup();
+
+    const response = await report();
+
+    expect(response.status).toBe(201);
+    const [entry] = await prisma.brandActivityLog.findMany({
+      where: { brandId, action: BrandActivityAction.ORDER_ITEMS_REPORTED_UNAVAILABLE },
+    });
+    expect(entry).toMatchObject({
+      targetId: groupId,
+      changes: { unavailableItems: { from: null, to: [{ orderItemId, qty: 1 }] } },
+    });
+    expect(JSON.stringify(entry?.changes)).not.toContain("damaged");
+  });
+
+  it("leaves no report when the entry cannot be written, and no entry for a refused duplicate", async () => {
+    const { brandId, report } = await createReportableGroup();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const failed = await report();
+
+    expect(failed.status).toBe(500);
+    expect(await prisma.brandUnavailableRequest.count({ where: { brandId } })).toBe(0);
+
+    expect((await report()).status).toBe(201);
+    expect((await report()).status).toBe(409);
+    expect(
+      await prisma.brandActivityLog.count({
+        where: { brandId, action: BrandActivityAction.ORDER_ITEMS_REPORTED_UNAVAILABLE },
+      }),
+    ).toBe(1);
   });
 });

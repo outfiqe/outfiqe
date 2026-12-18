@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
   BrandPayoutStatus,
   BrandRole,
   FulfilmentStatus,
@@ -16,6 +17,7 @@ import {
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { redis } from "#redis/redis.client.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
 import {
@@ -512,5 +514,87 @@ describe("POST /api/orders/brand/fulfilment-groups/:groupId/request-cancellation
 
     const second = await requestCancellation(owner.id, group.id, "Still out of stock");
     expect(second.status).toBe(HTTP_STATUS.CONFLICT);
+  });
+});
+
+describe("brand activity for shipments", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const createOwnGroup = async () => {
+    const { userId: adminId } = await createAdminSession();
+    await seedCommerceConfig(adminId);
+    const { brand, owner } = await createBrandWithOwner();
+    const { product, size } = await createProduct(brand.id, 1000);
+    const buyer = await createUser(UserRole.CUSTOMER);
+    const orderId = await checkoutBuyNow(buyer.id, product.id, size.id);
+    return { brand, owner, group: await groupFor(orderId, brand.id) };
+  };
+
+  const findEntries = (brandId: string, action: BrandActivityAction) =>
+    prisma.brandActivityLog.findMany({ where: { brandId, action } });
+
+  it("records each status move with the group id and the old and new status", async () => {
+    const { brand, owner, group } = await createOwnGroup();
+
+    await patchGroup(owner.id, group.id, { status: FulfilmentStatus.PACKED });
+
+    const [entry] = await findEntries(brand.id, BrandActivityAction.ORDER_ADVANCED);
+    expect(entry).toMatchObject({
+      actorUserId: owner.id,
+      targetId: group.id,
+      changes: { status: { from: FulfilmentStatus.PLACED, to: FulfilmentStatus.PACKED } },
+    });
+  });
+
+  it("records nothing and keeps the status when the move is refused", async () => {
+    const { brand, owner, group } = await createOwnGroup();
+
+    const response = await patchGroup(owner.id, group.id, { status: FulfilmentStatus.DELIVERED });
+
+    expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(await findEntries(brand.id, BrandActivityAction.ORDER_ADVANCED)).toEqual([]);
+  });
+
+  it("keeps the status when the entry cannot be written", async () => {
+    const { owner, group } = await createOwnGroup();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await patchGroup(owner.id, group.id, { status: FulfilmentStatus.PACKED });
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    const stored = await prisma.orderFulfilmentGroup.findUniqueOrThrow({ where: { id: group.id } });
+    expect(stored.status).toBe(FulfilmentStatus.PLACED);
+  });
+
+  it("records a cancellation request without the reason text or buyer details", async () => {
+    const { brand, owner, group } = await createOwnGroup();
+
+    await request(testApp)
+      .post(`/api/orders/brand/fulfilment-groups/${group.id}/request-cancellation`)
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ reason: "Buyer Person asked us to stop" });
+
+    const [entry] = await findEntries(brand.id, BrandActivityAction.ORDER_CANCELLATION_REQUESTED);
+    expect(entry).toMatchObject({
+      targetId: group.id,
+      changes: { cancellationRequested: { from: false, to: true } },
+    });
+    expect(JSON.stringify(entry?.changes)).not.toContain("Buyer Person");
+  });
+
+  it("leaves the group unflagged when the cancellation entry cannot be written", async () => {
+    const { owner, group } = await createOwnGroup();
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await request(testApp)
+      .post(`/api/orders/brand/fulfilment-groups/${group.id}/request-cancellation`)
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send({ reason: "Out of stock" });
+
+    expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    const stored = await prisma.orderFulfilmentGroup.findUniqueOrThrow({ where: { id: group.id } });
+    expect(stored.cancellationRequestedAt).toBeNull();
   });
 });

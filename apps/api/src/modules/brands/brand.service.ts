@@ -1,15 +1,27 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
-import { AccountStatus, BrandRole, FollowTargetType } from "#generated/prisma/enums.js";
+import { prisma } from "#db/prisma.js";
+import {
+  AccountStatus,
+  BrandActivityAction,
+  BrandRole,
+  FollowTargetType,
+} from "#generated/prisma/enums.js";
+import { requireBrandOwnership } from "#lib/brand-guard.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { diffTrackedFields, hasChanges } from "#modules/brand-activity/brand-activity.utils.js";
 import { followRepository } from "#modules/follows/follow.repository.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 
+import { BRAND_PROFILE_ACTIVITY_FIELDS } from "./brand.constants.js";
 import { brandErrors } from "./brand.errors.js";
 import { brandRepository } from "./brand.repository.js";
 import type { ListBrandsQuery, UpdateBrandProfileBody } from "./brand.schemas.js";
 import type { BrandProfile, PublicBrandPage, PublicBrandProfile } from "./brand.types.js";
-import { toPublicBrandProfile } from "./brand.utils.js";
+import { toBrandProfileActivityState, toPublicBrandProfile } from "./brand.utils.js";
 
 export const brandService = {
   async assertActive(brandId: string): Promise<void> {
@@ -38,18 +50,9 @@ export const brandService = {
     return profile;
   },
 
-  async updateMyBrand(userId: string, input: UpdateBrandProfileBody): Promise<BrandProfile> {
-    const profile = await brandRepository.findByMemberUserId(userId);
-
-    if (!profile) {
-      throw brandErrors.brandNotFound();
-    }
-
-    await brandService.assertActive(profile.brand.id);
-
-    if (profile.membershipRole !== BrandRole.OWNER) {
-      throw brandErrors.permissionDenied();
-    }
+  async updateMyBrand(actor: BrandActor, input: UpdateBrandProfileBody): Promise<BrandProfile> {
+    const { userId } = actor;
+    const brandId = await requireBrandOwnership(userId);
 
     const linkedAssetIds = [input.bannerImageAssetId, input.avatarImageAssetId].filter(
       (assetId): assetId is string => Boolean(assetId),
@@ -58,8 +61,27 @@ export const brandService = {
       await imageProcessingService.assertAssetsOwnedBy(linkedAssetIds, userId);
     }
 
-    const brand = await brandRepository.update(profile.brand.id, input);
-    return { brand, membershipRole: profile.membershipRole };
+    const brand = await prisma.$transaction(async (tx) => {
+      const before = await brandRepository.findById(brandId, tx);
+      if (!before) throw brandErrors.brandNotFound();
+      const after = await brandRepository.update(tx, brandId, input);
+      const changes = diffTrackedFields(
+        toBrandProfileActivityState(before),
+        toBrandProfileActivityState(after),
+        BRAND_PROFILE_ACTIVITY_FIELDS,
+      );
+      if (hasChanges(changes)) {
+        await brandActivityRepository.insert(tx, {
+          brandId,
+          actor,
+          action: BrandActivityAction.BRAND_PROFILE_UPDATED,
+          target: { type: BRAND_ACTIVITY_TARGET_TYPE.BRAND, id: brandId },
+          changes,
+        });
+      }
+      return after;
+    });
+    return { brand, membershipRole: BrandRole.OWNER };
   },
 
   async getPublicProfile(id: string, viewerId?: string): Promise<PublicBrandProfile> {

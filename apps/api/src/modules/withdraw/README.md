@@ -179,3 +179,7 @@ NOTHING` never raises, so the losing side of a concurrent first-insert just fall
   then follows the normal approval and mark-paid steps. The source is shown in the admin withdraw
   list. `getPayableBalance` and `getPayableCreatorBalances` (`withdraw.balance.ts`) are the single
   definition of what a person can still withdraw; account closure reuses them.
+
+## Brand activity log
+
+A brand's withdrawal request (`WITHDRAWAL_REQUESTED`: amount and the last four digits of the payout account) is recorded in the brand activity log (see `../brand-activity/README.md`) inside the serializable request transaction, so a failed entry rolls the request back. A muse's withdrawal writes no brand entry. Admin approve, reject and mark-paid are platform actions and are audited elsewhere.

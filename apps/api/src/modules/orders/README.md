@@ -630,3 +630,7 @@ A brand that ships its own orders can ask to cancel its whole shipment. The requ
   details and the platform's filled business details. It is not a tax invoice and works out no tax.
 - Seller details are read at the time of viewing from a `VERIFIED` brand verification, and are
   empty for a brand without one.
+
+## Brand activity log
+
+Brand-side shipment writes are recorded in the brand activity log (see `../brand-activity/README.md`). Advancing a shipment (`ORDER_ADVANCED`, with the old and new status) and requesting its cancellation (`ORDER_CANCELLATION_REQUESTED`) write their entry in the same transaction as the update, and the controller passes the `BrandActor`. Reporting items unavailable (`ORDER_ITEMS_REPORTED_UNAVAILABLE`) records the order item ids and quantities. Entries target the fulfilment group id and never hold the cancellation reason text or any buyer name, phone or address. The order rollup and the status event run after the transaction commits, as before.

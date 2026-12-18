@@ -1,14 +1,16 @@
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import {
+  BrandActivityAction,
   FulfilmentMode,
   FulfilmentStatus,
   PaymentStatus,
   PickupStatus,
   TrackingEventCode,
 } from "#generated/prisma/enums.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
 import { orderCancellationService } from "#modules/orders/cancellation/cancellation.service.js";
 import { redis } from "#redis/redis.client.js";
 import { createPickupForBrand } from "#test/integration/logistics-fixtures.js";
@@ -202,5 +204,50 @@ describe("brand order views for hub-delivered orders", () => {
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("DELIVERED_BY_OUTFIQE");
+  });
+});
+
+describe("brand activity for hub pickups", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const findEntries = (brandId: string) =>
+    prisma.brandActivityLog.findMany({
+      where: { brandId, action: BrandActivityAction.ORDER_MARKED_READY_FOR_PICKUP },
+    });
+
+  it("records the group once, even when the brand taps ready twice", async () => {
+    const { authHeader, brandId, userId } = await createBrandOwnerSession();
+    const { group } = await createPickupForBrand(brandId);
+
+    await request(testApp).post(readyPath(group.id)).set("Authorization", authHeader);
+    await request(testApp).post(readyPath(group.id)).set("Authorization", authHeader);
+
+    const entries = await findEntries(brandId);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      actorUserId: userId,
+      targetId: group.id,
+      changes: {
+        pickupStatus: { from: PickupStatus.AWAITING_BRAND, to: PickupStatus.READY_FOR_PICKUP },
+      },
+    });
+  });
+
+  it("keeps the pickup waiting and writes no event when the entry cannot be written", async () => {
+    const { authHeader, brandId } = await createBrandOwnerSession();
+    const { group } = await createPickupForBrand(brandId);
+    vi.spyOn(brandActivityRepository, "insert").mockRejectedValueOnce(new Error("log unavailable"));
+
+    const response = await request(testApp)
+      .post(readyPath(group.id))
+      .set("Authorization", authHeader);
+
+    expect(response.status).toBe(500);
+    const stored = await prisma.orderFulfilmentGroup.findUniqueOrThrow({ where: { id: group.id } });
+    expect(stored.pickupStatus).toBe(PickupStatus.AWAITING_BRAND);
+    expect(await prisma.trackingEvent.count({ where: { fulfilmentGroupId: group.id } })).toBe(0);
+    expect(await findEntries(brandId)).toEqual([]);
   });
 });

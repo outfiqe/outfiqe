@@ -4,6 +4,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import type {
   ApproveWithdrawRequestBody,
@@ -32,10 +33,10 @@ export const withdrawController = {
     sendSuccess(res, eligibility, "Withdraw eligibility.");
   },
 
-  async createRequest(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async createRequest(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const body = validated.body<CreateWithdrawRequestBody>(res);
-    const request = await withdrawService.createRequest(userId, body);
+    const request = await withdrawService.createRequest(actor, body);
     sendSuccess(res, request, "Withdrawal request submitted.", HTTP_STATUS.CREATED);
   },
 

@@ -4,6 +4,7 @@ import { HTTP_STATUS, IDEMPOTENCY_HEADER } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import type {
   AdvanceBrandFulfilmentGroupBody,
@@ -139,21 +140,21 @@ export const orderController = {
     sendSuccess(res, group, "Shipment.");
   },
 
-  async advanceMyBrandFulfilmentGroup(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async advanceMyBrandFulfilmentGroup(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
     const body = validated.body<AdvanceBrandFulfilmentGroupBody>(res);
 
-    const group = await orderService.advanceBrandFulfilmentGroup(userId, groupId, body);
+    const group = await orderService.advanceBrandFulfilmentGroup(actor, groupId, body);
     sendSuccess(res, group, "Shipment updated.");
   },
 
-  async requestMyBrandFulfilmentGroupCancellation(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async requestMyBrandFulfilmentGroupCancellation(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
     const { reason } = validated.body<RequestGroupCancellationBody>(res);
 
-    await orderService.requestBrandFulfilmentGroupCancellation(userId, groupId, reason);
+    await orderService.requestBrandFulfilmentGroupCancellation(actor, groupId, reason);
     sendSuccess(res, null, "Cancellation requested.");
   },
 };

@@ -5,6 +5,7 @@ import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { readRequiredIdempotencyKey } from "#middlewares/require-idempotency-key.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 import type { OutfitIdParam } from "#modules/outfits/outfit.schemas.js";
 
 import type {
@@ -18,11 +19,11 @@ import { outfitOfferService } from "./outfit-offer.service.js";
 
 export const outfitOfferController = {
   async send(req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+    const actor = buildBrandActor(req, res);
     const { id } = validated.params<OutfitIdParam>(res);
     const body = validated.body<SendOfferBody>(res);
     const sentOffer = await outfitOfferService.send(
-      userId,
+      actor,
       id,
       body,
       readRequiredIdempotencyKey(req),
@@ -91,10 +92,10 @@ export const outfitOfferController = {
     sendSuccess(res, offer, "Offer declined. The brand is being refunded.");
   },
 
-  async cancel(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async cancel(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { offerId } = validated.params<OfferIdParam>(res);
-    const offer = await outfitOfferService.cancel(userId, offerId);
+    const offer = await outfitOfferService.cancel(actor, offerId);
     sendSuccess(res, offer, "Offer cancelled. Your refund is on its way.");
   },
 

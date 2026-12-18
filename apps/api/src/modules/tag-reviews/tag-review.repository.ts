@@ -2,6 +2,7 @@ import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import type { TagApprovalSource, TagRejectionReason } from "#generated/prisma/enums.js";
 import { BrandTagReviewPolicy, TagReviewStatus } from "#generated/prisma/enums.js";
+import type { DbClient } from "#types/db.types.js";
 
 import { tagReviewMetricTagsRepository } from "./metrics/metric-tags.repository.js";
 import { tagReviewMetricsRepository } from "./metrics/metrics.repository.js";
@@ -50,8 +51,9 @@ export const tagReviewRepository = {
     tagId: string,
     fromStatus: TagReviewStatus,
     data: TagTransitionData,
+    client: DbClient = prisma,
   ): Promise<boolean> {
-    const { count: updatedRowCount } = await prisma.creatorLookProduct.updateMany({
+    const { count: updatedRowCount } = await client.creatorLookProduct.updateMany({
       where: { id: tagId, reviewStatus: fromStatus },
       data,
     });

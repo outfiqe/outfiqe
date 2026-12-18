@@ -96,3 +96,7 @@ PENDING` commit first, so a crash mid-refund leaves the offer visibly waiting; t
 - Deadlines and limits are admin settings: `outfit.offerAcceptWithinDays`,
   `outfit.offerPostWithinDays`, `outfit.offerHoldDays`, `outfit.offerMinAmount`,
   `outfit.offerMaxAmount`.
+
+## Brand activity log
+
+The brand's own actions are recorded in the brand activity log (see `../brand-activity/README.md`): sending an offer (`OUTFIT_OFFER_SENT`: build id, muse id, amount, payment method, written with the offer and its payment row) and cancelling one (`OUTFIT_OFFER_CANCELLED`). Accepting and declining are the muse's actions, so `OUTFIT_OFFER_ACCEPTED` and `OUTFIT_OFFER_DECLINED` exist in the enum but are never written. The offer note is not recorded.

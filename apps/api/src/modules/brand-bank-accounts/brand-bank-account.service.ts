@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
+import { BrandActivityAction } from "#generated/prisma/enums.js";
 import {
   decryptAccountNumber,
   encryptAccountNumber,
@@ -14,6 +15,10 @@ import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { bankQrVerificationService } from "#modules/bank-qr-verification/bank-qr-verification.service.js";
 import { toBankAccountQrCheckFields } from "#modules/bank-qr-verification/bank-qr-verification.utils.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { nepalBankService } from "#modules/nepal-banks/nepal-bank.service.js";
 
@@ -31,7 +36,11 @@ import {
 } from "./brand-bank-account.utils.js";
 
 export const brandBankAccountService = {
-  async create(brandId: string, body: BankAccountBody): Promise<CreateBrandBankAccountResult> {
+  async create(
+    brandId: string,
+    actor: BrandActor,
+    body: BankAccountBody,
+  ): Promise<CreateBrandBankAccountResult> {
     const bank = await nepalBankService.requireActiveBank(body.bankId);
 
     const brand = await brandRepository.findById(brandId);
@@ -46,7 +55,8 @@ export const brandBankAccountService = {
 
     const bankAccount = await prisma.$transaction(async (tx) => {
       const existingCount = await brandBankAccountRepository.countForBrand(brandId, tx);
-      return brandBankAccountRepository.create(
+      const isDefault = existingCount === 0;
+      const created = await brandBankAccountRepository.create(
         {
           brandId,
           bankId: body.bankId,
@@ -55,11 +65,24 @@ export const brandBankAccountService = {
           accountNumberLast4: lastFourDigits(body.accountNumber),
           branchName: body.branchName,
           qrCodeImageUrl: body.qrCodeImageUrl,
-          isDefault: existingCount === 0,
+          isDefault,
           ...toBankAccountQrCheckFields(qrCheck, new Date()),
         },
         tx,
       );
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.BANK_ACCOUNT_ADDED,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.BANK_ACCOUNT, id: created.id },
+        changes: {
+          bankName: toAddedField(created.bankName),
+          accountName: toAddedField(created.accountName),
+          accountNumberLast4: toAddedField(created.accountNumberLast4),
+          isDefault: toAddedField(isDefault),
+        },
+      });
+      return created;
     });
 
     return {
@@ -73,11 +96,24 @@ export const brandBankAccountService = {
     return bankAccounts.map(toPublicBrandBankAccount);
   },
 
-  async setDefault(brandId: string, id: string): Promise<void> {
-    const updated = await brandBankAccountRepository.setDefault(brandId, id);
-    if (!updated) {
-      throw brandBankAccountErrors.notFound();
-    }
+  async setDefault(brandId: string, actor: BrandActor, id: string): Promise<void> {
+    await prisma.$transaction(async (tx) => {
+      const updated = await brandBankAccountRepository.setDefault(tx, brandId, id);
+      if (!updated) {
+        throw brandBankAccountErrors.notFound();
+      }
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.BANK_ACCOUNT_MADE_DEFAULT,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.BANK_ACCOUNT, id },
+        changes: {
+          bankName: toAddedField(updated.bankName),
+          accountNumberLast4: toAddedField(updated.accountNumberLast4),
+          isDefault: { from: updated.wasDefault, to: true },
+        },
+      });
+    });
   },
 
   async verify(id: string, adminId: string): Promise<void> {

@@ -51,3 +51,7 @@ is refused, and anything else waits for an admin.
   to admin review (`NAME_DIFFERS`) rather than being refused.
 - The account-holder-name mismatch check compares against `Brand.contactName`, not any
   individual member's name — the account belongs to the brand as an entity.
+
+## Brand activity log
+
+Adding an account (`BANK_ACCOUNT_ADDED`) and making one the default (`BANK_ACCOUNT_MADE_DEFAULT`) are recorded in the brand activity log (see `../brand-activity/README.md`), in the same transaction as the write. Entries hold the bank name, account name and the last four digits only: never the full number, the ciphertext or the QR image. The controller keeps `requireBrandOwnership`, so staff never reach these writes; the refusal is logged by the guard.

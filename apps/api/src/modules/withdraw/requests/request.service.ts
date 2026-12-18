@@ -5,7 +5,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { withdrawRequestReceivedInternalTemplate } from "#email-templates/order.templates.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { WithdrawRequestStatus } from "#generated/prisma/enums.js";
+import { BrandActivityAction, WithdrawRequestStatus } from "#generated/prisma/enums.js";
 import { lockAccountAndCheckOpen } from "#lib/account-lock.utils.js";
 import { requireBrandOwnership } from "#lib/brand-guard.utils.js";
 import { requireCommissionEarner } from "#lib/creator-guard.utils.js";
@@ -15,6 +15,10 @@ import { isTransactionConflictError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { authErrors } from "#modules/auth/auth.errors.js";
 import { bankAccountRepository } from "#modules/bank-accounts/bank-account.repository.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { brandBankAccountRepository } from "#modules/brand-bank-accounts/brand-bank-account.repository.js";
 import { brandRepository } from "#modules/brands/brand.repository.js";
 import { logisticsRiderPayRepository } from "#modules/logistics/rider-pay/rider-pay.repository.js";
@@ -45,16 +49,19 @@ const resolveOwner = async (
   return { ownerType, brandId };
 };
 
-const hasVerifiedBankAccount = async (
+const findVerifiedBankAccountLast4 = async (
   owner: OwnerContext,
   bankAccountId: string,
-): Promise<boolean> => {
+): Promise<string | null> => {
   if (owner.ownerType === "CREATOR") {
     const account = await bankAccountRepository.findById(bankAccountId);
-    return !!account && account.userId === owner.creatorId && account.isVerified;
+    const isOwnVerifiedAccount =
+      !!account && account.userId === owner.creatorId && account.isVerified;
+    return isOwnVerifiedAccount ? account.accountNumberLast4 : null;
   }
   const account = await brandBankAccountRepository.findById(bankAccountId);
-  return !!account && account.brandId === owner.brandId && account.isVerified;
+  const isOwnVerifiedAccount = !!account && account.brandId === owner.brandId && account.isVerified;
+  return isOwnVerifiedAccount ? account.accountNumberLast4 : null;
 };
 
 const anyVerifiedBankAccountExists = async (owner: OwnerContext): Promise<boolean> => {
@@ -221,13 +228,14 @@ export const withdrawRequestService = {
   },
 
   async createRequest(
-    userId: string,
+    actor: BrandActor,
     body: CreateWithdrawRequestBody,
   ): Promise<WithdrawRequestView> {
+    const { userId } = actor;
     const owner = await resolveOwner(userId, body.ownerType);
 
-    const bankAccountVerified = await hasVerifiedBankAccount(owner, body.bankAccountId);
-    if (!bankAccountVerified) {
+    const bankAccountLast4 = await findVerifiedBankAccountLast4(owner, body.bankAccountId);
+    if (bankAccountLast4 === null) {
       throw new AppError(
         "BANK_ACCOUNT_NOT_VERIFIED",
         "Add and verify a bank account before requesting a withdrawal.",
@@ -249,7 +257,7 @@ export const withdrawRequestService = {
 
           const requiresSecondSignOff = isOverSoftCeiling && body.ownerType === "BUSINESS";
 
-          return withdrawRepository.create(tx, {
+          const created = await withdrawRepository.create(tx, {
             owner,
             requestedById: userId,
             bankAccountId: body.bankAccountId,
@@ -260,6 +268,19 @@ export const withdrawRequestService = {
               : WithdrawRequestStatus.PENDING,
             requiresSecondSignOff,
           });
+          if (owner.ownerType === "BUSINESS") {
+            await brandActivityRepository.insert(tx, {
+              brandId: owner.brandId,
+              actor,
+              action: BrandActivityAction.WITHDRAWAL_REQUESTED,
+              target: { type: BRAND_ACTIVITY_TARGET_TYPE.WITHDRAWAL, id: created.id },
+              changes: {
+                amount: toAddedField(body.amount),
+                bankAccountLast4: toAddedField(bankAccountLast4),
+              },
+            });
+          }
+          return created;
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );

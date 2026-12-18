@@ -4,6 +4,7 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { sendSuccess } from "#lib/api-response.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import type { FulfilmentGroupIdParam } from "../order.schemas.js";
 import type {
@@ -15,11 +16,11 @@ import type {
 import { orderUnavailableItemService } from "./unavailable-item.service.js";
 
 export const orderUnavailableItemController = {
-  async report(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
+  async report(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
     const { groupId } = validated.params<FulfilmentGroupIdParam>(res);
     const requests = await orderUnavailableItemService.reportUnavailableItems(
-      userId,
+      actor,
       groupId,
       validated.body<ReportUnavailableItemsBody>(res),
     );

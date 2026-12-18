@@ -10,15 +10,16 @@ import type {
 import { requireBrandOwnership } from "#lib/brand-guard.utils.js";
 import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
+import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js";
 
 import { brandBankAccountService } from "./brand-bank-account.service.js";
 
 export const brandBankAccountController = {
-  async create(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandOwnership(userId);
+  async create(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const brandId = await requireBrandOwnership(actor.userId);
     const body = validated.body<BankAccountBody>(res);
-    const result = await brandBankAccountService.create(brandId, body);
+    const result = await brandBankAccountService.create(brandId, actor, body);
     sendSuccess(res, result, "Bank account added.", HTTP_STATUS.CREATED);
   },
 
@@ -29,11 +30,11 @@ export const brandBankAccountController = {
     sendSuccess(res, bankAccounts, "Bank accounts.");
   },
 
-  async setDefault(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const brandId = await requireBrandOwnership(userId);
+  async setDefault(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const brandId = await requireBrandOwnership(actor.userId);
     const { id } = validated.params<BankAccountIdParam>(res);
-    await brandBankAccountService.setDefault(brandId, id);
+    await brandBankAccountService.setDefault(brandId, actor, id);
     sendSuccess(res, null, "Default bank account updated.");
   },
 

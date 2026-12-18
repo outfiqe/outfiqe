@@ -1,8 +1,17 @@
 import { prisma } from "#db/prisma.js";
-import { NotificationType, OutfitOfferStatus, OutfitStatus } from "#generated/prisma/enums.js";
+import {
+  BrandActivityAction,
+  NotificationType,
+  OutfitOfferStatus,
+  OutfitStatus,
+} from "#generated/prisma/enums.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { withIdempotency } from "#lib/idempotency.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
+import { toAddedField } from "#modules/brand-activity/brand-activity.utils.js";
 import { outfitErrors } from "#modules/outfits/outfit.errors.js";
 import { outfitRepository } from "#modules/outfits/outfit.repository.js";
 import { assertGatewayAvailable } from "#modules/payments/payment.availability.js";
@@ -99,10 +108,11 @@ const assertAmountAllowed = async (amount: number): Promise<void> => {
 };
 
 const sendOnce = async (
-  userId: string,
+  actor: BrandActor,
   outfitId: string,
   { creatorId, amount, paymentMethod, note }: SendOfferBody,
 ): Promise<SentOfferResult> => {
+  const { userId } = actor;
   await assertGatewayAvailable(paymentMethod, userId);
   const { brandId, lockedVersion } = await requireOfferableBuild(userId, outfitId);
   if (creatorId === userId) throw offerErrors.creatorNotOnBuild();
@@ -132,6 +142,18 @@ const sendOnce = async (
         offerId: offer.id,
         provider: paymentMethod,
       });
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.OUTFIT_OFFER_SENT,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.OUTFIT_OFFER, id: offer.id },
+        changes: {
+          outfitId: toAddedField(outfitId),
+          creatorId: toAddedField(creatorId),
+          amount: toAddedField(amount),
+          paymentMethod: toAddedField(paymentMethod),
+        },
+      });
       return { offer, paymentId: payment.id };
     });
   } catch (error) {
@@ -159,16 +181,16 @@ const sendOnce = async (
 
 export const outfitOfferSendingService = {
   async send(
-    userId: string,
+    actor: BrandActor,
     outfitId: string,
     body: SendOfferBody,
     idempotencyKey: string | undefined,
   ): Promise<SentOfferResult> {
     return withIdempotency(
-      userId,
+      actor.userId,
       `${SEND_OFFER_ENDPOINT}:${outfitId}`,
       idempotencyKey,
-      () => sendOnce(userId, outfitId, body),
+      () => sendOnce(actor, outfitId, body),
       body,
     );
   },

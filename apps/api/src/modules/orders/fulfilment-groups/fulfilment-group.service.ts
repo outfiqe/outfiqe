@@ -4,11 +4,14 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { brandCancellationRequestedInternalTemplate } from "#email-templates/order.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
-import { FulfilmentMode } from "#generated/prisma/enums.js";
+import { BrandActivityAction, FulfilmentMode } from "#generated/prisma/enums.js";
 import { requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
+import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
+import type { BrandActor } from "#modules/brand-activity/brand-activity.types.js";
 
 import { FULFILMENT_ADVANCE_FROM } from "../order.constants.js";
 import { orderErrors } from "../order.errors.js";
@@ -69,39 +72,51 @@ export const orderFulfilmentGroupService = {
   },
 
   async advanceBrandFulfilmentGroup(
-    userId: string,
+    actor: BrandActor,
     groupId: string,
     { status, carrier, trackingNumber }: AdvanceBrandFulfilmentGroupBody,
   ): Promise<BrandFulfilmentGroupDetailView> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
-    const existing = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
-      groupId,
-      brandId,
-    );
-    if (!existing) throw orderErrors.notFound();
-    if (existing.fulfilmentMode === FulfilmentMode.OUTFIQE_LOGISTICS) {
-      throw new AppError(
-        "DELIVERED_BY_OUTFIQE",
-        "Outfiqe delivers this order. Mark it ready for pickup instead.",
-        HTTP_STATUS.CONFLICT,
+    const brandId = await requireBrandAccess(actor.userId, BrandPermission.ORDERS_HANDLE);
+    const { existing, advanced } = await prisma.$transaction(async (tx) => {
+      const found = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
+        groupId,
+        brandId,
+        tx,
       );
-    }
+      if (!found) throw orderErrors.notFound();
+      if (found.fulfilmentMode === FulfilmentMode.OUTFIQE_LOGISTICS) {
+        throw new AppError(
+          "DELIVERED_BY_OUTFIQE",
+          "Outfiqe delivers this order. Mark it ready for pickup instead.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
 
-    const fromStatuses = FULFILMENT_ADVANCE_FROM[status] ?? [];
-    const advanced = await orderFulfilmentGroupRepository.advanceFulfilmentGroup(
-      groupId,
-      brandId,
-      fromStatuses,
-      status,
-      { carrier, trackingNumber, at: new Date() },
-    );
-    if (!advanced) {
-      throw new AppError(
-        "INVALID_TRANSITION",
-        "This shipment can't move to that status from where it is.",
-        HTTP_STATUS.CONFLICT,
+      const fromStatuses = FULFILMENT_ADVANCE_FROM[status] ?? [];
+      const advancedGroup = await orderFulfilmentGroupRepository.advanceFulfilmentGroup(
+        tx,
+        groupId,
+        brandId,
+        fromStatuses,
+        status,
+        { carrier, trackingNumber, at: new Date() },
       );
-    }
+      if (!advancedGroup) {
+        throw new AppError(
+          "INVALID_TRANSITION",
+          "This shipment can't move to that status from where it is.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.ORDER_ADVANCED,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.FULFILMENT_GROUP, id: groupId },
+        changes: { status: { from: found.status, to: status } },
+      });
+      return { existing: found, advanced: advancedGroup };
+    });
 
     const rollupStatusBefore = existing.order.fulfilmentStatus;
     const rollupStatusAfter = await recalculateOrderRollup(advanced.orderId);
@@ -123,30 +138,42 @@ export const orderFulfilmentGroupService = {
   },
 
   async requestBrandFulfilmentGroupCancellation(
-    userId: string,
+    actor: BrandActor,
     groupId: string,
     reason: string,
   ): Promise<void> {
-    const brandId = await requireBrandAccess(userId, BrandPermission.ORDERS_HANDLE);
-    const existing = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
-      groupId,
-      brandId,
-    );
-    if (!existing) throw orderErrors.notFound();
-
-    const flagged = await orderFulfilmentGroupRepository.flagFulfilmentGroupCancellationRequest(
-      groupId,
-      brandId,
-      reason,
-      new Date(),
-    );
-    if (!flagged) {
-      throw new AppError(
-        "INVALID_STATE",
-        "This shipment already has a cancellation request, or is already cancelled.",
-        HTTP_STATUS.CONFLICT,
+    const brandId = await requireBrandAccess(actor.userId, BrandPermission.ORDERS_HANDLE);
+    const existing = await prisma.$transaction(async (tx) => {
+      const found = await orderFulfilmentGroupRepository.findFulfilmentGroupStatusForBrand(
+        groupId,
+        brandId,
+        tx,
       );
-    }
+      if (!found) throw orderErrors.notFound();
+
+      const flagged = await orderFulfilmentGroupRepository.flagFulfilmentGroupCancellationRequest(
+        tx,
+        groupId,
+        brandId,
+        reason,
+        new Date(),
+      );
+      if (!flagged) {
+        throw new AppError(
+          "INVALID_STATE",
+          "This shipment already has a cancellation request, or is already cancelled.",
+          HTTP_STATUS.CONFLICT,
+        );
+      }
+      await brandActivityRepository.insert(tx, {
+        brandId,
+        actor,
+        action: BrandActivityAction.ORDER_CANCELLATION_REQUESTED,
+        target: { type: BRAND_ACTIVITY_TARGET_TYPE.FULFILMENT_GROUP, id: groupId },
+        changes: { cancellationRequested: { from: false, to: true } },
+      });
+      return found;
+    });
 
     const { subject, html } = brandCancellationRequestedInternalTemplate({
       orderId: existing.order.id,

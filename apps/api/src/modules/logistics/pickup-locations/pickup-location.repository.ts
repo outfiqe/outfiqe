@@ -41,10 +41,11 @@ export const logisticsPickupLocationRepository = {
   },
 
   async updateLocation(
+    client: DbClient,
     locationId: string,
     fields: PickupLocationWriteFields,
   ): Promise<PickupLocationRecord> {
-    return prisma.brandPickupLocation.update({ where: { id: locationId }, data: fields });
+    return client.brandPickupLocation.update({ where: { id: locationId }, data: fields });
   },
 
   async clearBrandDefault(client: DbClient, brandId: string): Promise<void> {
