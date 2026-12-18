@@ -62,7 +62,7 @@
     "db:reset": "prisma migrate reset"
   },
   "dependencies": {
-    "@bull-board/api": "^6.5.4",
+    "@bull-board/api": "^9.14.0",
     "@bull-board/express": "^6.5.4",
     "@date-fns/tz": "1.2.0",
     "@node-rs/argon2": "^2.1.0",
