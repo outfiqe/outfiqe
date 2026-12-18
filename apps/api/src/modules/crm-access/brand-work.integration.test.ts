@@ -1,15 +1,17 @@
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { prisma } from "#db/prisma.js";
+import { eventBus } from "#events/event-bus.js";
 import {
   BrandActivityAction,
   BrandActivityOutcome,
   BrandRole,
   CreatorStatus,
+  DiscountType,
   FulfilmentStatus,
   MembershipStatus,
   PaymentMethod,
@@ -19,6 +21,7 @@ import {
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { SELF_DEALING_ATTEMPT } from "#modules/brand-activity/brand-activity.constants.js";
+import { productDiscountService } from "#modules/products/discounts/discount.service.js";
 import { redis } from "#redis/redis.client.js";
 import {
   createBrand,
@@ -44,6 +47,7 @@ const PICKUP_LOCATIONS_PATH = "/api/logistics/brand/pickup-locations";
 
 beforeEach(async () => {
   await redis.flushdb();
+  vi.spyOn(eventBus, "publish").mockResolvedValue(undefined);
 });
 
 const bearerFor = (userId: string, role: UserRole) =>
@@ -422,5 +426,93 @@ describe("working on yourself through the brand", () => {
 
     expect(response.status).toBe(FORBIDDEN_STATUS);
     expect(response.body.code).toBe(SELF_DEALING_CODE);
+  });
+});
+
+describe("brand staff price changes the owner is told about", () => {
+  const STEEP_DROP_PRICE = 900;
+  const MILD_DROP_PRICE = 1_200;
+  const STEEP_DISCOUNT_BASIS_POINTS = 4_000;
+  const STEEP_DISCOUNT_PRICE = 900;
+  const priceDropEvent = (
+    brandId: string,
+    productId: string,
+    actorUserId: string,
+    priceAfter: number,
+  ) => [
+    "brand.staff.price.dropped",
+    {
+      brandId,
+      productId,
+      productName: "Workspace Kurta",
+      actorUserId,
+      priceBefore: PRODUCT_PRICE,
+      priceAfter,
+    },
+  ];
+
+  it("announces a staff price cut of more than 30%", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [
+      BrandPermission.PRODUCTS_VIEW,
+      BrandPermission.PRODUCTS_EDIT,
+      BrandPermission.PRICES_MANAGE,
+    ]);
+    const product = await createApprovedProduct(workspace.brand.id);
+
+    const response = await inWorkspace(
+      workspace,
+      "patch",
+      `/api/products/${product.id}`,
+      staff.id,
+    ).send({ price: STEEP_DROP_PRICE });
+
+    expect(response.status).toBe(OK_STATUS);
+    expect(eventBus.publish).toHaveBeenCalledWith(
+      ...priceDropEvent(workspace.brand.id, product.id, staff.id, STEEP_DROP_PRICE),
+    );
+  });
+
+  it("stays quiet for a staff price cut of 30% or less", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [
+      BrandPermission.PRODUCTS_VIEW,
+      BrandPermission.PRODUCTS_EDIT,
+      BrandPermission.PRICES_MANAGE,
+    ]);
+    const product = await createApprovedProduct(workspace.brand.id);
+
+    await inWorkspace(workspace, "patch", `/api/products/${product.id}`, staff.id).send({
+      price: MILD_DROP_PRICE,
+    });
+
+    expect(eventBus.publish).not.toHaveBeenCalledWith(
+      "brand.staff.price.dropped",
+      expect.anything(),
+    );
+  });
+
+  it("announces a staff discount that takes the shopper price more than 30% below the list price", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [BrandPermission.PRICES_MANAGE]);
+    const product = await createApprovedProduct(workspace.brand.id);
+
+    await productDiscountService.setDiscount(
+      {
+        userId: staff.id,
+        ipAddress: null,
+        workspace: { organizationId: workspace.organization.id },
+      },
+      product.id,
+      {
+        discountType: DiscountType.PERCENT,
+        percentBasisPoints: STEEP_DISCOUNT_BASIS_POINTS,
+        startsAt: new Date(),
+      },
+    );
+
+    expect(eventBus.publish).toHaveBeenCalledWith(
+      ...priceDropEvent(workspace.brand.id, product.id, staff.id, STEEP_DISCOUNT_PRICE),
+    );
   });
 });

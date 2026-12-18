@@ -101,6 +101,17 @@ recipientIsStaff })`: pure, the single place that decides where a notification c
   pattern as `commissions/commission.lifecycle.ts`'s sweep — the logic lives in the owning module,
   `src/jobs/` only lists it.
 
+- `event-consumers/brand-staff.events.ts` — tells the brand owner about sensitive staff changes.
+  `BRAND_STAFF_CHANGED` (joined, reactivated, deactivated, role changed) comes from
+  `DomainEvents.BRAND_STAFF_ACCESS_CHANGED` (published by `crm-access.staff-alerts.ts`) and, for a
+  join, from `CRM_MEMBER_JOINED`, which `event-consumers/crm.events.ts` hands to
+  `notifyBrandOwnerOfStaffChange` inside its existing handler (a second subscription on the same
+  consumer group would split the stream between the two handlers). `BRAND_STAFF_PRICE_DROP` comes
+  from `DomainEvents.BRAND_STAFF_PRICE_DROPPED` (see the products README). The recipient is the
+  brand's owner, resolved from the workspace's linked brand; the actor is the person who made the
+  change, so an owner's own action never notifies them. Idempotent through `sourceEventId`. Both
+  types are in-app and push only: comparable owner alerts (bank details) don't email either.
+
 ## Funnel
 
 **Technical:** a producing module publishes a domain event it already publishes for its own

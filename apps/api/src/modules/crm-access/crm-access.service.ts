@@ -14,6 +14,7 @@ import { MAX_MY_WORKSPACES } from "./crm-access.constants.js";
 import { crmAccessErrors } from "./crm-access.errors.js";
 import { assertPermissionKeysWithinActorGrant } from "./crm-access.guards.js";
 import { crmAccessRepository } from "./crm-access.repository.js";
+import { announceBrandStaffAccessChanges } from "./crm-access.staff-alerts.js";
 import type {
   ActingPermissionGrant,
   MembershipRecord,
@@ -191,6 +192,13 @@ export const crmAccessService = {
         userId: membership.userId,
       });
     }
+
+    await announceBrandStaffAccessChanges(organization, {
+      previousMembership: membership,
+      updatedMembership,
+      newRoleName,
+      actor,
+    });
 
     return updatedMembership;
   },

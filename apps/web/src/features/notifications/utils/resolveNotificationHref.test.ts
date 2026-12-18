@@ -305,6 +305,14 @@ describe("resolveNotificationHref", () => {
     ).toBe("/manage-orders");
 
     expect(
+      resolveNotificationHref(buildNotification({ type: "BRAND_STAFF_CHANGED" }), OWN_HANDLE),
+    ).toBe("/admin/brand/staff");
+
+    expect(
+      resolveNotificationHref(buildNotification({ type: "BRAND_STAFF_PRICE_DROP" }), OWN_HANDLE),
+    ).toBe("/products");
+
+    expect(
       resolveNotificationHref(
         buildNotification({ type: "ORDER_DELIVERY_LATE", entityId: "order-9" }),
         OWN_HANDLE,

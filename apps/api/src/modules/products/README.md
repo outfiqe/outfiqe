@@ -50,6 +50,16 @@ Editing an existing product isn't blocked. The pickup-location rules in the logi
 the main address covered while products are listed. `productRepository.hasListedProducts`
 answers that for them.
 
+## The owner is told about steep staff price cuts
+
+`product.price-alert.ts` publishes `BRAND_STAFF_PRICE_DROPPED` after a price edit (`update`) or a
+discount write (`setDiscount`, `updateDiscount`) when the shopper price ends up more than
+`STAFF_PRICE_DROP_ALERT_RATIO` (30%) below the price it came from. For a discount the comparison
+is list price against the discounted price. The notifications module turns the event into a
+`BRAND_STAFF_PRICE_DROP` notification for the brand owner. The check runs for every actor and the
+notifications consumer drops it when the actor is the owner, so owners' own changes never alert.
+`eventBus.publish` is fail-open, so an alert problem never fails the price change.
+
 ## Agreements before changing a product
 
 Create, update, size chart, stock and discount writes run `requireAcceptedPolicies` for the user

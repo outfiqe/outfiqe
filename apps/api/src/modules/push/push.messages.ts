@@ -1,7 +1,10 @@
 import {
+  describeBrandStaffChange,
   describeOrderStatusChange,
   describeRefundDetailsNeeded,
   describeRefundIssued,
+  describeStaffPriceDrop,
+  isBrandStaffChangeKind,
   isExternalNotificationPath,
   isLogisticsAlertType,
   isOrderTrackingStage,
@@ -59,6 +62,14 @@ const thresholdPercentFrom = (payload: NotificationBroadcastPayload): string =>
 
 const textFrom = (metadataValue: unknown): string | undefined =>
   typeof metadataValue === "string" && metadataValue ? metadataValue : undefined;
+
+const numberFrom = (metadataValue: unknown): number | undefined =>
+  typeof metadataValue === "number" ? metadataValue : undefined;
+
+const actorNameFrom = ({ metadata }: NotificationBroadcastPayload): string | undefined =>
+  typeof metadata.actor === "object" && metadata.actor !== null && "name" in metadata.actor
+    ? textFrom(metadata.actor.name)
+    : undefined;
 
 const refundAmountFrom = (payload: NotificationBroadcastPayload): number | string | undefined => {
   const { amount } = payload.metadata;
@@ -312,6 +323,28 @@ const COPY_BY_TYPE: Record<NotificationType, MessageCopy> = {
   [NotificationType.LOGISTICS_BRAND_NOTICE]: {
     title: "Bag waiting to be marked ready",
     body: () => "An order is waiting for you to mark its bag ready for pickup",
+  },
+  [NotificationType.BRAND_STAFF_CHANGED]: {
+    title: "Brand staff change",
+    body: (payload) =>
+      isBrandStaffChangeKind(payload.metadata.brandStaffChange)
+        ? describeBrandStaffChange({
+            change: payload.metadata.brandStaffChange,
+            memberName: textFrom(payload.metadata.crmMemberName),
+            actorName: actorNameFrom(payload),
+            roleName: textFrom(payload.metadata.brandStaffRoleName) ?? null,
+          })
+        : "A change was made to your brand's staff",
+  },
+  [NotificationType.BRAND_STAFF_PRICE_DROP]: {
+    title: "Big price drop by staff",
+    body: (payload) =>
+      describeStaffPriceDrop({
+        staffName: actorNameFrom(payload),
+        productName: textFrom(payload.metadata.productName),
+        priceFrom: numberFrom(payload.metadata.priceDropFrom),
+        priceTo: numberFrom(payload.metadata.priceDropTo),
+      }),
   },
   [NotificationType.ORDER_DELIVERY_LATE]: {
     title: "Sorry, your order is late",

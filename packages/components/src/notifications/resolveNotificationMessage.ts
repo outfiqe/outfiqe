@@ -6,9 +6,11 @@ import {
   OrderRefundMethod,
 } from "@outfiqe/types";
 import {
+  describeBrandStaffChange,
   describeOrderStatusChange,
   describeRefundDetailsNeeded,
   describeRefundIssued,
+  describeStaffPriceDrop,
   formatActorList,
   LOGISTICS_ALERT_LABELS,
 } from "@outfiqe/utils";
@@ -183,6 +185,22 @@ export const resolveNotificationMessage = (notification: Notification): string =
         : "A delivery needs attention";
     case NotificationType.LOGISTICS_BRAND_NOTICE:
       return "An order is waiting for you to mark its bag ready for pickup";
+    case NotificationType.BRAND_STAFF_CHANGED:
+      return metadata.brandStaffChange
+        ? describeBrandStaffChange({
+            change: metadata.brandStaffChange,
+            memberName: metadata.crmMemberName,
+            actorName: metadata.actor?.name,
+            roleName: metadata.brandStaffRoleName,
+          })
+        : "A change was made to your brand's staff";
+    case NotificationType.BRAND_STAFF_PRICE_DROP:
+      return describeStaffPriceDrop({
+        staffName: metadata.actor?.name,
+        productName: metadata.productName,
+        priceFrom: metadata.priceDropFrom,
+        priceTo: metadata.priceDropTo,
+      });
     case NotificationType.ORDER_DELIVERY_LATE:
       return "Sorry, your order is running late. We're on it and will keep you posted";
     case NotificationType.ACCOUNT_APPROVED:

@@ -591,6 +591,31 @@ describe("changing and removing brand staff", () => {
     ).toHaveLength(1);
   });
 
+  it("tells the brand owner about each role change, removal and reactivation", async () => {
+    const workspace = await setUpWorkspace();
+    const { staff, membership } = await joinAsStaff(workspace, "Member");
+    const viewerRole = await findRoleByName(workspace.organization.id, "Viewer");
+    const memberPath = `/api/crm/members/${membership.id}`;
+    const staffChangeEvent = (change: string, roleName: string | null) => [
+      "brand.staff.access.changed",
+      {
+        organizationId: workspace.organization.id,
+        memberUserId: staff.id,
+        actorUserId: workspace.owner.id,
+        change,
+        roleName,
+      },
+    ];
+
+    await asOwner(workspace, "patch", memberPath).send({ roleId: viewerRole.id });
+    await asOwner(workspace, "patch", memberPath).send({ status: MembershipStatus.DEACTIVATED });
+    await asOwner(workspace, "patch", memberPath).send({ status: MembershipStatus.ACTIVE });
+
+    expect(eventBus.publish).toHaveBeenCalledWith(...staffChangeEvent("ROLE_CHANGED", "Viewer"));
+    expect(eventBus.publish).toHaveBeenCalledWith(...staffChangeEvent("DEACTIVATED", null));
+    expect(eventBus.publish).toHaveBeenCalledWith(...staffChangeEvent("REACTIVATED", null));
+  });
+
   it("records a revoked invite", async () => {
     const workspace = await setUpWorkspace();
     const { invite } = await createPendingInvite(

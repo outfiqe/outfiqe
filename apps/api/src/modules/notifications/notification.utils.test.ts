@@ -200,12 +200,16 @@ describe("canReceiveNotificationType", () => {
       NotificationType.PRODUCT_TAG_REVIEW_REMINDER,
       NotificationType.WITHDRAW_REQUEST_PAID,
       NotificationType.ACCOUNT_APPROVED,
+      NotificationType.BRAND_STAFF_CHANGED,
+      NotificationType.BRAND_STAFF_PRICE_DROP,
     ]) {
       expect(types).toContain(businessType);
     }
     expect(types).not.toContain(NotificationType.ORDER_STATUS_CHANGED);
     expect(types).not.toContain(NotificationType.COMMISSION_EARNED);
     expect(types).not.toContain(NotificationType.LOOK_LIKED);
+    expect(receivableTypesFor(shopper)).not.toContain(NotificationType.BRAND_STAFF_CHANGED);
+    expect(receivableTypesFor(shopper)).not.toContain(NotificationType.BRAND_STAFF_PRICE_DROP);
   });
 
   it("gives a support-only staff member support, messages and announcements, and no storefront activity", () => {

@@ -18,6 +18,9 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
 ## Structure
 
 - `crm-access.errors.ts` — `crmAccessErrors`, the errors this module raises from more than one place.
+- `crm-access.staff-alerts.ts` — after `updateMembership` commits in a brand workspace, publishes one
+  `BRAND_STAFF_ACCESS_CHANGED` event per role change, deactivation and reactivation so the owner is
+  notified (a join is announced by `CRM_MEMBER_JOINED`). Fail-open like every event publish.
 - `crm-access.types.ts` — record/summary/input types for every entity this module owns.
 - `crm-access.constants.ts` — `PERMISSION_CATALOG` (the full permission key catalog, grouped),
   `SELECTABLE_ROLE_PERMISSION_KEYS` (the catalog minus `platform:access` and

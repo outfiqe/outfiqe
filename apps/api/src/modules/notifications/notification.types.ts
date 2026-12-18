@@ -1,3 +1,4 @@
+import type { BrandStaffChange } from "@outfiqe/types";
 import type { LogisticsAlertType, OrderTrackingStage } from "@outfiqe/utils";
 
 import type {
@@ -73,6 +74,10 @@ export type NotificationMetadata = {
   announcementTargetPath?: string | null;
   announcementExpiresAt?: string | null;
   approvedAccountKind?: ApprovedAccountKind;
+  brandStaffChange?: BrandStaffChange;
+  brandStaffRoleName?: string | null;
+  priceDropFrom?: number;
+  priceDropTo?: number;
 };
 
 export type NotificationRecord = {

@@ -164,6 +164,7 @@ export default defineConfig({
         "src/modules/notifications/notification.utils.ts",
         "src/modules/notifications/notification.visibility.ts",
         "src/modules/notifications/event-consumers/commerce.events.ts",
+        "src/modules/notifications/event-consumers/brand-staff.events.ts",
         "src/modules/notifications/notification.targets.ts",
         "src/modules/notifications/notification.retention.ts",
         "src/modules/nepal-banks/**/*.ts",
@@ -253,6 +254,7 @@ export default defineConfig({
         "src/modules/products/catalog/catalog.service.ts",
         "src/modules/products/product.service.ts",
         "src/modules/products/product.guards.ts",
+        "src/modules/products/product.price-alert.ts",
       ],
       thresholds: {
         lines: 80,

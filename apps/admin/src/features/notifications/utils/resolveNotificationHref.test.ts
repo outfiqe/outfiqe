@@ -65,6 +65,15 @@ describe("resolveNotificationHref", () => {
     expect(resolveNotificationHref(buildNotification({ type: "ORDER_DELIVERY_LATE" }))).toBe(null);
   });
 
+  it("sends staff changes to the Staff page and leaves staff price drops to the web app", () => {
+    expect(resolveNotificationHref(buildNotification({ type: "BRAND_STAFF_CHANGED" }))).toEqual({
+      to: "/brand/staff",
+    });
+    expect(resolveNotificationHref(buildNotification({ type: "BRAND_STAFF_PRICE_DROP" }))).toBe(
+      null,
+    );
+  });
+
   it("routes coupon alerts to the coupons page, and a flagged redemption to its order", () => {
     expect(
       resolveNotificationHref(buildNotification({ type: "COUPON_APPROVAL_REQUESTED" })),

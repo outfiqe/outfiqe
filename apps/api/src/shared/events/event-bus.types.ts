@@ -1,3 +1,4 @@
+import type { BrandStaffChange } from "@outfiqe/types";
 import type { AnalyticsSignupMethod, OrderTrackingStage } from "@outfiqe/utils";
 
 import type { OrderRefundOutcome } from "#constants/commerce.constants.js";
@@ -223,6 +224,21 @@ export type DomainEventPayloads = {
   [DomainEvents.CRM_MEMBERSHIP_ENDED]: {
     organizationId: string;
     userId: string;
+  };
+  [DomainEvents.BRAND_STAFF_ACCESS_CHANGED]: {
+    organizationId: string;
+    memberUserId: string;
+    actorUserId: string | null;
+    change: Exclude<BrandStaffChange, typeof BrandStaffChange.JOINED>;
+    roleName: string | null;
+  };
+  [DomainEvents.BRAND_STAFF_PRICE_DROPPED]: {
+    brandId: string;
+    productId: string;
+    productName: string;
+    actorUserId: string;
+    priceBefore: number;
+    priceAfter: number;
   };
   [DomainEvents.CRM_INVOICE_OPENED]: {
     organizationId: string;

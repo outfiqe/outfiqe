@@ -1,3 +1,5 @@
+import { BrandStaffChange } from "@outfiqe/types";
+
 import { subscribeToDomainEvent } from "#events/event-bus.consumer.js";
 import { DomainEvents } from "#events/event-bus.js";
 import type { CrmLapsedSubscriptionStatus } from "#events/event-bus.types.js";
@@ -11,6 +13,7 @@ import { userRepository } from "#modules/users/user.repository.js";
 
 import { NOTIFICATION_CONSUMER_GROUP } from "../notification.constants.js";
 import { notificationService } from "../notification.service.js";
+import { notifyBrandOwnerOfStaffChange } from "./brand-staff.events.js";
 
 const LAPSED_SUBSCRIPTION_NOTIFICATION_TYPES = {
   [SubscriptionStatus.PAST_DUE]: NotificationType.CRM_SUBSCRIPTION_PAST_DUE,
@@ -78,6 +81,15 @@ const subscribeToCrmMemberJoined = (): void => {
     event: DomainEvents.CRM_MEMBER_JOINED,
     groupName: NOTIFICATION_CONSUMER_GROUP,
     handler: async ({ organizationId, userId }, { eventId }): Promise<void> => {
+      await notifyBrandOwnerOfStaffChange({
+        organizationId,
+        memberUserId: userId,
+        actorUserId: userId,
+        change: BrandStaffChange.JOINED,
+        roleName: null,
+        eventId,
+      });
+
       const member = await userRepository.findById(userId);
       if (!member) return;
 

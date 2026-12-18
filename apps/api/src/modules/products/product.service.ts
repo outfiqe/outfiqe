@@ -25,6 +25,7 @@ import {
 } from "./product.activity.js";
 import { productErrors } from "./product.errors.js";
 import { assertBusinessDetailsProvided, requireOwnedProduct } from "./product.guards.js";
+import { announceSteepPriceDrop } from "./product.price-alert.js";
 import { productRepository } from "./product.repository.js";
 import type {
   CreateProductBody,
@@ -309,6 +310,14 @@ export const productService = {
         },
         sizeChanges !== undefined,
       );
+      await announceSteepPriceDrop({
+        brandId,
+        actorUserId: actor.userId,
+        productId,
+        productName: updatedProduct.name,
+        priceBefore: product.price,
+        priceAfter: updatedProduct.price,
+      });
       return toBrandSummary(updatedProduct);
     } catch (error) {
       return rethrowAsProductUpdateError(error);

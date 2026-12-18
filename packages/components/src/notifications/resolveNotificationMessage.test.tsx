@@ -404,4 +404,38 @@ describe("resolveNotificationMessage for delivery alerts", () => {
       "Sorry, your order is running late. We're on it and will keep you posted",
     );
   });
+
+  it("tells the owner who changed which staff member's access", () => {
+    expect(
+      resolveNotificationMessage(
+        buildNotification({
+          type: "BRAND_STAFF_CHANGED",
+          metadata: {
+            actor: { id: "a1", name: "Bikash", handle: "bikash", avatarUrl: null },
+            crmMemberName: "Asha",
+            brandStaffChange: "DEACTIVATED",
+          },
+        }),
+      ),
+    ).toBe("Bikash deactivated Asha's staff access");
+    expect(resolveNotificationMessage(buildNotification({ type: "BRAND_STAFF_CHANGED" }))).toBe(
+      "A change was made to your brand's staff",
+    );
+  });
+
+  it("tells the owner which staff member cut which price", () => {
+    expect(
+      resolveNotificationMessage(
+        buildNotification({
+          type: "BRAND_STAFF_PRICE_DROP",
+          metadata: {
+            actor: { id: "a1", name: "Bikash", handle: "bikash", avatarUrl: null },
+            productName: "Linen Shirt",
+            priceDropFrom: 5000,
+            priceDropTo: 3000,
+          },
+        }),
+      ),
+    ).toBe("Bikash lowered Linen Shirt from Rs. 5,000 to Rs. 3,000");
+  });
 });

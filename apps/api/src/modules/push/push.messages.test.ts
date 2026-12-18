@@ -34,6 +34,46 @@ const aNotification = (
   ...overrides,
 });
 
+describe("toPushMessage for brand staff alerts", () => {
+  it("names who changed which staff member's access", () => {
+    const message = toPushMessage(
+      aNotification({
+        type: NotificationType.BRAND_STAFF_CHANGED,
+        metadata: {
+          actor: { name: "Bikash" },
+          crmMemberName: "Asha",
+          brandStaffChange: "ROLE_CHANGED",
+          brandStaffRoleName: "Pricing",
+        },
+      }),
+    );
+
+    expect(message.body).toBe("Bikash changed Asha's staff role to Pricing");
+  });
+
+  it("falls back to a generic line when the change kind is missing", () => {
+    const message = toPushMessage(aNotification({ type: NotificationType.BRAND_STAFF_CHANGED }));
+
+    expect(message.body).toBe("A change was made to your brand's staff");
+  });
+
+  it("names the staff member, product and both prices on a big price drop", () => {
+    const message = toPushMessage(
+      aNotification({
+        type: NotificationType.BRAND_STAFF_PRICE_DROP,
+        metadata: {
+          actor: { name: "Bikash" },
+          productName: "Linen Shirt",
+          priceDropFrom: 5000,
+          priceDropTo: 3000,
+        },
+      }),
+    );
+
+    expect(message.body).toBe("Bikash lowered Linen Shirt from Rs. 5,000 to Rs. 3,000");
+  });
+});
+
 describe("toPushMessage", () => {
   it("names the single person behind a cheriq", () => {
     const message = toPushMessage(
