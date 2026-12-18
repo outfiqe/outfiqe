@@ -93,6 +93,11 @@ const NEXT_STATUS: Partial<Record<FulfilmentStatusValue, AdvanceableStatus>> = {
 export const nextShipmentStatus = (status: FulfilmentStatusValue): AdvanceableStatus | null =>
   NEXT_STATUS[status] ?? null;
 
+const CANCELLABLE_STATUSES: readonly FulfilmentStatusValue[] = ["PLACED", "PACKED", "SHIPPED"];
+
+export const canRequestCancellation = (status: FulfilmentStatusValue): boolean =>
+  CANCELLABLE_STATUSES.includes(status);
+
 export const formatShortOrderId = (orderId: string): string =>
   orderId.slice(0, SHORT_ORDER_ID_LENGTH).toUpperCase();
 

@@ -44,6 +44,10 @@ export const brandOrdersApi = {
     brandPickupSchema.parse(res.data);
   },
 
+  async requestCancellation(groupId: string, reason: string): Promise<void> {
+    await apiClient.post(`${FULFILMENT_GROUPS_PATH}/${groupId}/request-cancellation`, { reason });
+  },
+
   async listUnavailableReports(groupId: string): Promise<UnavailableItemReport[]> {
     const res = await apiClient.get(unavailableItemsPath(groupId));
     return unavailableItemReportsResponseSchema.parse(res.data).requests;

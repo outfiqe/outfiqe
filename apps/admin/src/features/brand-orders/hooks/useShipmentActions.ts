@@ -22,6 +22,11 @@ export const useShipmentActions = (groupId: string) => {
     invalidateKeys: refreshedKeys,
     successMessage: "Marked ready for pickup",
   });
+  const requestCancellation = useApiMutation({
+    mutationFn: (reason: string) => brandOrdersApi.requestCancellation(groupId, reason),
+    invalidateKeys: refreshedKeys,
+    successMessage: "Cancellation requested. Our team will review it.",
+  });
   const reportUnavailable = useApiMutation({
     mutationFn: (input: ReportUnavailableItemsInput) =>
       brandOrdersApi.reportUnavailable(groupId, input),
@@ -30,7 +35,7 @@ export const useShipmentActions = (groupId: string) => {
     successMessage: "Sent to Outfiqe. We'll refund the buyer once it's approved.",
   });
 
-  const failedAction = [advance, markReadyForPickup, reportUnavailable].find(
+  const failedAction = [advance, markReadyForPickup, reportUnavailable, requestCancellation].find(
     ({ isError }) => isError,
   );
 
@@ -38,6 +43,7 @@ export const useShipmentActions = (groupId: string) => {
     advance,
     markReadyForPickup,
     reportUnavailable,
+    requestCancellation,
     actionErrorMessage: failedAction ? getBrandActionErrorMessage(failedAction.error) : null,
   };
 };
