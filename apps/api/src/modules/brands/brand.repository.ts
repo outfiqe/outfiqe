@@ -108,6 +108,40 @@ export const brandRepository = {
     };
   },
 
+  async listBrandIdsUserWorksFor(
+    userId: string,
+    brandIds: string[],
+    client: DbClient = prisma,
+  ): Promise<string[]> {
+    const workedForBrands = await client.brand.findMany({
+      where: {
+        id: { in: brandIds },
+        linkedOrganization: {
+          memberships: { some: { userId, status: MembershipStatus.ACTIVE } },
+        },
+      },
+      select: { id: true },
+    });
+    return workedForBrands.map(({ id }) => id);
+  },
+
+  async listBrandIdsUserWorksForAmongProducts(
+    userId: string,
+    productIds: string[],
+    client: DbClient = prisma,
+  ): Promise<string[]> {
+    const workedForBrands = await client.brand.findMany({
+      where: {
+        products: { some: { id: { in: productIds } } },
+        linkedOrganization: {
+          memberships: { some: { userId, status: MembershipStatus.ACTIVE } },
+        },
+      },
+      select: { id: true },
+    });
+    return workedForBrands.map(({ id }) => id);
+  },
+
   async findAccountStatus(brandId: string): Promise<AccountStatus | null> {
     const brand = await prisma.brand.findUnique({
       where: { id: brandId },

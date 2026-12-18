@@ -96,3 +96,5 @@ export const BRAND_ACTIVITY_TARGET_TYPE = {
 
 export const OWNER_ONLY_ATTEMPT = "owner_only";
 export const SELF_DEALING_ATTEMPT = "self_dealing";
+export const STAFF_OWN_BRAND_PURCHASE_ATTEMPT = "staff_own_brand_purchase";
+export const STAFF_OWN_BRAND_SWAP_ATTEMPT = "staff_own_brand_swap";

@@ -81,3 +81,7 @@ Staff are not stored here: a brand's staff are the active members of its workspa
 ## Brand activity log
 
 `GET /brands/me` returns the full brand record to the owner on the main site. Inside a workspace (any member, the owner included) it returns only `id`, `name`, `contactName`, `avatarUrl` and `bannerUrl`, never contact details, suspension details or anything private. `PATCH /brands/me` is owner-only through `requireBrandOwnership`, so a staff attempt is refused and logged as a denied entry. The update records the changed profile fields (`BRAND_PROFILE_UPDATED`: contact name, phone, Instagram, avatar and banner URL, tag review policy, auto-approve setting) in the brand activity log (see `../brand-activity/README.md`) in the same transaction as the write, and nothing when the body changes nothing. The email and suspension fields are never recorded.
+
+## Brand staff and their own brand
+
+Staff keep a normal shopper account, but they can't buy or swap in items of a brand whose workspace they are an active member of. `brandRepository.listBrandIdsUserWorksFor` and `listBrandIdsUserWorksForAmongProducts` answer "which of these brands does this user work for" in one query (active membership of the organization linked to the brand). The guards built on them live in `#lib/own-brand-work.utils.js` and raise `STAFF_OWN_BRAND_PURCHASE` / `STAFF_OWN_BRAND_SWAP`. A brand owner account never reaches them: `BRAND_OWNER` accounts are already refused by `requireShopper`.

@@ -6,6 +6,7 @@ import { prisma } from "#db/prisma.js";
 import { PaymentMethod, PaymentStatus, PaymentTransactionStatus } from "#generated/prisma/enums.js";
 import { lockAccountAndCheckOpen } from "#lib/account-lock.utils.js";
 import { withIdempotency } from "#lib/idempotency.utils.js";
+import { assertNotBuyingOwnBrand } from "#lib/own-brand-work.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { authErrors } from "#modules/auth/auth.errors.js";
 import { cartRepository } from "#modules/cart/cart.repository.js";
@@ -127,6 +128,7 @@ const checkoutOnce = async (
 
   const { order, createdCommissions } = await prisma.$transaction(async (tx) => {
     if (!(await lockAccountAndCheckOpen(userId, tx))) throw authErrors.accountClosed();
+    await assertNotBuyingOwnBrand(userId, distinctBrandIds, tx);
     if (isCashOnDelivery) await commitCashOnDeliveryStock(tx, lines, orderId);
 
     const createdOrder = await orderRepository.create(tx, {

@@ -15,6 +15,13 @@ describe("getErrorMessage", () => {
     );
   });
 
+  it.each([
+    ["STAFF_OWN_BRAND_PURCHASE", "You can't buy from a brand you work for."],
+    ["STAFF_OWN_BRAND_SWAP", "You can't swap in items from a brand you work for."],
+  ])("explains the %s refusal in plain words", (code, sentence) => {
+    expect(getErrorMessage(new ApiClientError("raw detail", code))).toBe(sentence);
+  });
+
   it("prefers the backend message for feature-specific API errors", () => {
     expect(
       getErrorMessage(new ApiClientError("That size just sold out", "PRODUCT_OUT_OF_STOCK")),

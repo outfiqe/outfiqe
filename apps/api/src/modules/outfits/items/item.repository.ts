@@ -53,7 +53,12 @@ export const outfitItemRepository = {
         deletedAt: null,
         brand: SELLABLE_BRAND_WHERE,
       },
-      select: { id: true, productTypeId: true, sizes: { select: { stock: true } } },
+      select: {
+        id: true,
+        brandId: true,
+        productTypeId: true,
+        sizes: { select: { stock: true } },
+      },
     });
   },
 

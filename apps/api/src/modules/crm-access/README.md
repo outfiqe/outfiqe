@@ -609,3 +609,5 @@ owner after an ownership transfer, publishes `CRM_MEMBERSHIP_ENDED`, which clear
 organization's notifications from the person's bell. A role change alone publishes nothing. The
 notifications module listens for these; this module never imports it, which keeps the dependency
 one-way.
+
+**Brand staff don't buy their own brand.** An active member of a brand workspace is refused when they check out, bag or swap in items of that brand (`STAFF_OWN_BRAND_PURCHASE` / `STAFF_OWN_BRAND_SWAP`, see `../brands/README.md`). Deactivating the membership lifts it.

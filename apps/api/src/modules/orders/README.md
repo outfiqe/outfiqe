@@ -70,6 +70,10 @@ keep `requireAdmin`. (`requireShopper` is inlined in both `order.routes.ts` and 
 matching the existing per-module `requireBrandOwner`/`requireAdmin` arrays; consolidating all
 three into `#middlewares` is a reasonable follow-up.)
 
+## Brand staff can't buy their own brand
+
+A shopper with an active membership in the workspace of a brand (a CRM organization whose `linkedBrandId` is that brand) may not check out items of that brand. `checkoutOnce` calls `assertNotBuyingOwnBrand` inside the order transaction, right after the account lock, over the distinct brand ids of the lines. So a bag item added earlier, or a mixed bag holding one own-brand line, fails the whole checkout with `403 STAFF_OWN_BRAND_PURCHASE` and no order is created. It covers Buy Now and the bag, and every payment method, because they all pass through `checkoutOnce`. Deactivating the membership lifts the block; members of a workspace that is not a brand's are unaffected. The refused attempt is written to the brand activity log as a denied entry. The lookup lives in `#lib/own-brand-work.utils.js`; see `../crm-access/README.md`.
+
 ## Stock decrement timing depends on payment method
 
 COD orders decrement stock immediately, inside the checkout transaction — there's no gateway step, so the order is as good as committed the moment it's placed. eSewa/Khalti orders do **not** decrement stock at checkout — only at payment verification (see the `payments` module). This matches "nothing is reserved while a payment is in progress": an abandoned eSewa session shouldn't hold the last unit of something hostage for up to an hour while the reconciliation sweep waits it out.
