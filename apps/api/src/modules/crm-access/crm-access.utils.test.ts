@@ -31,6 +31,9 @@ const organization: OrganizationRecord = {
   isPlatformOrg: false,
   plan: "pro",
   trialEndsAt: null,
+  trialStaffSeats: null,
+  trialGrantedAt: null,
+  trialEndedEarlyAt: null,
   superAdminMembershipId: "mem-super",
   linkedBrandId: null,
   createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -350,19 +353,44 @@ describe("toInviteSummary", () => {
 });
 
 describe("resolveSeatLimit", () => {
-  const brandWorkspace = { linkedBrandId: "brand-1" };
-  const platformStaffOrganization = { linkedBrandId: null };
+  const noTrial = { trialEndsAt: null, trialStaffSeats: null };
+  const brandWorkspace = { linkedBrandId: "brand-1", ...noTrial };
+  const platformStaffOrganization = { linkedBrandId: null, ...noTrial };
+  const runningTrial = { trialEndsAt: new Date(Date.now() + AN_HOUR_MS) };
+  const endedTrial = { trialEndsAt: new Date(Date.now() - AN_HOUR_MS) };
 
   it("uses the subscription's seats whenever one exists", () => {
     expect(resolveSeatLimit(brandWorkspace, { seats: 5 })).toBe(5);
     expect(resolveSeatLimit(platformStaffOrganization, { seats: 3 })).toBe(3);
+    expect(
+      resolveSeatLimit({ ...brandWorkspace, ...runningTrial, trialStaffSeats: 9 }, { seats: 5 }),
+    ).toBe(5);
   });
 
   it("gives a brand workspace without a subscription the owner plus the free staff seat", () => {
     expect(resolveSeatLimit(brandWorkspace, null)).toBe(2);
   });
 
+  it("gives a brand workspace on a granted trial the owner plus the trial's staff seats", () => {
+    expect(resolveSeatLimit({ ...brandWorkspace, ...runningTrial, trialStaffSeats: 5 }, null)).toBe(
+      6,
+    );
+  });
+
+  it("keeps the free staff seat on a running trial that granted no staff seats", () => {
+    expect(resolveSeatLimit({ ...brandWorkspace, ...runningTrial }, null)).toBe(2);
+  });
+
+  it("returns a brand workspace to the free tier once its trial has ended", () => {
+    expect(resolveSeatLimit({ ...brandWorkspace, ...endedTrial, trialStaffSeats: 5 }, null)).toBe(
+      2,
+    );
+  });
+
   it("leaves an organization that is not linked to a brand unlimited without a subscription", () => {
     expect(resolveSeatLimit(platformStaffOrganization, null)).toBeNull();
+    expect(
+      resolveSeatLimit({ ...platformStaffOrganization, ...runningTrial, trialStaffSeats: 5 }, null),
+    ).toBeNull();
   });
 });

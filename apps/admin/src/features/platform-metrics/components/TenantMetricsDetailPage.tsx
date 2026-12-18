@@ -11,6 +11,7 @@ import { platformMetricsApi } from "../api/platformMetricsApi";
 import type { TenantMetricDetail } from "../api/platformMetricsSchemas";
 import {
   TENANT_COUNT_CARDS,
+  tenantDetailQueryKey,
   VIEW_AS_SUPPORT_PERMISSIONS,
 } from "../constants/tenantMetrics.constants";
 import {
@@ -22,6 +23,7 @@ import {
 import { TenantAccountSection } from "./TenantAccountSection";
 import { TenantActivitySection } from "./TenantActivitySection";
 import { TenantMetricsSkeleton } from "./TenantMetricsSkeleton";
+import { TenantTrialSection } from "./TenantTrialSection";
 
 const TenantHeader = ({ tenant }: { tenant: TenantMetricDetail }) => {
   const { canUse } = usePlatformPermissions();
@@ -77,7 +79,7 @@ export const TenantMetricsDetailPage = () => {
   const { orgId } = useParams({ from: "/_authenticated/platform/metrics/$orgId" });
 
   const detail = useQuery({
-    queryKey: ["platform-metrics-tenant", orgId],
+    queryKey: tenantDetailQueryKey(orgId),
     queryFn: () => platformMetricsApi.getTenantDetail(orgId),
   });
 
@@ -94,6 +96,7 @@ export const TenantMetricsDetailPage = () => {
           <TenantCounts tenant={detail.data} />
           <TenantActivitySection points={detail.data.series} />
           <TenantAccountSection tenant={detail.data} />
+          <TenantTrialSection tenant={detail.data} />
           <p className="text-xs text-muted-foreground">
             These are counts only. To help this business with a problem, use View as support, which
             is time-limited and logged.

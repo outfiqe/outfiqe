@@ -4,6 +4,8 @@ import {
   type Organization,
   type OrganizationCreationSuggestion,
   organizationCreationSuggestionSchema,
+  type OrganizationListItem,
+  organizationListItemSchema,
   type OrganizationListPage,
   organizationListPageSchema,
   organizationSchema,
@@ -32,5 +34,23 @@ export const organizationsApi = {
   }): Promise<Organization> {
     const res = await apiClient.post<Organization>("/crm/organizations", input);
     return organizationSchema.parse(res.data);
+  },
+
+  async grantTrial(
+    organizationId: string,
+    input: { days: number; staffSeats: number },
+  ): Promise<OrganizationListItem> {
+    const res = await apiClient.post<OrganizationListItem>(
+      `/crm/organizations/${organizationId}/trial`,
+      input,
+    );
+    return organizationListItemSchema.parse(res.data);
+  },
+
+  async endTrial(organizationId: string): Promise<OrganizationListItem> {
+    const res = await apiClient.del<OrganizationListItem>(
+      `/crm/organizations/${organizationId}/trial`,
+    );
+    return organizationListItemSchema.parse(res.data);
   },
 };

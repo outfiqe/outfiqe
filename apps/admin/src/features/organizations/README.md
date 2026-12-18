@@ -28,6 +28,12 @@ signup.
 - `components/BusinessOwnerField.tsx` — the business picker for onboarding: the shared
   `@/components/BrandSearchField` with this screen's wording ("Business", "businesses"), backed by
   `brandsApi.search` (`apps/admin/src/lib/brandsApi.ts`).
+- `components/GiveTrialModal.tsx` + `schemas/workspaceTrialForm.schema.ts` — the "Give free trial"
+  form (days 1-365, staff seats 1-50, bounds from `WORKSPACE_TRIAL_LIMITS` in `@outfiqe/utils` so
+  they match the API). `organizationsApi.grantTrial`/`.endTrial` call
+  `POST`/`DELETE /api/crm/organizations/:id/trial`, gated server-side on
+  `platform:organizations:manage`. The action itself lives on the tenant detail page (see
+  `platform-metrics`, `TenantTrialSection`), where an admin already looks at a workspace.
 - `components/OrganizationsPage.tsx` — list + inline create form: pick a business, review the
   auto-suggested (editable) subdomain and any organizations that business already owns, hit Create.
 
@@ -35,6 +41,12 @@ Route: `apps/admin/src/routes/_authenticated.organizations.index.tsx` (`/organiz
 `.index` suffix from the start — see `features/crm/README.md`'s non-obvious rationale for why a
 bare `_authenticated.organizations.tsx` would silently become a layout-parent trap the moment any
 nested route under `/organizations/*` is ever added. Sidebar entry added to `AdminSidebar.tsx`.
+
+**Free trials:** Outfiqe onboards brands personally, so a trial is something an admin gives, never a
+button the brand presses. An admin with `platform:organizations:manage` opens a brand workspace on
+the tenant detail page, picks "Give free trial", enters the days and staff seats and confirms; the
+brand owner is emailed. While it runs, the admin can end it early after a confirmation. A
+workspace gets one trial, so the button is not offered again once one has ever been set.
 
 ## Funnel
 

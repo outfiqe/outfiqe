@@ -1,5 +1,8 @@
 import type { PlatformOverview, TenantSort } from "../api/platformMetricsSchemas";
 
+export const tenantDetailQueryKey = (organizationId: string) =>
+  ["platform-metrics-tenant", organizationId] as const;
+
 export const DEFAULT_TENANT_SORT: TenantSort = "recent-activity";
 
 export const TENANT_SORT_OPTIONS: { value: TenantSort; label: string }[] = [

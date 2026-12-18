@@ -33,6 +33,8 @@ import {
   TRENDING_SCORING_INTERVAL_MS,
 } from "#modules/creator-looks/creator-look.constants.js";
 import { creatorLookService } from "#modules/creator-looks/creator-look.service.js";
+import { TRIAL_EXPIRY_SWEEP_INTERVAL_MS } from "#modules/crm-access/crm-access.constants.js";
+import { runCrmTrialExpirySweep } from "#modules/crm-access/organizations/organization-trial.jobs.js";
 import {
   INVOICE_RECONCILE_INTERVAL_MS,
   RENEWAL_SWEEP_INTERVAL_MS,
@@ -183,6 +185,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "crm-subscription-renewal",
     run: runCrmSubscriptionRenewalSweep,
     intervalMs: RENEWAL_SWEEP_INTERVAL_MS,
+  },
+  {
+    name: "crm-trial-expiry",
+    run: runCrmTrialExpirySweep,
+    intervalMs: TRIAL_EXPIRY_SWEEP_INTERVAL_MS,
   },
   {
     name: "crm-billing-reconciliation",

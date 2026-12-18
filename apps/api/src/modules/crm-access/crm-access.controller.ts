@@ -9,6 +9,9 @@ import { AUDIT_TARGET_TYPE } from "#modules/crm-audit/crm-audit.constants.js";
 import { crmAudit } from "#modules/crm-audit/crm-audit.service.js";
 import { buildAuditActor } from "#modules/crm-audit/crm-audit.utils.js";
 import { crmBillingService } from "#modules/crm-billing/crm-billing.service.js";
+import { getPlatformPrincipal } from "#modules/platform-access/platform-access.middleware.js";
+import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
+import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 import { platformFeaturesService } from "#modules/platform-features/platform-features.service.js";
 import { platformImpersonationService } from "#modules/platform-impersonation/platform-impersonation.service.js";
 
@@ -19,9 +22,11 @@ import type {
   CreateOrganizationInviteBody,
   CreateOwnershipTransferBody,
   CreateRoleBody,
+  GrantOrganizationTrialBody,
   InviteIdParams,
   ListOrganizationsQuery,
   MembershipIdParams,
+  OrganizationIdParams,
   OwnershipTransferIdParams,
   RoleIdParams,
   SuggestOrganizationQuery,
@@ -31,6 +36,8 @@ import type {
 } from "./crm-access.schemas.js";
 import { crmAccessService } from "./crm-access.service.js";
 import { toActingPermissionGrant, toOrganizationWithViewerContext } from "./crm-access.utils.js";
+
+const WORKSPACE_AUDIT_TARGET_TYPE = "workspace";
 
 export const crmAccessController = {
   async createOrganization(_req: Request, res: Response) {
@@ -46,6 +53,58 @@ export const crmAccessController = {
       linkedBrandId,
     });
     sendSuccess(res, organization, "Organization created.", HTTP_STATUS.CREATED);
+  },
+
+  async grantOrganizationTrial(req: Request, res: Response) {
+    const { organizationId } = validated.params<OrganizationIdParams>(res);
+    const { days, staffSeats } = validated.body<GrantOrganizationTrialBody>(res);
+    const { actorUserId } = getPlatformPrincipal(res);
+
+    const { organization } = await crmAccessService.grantWorkspaceTrial(
+      organizationId,
+      { days, staffSeats },
+      actorUserId,
+    );
+    await platformAudit.record({
+      actorUserId,
+      action: PLATFORM_AUDIT_ACTION.WORKSPACE_TRIAL_GRANTED,
+      summary: `Gave ${organization.name} a free trial of ${days} days with ${staffSeats} staff seats`,
+      organizationId,
+      targetType: WORKSPACE_AUDIT_TARGET_TYPE,
+      targetId: organizationId,
+      ipAddress: req.ip ?? null,
+      metadata: {
+        previousTrialEndsAt: null,
+        trialEndsAt: organization.trialEndsAt?.toISOString() ?? null,
+        days,
+        staffSeats,
+      },
+    });
+    sendSuccess(res, organization, "Free trial given.");
+  },
+
+  async endOrganizationTrial(req: Request, res: Response) {
+    const { organizationId } = validated.params<OrganizationIdParams>(res);
+    const { actorUserId } = getPlatformPrincipal(res);
+
+    const { organization, previousTrialEndsAt, trimmedSeats } =
+      await crmAccessService.endWorkspaceTrial(organizationId);
+    await platformAudit.record({
+      actorUserId,
+      action: PLATFORM_AUDIT_ACTION.WORKSPACE_TRIAL_ENDED,
+      summary: `Ended the free trial of ${organization.name} early`,
+      organizationId,
+      targetType: WORKSPACE_AUDIT_TARGET_TYPE,
+      targetId: organizationId,
+      ipAddress: req.ip ?? null,
+      metadata: {
+        previousTrialEndsAt: previousTrialEndsAt?.toISOString() ?? null,
+        trialEndsAt: organization.trialEndsAt?.toISOString() ?? null,
+        pausedMemberCount: trimmedSeats?.pausedMembers.length ?? 0,
+        revokedInviteCount: trimmedSeats?.revokedInviteCount ?? 0,
+      },
+    });
+    sendSuccess(res, organization, "Free trial ended.");
   },
 
   async suggestOrganization(_req: Request, res: Response) {

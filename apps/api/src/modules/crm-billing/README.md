@@ -108,6 +108,11 @@ after a grace window, `CANCELED` — at which point advanced CRM features are ga
   plan here. Until a `Subscription` exists, `crm-access` limits the workspace to the owner plus
   `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat; once one exists, `subscription.seats` applies
   as for every tenant. Checkout still never sells fewer seats than the active members.
+- **An admin can give a brand workspace a free trial of the premium features.** There is no
+  brand-facing way to start one; `crm-access` owns the grant, the early end, the seat rule and the
+  expiry sweep (see its README). This module's gate is unchanged: `isAdvancedCrmEnabled` reads
+  `trialEndsAt`, so a granted trial unlocks the advanced features until that date, and ending it
+  early (which sets `trialEndsAt` to now) locks them again straight away.
 - **A subscription can only ever have one `OPEN` invoice at a time**, enforced by a partial unique
   index (`subscription_invoices_one_open_per_subscription_key` on `subscription_id WHERE status =
 'OPEN'`, hand-written into its migration since Prisma's schema DSL can't express a partial

@@ -138,6 +138,7 @@ model User {
   revokedBrandCommissionExemptions         BrandCommissionExemption[]  @relation("BrandCommissionExemptionRevokedBy")
   crmMemberships                           Membership[]
   sentOrganizationInvites                  OrganizationInvite[]        @relation("OrganizationInviteSender")
+  grantedWorkspaceTrials                   Organization[]              @relation("WorkspaceTrialGrantedBy")
   imageProcessingAssets                    ImageProcessingAsset[]      @relation("ImageProcessingAssetOwner")
   avatarImageAssetId                       String?                     @map("avatar_image_asset_id") @db.Uuid
   avatarImageAsset                         ImageProcessingAsset?       @relation("UserAvatarImage", fields: [avatarImageAssetId], references: [id], onDelete: SetNull)
@@ -3747,6 +3748,12 @@ model Organization {
   isPlatformOrg          Boolean   @default(false) @map("is_platform_org")
   plan                   String    @default("trial")
   trialEndsAt            DateTime? @map("trial_ends_at")
+  trialStaffSeats        Int?      @map("trial_staff_seats")
+  trialGrantedById       String?   @map("trial_granted_by_id") @db.Uuid
+  trialGrantedBy         User?     @relation("WorkspaceTrialGrantedBy", fields: [trialGrantedById], references: [id], onDelete: SetNull)
+  trialGrantedAt         DateTime? @map("trial_granted_at")
+  trialEndedEarlyAt      DateTime? @map("trial_ended_early_at")
+  trialSeatsTrimmedAt    DateTime? @map("trial_seats_trimmed_at")
   superAdminMembershipId String?   @unique @map("super_admin_membership_id") @db.Uuid
   linkedBrandId          String?   @unique @map("linked_brand_id") @db.Uuid
   linkedBrand            Brand?    @relation(fields: [linkedBrandId], references: [id], onDelete: SetNull)

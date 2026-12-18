@@ -1,7 +1,8 @@
 import { extractTenantSubdomain } from "@outfiqe/utils";
+import { isFuture } from "date-fns/isFuture";
 
 import {
-  BRAND_WORKSPACE_FREE_STAFF_SEATS,
+  BRAND_WORKSPACE_FREE_SEAT_LIMIT,
   SELECTABLE_ROLE_PERMISSION_KEYS,
   WORKSPACE_OWNER_SEAT_COUNT,
 } from "./crm-access.constants.js";
@@ -20,12 +21,21 @@ import type {
 } from "./crm-access.types.js";
 
 export const resolveSeatLimit = (
-  { linkedBrandId }: Pick<OrganizationRecord, "linkedBrandId">,
+  {
+    linkedBrandId,
+    trialEndsAt,
+    trialStaffSeats,
+  }: Pick<OrganizationRecord, "linkedBrandId" | "trialEndsAt" | "trialStaffSeats">,
   subscription: { seats: number } | null,
 ): number | null => {
   if (subscription) return subscription.seats;
-  if (linkedBrandId) return WORKSPACE_OWNER_SEAT_COUNT + BRAND_WORKSPACE_FREE_STAFF_SEATS;
-  return null;
+  if (!linkedBrandId) return null;
+
+  const isTrialRunning = trialEndsAt !== null && isFuture(trialEndsAt);
+  if (isTrialRunning && trialStaffSeats !== null) {
+    return WORKSPACE_OWNER_SEAT_COUNT + trialStaffSeats;
+  }
+  return BRAND_WORKSPACE_FREE_SEAT_LIMIT;
 };
 
 export const toOrganizationWithViewerContext = (

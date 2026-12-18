@@ -39,6 +39,14 @@ Routes: `_authenticated.platform.index.tsx` (`/platform` → `PlatformOverviewPa
 `PlatformNavKey`, so it is never hidden by the co-founder nav-access toggle — a section landing
 shouldn't be). "Tenant metrics" lives in `PLATFORM_NAV_ITEMS`.
 
+`components/TenantTrialSection.tsx` is the "Free trial" card on the tenant detail page: status, end
+date, staff seats and when it was given, plus "Give free trial" (a brand workspace that never had
+one and has no subscription) and "End trial" (a running one), both only for admins holding
+`platform:organizations:manage` and both opening a dialog (`GiveTrialModal` comes from
+`features/organizations`). `toTenantTrialState` in `utils/tenantMetrics.utils.ts` decides whether
+the workspace is eligible, running, ended or unavailable; the section is hidden for an organization
+that is not a brand workspace or already has a subscription.
+
 ## Non-obvious rationale
 
 - **Counts only, by design.** There is no drill-down to a tenant's contacts or deals — the API

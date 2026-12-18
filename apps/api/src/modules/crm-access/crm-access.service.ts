@@ -17,6 +17,7 @@ import type {
 import { toMembershipSummary } from "./crm-access.utils.js";
 import { crmInviteService } from "./invites/invite.service.js";
 import { crmOrganizationService } from "./organizations/organization.service.js";
+import { crmOrganizationTrialService } from "./organizations/organization-trial.service.js";
 import { crmOwnershipTransferService } from "./ownership-transfer/ownership-transfer.service.js";
 import { crmRoleRepository } from "./roles/role.repository.js";
 import { crmRoleService } from "./roles/role.service.js";
@@ -108,6 +109,8 @@ export const crmAccessService = {
   },
 
   ...crmOrganizationService,
+
+  ...crmOrganizationTrialService,
 
   ...crmRoleService,
 

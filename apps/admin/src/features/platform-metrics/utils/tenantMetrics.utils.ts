@@ -1,5 +1,6 @@
 import { formatDate } from "@outfiqe/utils";
 
+import type { TenantMetricDetail } from "../api/platformMetricsSchemas";
 import { NEVER_USED_LABEL, SUBSCRIPTION_STATUS_LABEL } from "../constants/tenantMetrics.constants";
 
 const WEB_URL = import.meta.env.VITE_WEB_URL ?? "http://localhost:3000";
@@ -43,3 +44,22 @@ export const toTenantSiteUrl = (subdomain: string): string => {
 };
 
 export const toBrandPageUrl = (brandId: string): string => `${WEB_URL}/brand/${brandId}`;
+
+export type TenantTrialState = "unavailable" | "eligible" | "running" | "ended";
+
+export const toTenantTrialState = (
+  {
+    linkedBrandId,
+    isPlatformOrg,
+    trialEndsAt,
+    subscriptionStatus,
+  }: Pick<
+    TenantMetricDetail,
+    "linkedBrandId" | "isPlatformOrg" | "trialEndsAt" | "subscriptionStatus"
+  >,
+  now: Date = new Date(),
+): TenantTrialState => {
+  if (!linkedBrandId || isPlatformOrg) return "unavailable";
+  if (trialEndsAt) return new Date(trialEndsAt) > now ? "running" : "ended";
+  return subscriptionStatus ? "unavailable" : "eligible";
+};
