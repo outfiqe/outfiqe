@@ -20,6 +20,15 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { CardRowSkeleton } from "@/components/CardRowSkeleton";
+import { BrandOwnerOnlyNote } from "@/features/brand-workspace/components/BrandOwnerOnlyNote";
+import { getBrandStaffErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
+import {
+  type BrandPermissionAreaGroup,
+  buildBrandRolePermissionKeys,
+  groupBrandPermissionAreas,
+  listRoleAreaLabels,
+  selectBrandPermissionKeys,
+} from "@/features/brand-workspace/utils/brandRoleBuilder.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
@@ -37,6 +46,13 @@ const PERMISSIONS_QUERY_KEY = ["crm-permissions"];
 const ORGANIZATION_QUERY_KEY = ["crm-organization"];
 const ROLES_MANAGE_PERMISSION_KEY = "roles:manage";
 const ORGANIZATION_UPDATE_PERMISSION_KEY = "org:update";
+
+const NO_BRAND_AREAS_SUMMARY = "No brand areas";
+
+const describeBrandRoleAreas = (permissionKeys: string[]): string => {
+  const areaLabels = listRoleAreaLabels(permissionKeys);
+  return areaLabels.length > 0 ? areaLabels.join(", ") : NO_BRAND_AREAS_SUMMARY;
+};
 
 const NON_SELECTABLE_PERMISSION_KEYS = new Set(["platform:access", "org:transfer_ownership"]);
 
@@ -58,6 +74,7 @@ const groupSelectablePermissions = (permissions: Permission[]): PermissionGroup[
 
 type RoleFormModalProps = {
   permissionGroups: PermissionGroup[];
+  brandAreaGroups: BrandPermissionAreaGroup[] | null;
   editingRole: Role | null;
   viewerIsSuperAdmin: boolean;
   viewerPermissionKeys: string[];
@@ -66,6 +83,7 @@ type RoleFormModalProps = {
 
 const RoleFormModal = ({
   permissionGroups,
+  brandAreaGroups,
   editingRole,
   viewerIsSuperAdmin,
   viewerPermissionKeys,
@@ -75,7 +93,9 @@ const RoleFormModal = ({
     resolver: zodResolver(roleFormSchema),
     defaultValues: {
       name: editingRole?.name ?? "",
-      permissionKeys: editingRole?.permissionKeys ?? [],
+      permissionKeys: brandAreaGroups
+        ? selectBrandPermissionKeys(editingRole?.permissionKeys ?? [])
+        : (editingRole?.permissionKeys ?? []),
     },
     mode: FORM_VALIDATION_MODE,
   });
@@ -98,7 +118,10 @@ const RoleFormModal = ({
 
   const save = useApiMutation({
     mutationFn: (values: RoleFormValues) => {
-      const body = { name: values.name.trim(), permissionKeys: values.permissionKeys };
+      const permissionKeys = brandAreaGroups
+        ? buildBrandRolePermissionKeys(values.permissionKeys, editingRole?.permissionKeys ?? [])
+        : values.permissionKeys;
+      const body = { name: values.name.trim(), permissionKeys };
       return editingRole ? crmApi.updateRole(editingRole.id, body) : crmApi.createRole(body);
     },
     invalidateKeys: [ROLES_QUERY_KEY],
@@ -108,6 +131,25 @@ const RoleFormModal = ({
 
   const submitRole = form.handleSubmit((values) => save.mutate(values));
   const selectedKeys = form.watch("permissionKeys");
+
+  const renderPermissionCheckbox = (permission: Permission) => {
+    const disabled = isPermissionBeyondViewersOwnGrant(permission.key);
+    return (
+      <label
+        key={permission.key}
+        className="flex cursor-pointer items-center gap-2 text-sm text-foreground aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
+        aria-disabled={disabled}
+        title={disabled ? "You don't have this permission yourself" : undefined}
+      >
+        <Checkbox
+          checked={selectedKeys.includes(permission.key)}
+          disabled={disabled}
+          onChange={() => toggleKey(permission.key)}
+        />
+        {permission.label}
+      </label>
+    );
+  };
 
   return (
     <Modal open onClose={onClose} title={editingRole ? "Edit role" : "New role"}>
@@ -131,37 +173,40 @@ const RoleFormModal = ({
 
           <fieldset className="space-y-4">
             <legend className="text-xs text-muted-foreground">Permissions</legend>
-            {permissionGroups.map((permissionGroup) => (
-              <div key={permissionGroup.group} className="space-y-2">
-                <p className="text-sm font-semibold text-foreground">{permissionGroup.group}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {permissionGroup.permissions.map((permission) => {
-                    const disabled = isPermissionBeyondViewersOwnGrant(permission.key);
-                    return (
-                      <label
-                        key={permission.key}
-                        className="flex cursor-pointer items-center gap-2 text-sm text-foreground aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
-                        aria-disabled={disabled}
-                        title={disabled ? "You don't have this permission yourself" : undefined}
-                      >
-                        <Checkbox
-                          checked={selectedKeys.includes(permission.key)}
-                          disabled={disabled}
-                          onChange={() => toggleKey(permission.key)}
-                        />
-                        {permission.label}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+            {brandAreaGroups
+              ? brandAreaGroups.map(({ area, permissions }) => (
+                  <div key={area.id} className="space-y-2">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{area.label}</p>
+                      <p className="text-xs text-muted-foreground">{area.description}</p>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {permissions.map(renderPermissionCheckbox)}
+                    </div>
+                  </div>
+                ))
+              : permissionGroups.map((permissionGroup) => (
+                  <div key={permissionGroup.group} className="space-y-2">
+                    <p className="text-sm font-semibold text-foreground">{permissionGroup.group}</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {permissionGroup.permissions.map(renderPermissionCheckbox)}
+                    </div>
+                  </div>
+                ))}
             <p className="text-sm text-destructive" role="alert">
               {form.formState.errors.permissionKeys?.message}
             </p>
           </fieldset>
 
-          {save.isError && <FormBanner>{getErrorMessage(save.error)}</FormBanner>}
+          {brandAreaGroups && <BrandOwnerOnlyNote />}
+
+          {save.isError && (
+            <FormBanner>
+              {brandAreaGroups
+                ? getBrandStaffErrorMessage(save.error)
+                : getErrorMessage(save.error)}
+            </FormBanner>
+          )}
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
@@ -267,15 +312,18 @@ type RolesSectionProps = {
   organizationName: string;
   viewerIsSuperAdmin: boolean;
   viewerPermissionKeys: string[];
+  isBrandWorkspace?: boolean;
 };
 
 export const RolesSection = ({
   organizationName,
   viewerIsSuperAdmin,
   viewerPermissionKeys,
+  isBrandWorkspace = false,
 }: RolesSectionProps) => {
-  const canManageRoles =
-    viewerIsSuperAdmin || viewerPermissionKeys.includes(ROLES_MANAGE_PERMISSION_KEY);
+  const canManageRoles = isBrandWorkspace
+    ? viewerIsSuperAdmin
+    : viewerIsSuperAdmin || viewerPermissionKeys.includes(ROLES_MANAGE_PERMISSION_KEY);
   const canRenameOrganization =
     viewerIsSuperAdmin || viewerPermissionKeys.includes(ORGANIZATION_UPDATE_PERMISSION_KEY);
 
@@ -295,6 +343,12 @@ export const RolesSection = ({
     [permissions],
   );
 
+  const brandAreaGroups = useMemo(
+    () => (isBrandWorkspace ? groupBrandPermissionAreas(permissions ?? []) : null),
+    [isBrandWorkspace, permissions],
+  );
+  const hasSelectablePermissions = (brandAreaGroups ?? permissionGroups).length > 0;
+
   const [creating, setCreating] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [deletingRole, setDeletingRole] = useState<Role | null>(null);
@@ -306,7 +360,7 @@ export const RolesSection = ({
       <div>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-foreground">Roles</h2>
-          {canManageRoles && permissionGroups.length > 0 && (
+          {canManageRoles && hasSelectablePermissions && (
             <Button size="sm" onClick={() => setCreating(true)}>
               New role
             </Button>
@@ -340,8 +394,9 @@ export const RolesSection = ({
                   )}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {role.permissionKeys.length} permission
-                  {role.permissionKeys.length === 1 ? "" : "s"}
+                  {isBrandWorkspace
+                    ? describeBrandRoleAreas(role.permissionKeys)
+                    : `${role.permissionKeys.length} permission${role.permissionKeys.length === 1 ? "" : "s"}`}
                 </p>
               </div>
 
@@ -360,9 +415,12 @@ export const RolesSection = ({
         </div>
       </div>
 
+      {isBrandWorkspace && <BrandOwnerOnlyNote />}
+
       {(creating || editingRole) && (
         <RoleFormModal
           permissionGroups={permissionGroups}
+          brandAreaGroups={brandAreaGroups}
           editingRole={editingRole}
           viewerIsSuperAdmin={viewerIsSuperAdmin}
           viewerPermissionKeys={viewerPermissionKeys}

@@ -59,6 +59,7 @@ const LIST_PATHS = new Set([
   "/brand/products",
   "/brand/returns",
   "/brand/size-standards",
+  "/brand/staff",
   "/brand/tag-reviews",
   "/announcements",
   "/categories",

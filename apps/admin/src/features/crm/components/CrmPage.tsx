@@ -38,7 +38,8 @@ const canViewMembers = (organization: Organization) =>
 
 const canInviteMembers = (organization: Organization) =>
   organization.viewerIsSuperAdmin ||
-  organization.viewerPermissionKeys.includes(MEMBERS_INVITE_PERMISSION_KEY);
+  (organization.linkedBrandId === null &&
+    organization.viewerPermissionKeys.includes(MEMBERS_INVITE_PERMISSION_KEY));
 
 const canViewReports = (organization: Organization) =>
   organization.viewerIsSuperAdmin ||
@@ -108,12 +109,14 @@ export const CrmPage = () => {
                   viewerIsSuperAdmin={organization.viewerIsSuperAdmin}
                   viewerPermissionKeys={organization.viewerPermissionKeys}
                   hasPendingOwnershipTransfer={organization.pendingOwnershipTransfer !== null}
+                  isBrandWorkspace={organization.linkedBrandId !== null}
                 />
               )}
               {canInviteMembers(organization) && (
                 <InviteSection
                   viewerIsSuperAdmin={organization.viewerIsSuperAdmin}
                   viewerPermissionKeys={organization.viewerPermissionKeys}
+                  isBrandWorkspace={organization.linkedBrandId !== null}
                 />
               )}
             </div>

@@ -18,6 +18,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 
 import { CardRowSkeleton } from "@/components/CardRowSkeleton";
+import { BRAND_SEAT_USAGE_QUERY_KEY } from "@/features/brand-workspace/hooks/useBrandSeatUsage";
+import { getBrandStaffErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
@@ -30,6 +32,8 @@ import {
   EMPTY_CRM_INVITE_FORM,
 } from "../schemas/crmInviteForm.schema";
 
+const INVITE_INVALIDATE_KEYS = [["crm-invites"], BRAND_SEAT_USAGE_QUERY_KEY];
+
 const STATUS_TONE: Record<OrganizationInviteStatusValue, "neutral" | "positive" | "negative"> = {
   PENDING: "neutral",
   ACCEPTED: "positive",
@@ -37,12 +41,29 @@ const STATUS_TONE: Record<OrganizationInviteStatusValue, "neutral" | "positive" 
   EXPIRED: "negative",
 };
 
+const MEMBER_INVITE_COPY = {
+  heading: "Invite a staff member",
+  hint: "If they don\u2019t have an Outfiqe account yet, they\u2019ll set a name and password from the invite email before joining.",
+} as const;
+
+const BRAND_STAFF_INVITE_COPY = {
+  heading: "Invite staff",
+  hint: "Staff sign in with their personal Outfiqe shopper account, not a separate work login. If they don\u2019t have one yet, they\u2019ll create it from the invite email. Accounts that belong to brands, riders or Outfiqe staff can\u2019t be added.",
+} as const;
+
 type InviteSectionProps = {
   viewerIsSuperAdmin: boolean;
   viewerPermissionKeys: string[];
+  isBrandWorkspace?: boolean;
 };
 
-export const InviteSection = ({ viewerIsSuperAdmin, viewerPermissionKeys }: InviteSectionProps) => {
+export const InviteSection = ({
+  viewerIsSuperAdmin,
+  viewerPermissionKeys,
+  isBrandWorkspace = false,
+}: InviteSectionProps) => {
+  const copy = isBrandWorkspace ? BRAND_STAFF_INVITE_COPY : MEMBER_INVITE_COPY;
+  const toErrorMessage = isBrandWorkspace ? getBrandStaffErrorMessage : getErrorMessage;
   const {
     data: invites,
     isLoading,
@@ -65,23 +86,23 @@ export const InviteSection = ({ viewerIsSuperAdmin, viewerPermissionKeys }: Invi
 
   const invite = useApiMutation({
     mutationFn: (values: CrmInviteFormValues) => crmApi.createInvite(values.email, values.roleId),
-    invalidateKeys: [["crm-invites"]],
+    invalidateKeys: INVITE_INVALIDATE_KEYS,
     successMessage: (_result, values) => `Invite sent to ${values.email}.`,
     onSuccess: () => form.resetField("email"),
   });
 
   const revoke = useApiMutation({
     mutationFn: (inviteId: string) => crmApi.revokeInvite(inviteId),
-    invalidateKeys: [["crm-invites"]],
+    invalidateKeys: INVITE_INVALIDATE_KEYS,
     successMessage: "Invite revoked.",
-    onError: (mutationError) => toast.error(getErrorMessage(mutationError)),
+    onError: (mutationError) => toast.error(toErrorMessage(mutationError)),
   });
 
   const submitInvite = form.handleSubmit((values) => invite.mutate(values));
 
   return (
     <div>
-      <h2 className="font-display text-lg font-bold text-foreground">Invite a staff member</h2>
+      <h2 className="font-display text-lg font-bold text-foreground">{copy.heading}</h2>
 
       <Form {...form}>
         <form
@@ -128,12 +149,9 @@ export const InviteSection = ({ viewerIsSuperAdmin, viewerPermissionKeys }: Invi
         </form>
       </Form>
 
-      <p className="mt-2 text-xs text-muted-foreground">
-        If they don&rsquo;t have an Outfiqe account yet, they&rsquo;ll set a name and password from
-        the invite email before joining.
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{copy.hint}</p>
 
-      {invite.isError && <FormBanner className="mt-3">{getErrorMessage(invite.error)}</FormBanner>}
+      {invite.isError && <FormBanner className="mt-3">{toErrorMessage(invite.error)}</FormBanner>}
 
       <h3 className="mt-6 font-display text-base font-bold text-foreground">Pending invites</h3>
       <div className="mt-3 space-y-3">

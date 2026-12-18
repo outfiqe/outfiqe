@@ -58,6 +58,7 @@ const mockOrganizationEndpoint = (
   overrides: Partial<{
     viewerIsSuperAdmin: boolean;
     viewerPermissionKeys: string[];
+    linkedBrandId: string | null;
     advancedFeaturesEnabled: boolean;
     pendingOwnershipTransfer: {
       id: string;
@@ -93,20 +94,56 @@ const mockOrganizationEndpoint = (
   );
 };
 
+const mockEmptyMemberLists = () =>
+  mswServer.use(
+    http.get(`${API_BASE}/crm/roles`, () => HttpResponse.json({ success: true, data: [] })),
+    http.get(`${API_BASE}/crm/members`, () => HttpResponse.json({ success: true, data: [] })),
+    http.get(`${API_BASE}/crm/invites`, () => HttpResponse.json({ success: true, data: [] })),
+  );
+
 describe("CrmPage", () => {
   it("renders the organization banner alongside the members and invite sections", async () => {
-    mockOrganizationEndpoint({ viewerIsSuperAdmin: true });
-    mswServer.use(
-      http.get(`${API_BASE}/crm/roles`, () => HttpResponse.json({ success: true, data: [] })),
-      http.get(`${API_BASE}/crm/members`, () => HttpResponse.json({ success: true, data: [] })),
-      http.get(`${API_BASE}/crm/invites`, () => HttpResponse.json({ success: true, data: [] })),
-    );
+    mockOrganizationEndpoint({ viewerIsSuperAdmin: true, linkedBrandId: null });
+    mockEmptyMemberLists();
 
     render(<CrmPage />, { wrapper });
 
     expect(await screen.findByText(/Meridian Apparel Co\. · trial/)).toBeInTheDocument();
     expect(screen.getByText("Members")).toBeInTheDocument();
     expect(screen.getByText("Invite a staff member")).toBeInTheDocument();
+  });
+
+  it("calls the members Staff and the invite form Invite staff in a brand workspace", async () => {
+    mockOrganizationEndpoint({ viewerIsSuperAdmin: true });
+    mockEmptyMemberLists();
+
+    render(<CrmPage />, { wrapper });
+
+    expect(await screen.findByText("Staff")).toBeInTheDocument();
+    expect(screen.getByText("Invite staff")).toBeInTheDocument();
+    expect(screen.queryByText("Members")).not.toBeInTheDocument();
+  });
+
+  it("keeps the invite form from a brand staff role that holds the invite permission", async () => {
+    mockOrganizationEndpoint({ viewerPermissionKeys: ["members:read", "members:invite"] });
+    mockEmptyMemberLists();
+
+    render(<CrmPage />, { wrapper });
+
+    expect(await screen.findByText("Staff")).toBeInTheDocument();
+    expect(screen.queryByText("Invite staff")).not.toBeInTheDocument();
+  });
+
+  it("still offers the invite form to a non-brand role that holds the invite permission", async () => {
+    mockOrganizationEndpoint({
+      linkedBrandId: null,
+      viewerPermissionKeys: ["members:read", "members:invite"],
+    });
+    mockEmptyMemberLists();
+
+    render(<CrmPage />, { wrapper });
+
+    expect(await screen.findByText("Invite a staff member")).toBeInTheDocument();
   });
 
   it("tells the viewer to use their invite link when they have no access to this organization", async () => {
