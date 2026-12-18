@@ -84,7 +84,7 @@ export const PickupLocationFormModal = ({
             control={form.control}
             name="label"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="mt-0 space-y-1.5">
                 <FormLabel>Location name</FormLabel>
                 <FormControl>
                   <Input placeholder="Studio, Warehouse" autoComplete="off" {...field} />
@@ -99,7 +99,7 @@ export const PickupLocationFormModal = ({
               control={form.control}
               name="contactName"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="mt-0 space-y-1.5">
                   <FormLabel>Contact person</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" {...field} />
@@ -112,7 +112,7 @@ export const PickupLocationFormModal = ({
               control={form.control}
               name="contactPhone"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="mt-0 space-y-1.5">
                   <FormLabel>Contact phone</FormLabel>
                   <FormControl>
                     <Input type="tel" autoComplete="off" {...field} />
@@ -127,7 +127,7 @@ export const PickupLocationFormModal = ({
             control={form.control}
             name="locations"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="mt-0 space-y-1.5">
                 <FormLabel>Where is the pickup?</FormLabel>
                 <LocationTreePicker
                   selectedLocations={field.value}
@@ -144,7 +144,7 @@ export const PickupLocationFormModal = ({
             control={form.control}
             name="address"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="mt-0 space-y-1.5">
                 <FormLabel>Address</FormLabel>
                 <FormControl>
                   <Input
@@ -161,7 +161,7 @@ export const PickupLocationFormModal = ({
             control={form.control}
             name="landmark"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="mt-0 space-y-1.5">
                 <FormLabel>Landmark (optional)</FormLabel>
                 <FormControl>
                   <Input
@@ -179,7 +179,7 @@ export const PickupLocationFormModal = ({
             control={form.control}
             name="mapPin"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="mt-0 space-y-1.5">
                 <FormLabel>Map pin (optional)</FormLabel>
                 <FormControl>
                   <Input
@@ -202,7 +202,7 @@ export const PickupLocationFormModal = ({
             control={form.control}
             name="openingNote"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="mt-0 space-y-1.5">
                 <FormLabel>Opening hours note (optional)</FormLabel>
                 <FormControl>
                   <Textarea
