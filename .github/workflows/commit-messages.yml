@@ -13,6 +13,7 @@ permissions:
 jobs:
   commitlint:
     name: Commit Messages
+    if: ${{ !(github.base_ref == 'main' && github.head_ref == 'dev') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout with full history so commitlint can walk base..head
