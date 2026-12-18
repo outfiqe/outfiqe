@@ -47,7 +47,7 @@ const PICKUP_LOCATIONS_PATH = "/api/logistics/brand/pickup-locations";
 
 beforeEach(async () => {
   await redis.flushdb();
-  vi.spyOn(eventBus, "publish").mockResolvedValue(undefined);
+  vi.spyOn(eventBus, "publish").mockReset().mockResolvedValue(undefined);
 });
 
 const bearerFor = (userId: string, role: UserRole) =>
