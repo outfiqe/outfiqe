@@ -40,6 +40,7 @@ const PERMISSION_DENIED_CODE = "BRAND_PERMISSION_DENIED";
 const SELF_DEALING_CODE = "BRAND_SELF_DEALING";
 const WORKSPACE_BRAND_FIELDS = ["avatarUrl", "bannerUrl", "contactName", "id", "name"];
 const MAIN_SITE_HOST = "localhost";
+const PICKUP_LOCATIONS_PATH = "/api/logistics/brand/pickup-locations";
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -228,6 +229,27 @@ describe("brand work inside the workspace", () => {
     const [entry] = await deniedEntriesFor(workspace.brand.id, staff.id);
     expect(entry?.attemptedPermission).toBe(BrandPermission.ORDERS_VIEW);
     expect(entry?.actorBrandRole).toBe(BrandRole.STAFF);
+  });
+
+  it("lets a member who manages pickup locations list them without the orders permission", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [BrandPermission.PICKUP_LOCATIONS_MANAGE]);
+
+    const response = await inWorkspace(workspace, "get", PICKUP_LOCATIONS_PATH, staff.id);
+
+    expect(response.status).toBe(OK_STATUS);
+    expect(await deniedEntriesFor(workspace.brand.id, staff.id)).toEqual([]);
+  });
+
+  it("refuses the pickup location list to a member with neither permission", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [BrandPermission.PRODUCTS_VIEW]);
+
+    const response = await inWorkspace(workspace, "get", PICKUP_LOCATIONS_PATH, staff.id);
+
+    expect(response.status).toBe(FORBIDDEN_STATUS);
+    const [entry] = await deniedEntriesFor(workspace.brand.id, staff.id);
+    expect(entry?.attemptedPermission).toBe(BrandPermission.ORDERS_VIEW);
   });
 
   it("asks for the price permission only when the price changes", async () => {

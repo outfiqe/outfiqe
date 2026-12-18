@@ -21,4 +21,4 @@ Technical flow: component -> hook -> `pickupLocationsApi` -> API. Changes requir
 ## Non-obvious rationale
 
 - The place is picked from the shared location tree, limited to one selection. The server decides whether Outfiqe collects in that area (`isCoveredByOutfiqePickup`).
-- The list endpoint itself requires `orders:view`, not `pickup_locations:manage`. A role holding only the manage permission sees the API's permission error on this page.
+- The list endpoint accepts either `pickup_locations:manage` or `orders:view`, because order handlers need to see where parcels are picked up from.

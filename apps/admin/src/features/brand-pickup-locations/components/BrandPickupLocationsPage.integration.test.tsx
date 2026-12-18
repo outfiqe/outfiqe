@@ -7,7 +7,7 @@ import {
 import { mswServer } from "@test/integration/msw/server";
 import { locationChild, ROOT_PARENT_KEY, stubLocationChildren } from "@test/locationApiMock";
 import { renderWithRouter } from "@test/renderWithRouter";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -182,7 +182,8 @@ describe("BrandPickupLocationsPage", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
     expect(screen.getByText(/Your oldest other location becomes the main one/)).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: "Remove" }).at(-1) as HTMLElement);
+    const confirmDialog = await screen.findByRole("dialog");
+    await userEvent.click(within(confirmDialog).getByRole("button", { name: "Remove" }));
 
     await waitFor(() => expect(removed).toEqual(["loc-1"]));
   });

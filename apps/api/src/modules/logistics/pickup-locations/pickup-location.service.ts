@@ -2,7 +2,7 @@ import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { BrandActivityAction } from "#generated/prisma/enums.js";
-import { requireBrandAccess } from "#lib/brand-guard.utils.js";
+import { hasBrandPermission, requireBrandAccess } from "#lib/brand-guard.utils.js";
 import { toE164PhoneNumber } from "#lib/phone.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
@@ -171,7 +171,14 @@ const createLocationAsDefaultWhenFirst = async (
 
 export const logisticsPickupLocationService = {
   async listPickupLocations(actor: BrandActor): Promise<PickupLocationView[]> {
-    const brandId = await requireBrandAccess(actor, BrandPermission.ORDERS_VIEW);
+    const canManageLocations = await hasBrandPermission(
+      actor,
+      BrandPermission.PICKUP_LOCATIONS_MANAGE,
+    );
+    const brandId = await requireBrandAccess(
+      actor,
+      canManageLocations ? BrandPermission.PICKUP_LOCATIONS_MANAGE : BrandPermission.ORDERS_VIEW,
+    );
     const locations = await logisticsPickupLocationRepository.listActiveForBrand(brandId);
     const coveredLocationIds = await findCoveredLocationIds(locations);
     return locations.map((location) =>
