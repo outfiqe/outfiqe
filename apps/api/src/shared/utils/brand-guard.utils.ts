@@ -111,6 +111,14 @@ export const requireBrandAccess = async (
   return brandId;
 };
 
+export const hasBrandPermission = async (
+  actor: BrandActor,
+  permission: BrandPermission,
+): Promise<boolean> => {
+  const { isActiveMember, isOwner, grantsPermission } = await resolveBrandAccess(actor);
+  return isActiveMember && (isOwner || grantsPermission(permission));
+};
+
 export const refuseSelfDealing = async (actor: BrandActor, brandId: string): Promise<never> => {
   await brandActivityRecorder.recordDeniedAccess({
     brandId,

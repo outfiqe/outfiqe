@@ -10,6 +10,7 @@ import { platformAccessService } from "#modules/platform-access/platform-access.
 import type { DbClient } from "#types/db.types.js";
 
 import { recordBrandStaffActivity } from "./crm-access.brand-activity.js";
+import { MAX_MY_WORKSPACES } from "./crm-access.constants.js";
 import { crmAccessErrors } from "./crm-access.errors.js";
 import { assertPermissionKeysWithinActorGrant } from "./crm-access.guards.js";
 import { crmAccessRepository } from "./crm-access.repository.js";
@@ -17,9 +18,10 @@ import type {
   ActingPermissionGrant,
   MembershipRecord,
   MembershipSummary,
+  MyWorkspaceSummary,
   OrganizationRecord,
 } from "./crm-access.types.js";
-import { toMembershipSummary } from "./crm-access.utils.js";
+import { toMembershipSummary, toMyWorkspaceSummary } from "./crm-access.utils.js";
 import { crmInviteService } from "./invites/invite.service.js";
 import { crmOrganizationService } from "./organizations/organization.service.js";
 import { crmOrganizationTrialService } from "./organizations/organization-trial.service.js";
@@ -84,6 +86,11 @@ export const crmAccessService = {
 
   async findHomeTenantSubdomain(userId: string): Promise<string | null> {
     return crmAccessRepository.findHomeTenantSubdomain(userId);
+  },
+
+  async listMyWorkspaces(userId: string): Promise<MyWorkspaceSummary[]> {
+    const workspaces = await crmAccessRepository.listActiveWorkspaces(userId, MAX_MY_WORKSPACES);
+    return workspaces.map(toMyWorkspaceSummary);
   },
 
   async findOrganizationById(organizationId: string): Promise<OrganizationRecord | null> {

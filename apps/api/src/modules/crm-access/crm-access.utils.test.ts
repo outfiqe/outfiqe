@@ -5,6 +5,7 @@ import { MembershipStatus, UserRole } from "#generated/prisma/enums.js";
 import type {
   MembershipJoinRow,
   MembershipWithRole,
+  MyWorkspaceJoinRow,
   OrganizationInviteRecord,
   OrganizationRecord,
   OwnershipTransferJoinRow,
@@ -19,6 +20,7 @@ import {
   resolveTenantHostname,
   toInviteSummary,
   toMembershipSummary,
+  toMyWorkspaceSummary,
   toOrganizationWithViewerContext,
   toPendingOwnershipTransferSummary,
 } from "./crm-access.utils.js";
@@ -387,6 +389,25 @@ describe("toMembershipSummary", () => {
   it("is not super admin for a different membership or when the org has none", () => {
     expect(toMembershipSummary(membershipRow, "mem-other").isSuperAdmin).toBe(false);
     expect(toMembershipSummary(membershipRow, null).isSuperAdmin).toBe(false);
+  });
+});
+
+describe("toMyWorkspaceSummary", () => {
+  const workspaceRow = (linkedBrandId: string | null): MyWorkspaceJoinRow => ({
+    organization: { id: "org-1", name: "Acme", subdomain: "acme", linkedBrandId },
+  });
+
+  it("flattens the organization and flags a workspace linked to a brand", () => {
+    expect(toMyWorkspaceSummary(workspaceRow("brand-1"))).toEqual({
+      id: "org-1",
+      name: "Acme",
+      subdomain: "acme",
+      isBrandWorkspace: true,
+    });
+  });
+
+  it("does not flag an organization without a linked brand", () => {
+    expect(toMyWorkspaceSummary(workspaceRow(null)).isBrandWorkspace).toBe(false);
   });
 });
 

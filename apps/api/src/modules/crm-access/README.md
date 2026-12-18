@@ -94,6 +94,10 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   `platformImpersonationService.tenantLog`) and `POST /organization/end-impersonation`
   (`org:update`, delegates to `platformImpersonationService.endAllForOrganization`) — the
   tenant's own kill switch for a support session touching its data.
+  `GET /my-workspaces` sits above `resolveTenant` on purpose: it needs only a signed-in user, answers from
+  any host, and lists the caller's own ACTIVE workspaces (id, name, subdomain, `isBrandWorkspace`; the
+  platform organization excluded, capped at `MAX_MY_WORKSPACES`) so `apps/admin`'s workspace switcher
+  can link to the other tenant hosts.
 - `crm-access.schemas.ts` — Zod request validation.
 - `crm-access.integration.test.ts` — end-to-end through `testApp` + a real test database for membership updates, tenant resolution, platform access and the permission-escalation guards; each topic folder holds its own `*.integration.test.ts`, sharing setup through `src/testing/integration/crm-access-fixtures.ts`.
 

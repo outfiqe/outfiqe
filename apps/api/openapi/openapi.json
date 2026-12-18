@@ -55602,6 +55602,71 @@
         }
       }
     },
+    "/api/crm/my-workspaces": {
+      "get": {
+        "operationId": "get-api-crm-my-workspaces",
+        "summary": "List my workspaces",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n\nDefined in `apps/api/src/modules/crm-access/crm-access.routes.ts`.",
+        "tags": [
+          "CRM access"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/crm/organization": {
       "get": {
         "operationId": "get-api-crm-organization",

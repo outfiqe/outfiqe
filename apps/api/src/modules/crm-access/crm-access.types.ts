@@ -110,6 +110,17 @@ export type MembershipJoinRow = {
   role: { name: string };
 };
 
+export type MyWorkspaceJoinRow = {
+  organization: { id: string; name: string; subdomain: string; linkedBrandId: string | null };
+};
+
+export type MyWorkspaceSummary = {
+  id: string;
+  name: string;
+  subdomain: string;
+  isBrandWorkspace: boolean;
+};
+
 export type OrganizationInviteStatus = "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
 
 export type OrganizationInviteRecord = {

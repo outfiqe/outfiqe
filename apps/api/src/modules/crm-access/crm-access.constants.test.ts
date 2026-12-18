@@ -61,7 +61,13 @@ describe("brand workspace permissions", () => {
     for (const permissionKey of BRAND_WORKSPACE_ROLE_PERMISSIONS[
       BRAND_WORKSPACE_ROLE_NAME.VIEWER
     ]) {
-      expect(permissionKey.endsWith(":view")).toBe(true);
+      expect(permissionKey.endsWith(":view") || permissionKey.endsWith(":read")).toBe(true);
+    }
+  });
+
+  it("lets every ready-made role read its own workspace, which the workspace app needs to load", () => {
+    for (const permissionKeys of Object.values(BRAND_WORKSPACE_ROLE_PERMISSIONS)) {
+      expect(permissionKeys).toContain("org:read");
     }
   });
 });

@@ -11,6 +11,7 @@ export type PageSkeletonKind = (typeof PAGE_SKELETON_KIND)[keyof typeof PAGE_SKE
 const ADMIN_BASE_PATH = "/admin";
 
 const DASHBOARD_PATHS = new Set([
+  "/brand",
   "/platform",
   "/platform/metrics",
   "/crm",
@@ -35,6 +36,7 @@ const DETAIL_FORM_PATHS = new Set([
 ]);
 
 const DETAIL_FORM_PATH_PATTERNS = [
+  /^\/brand\/orders\/[^/]+$/,
   /^\/orders\/(?!refunds$|unavailable-items$)[^/]+$/,
   /^\/compliance\/brands\/[^/]+$/,
   /^\/support\/[^/]+$/,
@@ -48,6 +50,9 @@ const DETAIL_FORM_PATH_PATTERNS = [
 ];
 
 const LIST_PATHS = new Set([
+  "/brand/activity",
+  "/brand/orders",
+  "/brand/products",
   "/announcements",
   "/categories",
   "/collections",
