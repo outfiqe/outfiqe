@@ -12,6 +12,10 @@ export type TagRejectionReason =
 
 export type BrandTagReviewPolicy = "OPEN" | "TRUSTED_ONLY" | "APPROVAL_REQUIRED";
 
+export type BrandMemberTagAccess = "APPROVAL_REQUIRED" | "SAME_AS_MUSES" | "MUSES_ONLY";
+
+export type TagAuthorKind = "MEMBER" | "MUSE";
+
 export type TagReportSource = "PUBLIC_REPORT" | "BRAND_COUNTERFEIT_REJECTION";
 
 export type TagReportReason =

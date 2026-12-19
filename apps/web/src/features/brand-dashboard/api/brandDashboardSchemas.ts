@@ -1,4 +1,7 @@
-import type { BrandTagReviewPolicy as BrandTagReviewPolicyType } from "@outfiqe/types";
+import type {
+  BrandMemberTagAccess as BrandMemberTagAccessType,
+  BrandTagReviewPolicy as BrandTagReviewPolicyType,
+} from "@outfiqe/types";
 import { z } from "zod";
 
 export const BrandTagReviewPolicy = {
@@ -8,6 +11,14 @@ export const BrandTagReviewPolicy = {
 } as const satisfies Record<string, BrandTagReviewPolicyType>;
 export type BrandTagReviewPolicyValue =
   (typeof BrandTagReviewPolicy)[keyof typeof BrandTagReviewPolicy];
+
+export const BrandMemberTagAccess = {
+  APPROVAL_REQUIRED: "APPROVAL_REQUIRED",
+  SAME_AS_MUSES: "SAME_AS_MUSES",
+  MUSES_ONLY: "MUSES_ONLY",
+} as const satisfies Record<string, BrandMemberTagAccessType>;
+export type BrandMemberTagAccessValue =
+  (typeof BrandMemberTagAccess)[keyof typeof BrandMemberTagAccess];
 
 export const brandProfileSchema = z.object({
   brand: z.object({
@@ -22,6 +33,7 @@ export const brandProfileSchema = z.object({
     madeInNepal: z.boolean(),
     tagReviewPolicy: z.enum(BrandTagReviewPolicy),
     autoApproveVerifiedBuyers: z.boolean(),
+    memberTagAccess: z.enum(BrandMemberTagAccess),
     createdAt: z.string(),
   }),
   membershipRole: z.enum(["OWNER", "STAFF"]),
@@ -40,6 +52,7 @@ export const updateBrandProfileInputSchema = z
     bannerImageAssetId: z.uuid().nullable(),
     tagReviewPolicy: z.enum(BrandTagReviewPolicy),
     autoApproveVerifiedBuyers: z.boolean(),
+    memberTagAccess: z.enum(BrandMemberTagAccess),
   })
   .partial();
 

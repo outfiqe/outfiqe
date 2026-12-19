@@ -43,6 +43,7 @@ const buildProfile = (overrides: Partial<BrandProfile["brand"]> = {}): BrandProf
     madeInNepal: true,
     tagReviewPolicy: "TRUSTED_ONLY",
     autoApproveVerifiedBuyers: true,
+    memberTagAccess: "APPROVAL_REQUIRED",
     createdAt: "2026-01-01T00:00:00.000Z",
     ...overrides,
   },
@@ -100,9 +101,35 @@ describe("BrandTagPolicyCard", () => {
       expect(body).toEqual({
         tagReviewPolicy: "APPROVAL_REQUIRED",
         autoApproveVerifiedBuyers: false,
+        memberTagAccess: "APPROVAL_REQUIRED",
       }),
     );
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
+  });
+
+  it("lets the brand choose how members who aren't muses can tag, with plain copy", async () => {
+    let body: unknown;
+    mswServer.use(
+      http.patch("/api/brands/me", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: buildProfile({ memberTagAccess: "MUSES_ONLY" }),
+        });
+      }),
+    );
+    renderCard();
+    const memberAccess = screen.getByLabelText("Members who aren't muses");
+
+    expect(memberAccess).toHaveValue("APPROVAL_REQUIRED");
+    expect(screen.getByRole("option", { name: "I approve each tag" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Same rules as muses" })).toBeInTheDocument();
+    await userEvent.selectOptions(memberAccess, "MUSES_ONLY");
+    expect(screen.getByText("Members can't tag your products at all.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(body).toMatchObject({ memberTagAccess: "MUSES_ONLY" }));
   });
 
   it("refreshes the router on a successful save so a revisit of /profile can't show stale data", async () => {

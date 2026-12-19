@@ -1,5 +1,7 @@
+import type { BrandMemberTagAccessValue } from "../../api/brandDashboardSchemas";
 import type {
   BrandTagReviewPolicyValue,
+  TagAuthorKindValue,
   TagRejectionReasonValue,
   TagReviewStatusValue,
 } from "../api/tagReviewSchemas";
@@ -10,8 +12,19 @@ export const TAG_REVIEW_QUEUE_TABS: { status: TagReviewStatusValue; label: strin
   { status: "REJECTED", label: "Declined" },
 ];
 
+export const TAG_AUTHOR_FILTER_ALL = "ALL";
+
+export type TagAuthorFilterValue = typeof TAG_AUTHOR_FILTER_ALL | TagAuthorKindValue;
+
+export const TAG_AUTHOR_FILTERS: { value: TagAuthorFilterValue; label: string }[] = [
+  { value: TAG_AUTHOR_FILTER_ALL, label: "All" },
+  { value: "MEMBER", label: "Members" },
+  { value: "MUSE", label: "Muses" },
+];
+
 export const TAG_REVIEW_QUERY_PARAM = {
   STATUS: "status",
+  TAGGED_AS: "by",
 } as const;
 
 export const TAG_REJECTION_REASON_OPTIONS: { value: TagRejectionReasonValue; label: string }[] = [
@@ -51,3 +64,27 @@ export const BRAND_TAG_POLICY_LABELS: Record<BrandTagReviewPolicyValue, string> 
   APPROVAL_REQUIRED: "Review every tag",
   OPEN: "Open to all muses",
 };
+
+export const BRAND_MEMBER_TAG_ACCESS_OPTIONS: {
+  value: BrandMemberTagAccessValue;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "APPROVAL_REQUIRED",
+    label: "I approve each tag",
+    description:
+      "A member's tag always waits for you, even if you trust muses automatically. Members never earn commission.",
+  },
+  {
+    value: "SAME_AS_MUSES",
+    label: "Same rules as muses",
+    description:
+      "A member's tag follows the muse rule above, including automatic approval for verified buyers. Members never earn commission.",
+  },
+  {
+    value: "MUSES_ONLY",
+    label: "Only muses can tag my products",
+    description: "Members can't tag your products at all.",
+  },
+];

@@ -5,9 +5,16 @@ import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { BrandProfile, BrandTagReviewPolicyValue } from "../../api/brandDashboardSchemas";
+import type {
+  BrandMemberTagAccessValue,
+  BrandProfile,
+  BrandTagReviewPolicyValue,
+} from "../../api/brandDashboardSchemas";
 import { useUpdateBrandProfile } from "../../hooks/useUpdateBrandProfile";
-import { BRAND_TAG_POLICY_OPTIONS } from "../constants/tagReview.constants";
+import {
+  BRAND_MEMBER_TAG_ACCESS_OPTIONS,
+  BRAND_TAG_POLICY_OPTIONS,
+} from "../constants/tagReview.constants";
 
 export const BrandTagPolicyCard = ({ profile }: { profile: BrandProfile }) => {
   const updateProfile = useUpdateBrandProfile();
@@ -16,25 +23,37 @@ export const BrandTagPolicyCard = ({ profile }: { profile: BrandProfile }) => {
   const [saved, setSaved] = useState({
     policy: brand.tagReviewPolicy,
     autoApproveVerifiedBuyers: brand.autoApproveVerifiedBuyers,
+    memberTagAccess: brand.memberTagAccess,
   });
   const [policy, setPolicy] = useState<BrandTagReviewPolicyValue>(brand.tagReviewPolicy);
   const [autoApproveVerifiedBuyers, setAutoApproveVerifiedBuyers] = useState(
     brand.autoApproveVerifiedBuyers,
   );
 
+  const [memberTagAccess, setMemberTagAccess] = useState<BrandMemberTagAccessValue>(
+    brand.memberTagAccess,
+  );
+
   const isDirty =
-    policy !== saved.policy || autoApproveVerifiedBuyers !== saved.autoApproveVerifiedBuyers;
+    policy !== saved.policy ||
+    autoApproveVerifiedBuyers !== saved.autoApproveVerifiedBuyers ||
+    memberTagAccess !== saved.memberTagAccess;
 
   const activeOption = BRAND_TAG_POLICY_OPTIONS.find((option) => option.value === policy);
 
+  const activeMemberOption = BRAND_MEMBER_TAG_ACCESS_OPTIONS.find(
+    (option) => option.value === memberTagAccess,
+  );
+
   const save = () => {
     updateProfile.mutate(
-      { tagReviewPolicy: policy, autoApproveVerifiedBuyers },
+      { tagReviewPolicy: policy, autoApproveVerifiedBuyers, memberTagAccess },
       {
         onSuccess: (updated) => {
           setSaved({
             policy: updated.brand.tagReviewPolicy,
             autoApproveVerifiedBuyers: updated.brand.autoApproveVerifiedBuyers,
+            memberTagAccess: updated.brand.memberTagAccess,
           });
           toast.success("Tagging rules updated");
         },
@@ -91,6 +110,31 @@ export const BrandTagPolicyCard = ({ profile }: { profile: BrandProfile }) => {
             aria-label="Auto-approve verified buyers"
           />
         </label>
+
+        <div>
+          <label
+            htmlFor="brand-member-tag-access"
+            className="mb-1.5 block text-sm font-medium text-foreground"
+          >
+            Members who aren&apos;t muses
+          </label>
+          <Select
+            id="brand-member-tag-access"
+            value={memberTagAccess}
+            onChange={(event) =>
+              setMemberTagAccess(event.target.value as BrandMemberTagAccessValue)
+            }
+          >
+            {BRAND_MEMBER_TAG_ACCESS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+          {activeMemberOption && (
+            <p className="mt-1.5 text-xs text-muted-foreground">{activeMemberOption.description}</p>
+          )}
+        </div>
 
         <div className="flex justify-end">
           <Button onClick={save} disabled={!isDirty} isLoading={updateProfile.isPending}>
