@@ -15,7 +15,6 @@ import {
   ImageProcessingStatus,
   MuseApplicationMethod,
   MuseApplicationStatus,
-  MuseSocialPlatform,
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
@@ -126,22 +125,7 @@ const uniqueChecksum = () => randomUUID().replace(/-/g, "");
 const post = (path: string, header: string, body: Record<string, unknown> = {}) =>
   request(testApp).post(path).set("Authorization", header).send(body);
 
-const socialProfileSubmission = () => ({
-  method: MuseApplicationMethod.SOCIAL_PROFILE,
-  socialPlatform: MuseSocialPlatform.INSTAGRAM,
-  socialProfile: `@Muse.${randomUUID().slice(0, 8)}`,
-  profileIsPublic: true,
-  profileHasFashionContent: true,
-  ownsProfile: true,
-  introduction: "I style thrifted pieces into everyday looks around Kathmandu.",
-  whyMuse: "I want to show real people how to dress well on a student budget.",
-  styleInterests: ["streetwear"],
-  termsVersion: MUSE_TERMS_VERSION,
-  acceptsTerms: true,
-  confirmsAccuracy: true,
-  confirmsContentRights: true,
-  consentsToReview: true,
-});
+const museSubmission = () => ({ termsVersion: MUSE_TERMS_VERSION, acceptsTerms: true });
 
 describe("staff-only access to the muse application review endpoints", () => {
   it("rejects an unauthenticated caller", async () => {
@@ -532,11 +516,7 @@ describe("POST /api/muse-applications/:id/reject", () => {
     const storedUser = await prisma.user.findUniqueOrThrow({ where: { id: applicant.id } });
     expect(storedUser.creatorStatus).toBe(CreatorStatus.REJECTED);
 
-    const reapply = await post(
-      APPLICATIONS_PATH,
-      authHeaderFor(applicant.id),
-      socialProfileSubmission(),
-    );
+    const reapply = await post(APPLICATIONS_PATH, authHeaderFor(applicant.id), museSubmission());
     expect(reapply.status).toBe(409);
     expect(reapply.body.code).toBe("REAPPLY_COOLDOWN");
   });

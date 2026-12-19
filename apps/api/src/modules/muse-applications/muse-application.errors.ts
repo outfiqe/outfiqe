@@ -63,41 +63,6 @@ export const museApplicationErrors = {
       { reapplyAllowedAt },
     ),
 
-  socialProfileAlreadySubmitted: () =>
-    new AppError(
-      "SOCIAL_PROFILE_ALREADY_SUBMITTED",
-      "That social profile is already part of another muse application.",
-      HTTP_STATUS.CONFLICT,
-    ),
-
-  invalidSocialProfile: () =>
-    new AppError(
-      "INVALID_SOCIAL_PROFILE",
-      "That doesn't look like a valid profile link or handle for the platform you picked.",
-      HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    ),
-
-  photoUnusable: () =>
-    new AppError(
-      "PHOTO_UNUSABLE",
-      "One of your photos didn't upload properly. Remove it and upload it again.",
-      HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    ),
-
-  duplicatePhoto: () =>
-    new AppError(
-      "DUPLICATE_PHOTO",
-      "You added the same photo more than once. Each photo must be different.",
-      HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    ),
-
-  fieldNotApplicable: () =>
-    new AppError(
-      "FIELD_NOT_APPLICABLE",
-      "That change doesn't apply to the way you applied.",
-      HTTP_STATUS.UNPROCESSABLE_ENTITY,
-    ),
-
   applicationNotFound: () =>
     new AppError(
       "APPLICATION_NOT_FOUND",

@@ -21,34 +21,10 @@ export type MuseApplicationWithImages = Prisma.MuseApplicationGetPayload<{
   include: { images: { orderBy: { sortOrder: "asc" } } };
 }>;
 
-export type MuseApplicationPhotoInput = {
-  imageAssetId: string;
-  url: string;
-  checksum: string;
-};
-
-export type MuseApplicationAnswers = {
-  introduction: string;
-  whyMuse: string;
-  styleInterests: string[];
-  contentExperience: string | null;
-  preferredChannel: string | null;
-};
-
-export type MuseApplicationSocialProfileInput = {
-  socialPlatform: MuseSocialPlatform;
-  socialHandle: string;
-  socialProfileUrl: string;
-};
-
 export type CreateMuseApplicationInput = {
   userId: string;
-  method: MuseApplicationMethod;
-  answers: MuseApplicationAnswers;
-  socialProfile: MuseApplicationSocialProfileInput | null;
-  photos: MuseApplicationPhotoInput[];
+  introduction: string;
   termsVersion: string;
-  marketingOptIn: boolean;
   submittedAt: Date;
   eligibilitySnapshot: MuseEligibilitySnapshot;
   requiresInvite: boolean;
@@ -57,9 +33,7 @@ export type CreateMuseApplicationInput = {
 export type ResubmitMuseApplicationInput = {
   applicationId: string;
   userId: string;
-  answerChanges: Partial<MuseApplicationAnswers>;
-  socialProfile: MuseApplicationSocialProfileInput | null;
-  photos: MuseApplicationPhotoInput[] | null;
+  introduction: string;
 };
 
 export type PublicMuseApplicationImage = {

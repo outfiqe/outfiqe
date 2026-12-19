@@ -2,12 +2,13 @@
 
 ## Purpose
 
-The application a shopper fills in to become a muse (creator), and the staff review of it. It
+The one-step application a shopper sends to become a muse (creator), and the staff review of it. It
 replaces the old one-click `POST /creators/apply` and the old `POST /creators/:userId/approve|reject`
-queue: the applicant explains who they are, accepts the muse terms, and then waits for a staff
-decision. Applying is open only to members who meet the eligibility thresholds (their activity on
-the platform is the proof) or whom staff invited; invited members may instead prove their style
-with a public social profile or outfit photos.
+queue: the applicant accepts the muse terms (and may add a short note), then waits for a staff
+decision. Applying is open only to members who meet the eligibility thresholds or whom staff invited,
+and staff judge the application by the applicant's Outfiqe profile and the eligibility snapshot frozen
+at submission. There is no social profile, photo or long-form answer: those methods (and their
+columns, enum values and rows) remain only for applications sent before they were retired.
 
 ## Structure
 
@@ -29,10 +30,10 @@ with a public social profile or outfit photos.
 - `muse-application.controller.ts` — reads the validated request and the signed-in user, calls the
   service, sends the response envelope.
 - `muse-application.service.ts` — the rules: eligibility gate, terms version, cooldown, one active
-  application, social profile normalization and claim check, photo ownership and usability.
+  application.
 - `muse-application.repository.ts` — Prisma access. Every status change is one transaction that also
   writes a `MuseApplicationEvent` row and keeps `users.creator_status` in step.
-- `muse-application.schemas.ts` — Zod bodies. Submit is a discriminated union on `method`.
+- `muse-application.schemas.ts` — Zod bodies. Submit is `{ introduction?, termsVersion, acceptsTerms }`; the edit after a more-info request is `{ introduction }`.
 - `muse-application.types.ts`, `muse-application.utils.ts` — record and public response shapes,
   `resolveApplyBlock` (why a user can or cannot apply) and the public mapper.
 - `muse-application.review.controller.ts`, `muse-application.review.service.ts`,
@@ -48,7 +49,7 @@ with a public social profile or outfit photos.
   review reads, and the errors this module raises.
 - `muse-application.integration.test.ts` — end-to-end tests through `testApp` and a real test DB.
 
-Limits, the style interest list, the terms version and `normalizeMuseSocialProfile` live in
+The note limit, the terms version and the labels used to render legacy applications live in
 `packages/utils/src/muse-application` so the web and admin apps share them. So do the cooldown
 (`MUSE_REAPPLY_COOLDOWN_DAYS`), the reopen window (`MUSE_REOPEN_WINDOW_DAYS`), the photo retention
 period (`MUSE_APPLICATION_PHOTO_RETENTION_DAYS`) and the decision message / internal note length limits.
@@ -58,18 +59,18 @@ period (`MUSE_APPLICATION_PHOTO_RETENTION_DAYS`) and the decision message / inte
 **User-facing:**
 
 1. A signed-in shopper sees their progress towards the requirements (`GET /eligibility`). Once they
-   are eligible, or staff invited them, they can open the application. Eligible members apply
-   on the platform (no photos; a social profile is optional supporting info). Invited members pick
-   a method: link a public social profile or upload 3 to 5 outfit photos.
-2. They describe themselves, pick style interests, tick the required confirmations and send it.
+   are eligible, or staff invited them, the path-to-muse page shows "Apply to become a muse".
+2. A short confirm asks them to accept the muse terms and offers an optional note ("Anything you'd
+   like the team to know?"). "Send application" submits it.
 3. They get a "we received your application" email. The application sits in review. If the team asks
    for more information, the applicant gets an email and a bell notification linking to
-   `/muse/apply`, edits, and sends it back. They can withdraw at any time while it is in review.
+   `/muse/apply`, where they can edit the note and send it back. They can withdraw at any time while
+   it is in review.
 4. Approval makes them a muse (email plus the usual welcome in the bell). A rejection carries a
    reason (emailed) and a waiting period before they can apply again.
 
-**Staff:** open the queue (oldest submission first), open an application (the detail shows the
-eligibility snapshot frozen at submission), optionally start review, leave internal notes, then
+**Staff:** open the queue (oldest submission first), open an application (the detail links the
+applicant's Outfiqe profile and shows the eligibility snapshot frozen at submission and the optional note), optionally start review, leave internal notes, then
 approve, reject with a reason, or ask for more information. Staff can also invite a member to
 apply from outside the thresholds (creator outreach); the member gets a bell notification and an
 email. Meeting the numbers never approves anyone: staff can still reject. A rejection
@@ -80,7 +81,7 @@ made by mistake can be reopened for a limited time.
 routes (`requireActiveAuth` → Zod validation → rate limit) → controller → service → repository →
 Postgres. Submit re-computes eligibility live (never from the cache), refuses with 403 `MUSE_NOT_ELIGIBLE`
 unless the member is eligible or has an active invite, then creates the application, its images,
-the first event, the eligibility snapshot, consumes the invite and sets
+the first event (method is always `ON_PLATFORM`), the eligibility snapshot, consumes the invite and sets
 `users.creator_status = PENDING` in one transaction, then sends the received email after commit.
 
 Staff actions: routes (`requireAuth` + platform permission guard → Zod validation) → review
@@ -127,11 +128,17 @@ event happen only after the commit.
   from a race is mapped to the same errors.
 - **No idempotency key.** `requireIdempotencyKey` only checks that a header exists and stores
   nothing, so it would not stop a double submit. The partial unique index does.
-- **The server never fetches a social profile URL.** It only validates and normalizes the string
-  (https only, platform host allowlist, no IP literals, localhost, ports or credentials), so there is
-  no SSRF surface. Review is human.
-- **Photo URLs come from the asset.** The client sends only `imageAssetIds`; the URL stored is the
-  asset's `sourceUrl`, and the checksum is copied from the asset.
+- **Retired methods stay readable.** `SOCIAL_PROFILE` and `OUTFIT_PHOTOS` applications, the social
+  columns, `muse_application_images` and the two partial unique indexes remain for historical rows;
+  only reads, review and the retention job touch them. New rows and edits never write them. The
+  social-profile-claim index can still block reopening a legacy application (`REOPEN_BLOCKED`).
+- **The applicant note lives in `introduction`.** New applications store the optional note in the
+  existing `introduction` column (empty string when none) and write `""` / `[]` / null to the other
+  answer columns (`why_muse`, `style_interests`, `content_experience`, `preferred_channel`), which
+  are NOT NULL or legacy-only; no migration was needed.
+- **One acceptance covers the stored consents.** The applicant ticks one box (muse terms, accurate
+  application, staff may review their profile and activity). The API stamps the four consent
+  timestamps from it; the marketing opt-in is no longer collected (stays `false`).
 - **Legacy applicants were reset.** The migration sets `creator_status = NONE` for users left
   `PENDING` by the one-click flow, since there is no application behind them. They reapply with the form.
 - **`reapply_allowed_at` is written by the reject action**; the cooldown length is
@@ -156,11 +163,9 @@ event happen only after the commit.
   followers, restriction, role, account age, invite state and thresholds are read live, so a staff
   invite or a settings change shows immediately. A cache failure is logged and falls back to a
   live compute. The submit gate never reads the cache.
-- **On-platform method.** `ON_PLATFORM` needs real eligibility, not just an invite: an invited member
-  who does not meet the numbers has nothing on the platform for staff to judge, so they must
-  use `SOCIAL_PROFILE` or `OUTFIT_PHOTOS`. Social fields on `ON_PLATFORM` are all-or-nothing
-  (platform, profile and the three confirmations) and editable after a more-info request, but photos
-  are not.
+- **Invited members apply on the platform too.** An invite lets a member who does not meet the
+  numbers submit the same on-platform application; the invite is consumed in the submit transaction
+  and the snapshot records that they were invited rather than eligible.
 - **Snapshot.** `muse_applications.eligibility_snapshot` freezes the full criteria result plus
   reviewer signals (look counts, looks held or suppressed, open and upheld reports, duplicate-image
   system reports, account creation date, who invited the applicant and their note). It is validated
@@ -193,6 +198,5 @@ muse_eligibility_notified_at IS NULL`), then `MUSE_ELIGIBILITY_REACHED` is publi
 
 ## Follow-ups
 
-- Admin review UI. (The web application form is `apps/web/src/features/muse-application`.)
-- Web and admin Zod schemas for the muse application still list two methods; they need `ON_PLATFORM`
-  and the `eligibilitySnapshot` field before the apps show or send the new flow.
+- Drop the retired social and photo columns and tables once the legacy applications are past
+  retention (needs a migration and a data decision).

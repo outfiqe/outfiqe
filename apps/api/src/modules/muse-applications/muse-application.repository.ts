@@ -1,16 +1,18 @@
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { CreatorStatus, MuseApplicationStatus } from "#generated/prisma/enums.js";
+import {
+  CreatorStatus,
+  MuseApplicationMethod,
+  MuseApplicationStatus,
+} from "#generated/prisma/enums.js";
 
 import {
   ACTIVE_MUSE_APPLICATION_STATUSES,
-  PHOTO_SORT_ORDER_START,
+  ON_PLATFORM_BLANK_ANSWERS,
 } from "./muse-application.constants.js";
 import { museApplicationErrors } from "./muse-application.errors.js";
 import type {
   CreateMuseApplicationInput,
-  MuseApplicationPhotoInput,
-  MuseApplicationSocialProfileInput,
   MuseApplicationWithImages,
   ResubmitMuseApplicationInput,
 } from "./muse-application.types.js";
@@ -23,20 +25,6 @@ const buildExpiredPhotoApplicationWhere = (cutoff: Date): Prisma.MuseApplication
     { status: MuseApplicationStatus.REJECTED, decidedAt: { lt: cutoff } },
     { status: MuseApplicationStatus.WITHDRAWN, updatedAt: { lt: cutoff } },
   ],
-});
-
-const toImageRows = (photos: MuseApplicationPhotoInput[]) =>
-  photos.map(({ imageAssetId, url, checksum }, index) => ({
-    imageAssetId,
-    url,
-    checksum,
-    sortOrder: PHOTO_SORT_ORDER_START + index,
-  }));
-
-const toSocialColumns = (socialProfile: MuseApplicationSocialProfileInput | null) => ({
-  socialPlatform: socialProfile?.socialPlatform ?? null,
-  socialHandle: socialProfile?.socialHandle ?? null,
-  socialProfileUrl: socialProfile?.socialProfileUrl ?? null,
 });
 
 export const museApplicationRepository = {
@@ -74,44 +62,24 @@ export const museApplicationRepository = {
     return activeApplication !== null;
   },
 
-  async isSocialProfileClaimedByAnother(
-    socialProfile: MuseApplicationSocialProfileInput,
-    excludedApplicationId: string | null,
-  ): Promise<boolean> {
-    const { socialPlatform, socialHandle } = socialProfile;
-    const claim = await prisma.museApplication.findFirst({
-      where: {
-        socialPlatform,
-        socialHandle,
-        status: { notIn: [MuseApplicationStatus.REJECTED, MuseApplicationStatus.WITHDRAWN] },
-        ...(excludedApplicationId ? { id: { not: excludedApplicationId } } : {}),
-      },
-      select: { id: true },
-    });
-    return claim !== null;
-  },
-
   async createSubmission(input: CreateMuseApplicationInput): Promise<MuseApplicationWithImages> {
-    const { userId, method, answers, socialProfile, photos, termsVersion, marketingOptIn } = input;
+    const { userId, introduction, termsVersion } = input;
     const { submittedAt, eligibilitySnapshot, requiresInvite } = input;
 
     return prisma.$transaction(async (tx) => {
       const application = await tx.museApplication.create({
         data: {
           userId,
-          method,
-          ...answers,
-          ...toSocialColumns(socialProfile),
+          method: MuseApplicationMethod.ON_PLATFORM,
+          introduction,
+          ...ON_PLATFORM_BLANK_ANSWERS,
           termsVersion,
           termsAcceptedAt: submittedAt,
           consentAccuracyAt: submittedAt,
           consentContentRightsAt: submittedAt,
           consentReviewProcessingAt: submittedAt,
-          marketingOptIn,
-          marketingOptInAt: marketingOptIn ? submittedAt : null,
           submittedAt,
           eligibilitySnapshot,
-          images: { create: toImageRows(photos) },
           events: {
             create: {
               actorId: userId,
@@ -142,26 +110,18 @@ export const museApplicationRepository = {
   async resubmitAfterMoreInfo(
     input: ResubmitMuseApplicationInput,
   ): Promise<MuseApplicationWithImages> {
-    const { applicationId, userId, answerChanges, socialProfile, photos } = input;
+    const { applicationId, userId, introduction } = input;
 
     return prisma.$transaction(async (tx) => {
       const claim = await tx.museApplication.updateMany({
         where: { id: applicationId, userId, status: MuseApplicationStatus.MORE_INFO_REQUIRED },
         data: {
-          ...answerChanges,
-          ...(socialProfile ? toSocialColumns(socialProfile) : {}),
+          introduction,
           status: MuseApplicationStatus.PENDING_REVIEW,
           submittedAt: new Date(),
         },
       });
       if (claim.count === 0) throw museApplicationErrors.applicationNotEditable();
-
-      if (photos) {
-        await tx.museApplicationImage.deleteMany({ where: { applicationId } });
-        await tx.museApplicationImage.createMany({
-          data: toImageRows(photos).map((imageRow) => ({ ...imageRow, applicationId })),
-        });
-      }
 
       await tx.museApplicationEvent.create({
         data: {

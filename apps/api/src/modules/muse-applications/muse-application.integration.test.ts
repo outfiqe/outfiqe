@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { MUSE_TERMS_VERSION } from "@outfiqe/utils";
+import { MUSE_APPLICANT_NOTE_MAX_LENGTH, MUSE_TERMS_VERSION } from "@outfiqe/utils";
 import { millisecondsInDay } from "date-fns/constants";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -8,9 +8,6 @@ import { describe, expect, it } from "vitest";
 import { prisma } from "#db/prisma.js";
 import {
   CreatorStatus,
-  ImageProcessingPriorityTier,
-  ImageProcessingQualityTier,
-  ImageProcessingStatus,
   MuseApplicationMethod,
   MuseApplicationStatus,
   MuseSocialPlatform,
@@ -27,63 +24,15 @@ import { testApp } from "#test/integration/test-app.js";
 const APPLICATIONS_PATH = "/api/muse-applications";
 const MY_APPLICATION_PATH = `${APPLICATIONS_PATH}/me`;
 const WITHDRAW_PATH = `${MY_APPLICATION_PATH}/withdraw`;
-const PHOTO_COUNT = 3;
 
 const authHeaderFor = (userId: string, role: UserRole = UserRole.CUSTOMER) => {
   const { accessToken } = generateTokenpair({ sub: userId, role });
   return `Bearer ${accessToken}`;
 };
 
-const createPhotoAsset = (
-  ownerId: string,
-  overrides: { status?: ImageProcessingStatus; checksum?: string; sourceUrl?: string | null } = {},
-) =>
-  prisma.imageProcessingAsset.create({
-    data: {
-      ownerId,
-      checksum: overrides.checksum ?? randomUUID().replace(/-/g, ""),
-      priorityTier: ImageProcessingPriorityTier.STANDARD,
-      qualityTier: ImageProcessingQualityTier.STANDARD,
-      status: overrides.status ?? ImageProcessingStatus.COMPLETED,
-      tempStorageKey: `temp/${randomUUID()}.jpg`,
-      sourceUrl:
-        overrides.sourceUrl === undefined
-          ? `https://cdn.outfiqe.test/${randomUUID()}.jpg`
-          : overrides.sourceUrl,
-    },
-  });
-
-const createPhotoAssetIds = async (ownerId: string, count = PHOTO_COUNT) => {
-  const assets = await Promise.all(Array.from({ length: count }, () => createPhotoAsset(ownerId)));
-  return assets.map((asset) => asset.id);
-};
-
-const sharedFields = () => ({
-  introduction: "I style thrifted pieces into everyday looks around Kathmandu.",
-  whyMuse: "I want to show real people how to dress well on a student budget.",
-  styleInterests: ["streetwear", "thrift-vintage"],
+const submissionBody = (overrides: Record<string, unknown> = {}) => ({
   termsVersion: MUSE_TERMS_VERSION,
   acceptsTerms: true,
-  confirmsAccuracy: true,
-  confirmsContentRights: true,
-  consentsToReview: true,
-});
-
-const socialProfileBody = (overrides: Record<string, unknown> = {}) => ({
-  method: MuseApplicationMethod.SOCIAL_PROFILE,
-  socialPlatform: MuseSocialPlatform.INSTAGRAM,
-  socialProfile: `@Muse.${randomUUID().slice(0, 8)}`,
-  profileIsPublic: true,
-  profileHasFashionContent: true,
-  ownsProfile: true,
-  ...sharedFields(),
-  ...overrides,
-});
-
-const outfitPhotosBody = (imageAssetIds: string[], overrides: Record<string, unknown> = {}) => ({
-  method: MuseApplicationMethod.OUTFIT_PHOTOS,
-  imageAssetIds,
-  ...sharedFields(),
   ...overrides,
 });
 
@@ -104,13 +53,16 @@ const submit = async (
     .send(body);
 };
 
-const createApplicantWithApplication = async (status: MuseApplicationStatus) => {
-  const applicant = await createPlainUser("Seeded Applicant", "seeded-applicant");
+const createLegacyApplication = (
+  userId: string,
+  status: MuseApplicationStatus,
+  overrides: { reapplyAllowedAt?: Date; method?: MuseApplicationMethod } = {},
+) => {
   const now = new Date();
-  const application = await prisma.museApplication.create({
+  return prisma.museApplication.create({
     data: {
-      userId: applicant.id,
-      method: MuseApplicationMethod.OUTFIT_PHOTOS,
+      userId,
+      method: overrides.method ?? MuseApplicationMethod.OUTFIT_PHOTOS,
       status,
       introduction: "Seeded introduction that is long enough to pass.",
       whyMuse: "Seeded reason that is long enough to pass validation.",
@@ -121,8 +73,14 @@ const createApplicantWithApplication = async (status: MuseApplicationStatus) => 
       consentContentRightsAt: now,
       consentReviewProcessingAt: now,
       submittedAt: now,
+      reapplyAllowedAt: overrides.reapplyAllowedAt,
     },
   });
+};
+
+const createApplicantWithApplication = async (status: MuseApplicationStatus) => {
+  const applicant = await createPlainUser("Seeded Applicant", "seeded-applicant");
+  const application = await createLegacyApplication(applicant.id, status);
   await prisma.user.update({
     where: { id: applicant.id },
     data: { creatorStatus: CreatorStatus.PENDING },
@@ -131,21 +89,21 @@ const createApplicantWithApplication = async (status: MuseApplicationStatus) => 
 };
 
 describe("POST /api/muse-applications", () => {
-  it("accepts a social profile application and moves the user to PENDING", async () => {
-    const applicant = await createPlainUser("Social Applicant", "social-applicant");
+  it("accepts an on-platform application and moves the user to PENDING", async () => {
+    const applicant = await createPlainUser("Platform Applicant", "platform-applicant");
 
     const response = await submit(
       applicant.id,
-      socialProfileBody({ socialProfile: "https://www.instagram.com/Sita.Style/?igsh=1" }),
+      submissionBody({ introduction: "I style thrifted pieces around Kathmandu." }),
     );
 
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({
-      method: MuseApplicationMethod.SOCIAL_PROFILE,
+      method: MuseApplicationMethod.ON_PLATFORM,
       status: MuseApplicationStatus.PENDING_REVIEW,
-      socialPlatform: MuseSocialPlatform.INSTAGRAM,
-      socialHandle: "sita.style",
-      socialProfileUrl: "https://www.instagram.com/sita.style/",
+      introduction: "I style thrifted pieces around Kathmandu.",
+      socialPlatform: null,
+      images: [],
     });
 
     const storedUser = await prisma.user.findUniqueOrThrow({ where: { id: applicant.id } });
@@ -162,68 +120,75 @@ describe("POST /api/muse-applications", () => {
     });
   });
 
-  it("accepts an outfit photos application and stores the photos in order", async () => {
-    const applicant = await createPlainUser("Photo Applicant", "photo-applicant");
-    const imageAssetIds = await createPhotoAssetIds(applicant.id);
+  it("accepts an application with no note", async () => {
+    const applicant = await createPlainUser("Quiet Applicant", "quiet-applicant");
 
-    const response = await submit(applicant.id, outfitPhotosBody(imageAssetIds));
+    const response = await submit(applicant.id, submissionBody());
 
     expect(response.status).toBe(201);
-    expect(response.body.data.images).toHaveLength(PHOTO_COUNT);
-    const storedImages = await prisma.museApplicationImage.findMany({
-      where: { applicationId: response.body.data.id },
-      orderBy: { sortOrder: "asc" },
-    });
-    expect(storedImages.map((image) => image.imageAssetId)).toEqual(imageAssetIds);
+    expect(response.body.data.introduction).toBe("");
   });
 
-  it("records every consent timestamp and the marketing opt-in", async () => {
+  it("ignores the retired social profile and photo fields", async () => {
+    const applicant = await createPlainUser("Old Client", "old-client");
+
+    const response = await submit(
+      applicant.id,
+      submissionBody({
+        method: MuseApplicationMethod.SOCIAL_PROFILE,
+        socialPlatform: MuseSocialPlatform.INSTAGRAM,
+        socialProfile: "@someone",
+        imageAssetIds: [randomUUID()],
+      }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({
+      method: MuseApplicationMethod.ON_PLATFORM,
+      socialPlatform: null,
+      socialHandle: null,
+      images: [],
+    });
+  });
+
+  it("records the terms acceptance timestamps", async () => {
     const applicant = await createPlainUser("Consent Applicant", "consent-applicant");
 
-    const response = await submit(applicant.id, socialProfileBody({ marketingOptIn: true }));
+    const response = await submit(applicant.id, submissionBody());
 
     const stored = await prisma.museApplication.findUniqueOrThrow({
       where: { id: response.body.data.id },
     });
+    expect(stored.termsVersion).toBe(MUSE_TERMS_VERSION);
     expect(stored.termsAcceptedAt).toBeInstanceOf(Date);
     expect(stored.consentAccuracyAt).toBeInstanceOf(Date);
     expect(stored.consentContentRightsAt).toBeInstanceOf(Date);
     expect(stored.consentReviewProcessingAt).toBeInstanceOf(Date);
-    expect(stored.marketingOptIn).toBe(true);
-    expect(stored.marketingOptInAt).toBeInstanceOf(Date);
+    expect(stored.marketingOptIn).toBe(false);
   });
 
   it("requires authentication", async () => {
-    const response = await request(testApp).post(APPLICATIONS_PATH).send(socialProfileBody());
+    const response = await request(testApp).post(APPLICATIONS_PATH).send(submissionBody());
 
     expect(response.status).toBe(401);
   });
 
-  it("rejects a submission with a missing consent", async () => {
+  it("rejects a submission that does not accept the terms", async () => {
     const applicant = await createPlainUser("No Consent", "no-consent");
 
-    const response = await submit(
-      applicant.id,
-      socialProfileBody({ confirmsContentRights: false }),
-    );
+    const response = await submit(applicant.id, submissionBody({ acceptsTerms: false }));
 
     expect(response.status).toBe(422);
     expect(await prisma.museApplication.count({ where: { userId: applicant.id } })).toBe(0);
   });
 
-  it("rejects a social profile submission without the profile confirmations", async () => {
-    const applicant = await createPlainUser("No Profile Confirm", "no-profile-confirm");
+  it("rejects a note longer than the maximum", async () => {
+    const applicant = await createPlainUser("Wordy Applicant", "wordy-applicant");
 
-    const response = await submit(applicant.id, socialProfileBody({ ownsProfile: false }));
-
-    expect(response.status).toBe(422);
-  });
-
-  it("rejects fewer than the minimum number of photos", async () => {
-    const applicant = await createPlainUser("Few Photos", "few-photos");
-    const imageAssetIds = await createPhotoAssetIds(applicant.id, PHOTO_COUNT - 1);
-
-    const response = await submit(applicant.id, outfitPhotosBody(imageAssetIds));
+    const response = await submit(
+      applicant.id,
+      submissionBody({ introduction: "a".repeat(MUSE_APPLICANT_NOTE_MAX_LENGTH + 1) }),
+    );
 
     expect(response.status).toBe(422);
   });
@@ -231,29 +196,30 @@ describe("POST /api/muse-applications", () => {
   it("rejects an outdated terms version", async () => {
     const applicant = await createPlainUser("Old Terms", "old-terms");
 
-    const response = await submit(applicant.id, socialProfileBody({ termsVersion: "2020-01-01" }));
+    const response = await submit(applicant.id, submissionBody({ termsVersion: "2020-01-01" }));
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("TERMS_OUTDATED");
   });
 
-  it("rejects an invalid social profile for the chosen platform", async () => {
-    const applicant = await createPlainUser("Wrong Platform", "wrong-platform");
+  it("rejects a member who is neither eligible nor invited", async () => {
+    const applicant = await createPlainUser("Uninvited Applicant", "uninvited-applicant");
 
-    const response = await submit(
-      applicant.id,
-      socialProfileBody({ socialProfile: "https://tiktok.com/@someone" }),
-    );
+    const response = await request(testApp)
+      .post(APPLICATIONS_PATH)
+      .set("Authorization", authHeaderFor(applicant.id))
+      .send(submissionBody());
 
-    expect(response.status).toBe(422);
-    expect(response.body.code).toBe("INVALID_SOCIAL_PROFILE");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("MUSE_NOT_ELIGIBLE");
+    expect(await prisma.museApplication.count({ where: { userId: applicant.id } })).toBe(0);
   });
 
   it("rejects a second application while one is active", async () => {
     const applicant = await createPlainUser("Double Applicant", "double-applicant");
-    await submit(applicant.id, socialProfileBody());
+    await submit(applicant.id, submissionBody());
 
-    const response = await submit(applicant.id, socialProfileBody());
+    const response = await submit(applicant.id, submissionBody());
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("ACTIVE_APPLICATION_EXISTS");
@@ -263,8 +229,8 @@ describe("POST /api/muse-applications", () => {
     const applicant = await createPlainUser("Racing Applicant", "racing-applicant");
 
     const responses = await Promise.all([
-      submit(applicant.id, socialProfileBody()),
-      submit(applicant.id, socialProfileBody()),
+      submit(applicant.id, submissionBody()),
+      submit(applicant.id, submissionBody()),
     ]);
 
     const statuses = responses.map((response) => response.status).sort();
@@ -272,100 +238,14 @@ describe("POST /api/muse-applications", () => {
     expect(await prisma.museApplication.count({ where: { userId: applicant.id } })).toBe(1);
   });
 
-  it("rejects a social profile already claimed by another live application", async () => {
-    const firstApplicant = await createPlainUser("First Claimer", "first-claimer");
-    const secondApplicant = await createPlainUser("Second Claimer", "second-claimer");
-    const claimedProfile = `claimed.${randomUUID().slice(0, 8)}`;
-    await submit(firstApplicant.id, socialProfileBody({ socialProfile: claimedProfile }));
-
-    const response = await submit(
-      secondApplicant.id,
-      socialProfileBody({ socialProfile: `@${claimedProfile.toUpperCase()}` }),
-    );
-
-    expect(response.status).toBe(409);
-    expect(response.body.code).toBe("SOCIAL_PROFILE_ALREADY_SUBMITTED");
-  });
-
-  it("frees a social profile once its application is withdrawn", async () => {
-    const firstApplicant = await createPlainUser("Releasing Claimer", "releasing-claimer");
-    const secondApplicant = await createPlainUser("Reusing Claimer", "reusing-claimer");
-    const sharedProfile = `shared.${randomUUID().slice(0, 8)}`;
-    await submit(firstApplicant.id, socialProfileBody({ socialProfile: sharedProfile }));
-    await request(testApp)
-      .post(WITHDRAW_PATH)
-      .set("Authorization", authHeaderFor(firstApplicant.id));
-
-    const response = await submit(
-      secondApplicant.id,
-      socialProfileBody({ socialProfile: sharedProfile }),
-    );
-
-    expect(response.status).toBe(201);
-  });
-
-  it("rejects an image asset owned by someone else", async () => {
-    const applicant = await createPlainUser("Photo Thief", "photo-thief");
-    const otherUser = await createPlainUser("Photo Owner", "photo-owner");
-    const foreignAssetIds = await createPhotoAssetIds(otherUser.id);
-
-    const response = await submit(applicant.id, outfitPhotosBody(foreignAssetIds));
-
-    expect(response.status).toBe(404);
-    expect(response.body.code).toBe("IMAGE_ASSET_NOT_FOUND");
-  });
-
-  it("rejects an image asset whose processing failed", async () => {
-    const applicant = await createPlainUser("Failed Photo", "failed-photo");
-    const goodAssetIds = await createPhotoAssetIds(applicant.id, PHOTO_COUNT - 1);
-    const failedAsset = await createPhotoAsset(applicant.id, {
-      status: ImageProcessingStatus.FAILED,
-    });
-
-    const response = await submit(
-      applicant.id,
-      outfitPhotosBody([...goodAssetIds, failedAsset.id]),
-    );
-
-    expect(response.status).toBe(422);
-    expect(response.body.code).toBe("PHOTO_UNUSABLE");
-  });
-
-  it("rejects the same photo sent twice", async () => {
-    const applicant = await createPlainUser("Duplicate Photo", "duplicate-photo");
-    const [firstAssetId, secondAssetId] = await createPhotoAssetIds(applicant.id, 2);
-
-    const response = await submit(
-      applicant.id,
-      outfitPhotosBody([firstAssetId ?? "", secondAssetId ?? "", firstAssetId ?? ""]),
-    );
-
-    expect(response.status).toBe(422);
-  });
-
   it("blocks reapplying during the cooldown after a rejection", async () => {
     const applicant = await createPlainUser("Cooling Down", "cooling-down");
     const reapplyAllowedAt = new Date(Date.now() + millisecondsInDay);
-    const now = new Date();
-    await prisma.museApplication.create({
-      data: {
-        userId: applicant.id,
-        method: MuseApplicationMethod.OUTFIT_PHOTOS,
-        status: MuseApplicationStatus.REJECTED,
-        introduction: "Rejected introduction that is long enough.",
-        whyMuse: "Rejected reason that is long enough to pass.",
-        styleInterests: ["minimal"],
-        termsVersion: MUSE_TERMS_VERSION,
-        termsAcceptedAt: now,
-        consentAccuracyAt: now,
-        consentContentRightsAt: now,
-        consentReviewProcessingAt: now,
-        submittedAt: now,
-        reapplyAllowedAt,
-      },
+    await createLegacyApplication(applicant.id, MuseApplicationStatus.REJECTED, {
+      reapplyAllowedAt,
     });
 
-    const response = await submit(applicant.id, socialProfileBody());
+    const response = await submit(applicant.id, submissionBody());
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("REAPPLY_COOLDOWN");
@@ -376,26 +256,11 @@ describe("POST /api/muse-applications", () => {
 
   it("allows reapplying once the cooldown has passed", async () => {
     const applicant = await createPlainUser("Cooled Down", "cooled-down");
-    const now = new Date();
-    await prisma.museApplication.create({
-      data: {
-        userId: applicant.id,
-        method: MuseApplicationMethod.OUTFIT_PHOTOS,
-        status: MuseApplicationStatus.REJECTED,
-        introduction: "Old rejected introduction that is long enough.",
-        whyMuse: "Old rejected reason that is long enough to pass.",
-        styleInterests: ["minimal"],
-        termsVersion: MUSE_TERMS_VERSION,
-        termsAcceptedAt: now,
-        consentAccuracyAt: now,
-        consentContentRightsAt: now,
-        consentReviewProcessingAt: now,
-        submittedAt: now,
-        reapplyAllowedAt: new Date(Date.now() - millisecondsInDay),
-      },
+    await createLegacyApplication(applicant.id, MuseApplicationStatus.REJECTED, {
+      reapplyAllowedAt: new Date(Date.now() - millisecondsInDay),
     });
 
-    const response = await submit(applicant.id, socialProfileBody());
+    const response = await submit(applicant.id, submissionBody());
 
     expect(response.status).toBe(201);
   });
@@ -403,7 +268,7 @@ describe("POST /api/muse-applications", () => {
   it("rejects an admin applicant", async () => {
     const admin = await createUserWithRole("Admin Applicant", "admin-applicant", UserRole.ADMIN);
 
-    const response = await submit(admin.id, socialProfileBody(), UserRole.ADMIN);
+    const response = await submit(admin.id, submissionBody(), UserRole.ADMIN);
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("STAFF_CANNOT_APPLY");
@@ -416,7 +281,7 @@ describe("POST /api/muse-applications", () => {
       UserRole.BRAND_OWNER,
     );
 
-    const response = await submit(brandOwner.id, socialProfileBody(), UserRole.BRAND_OWNER);
+    const response = await submit(brandOwner.id, submissionBody(), UserRole.BRAND_OWNER);
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("STAFF_CANNOT_APPLY");
@@ -425,7 +290,7 @@ describe("POST /api/muse-applications", () => {
   it("rejects an already approved muse", async () => {
     const creator = await createCreator("Approved Muse", "approved-muse");
 
-    const response = await submit(creator.id, socialProfileBody());
+    const response = await submit(creator.id, submissionBody());
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("ALREADY_A_MUSE");
@@ -450,7 +315,7 @@ describe("GET /api/muse-applications/me", () => {
 
   it("returns the latest application without internal fields", async () => {
     const applicant = await createPlainUser("Viewing Applicant", "viewing-applicant");
-    await submit(applicant.id, socialProfileBody());
+    await submit(applicant.id, submissionBody());
 
     const response = await request(testApp)
       .get(MY_APPLICATION_PATH)
@@ -477,22 +342,15 @@ describe("PATCH /api/muse-applications/me", () => {
     const { applicant, application } = await createApplicantWithApplication(
       MuseApplicationStatus.MORE_INFO_REQUIRED,
     );
-    const newAssetIds = await createPhotoAssetIds(applicant.id);
 
     const response = await request(testApp)
       .patch(MY_APPLICATION_PATH)
       .set("Authorization", authHeaderFor(applicant.id))
-      .send({
-        introduction: "An updated introduction that explains my style in detail.",
-        imageAssetIds: newAssetIds,
-      });
+      .send({ introduction: "An updated note for the team." });
 
     expect(response.status).toBe(200);
     expect(response.body.data.status).toBe(MuseApplicationStatus.PENDING_REVIEW);
-    expect(response.body.data.introduction).toBe(
-      "An updated introduction that explains my style in detail.",
-    );
-    expect(response.body.data.images).toHaveLength(PHOTO_COUNT);
+    expect(response.body.data.introduction).toBe("An updated note for the team.");
 
     const events = await prisma.museApplicationEvent.findMany({
       where: { applicationId: application.id },
@@ -505,6 +363,20 @@ describe("PATCH /api/muse-applications/me", () => {
     });
   });
 
+  it("resubmits with an empty note", async () => {
+    const { applicant } = await createApplicantWithApplication(
+      MuseApplicationStatus.MORE_INFO_REQUIRED,
+    );
+
+    const response = await request(testApp)
+      .patch(MY_APPLICATION_PATH)
+      .set("Authorization", authHeaderFor(applicant.id))
+      .send({ introduction: "" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.introduction).toBe("");
+  });
+
   it("refuses edits when the application is not waiting for more information", async () => {
     const { applicant } = await createApplicantWithApplication(
       MuseApplicationStatus.PENDING_REVIEW,
@@ -513,28 +385,10 @@ describe("PATCH /api/muse-applications/me", () => {
     const response = await request(testApp)
       .patch(MY_APPLICATION_PATH)
       .set("Authorization", authHeaderFor(applicant.id))
-      .send({ introduction: "An updated introduction that explains my style in detail." });
+      .send({ introduction: "An updated note for the team." });
 
     expect(response.status).toBe(409);
     expect(response.body.code).toBe("APPLICATION_NOT_EDITABLE");
-  });
-
-  it("refuses photo changes on a social profile application", async () => {
-    const applicant = await createPlainUser("Social Editor", "social-editor");
-    const submitted = await submit(applicant.id, socialProfileBody());
-    await prisma.museApplication.update({
-      where: { id: submitted.body.data.id },
-      data: { status: MuseApplicationStatus.MORE_INFO_REQUIRED },
-    });
-    const imageAssetIds = await createPhotoAssetIds(applicant.id);
-
-    const response = await request(testApp)
-      .patch(MY_APPLICATION_PATH)
-      .set("Authorization", authHeaderFor(applicant.id))
-      .send({ imageAssetIds });
-
-    expect(response.status).toBe(422);
-    expect(response.body.code).toBe("FIELD_NOT_APPLICABLE");
   });
 
   it("returns 404 when the user has never applied", async () => {
@@ -543,7 +397,7 @@ describe("PATCH /api/muse-applications/me", () => {
     const response = await request(testApp)
       .patch(MY_APPLICATION_PATH)
       .set("Authorization", authHeaderFor(applicant.id))
-      .send({ introduction: "An updated introduction that explains my style in detail." });
+      .send({ introduction: "An updated note for the team." });
 
     expect(response.status).toBe(404);
   });

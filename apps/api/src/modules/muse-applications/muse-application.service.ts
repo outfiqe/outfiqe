@@ -1,18 +1,12 @@
-import { MUSE_TERMS_VERSION, normalizeMuseSocialProfile } from "@outfiqe/utils";
+import { MUSE_TERMS_VERSION } from "@outfiqe/utils";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { museApplicationReceivedTemplate } from "#email-templates/account.templates.js";
-import {
-  ImageProcessingStatus,
-  MuseApplicationMethod,
-  MuseApplicationStatus,
-  type MuseSocialPlatform,
-} from "#generated/prisma/enums.js";
+import { MuseApplicationStatus } from "#generated/prisma/enums.js";
 import { assertCanBeCreator } from "#lib/creator-guard.utils.js";
 import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
-import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 
@@ -23,15 +17,8 @@ import type {
   CreateMuseApplicationBody,
   UpdateMuseApplicationBody,
 } from "./muse-application.schemas.js";
-import type {
-  MuseApplicationAnswers,
-  MuseApplicationPhotoInput,
-  MuseApplicationSocialProfileInput,
-  MyMuseApplicationState,
-  PublicMuseApplication,
-} from "./muse-application.types.js";
+import type { MyMuseApplicationState, PublicMuseApplication } from "./muse-application.types.js";
 import {
-  emptyToNull,
   isActiveMuseApplicationStatus,
   resolveApplyBlock,
   toPublicMuseApplication,
@@ -42,75 +29,6 @@ const requireUser = async (userId: string): Promise<UserRecord> => {
   const user = await userRepository.findById(userId);
   if (!user) throw new AppError("USER_NOT_FOUND", "User not found.", HTTP_STATUS.NOT_FOUND);
   return user;
-};
-
-const resolveSocialProfile = async (
-  platform: MuseSocialPlatform,
-  socialProfileInput: string,
-  ownApplicationId: string | null,
-): Promise<MuseApplicationSocialProfileInput> => {
-  const normalizedProfile = normalizeMuseSocialProfile(platform, socialProfileInput);
-  if (!normalizedProfile) throw museApplicationErrors.invalidSocialProfile();
-
-  const socialProfile: MuseApplicationSocialProfileInput = {
-    socialPlatform: platform,
-    socialHandle: normalizedProfile.handle,
-    socialProfileUrl: normalizedProfile.profileUrl,
-  };
-  if (
-    await museApplicationRepository.isSocialProfileClaimedByAnother(socialProfile, ownApplicationId)
-  ) {
-    throw museApplicationErrors.socialProfileAlreadySubmitted();
-  }
-  return socialProfile;
-};
-
-const resolveSubmissionSocialProfile = async (
-  body: CreateMuseApplicationBody,
-): Promise<MuseApplicationSocialProfileInput | null> => {
-  switch (body.method) {
-    case MuseApplicationMethod.SOCIAL_PROFILE:
-      return resolveSocialProfile(body.socialPlatform, body.socialProfile, null);
-    case MuseApplicationMethod.ON_PLATFORM:
-      return body.socialPlatform && body.socialProfile
-        ? resolveSocialProfile(body.socialPlatform, body.socialProfile, null)
-        : null;
-    case MuseApplicationMethod.OUTFIT_PHOTOS:
-      return null;
-    default: {
-      const unhandledMethod: never = body;
-      throw new Error(`Unhandled muse application method: ${JSON.stringify(unhandledMethod)}`);
-    }
-  }
-};
-
-const resolvePhotos = async (
-  userId: string,
-  imageAssetIds: string[],
-): Promise<MuseApplicationPhotoInput[]> => {
-  const photoSources = await imageProcessingService.findOwnedPhotoSources(imageAssetIds, userId);
-  const sourcesByAssetId = new Map(
-    photoSources.map((photoSource) => [photoSource.id, photoSource]),
-  );
-
-  const checksums = new Set<string>();
-  return imageAssetIds.map((imageAssetId) => {
-    const photoSource = sourcesByAssetId.get(imageAssetId);
-    if (
-      !photoSource ||
-      photoSource.status === ImageProcessingStatus.FAILED ||
-      photoSource.sourceUrl === null
-    ) {
-      throw museApplicationErrors.photoUnusable();
-    }
-    if (checksums.has(photoSource.checksum)) throw museApplicationErrors.duplicatePhoto();
-    checksums.add(photoSource.checksum);
-    return {
-      imageAssetId,
-      url: photoSource.sourceUrl,
-      checksum: photoSource.checksum,
-    };
-  });
 };
 
 const notifyApplicationReceived = async (
@@ -133,20 +51,7 @@ const translateUniqueViolation = async (userId: string, error: unknown): Promise
   if (await museApplicationRepository.hasActiveApplication(userId)) {
     throw museApplicationErrors.activeApplicationExists();
   }
-  throw museApplicationErrors.socialProfileAlreadySubmitted();
-};
-
-const pickAnswerChanges = (body: UpdateMuseApplicationBody): Partial<MuseApplicationAnswers> => {
-  const { introduction, whyMuse, styleInterests, contentExperience, preferredChannel } = body;
-  return {
-    ...(introduction !== undefined ? { introduction } : {}),
-    ...(whyMuse !== undefined ? { whyMuse } : {}),
-    ...(styleInterests !== undefined ? { styleInterests } : {}),
-    ...(contentExperience !== undefined
-      ? { contentExperience: emptyToNull(contentExperience) }
-      : {}),
-    ...(preferredChannel !== undefined ? { preferredChannel: emptyToNull(preferredChannel) } : {}),
-  };
+  throw error;
 };
 
 export const museApplicationService = {
@@ -162,37 +67,17 @@ export const museApplicationService = {
 
     const eligibilityAssessment = await museEligibilityService.assessForSubmission(user);
     const { isEligible, isInvited } = eligibilityAssessment.eligibility;
-    const isOnPlatformWithoutEligibility =
-      body.method === MuseApplicationMethod.ON_PLATFORM && !isEligible;
-    if ((!isEligible && !isInvited) || isOnPlatformWithoutEligibility) {
-      throw museApplicationErrors.notEligible();
-    }
+    if (!isEligible && !isInvited) throw museApplicationErrors.notEligible();
     const eligibilitySnapshot = await museEligibilityService.captureSnapshot(
       user,
       eligibilityAssessment,
     );
 
-    const socialProfile = await resolveSubmissionSocialProfile(body);
-    const photos =
-      body.method === MuseApplicationMethod.OUTFIT_PHOTOS
-        ? await resolvePhotos(userId, body.imageAssetIds)
-        : [];
-
     try {
       const application = await museApplicationRepository.createSubmission({
         userId,
-        method: body.method,
-        answers: {
-          introduction: body.introduction,
-          whyMuse: body.whyMuse,
-          styleInterests: body.styleInterests,
-          contentExperience: emptyToNull(body.contentExperience),
-          preferredChannel: emptyToNull(body.preferredChannel),
-        },
-        socialProfile,
-        photos,
+        introduction: body.introduction ?? "",
         termsVersion: body.termsVersion,
-        marketingOptIn: body.marketingOptIn ?? false,
         submittedAt,
         eligibilitySnapshot,
         requiresInvite: !isEligible,
@@ -227,30 +112,11 @@ export const museApplicationService = {
       throw museApplicationErrors.applicationNotEditable();
     }
 
-    const canChangeSocialProfile = latestApplication.method !== MuseApplicationMethod.OUTFIT_PHOTOS;
-    const canChangePhotos = latestApplication.method === MuseApplicationMethod.OUTFIT_PHOTOS;
-    const isChangingSocialProfile = body.socialPlatform !== undefined;
-    const isChangingPhotos = body.imageAssetIds !== undefined;
-    if (
-      (isChangingSocialProfile && !canChangeSocialProfile) ||
-      (isChangingPhotos && !canChangePhotos)
-    ) {
-      throw museApplicationErrors.fieldNotApplicable();
-    }
-
-    const socialProfile =
-      body.socialPlatform !== undefined && body.socialProfile !== undefined
-        ? await resolveSocialProfile(body.socialPlatform, body.socialProfile, latestApplication.id)
-        : null;
-    const photos = body.imageAssetIds ? await resolvePhotos(userId, body.imageAssetIds) : null;
-
     try {
       const application = await museApplicationRepository.resubmitAfterMoreInfo({
         applicationId: latestApplication.id,
         userId,
-        answerChanges: pickAnswerChanges(body),
-        socialProfile,
-        photos,
+        introduction: body.introduction,
       });
       logger.info(`Muse application resubmitted: ${application.id} by ${userId}`);
       return toPublicMuseApplication(application);

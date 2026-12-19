@@ -62,7 +62,12 @@ export const MUSE_APPLY_BLOCK_REASON = {
   REAPPLY_COOLDOWN: "REAPPLY_COOLDOWN",
 } as const;
 
-export const PHOTO_SORT_ORDER_START = 0;
+export const ON_PLATFORM_BLANK_ANSWERS = {
+  whyMuse: "",
+  styleInterests: [] as string[],
+  contentExperience: null,
+  preferredChannel: null,
+};
 
 const REVIEW_ACTOR_SELECT = { id: true, name: true } as const satisfies Prisma.UserSelect;
 

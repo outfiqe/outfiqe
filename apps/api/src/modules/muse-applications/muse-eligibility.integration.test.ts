@@ -17,7 +17,6 @@ import {
   ModerationDecidedBy,
   ModerationDecision,
   MuseApplicationMethod,
-  MuseSocialPlatform,
   UserRole,
 } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
@@ -63,31 +62,10 @@ const applyThresholds = async (staffId: string, overrides: readonly SettingOverr
   }
 };
 
-const sharedFields = () => ({
-  introduction: "I style thrifted pieces into everyday looks around Kathmandu.",
-  whyMuse: "I want to show real people how to dress well on a student budget.",
-  styleInterests: ["streetwear", "thrift-vintage"],
+const onPlatformBody = (overrides: Record<string, unknown> = {}) => ({
   termsVersion: MUSE_TERMS_VERSION,
   acceptsTerms: true,
-  confirmsAccuracy: true,
-  confirmsContentRights: true,
-  consentsToReview: true,
-});
-
-const onPlatformBody = (overrides: Record<string, unknown> = {}) => ({
-  method: MuseApplicationMethod.ON_PLATFORM,
-  ...sharedFields(),
   ...overrides,
-});
-
-const socialProfileBody = () => ({
-  method: MuseApplicationMethod.SOCIAL_PROFILE,
-  socialPlatform: MuseSocialPlatform.INSTAGRAM,
-  socialProfile: `@muse.${randomUUID().slice(0, 8)}`,
-  profileIsPublic: true,
-  profileHasFashionContent: true,
-  ownsProfile: true,
-  ...sharedFields(),
 });
 
 const submitAs = (userId: string, body: Record<string, unknown>) =>
@@ -302,7 +280,7 @@ describe("submitting a muse application", () => {
   it("refuses a member who is neither eligible nor invited", async () => {
     const member = await createPlainUser("Not Ready", "not-ready");
 
-    const response = await submitAs(member.id, socialProfileBody());
+    const response = await submitAs(member.id, onPlatformBody());
 
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("MUSE_NOT_ELIGIBLE");
@@ -339,27 +317,7 @@ describe("submitting a muse application", () => {
     });
   });
 
-  it("accepts a social profile as optional supporting info on the platform method", async () => {
-    const { userId: staffId } = await createAdminSession();
-    await applyThresholds(staffId, LOW_THRESHOLDS);
-    const member = await createActiveMember();
-
-    const response = await submitAs(
-      member.id,
-      onPlatformBody({
-        socialPlatform: MuseSocialPlatform.INSTAGRAM,
-        socialProfile: `@supporting.${randomUUID().slice(0, 8)}`,
-        profileIsPublic: true,
-        profileHasFashionContent: true,
-        ownsProfile: true,
-      }),
-    );
-
-    expect(response.status).toBe(201);
-    expect(response.body.data.socialPlatform).toBe(MuseSocialPlatform.INSTAGRAM);
-  });
-
-  it("lets an invited member apply with a social profile, consumes the invite and records who invited them", async () => {
+  it("lets an invited member apply, consumes the invite and records who invited them", async () => {
     const { userId: staffId, authHeader: staffHeader } = await createAdminSession();
     const member = await createPlainUser("Invited Member", "invited-member");
     const invite = await request(testApp)
@@ -367,7 +325,7 @@ describe("submitting a muse application", () => {
       .set("Authorization", staffHeader)
       .send({ userId: member.id, note: "Loved your autumn looks" });
 
-    const response = await submitAs(member.id, socialProfileBody());
+    const response = await submitAs(member.id, onPlatformBody());
 
     expect(response.status).toBe(201);
     const storedInvite = await prisma.museApplicationInvite.findUniqueOrThrow({
@@ -383,27 +341,13 @@ describe("submitting a muse application", () => {
     });
   });
 
-  it("does not let an invited-only member use the on-platform method", async () => {
-    const { authHeader: staffHeader } = await createAdminSession();
-    const member = await createPlainUser("Invited Only", "invited-only");
-    await request(testApp)
-      .post(INVITES_PATH)
-      .set("Authorization", staffHeader)
-      .send({ userId: member.id });
-
-    const response = await submitAs(member.id, onPlatformBody());
-
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe("MUSE_NOT_ELIGIBLE");
-  });
-
   it("refuses a member whose invitation expired", async () => {
     const member = await createPlainUser("Expired Invite", "expired-invite");
     await prisma.museApplicationInvite.create({
       data: { userId: member.id, expiresAt: subDays(new Date(), 1) },
     });
 
-    const response = await submitAs(member.id, socialProfileBody());
+    const response = await submitAs(member.id, onPlatformBody());
 
     expect(response.status).toBe(403);
   });
@@ -588,7 +532,7 @@ describe("muse application invites", () => {
     const unknown = await request(testApp)
       .delete(`${INVITES_PATH}/${UNKNOWN_ID}`)
       .set("Authorization", authHeader);
-    const refusedSubmission = await submitAs(member.id, socialProfileBody());
+    const refusedSubmission = await submitAs(member.id, onPlatformBody());
 
     expect(revoked.status).toBe(200);
     expect(revoked.body.data.status).toBe("REVOKED");
@@ -667,7 +611,7 @@ describe("duplicate-image and report signals on the snapshot", () => {
       .set("Authorization", staffHeader)
       .send({ userId: member.id });
 
-    const response = await submitAs(member.id, socialProfileBody());
+    const response = await submitAs(member.id, onPlatformBody());
 
     const detail = await request(testApp)
       .get(`${APPLICATIONS_PATH}/${response.body.data.id}`)

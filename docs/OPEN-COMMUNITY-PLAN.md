@@ -58,9 +58,12 @@ Three separate permissions that are one permission today (`requireApprovedCreato
 10. **Public member profiles.** `/creator/:handle` serves any active `CUSTOMER` with a handle, not
     only muses. Muses keep the badge, shop tabs and earnings surfaces. Member profiles are
     `noindex` (thin-content and SEO-spam risk); muse profiles stay indexable.
-11. **Community rules acceptance.** A public `/community-guidelines` page with a version. The first
-    publish requires accepting the current version (stored version + timestamp on the user, same
-    pattern as the existing agreements). A new version re-prompts.
+11. **Community rules acceptance.** A public `/community-guidelines` page with a version. New
+    accounts accept the Terms of Use and the Community Guidelines together with one signup checkbox
+    (when a guidelines version is published, every account-creation path must record it). Existing
+    members accept at their first post through the guidelines gate (stored version + timestamp, same
+    pattern as the existing agreements); someone who accepted at signup is never asked again. A new
+    version re-prompts.
 12. **Eligibility to apply (Phase 2).** All of:
     - 500 followers **or** 10,000 qualified views in the last 30 days;
     - account at least 30 days old;
@@ -69,12 +72,16 @@ Three separate permissions that are one permission today (`requireApprovedCreato
       A **qualified view** is a distinct signed-in viewer per look, not the author, from an active
       account (`CreatorLookView` with `viewerId`). Thresholds live in platform settings with these
       defaults. Meeting them unlocks the application; it never grants anything.
-13. **Application.** Built on the unmerged `feat/muse-application-form` branch (form, consents,
-    staff review, notes, history). Changes: submission requires eligibility (server-checked);
-    the social-profile fields become optional supporting info; an eligibility snapshot (followers,
+13. **Application.** One step, on the platform only. A member who meets the thresholds (or whom
+    staff invited) taps "Apply to become a muse" on the path-to-muse page, accepts the muse terms in
+    a short confirm and may add an optional note. There are no social-profile, outfit-photo or
+    long-form answers: staff review the applicant's Outfiqe profile, not Instagram. Submission
+    requires eligibility or an invite (server-checked); an eligibility snapshot (followers,
     qualified views, weekly activity, account age, reports, violations, duplicate flags) is frozen
-    on the application for the reviewer. Staff can **invite** a user to apply, bypassing the
-    numbers (creator outreach). Staff can reject even when the numbers are met.
+    on the application for the reviewer. The old `SOCIAL_PROFILE` and `OUTFIT_PHOTOS` methods and
+    their columns stay in the database for historical applications (no migration) but no new
+    submission or edit can use them. Staff can **invite** a user to apply, bypassing the numbers
+    (creator outreach). Staff can reject even when the numbers are met.
 14. **Existing muses are grandfathered.** No re-review.
 15. **Monetization (Phase 3)** mostly exists: tagging, tag review, attribution (already requires an
     approved muse), commissions, earnings, withdrawals. Phase 3 adds the "Your path to muse"
