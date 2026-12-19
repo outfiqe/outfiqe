@@ -166,6 +166,13 @@ describe("resolveNotificationMessage", () => {
     expect(message).toBe("We have a question about your muse application. Open it to reply");
   });
 
+  it("invites a member to apply as a muse", () => {
+    const message = resolveNotificationMessage(
+      buildNotification({ type: "MUSE_APPLICATION_INVITED" }),
+    );
+    expect(message).toBe("You're invited to apply as a muse. Open the application to get started");
+  });
+
   it("names the coupon awaiting approval", () => {
     const message = resolveNotificationMessage(
       buildNotification({ type: "COUPON_APPROVAL_REQUESTED", metadata: { couponCode: "SAVE10" } }),

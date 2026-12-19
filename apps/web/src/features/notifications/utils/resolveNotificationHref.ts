@@ -81,6 +81,7 @@ export const resolveNotificationHref = (
     case NotificationType.ACCOUNT_APPROVED:
       return WEB_NOTIFICATION_ROUTES.dashboardOverview;
     case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
+    case NotificationType.MUSE_APPLICATION_INVITED:
       return WEB_NOTIFICATION_ROUTES.museApplication;
     case NotificationType.NEW_MESSAGE:
       return entityId ? conversationPath(entityId) : WEB_NOTIFICATION_ROUTES.messagesList;

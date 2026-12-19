@@ -60,4 +60,5 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   [NotificationType.BRAND_STAFF_CHANGED]: "Changes to your brand staff",
   [NotificationType.BRAND_STAFF_PRICE_DROP]: "Big price drops by staff",
   [NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED]: "Questions about your muse application",
+  [NotificationType.MUSE_APPLICATION_INVITED]: "Invitations to apply as a muse",
 };
