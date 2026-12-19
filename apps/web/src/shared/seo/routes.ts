@@ -28,6 +28,7 @@ export const companyRoutes: MarketingRoute[] = [
 ];
 
 export const audienceRoutes: MarketingRoute[] = [
+  { path: "/earn", label: "Earn while you dress", changeFrequency: "monthly", priority: 0.7 },
   { path: "/for-creators", label: "Become a muse", changeFrequency: "monthly", priority: 0.7 },
   {
     path: "/for-creators/how-commissions-work",

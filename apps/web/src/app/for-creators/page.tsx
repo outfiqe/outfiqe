@@ -178,6 +178,13 @@ const ForCreatorsPage = () => (
       primary={{ href: "/register", label: "Create an account" }}
       secondary={{ href: "/explore", label: "See muse looks" }}
     />
+    <p className="mt-8 text-sm text-muted-foreground">
+      New to Outfiqe?{" "}
+      <Link href="/earn" className="font-medium text-foreground underline underline-offset-2">
+        See how you can earn while you dress
+      </Link>
+      .
+    </p>
   </MarketingShell>
 );
 

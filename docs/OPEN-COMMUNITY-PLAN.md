@@ -118,3 +118,40 @@ Three separate permissions that are one permission today (`requireApprovedCreato
 
 Every phase contains migrations: a loud database-migration warning goes in each PR. The public docs
 repo (muse/shopper pages) needs updating at Phase 3; pushing it needs the owner's OK.
+
+## Release checklist
+
+Before the release that contains this program:
+
+1. **Publish the `COMMUNITY_GUIDELINES` policy document version in admin.** Until a version is
+   published the guidelines gate is inert and members post without accepting anything.
+2. **Regenerate `apps/api/openapi/openapi.json`** with `pnpm --filter @outfiqe/api docs:openapi`
+   (needs Docker) and commit it; CI fails without it.
+3. **Review the default eligibility thresholds** in platform settings (`muse.eligibility.*`:
+   followers, qualified views and window, account age, active weeks and window, clean-record days).
+   The "you can now apply" notice and the apply gate both read them live.
+4. **Legacy applicants:** the muse application migration resets legacy one-click `PENDING` creator
+   applicants to `NONE`; they must apply again through the form.
+5. **Index build:** `creator_look_views(creator_look_id, created_at)` is created without
+   `CONCURRENTLY`, so it blocks writes to that table while it builds. Run the migration in a quiet
+   window and check the table size on a copy of production first.
+6. **Public docs:** the shopper and muse pages in the public docs repo (`outfiqe-docs`) need updating
+   for open posting, eligibility and the application form. Pushing it needs the owner's OK.
+
+Migrations added on this branch (`ls apps/api/prisma/migrations | grep 202612191`):
+
+- `20261219120000_open_community_posting`: post categories, look discovery status and holding,
+  user posting restriction, a new report reason, image perceptual hash and supporting indexes.
+- `20261219130000_search_by_discovery_status`: look search function only returns discoverable looks.
+- `20261219140000_content_report_source`: marks whether a report came from a user or the duplicate
+  image check.
+- `20261219150000_add_muse_applications`: muse application, photo, event and note tables.
+- `20261219150100_muse_application_notifications`: notification type for "more information needed".
+- `20261219160000_muse_application_enum_values`: `ON_PLATFORM` application method and the invite
+  notification type.
+- `20261219160100_muse_eligibility`: eligibility snapshot on applications, invites table with its
+  one-active-invite unique index, and the views index above.
+- `20261219170000_muse_eligibility_notice_enum`: notification type for "you can now apply".
+- `20261219170100_muse_eligibility_notice`: nullable `users.muse_eligibility_notified_at`, set once
+  when the "you can now apply" notice is sent (no backfill, so every currently eligible member is
+  notified on the first run after release).
