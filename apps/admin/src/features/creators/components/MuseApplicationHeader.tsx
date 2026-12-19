@@ -5,8 +5,6 @@ import type { MuseApplicationDetail } from "../api/creatorsSchemas";
 import { MUSE_APPLICATION_METHOD_LABEL } from "../constants/museApplication.constants";
 import { MuseApplicationStatusBadge } from "./MuseApplicationStatusBadge";
 
-const WEB_URL = import.meta.env.VITE_WEB_URL ?? "http://localhost:3000";
-
 export const MuseApplicationHeader = ({ detail }: { detail: MuseApplicationDetail }) => {
   const { applicant, status, method, submittedAt } = detail;
 
@@ -29,14 +27,6 @@ export const MuseApplicationHeader = ({ detail }: { detail: MuseApplicationDetai
           <span className="text-xs text-muted-foreground">
             Submitted {formatDateTime(submittedAt)}
           </span>
-          <a
-            href={`${WEB_URL}/creator/${applicant.handle}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm font-medium text-primary-strong underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            View public profile
-          </a>
         </div>
       </div>
     </header>

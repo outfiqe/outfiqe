@@ -5,6 +5,7 @@ import { toStyleInterestLabel } from "../utils/museApplication.utils";
 import { MuseApplicationSection } from "./MuseApplicationSection";
 
 const NOT_PROVIDED = "Not provided";
+const NO_APPLICANT_NOTE = "No note";
 
 const Answer = ({ question, answer }: { question: string; answer: string | null }) => (
   <div>
@@ -17,6 +18,18 @@ const Answer = ({ question, answer }: { question: string; answer: string | null 
 
 export const ApplicationAnswers = ({ detail }: { detail: MuseApplicationDetail }) => {
   const { introduction, whyMuse, styleInterests, contentExperience, preferredChannel } = detail;
+
+  const hasLegacyAnswers = whyMuse !== "" || styleInterests.length > 0;
+
+  if (!hasLegacyAnswers) {
+    return (
+      <MuseApplicationSection title="Note from the applicant">
+        <p className="whitespace-pre-wrap text-sm text-foreground">
+          {introduction || NO_APPLICANT_NOTE}
+        </p>
+      </MuseApplicationSection>
+    );
+  }
 
   return (
     <MuseApplicationSection title="Their answers">

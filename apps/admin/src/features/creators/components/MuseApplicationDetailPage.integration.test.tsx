@@ -620,17 +620,49 @@ describe("MuseApplicationDetailPage", () => {
   });
 
   describe("on-platform application", () => {
-    it("labels the method, links the public profile and shows no photo section", async () => {
+    it("labels the method, links the Outfiqe profile and shows no photo section", async () => {
       serveDetail(detail({ method: "ON_PLATFORM", socialProfile: null }));
       renderPage();
 
-      expect(await screen.findByText("Outfiqe profile")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "View public profile" })).toHaveAttribute(
+      expect(await screen.findByRole("heading", { name: "Outfiqe profile" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Open @sita/ })).toHaveAttribute(
         "href",
         `${import.meta.env.VITE_WEB_URL ?? "http://localhost:3000"}/creator/sita`,
       );
       expect(screen.queryByText(/photos/i)).not.toBeInTheDocument();
       expect(screen.queryByText("Social profile")).not.toBeInTheDocument();
+    });
+
+    it("shows only the optional note instead of the retired questions", async () => {
+      serveDetail(
+        detail({
+          method: "ON_PLATFORM",
+          socialProfile: null,
+          introduction: "Happy to talk about my looks.",
+          whyMuse: "",
+          styleInterests: [],
+        }),
+      );
+      renderPage();
+
+      expect(await screen.findByText("Note from the applicant")).toBeInTheDocument();
+      expect(screen.getByText("Happy to talk about my looks.")).toBeInTheDocument();
+      expect(screen.queryByText("Why they want to be a muse")).not.toBeInTheDocument();
+    });
+
+    it("says so when the applicant left no note", async () => {
+      serveDetail(
+        detail({
+          method: "ON_PLATFORM",
+          socialProfile: null,
+          introduction: "",
+          whyMuse: "",
+          styleInterests: [],
+        }),
+      );
+      renderPage();
+
+      expect(await screen.findByText("No note")).toBeInTheDocument();
     });
   });
 });

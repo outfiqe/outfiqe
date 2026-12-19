@@ -17,6 +17,7 @@ import { DecisionPanel } from "./DecisionPanel";
 import { EligibilitySnapshot } from "./EligibilitySnapshot";
 import { InternalNotes } from "./InternalNotes";
 import { MuseApplicationHeader } from "./MuseApplicationHeader";
+import { OutfiqeProfileCard } from "./OutfiqeProfileCard";
 import { ReviewActions } from "./ReviewActions";
 import { SocialProfileCard } from "./SocialProfileCard";
 
@@ -68,6 +69,7 @@ export const MuseApplicationDetailPage = ({ applicationId }: { applicationId: st
       {canReview && <ReviewActions detail={detail} />}
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <OutfiqeProfileCard applicant={detail.applicant} />
         <EligibilitySnapshot snapshot={detail.eligibilitySnapshot} />
         {socialProfile && <SocialProfileCard socialProfile={socialProfile} />}
         {hasDecisionDetails(detail) && <DecisionPanel detail={detail} />}
