@@ -26,6 +26,7 @@ export default defineConfig({
         "src/platform-commission/index.ts",
         "src/policy-documents/index.ts",
         "src/policy-markup/index.ts",
+        "src/muse-application/index.ts",
       ],
       thresholds: {
         lines: COVERAGE_THRESHOLD,

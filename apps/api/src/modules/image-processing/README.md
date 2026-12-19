@@ -145,6 +145,8 @@ hash (duplicate-image check in `../creator-looks`). A hashing failure is logged 
 null; the upload still succeeds. Assets uploaded before this feature, and a re-upload that reuses
 an existing asset by checksum, keep whatever hash they already have.
 
+- **Deleting unreferenced assets.** `imageProcessingService.deleteUnreferencedAssets(assetIds)` (used by the muse application photo retention sweep) deletes an asset row only when no table references it by id; the check is part of the delete's `where`, so a late reference cannot race it. Output files are content-addressed by checksum and shared between owners, so the stored files are removed only when no other asset row has the same checksum. A file deletion failure is logged and does not stop the sweep.
+
 ## Not yet built (known gaps)
 
 - **Small-image waste.** Avatars render at 18–112px but the pipeline's smallest variant is 320px,

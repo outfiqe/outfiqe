@@ -21,6 +21,21 @@ const subscribeToCreatorApproved = (): void => {
   });
 };
 
+const subscribeToMuseApplicationMoreInfoRequested = (): void => {
+  subscribeToDomainEvent({
+    event: DomainEvents.MUSE_APPLICATION_MORE_INFO_REQUESTED,
+    groupName: NOTIFICATION_CONSUMER_GROUP,
+    handler: async ({ userId }, { eventId }): Promise<void> => {
+      await notificationService.notifyIndividual({
+        recipientId: userId,
+        type: NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED,
+        sourceEventId: eventId,
+        metadata: {},
+      });
+    },
+  });
+};
+
 const subscribeToBrandOwnerRegistered = (): void => {
   subscribeToDomainEvent({
     event: DomainEvents.BRAND_OWNER_REGISTERED,
@@ -59,6 +74,7 @@ const subscribeToBrandApplicationSubmitted = (): void => {
 
 export const registerAccountNotificationConsumers = (): void => {
   subscribeToCreatorApproved();
+  subscribeToMuseApplicationMoreInfoRequested();
   subscribeToBrandOwnerRegistered();
   subscribeToBrandApplicationSubmitted();
 };

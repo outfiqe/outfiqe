@@ -114,6 +114,15 @@ describe("resolveNotificationHref", () => {
     ).toBe("/overview");
   });
 
+  it("sends a request for more muse application information to the application page", () => {
+    expect(
+      resolveNotificationHref(
+        buildNotification({ type: "MUSE_APPLICATION_MORE_INFO_REQUESTED" }),
+        OWN_HANDLE,
+      ),
+    ).toBe("/muse/apply");
+  });
+
   it("routes a new follower who is a muse to their muse profile", () => {
     const notification = buildNotification({
       type: "NEW_FOLLOWER",

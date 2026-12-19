@@ -203,6 +203,8 @@ export const resolveNotificationMessage = (notification: Notification): string =
       });
     case NotificationType.ORDER_DELIVERY_LATE:
       return "Sorry, your order is running late. We're on it and will keep you posted";
+    case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
+      return "We have a question about your muse application. Open it to reply";
     case NotificationType.ACCOUNT_APPROVED:
       return metadata.approvedAccountKind === ApprovedAccountKind.BRAND
         ? `Welcome to Outfiqe! ${metadata.brandName ?? "Your brand"} is set up. Add your first products to start selling.`

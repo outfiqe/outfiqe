@@ -14,6 +14,7 @@ export const DomainEvents = {
   USER_PASSWORD_RESET: "user.password.reset",
   BRAND_OWNER_REGISTERED: "brand.owner.registered",
   CREATOR_APPROVED: "creator.approved",
+  MUSE_APPLICATION_MORE_INFO_REQUESTED: "muse.application.more_info_requested",
   ADMIN_REGISTERED: "admin.registered",
   LOOK_CREATED: "look.created",
   LOOK_LIKED: "look.liked",

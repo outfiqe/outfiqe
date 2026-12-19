@@ -9,6 +9,7 @@ export * from "./logistics-alerts/logisticsAlertType";
 export * from "./logistics-codes";
 export * from "./look-category";
 export * from "./money";
+export * from "./muse-application";
 export * from "./notifications/brandStaffAlertCopy";
 export * from "./notifications/formatActorList";
 export * from "./notifications/isExternalNotificationPath";

@@ -11,7 +11,9 @@ import {
   accountSuspendedTemplate,
   adminInviteTemplate,
   creatorApprovedTemplate,
-  creatorRejectedTemplate,
+  museApplicationMoreInfoTemplate,
+  museApplicationReceivedTemplate,
+  museApplicationRejectedTemplate,
   passwordResetTemplate,
   verifyEmailTemplate,
 } from "./account.templates.js";
@@ -132,9 +134,35 @@ describe("brand application templates", () => {
 });
 
 describe("muse and product templates", () => {
-  it("creatorApprovedTemplate and creatorRejectedTemplate return fixed subjects", () => {
+  it("creatorApprovedTemplate returns a fixed subject", () => {
     expect(creatorApprovedTemplate().subject).toBe("You're an approved Outfiqe muse");
-    expect(creatorRejectedTemplate().subject).toBe("About your Outfiqe muse application");
+  });
+
+  it("museApplicationReceivedTemplate returns a fixed subject", () => {
+    expect(museApplicationReceivedTemplate().subject).toBe(
+      "We received your Outfiqe muse application",
+    );
+  });
+
+  it("museApplicationRejectedTemplate shows the reason and reapply date, escaped", () => {
+    const { subject, html } = museApplicationRejectedTemplate({
+      reason: XSS_PAYLOAD,
+      reapplyDateLabel: "3 January 2027",
+    });
+
+    expect(subject).toBe("About your Outfiqe muse application");
+    expect(html).not.toContain(XSS_PAYLOAD);
+    expect(html).toContain("3 January 2027");
+  });
+
+  it("museApplicationMoreInfoTemplate shows the message, escaped, and links to the application", () => {
+    const { html } = museApplicationMoreInfoTemplate({
+      message: XSS_PAYLOAD,
+      applicationUrl: "https://outfiqe.test/muse/apply",
+    });
+
+    expect(html).not.toContain(XSS_PAYLOAD);
+    expect(html).toContain("https://outfiqe.test/muse/apply");
   });
 
   it("productApprovedTemplate and productRejectedTemplate escape the product name", () => {

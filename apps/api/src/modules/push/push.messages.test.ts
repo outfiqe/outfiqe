@@ -266,6 +266,21 @@ describe("toPushMessage", () => {
     expect(message.url).toBe("/overview");
   });
 
+  it("tells an applicant the team has a question and sends them to the application", () => {
+    const message = toPushMessage(
+      aNotification({
+        type: NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED,
+        actorId: null,
+        entityType: null,
+        entityId: null,
+        metadata: {},
+      }),
+    );
+
+    expect(message.title).toBe("A question about your muse application");
+    expect(message.url).toBe("/muse/apply");
+  });
+
   it("welcomes a new brand by name, or generically when the name is missing", () => {
     const named = toPushMessage(
       aNotification({

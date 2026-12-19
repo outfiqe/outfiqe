@@ -10,6 +10,7 @@ import { enqueueImageProcessingJob } from "./image-processing.queue.js";
 import {
   type AssetShapeRow,
   imageProcessingRepository,
+  type OwnedPhotoSource,
   prismaImageAssetRepository,
 } from "./image-processing.repository.js";
 import { imageOutputStorageAdapter, imageTempStorageAdapter } from "./image-processing.storage.js";
@@ -19,7 +20,11 @@ import type {
   UploadedImageAsset,
 } from "./image-processing.types.js";
 import type { UploaderProfile } from "./image-processing.utils.js";
-import { readImagePixelSize, resolvePriorityTier } from "./image-processing.utils.js";
+import {
+  collectOutputStorageKeys,
+  readImagePixelSize,
+  resolvePriorityTier,
+} from "./image-processing.utils.js";
 
 export type SubmitUploadInput = {
   ownerId: string;
@@ -116,6 +121,18 @@ export const imageProcessingService = {
     }
   },
 
+  async findOwnedPhotoSources(assetIds: string[], ownerId: string): Promise<OwnedPhotoSource[]> {
+    const uniqueAssetIds = [...new Set(assetIds)];
+    const photoSources = await imageProcessingRepository.findPhotoSourcesByIdsForOwner(
+      uniqueAssetIds,
+      ownerId,
+    );
+    if (photoSources.length !== uniqueAssetIds.length) {
+      throw imageProcessingErrors.imageAssetNotFound();
+    }
+    return photoSources;
+  },
+
   async findOwnedAssetShapes(
     assetIds: string[],
     ownerId: string,
@@ -132,6 +149,20 @@ export const imageProcessingService = {
     return new Map(shapeRows.map((shapeRow) => [shapeRow.id, shapeRow]));
   },
 
+  async deleteUnreferencedAssets(assetIds: string[]): Promise<number> {
+    if (assetIds.length === 0) return 0;
+    const unreferencedAssets = await imageProcessingRepository.findUnreferencedByIds(assetIds);
+
+    let deletedCount = 0;
+    for (const asset of unreferencedAssets) {
+      const isDeleted = await imageProcessingRepository.deleteIfUnreferenced(asset.id);
+      if (!isDeleted) continue;
+      deletedCount += 1;
+      await deleteStoredFilesUnlessShared(asset);
+    }
+    return deletedCount;
+  },
+
   async getStatus(assetId: string, ownerId: string): Promise<PublicImageAsset> {
     const asset = await prismaImageAssetRepository.findById(assetId).catch(() => null);
     if (!asset || asset.ownerId !== ownerId) {
@@ -139,6 +170,23 @@ export const imageProcessingService = {
     }
     return toPublicImageAsset(asset);
   },
+};
+
+const deleteStoredFilesUnlessShared = async (asset: ImageAssetRecord): Promise<void> => {
+  const isShared = await imageProcessingRepository.hasOtherAssetWithChecksum(
+    asset.id,
+    asset.checksum,
+  );
+  if (isShared) return;
+
+  try {
+    await Promise.all([
+      ...collectOutputStorageKeys(asset).map((key) => imageOutputStorageAdapter.delete(key)),
+      ...(asset.tempFileCleanedUp ? [] : [imageTempStorageAdapter.delete(asset.tempStorageKey)]),
+    ]);
+  } catch (error) {
+    logger.error(`Image asset ${asset.id} files could not be deleted: ${describeError(error)}`);
+  }
 };
 
 const toPublicImageAsset = async (asset: ImageAssetRecord): Promise<PublicImageAsset> => {

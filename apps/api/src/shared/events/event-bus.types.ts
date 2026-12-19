@@ -80,6 +80,7 @@ export type DomainEventPayloads = {
   [DomainEvents.USER_PASSWORD_RESET]: { userId: string };
   [DomainEvents.BRAND_OWNER_REGISTERED]: { userId: string; brandId: string; email: string };
   [DomainEvents.CREATOR_APPROVED]: { userId: string };
+  [DomainEvents.MUSE_APPLICATION_MORE_INFO_REQUESTED]: { userId: string; applicationId: string };
   [DomainEvents.ADMIN_REGISTERED]: { userId: string; email: string };
   [DomainEvents.LOOK_CREATED]: { lookId: string; creatorId: string; createdAt: string };
   [DomainEvents.LOOK_LIKED]: { lookId: string; creatorId: string; userId: string };

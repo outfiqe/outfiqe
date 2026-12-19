@@ -2,7 +2,7 @@ import { CLOSED_ACCOUNT_STATUSES } from "#constants/account-status.constants.js"
 import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { AccountStatus, type CreatorStatus, type UserRole } from "#generated/prisma/enums.js";
+import { AccountStatus, type UserRole } from "#generated/prisma/enums.js";
 import {
   HandleCollisionError,
   runWithHandleCollisionRetry,
@@ -252,17 +252,6 @@ export const userRepository = {
     return prisma.user.update({ where: { id }, data: profileInput });
   },
 
-  async updateCreatorStatus(
-    id: string,
-    creatorStatusUpdate: {
-      creatorStatus: CreatorStatus;
-      isCreator?: boolean;
-      creatorApprovedAt?: Date;
-    },
-  ): Promise<UserRecord> {
-    return prisma.user.update({ where: { id }, data: creatorStatusUpdate });
-  },
-
   async searchCreatorIds(
     query: string,
     { limit, offset }: { limit: number; offset: number },
@@ -273,17 +262,5 @@ export const userRepository = {
 
     const [first] = rows;
     return { ids: rows.map((row) => row.id), total: first ? Number(first.total_count) : 0 };
-  },
-
-  async listByCreatorStatus(
-    status: CreatorStatus | undefined,
-    { cursor, limit }: { cursor?: string; limit: number },
-  ): Promise<UserRecord[]> {
-    return prisma.user.findMany({
-      where: status ? { creatorStatus: status } : undefined,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
   },
 };

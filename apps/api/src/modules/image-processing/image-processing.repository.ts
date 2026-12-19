@@ -30,7 +30,29 @@ export type CreateImageProcessingAssetInput = {
 
 export type AssetShapeRow = { id: string } & ImageAssetShape;
 
+export type OwnedPhotoSource = {
+  id: string;
+  checksum: string;
+  status: ImageProcessingStatus;
+  sourceUrl: string | null;
+};
+
 export type StoredImageAsset = ImageAssetRecord & ImageAssetShape;
+
+const NOT_REFERENCED_ANYWHERE = {
+  productImages: { none: {} },
+  creatorLookImages: { none: {} },
+  heroSlides: { none: {} },
+  outfitPhoto: { is: null },
+  collections: { none: {} },
+  bannerForBrands: { none: {} },
+  avatarForBrands: { none: {} },
+  avatarForUsers: { none: {} },
+  productReviewImages: { none: {} },
+  museApplicationImages: { none: {} },
+} as const satisfies Prisma.ImageProcessingAssetWhereInput;
+
+const NO_ASSETS_DELETED = 0;
 
 const toStoredImageAsset = (row: Parameters<typeof toImageAssetRecord>[0]): StoredImageAsset => ({
   ...toImageAssetRecord(row),
@@ -66,6 +88,16 @@ export const imageProcessingRepository = {
     return prisma.imageProcessingAsset.count({ where: { id: { in: assetIds }, ownerId } });
   },
 
+  async findPhotoSourcesByIdsForOwner(
+    assetIds: string[],
+    ownerId: string,
+  ): Promise<OwnedPhotoSource[]> {
+    return prisma.imageProcessingAsset.findMany({
+      where: { id: { in: assetIds }, ownerId },
+      select: { id: true, checksum: true, status: true, sourceUrl: true },
+    });
+  },
+
   async fillMissingShape(
     assetId: string,
     { size, sourceUrl }: { size: ImagePixelSize; sourceUrl: string | null },
@@ -90,6 +122,28 @@ export const imageProcessingRepository = {
       where: { id: { in: assetIds }, ownerId },
       select: { id: true, width: true, height: true, sourceUrl: true },
     });
+  },
+
+  async findUnreferencedByIds(assetIds: string[]): Promise<ImageAssetRecord[]> {
+    const rows = await prisma.imageProcessingAsset.findMany({
+      where: { id: { in: assetIds }, ...NOT_REFERENCED_ANYWHERE },
+    });
+    return rows.map(toImageAssetRecord);
+  },
+
+  async deleteIfUnreferenced(assetId: string): Promise<boolean> {
+    const { count } = await prisma.imageProcessingAsset.deleteMany({
+      where: { id: assetId, ...NOT_REFERENCED_ANYWHERE },
+    });
+    return count > NO_ASSETS_DELETED;
+  },
+
+  async hasOtherAssetWithChecksum(assetId: string, checksum: string): Promise<boolean> {
+    const sibling = await prisma.imageProcessingAsset.findFirst({
+      where: { checksum, id: { not: assetId } },
+      select: { id: true },
+    });
+    return sibling !== null;
   },
 
   async create(input: CreateImageProcessingAssetInput): Promise<StoredImageAsset> {

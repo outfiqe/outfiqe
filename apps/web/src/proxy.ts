@@ -18,6 +18,7 @@ const DYNAMIC_POLICY_PATH_PREFIXES = [
   "/badges",
   "/challenges",
   "/earnings",
+  "/muse",
   "/progress",
   "/wallet",
   "/compliance",
