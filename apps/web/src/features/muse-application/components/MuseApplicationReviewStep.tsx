@@ -50,7 +50,9 @@ export const MuseApplicationReviewStep = ({
   onSend,
 }: MuseApplicationReviewStepProps) => {
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
-  const isSocialProfileMethod = values.method === MUSE_APPLICATION_METHOD.SOCIAL_PROFILE;
+  const isOutfitPhotosMethod = values.method === MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS;
+  const isOnPlatformMethod = values.method === MUSE_APPLICATION_METHOD.ON_PLATFORM;
+  const hasSocialProfile = !isOutfitPhotosMethod && values.socialProfile !== "";
   const resolvedProfile = normalizeMuseSocialProfile(values.socialPlatform, values.socialProfile);
   const isCreating = mode === FORM_MODE.CREATE;
 
@@ -71,12 +73,16 @@ export const MuseApplicationReviewStep = ({
       </div>
 
       <dl className="divide-y divide-border rounded-lg border border-border px-4">
-        {isSocialProfileMethod ? (
+        {isOnPlatformMethod && (
+          <SummaryRow term="Applying with" description="Your Outfiqe profile and looks" />
+        )}
+        {hasSocialProfile && (
           <SummaryRow
             term="Social profile"
             description={`${MUSE_SOCIAL_PLATFORM_LABELS[values.socialPlatform]}: ${resolvedProfile?.profileUrl ?? values.socialProfile}`}
           />
-        ) : (
+        )}
+        {isOutfitPhotosMethod && (
           <div className="py-3">
             <dt className="text-sm font-medium text-foreground">Outfit photos</dt>
             <dd className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">

@@ -22,7 +22,9 @@ import { ConsentCheckbox } from "./ConsentCheckbox";
 
 const SOCIAL_PLATFORMS = Object.values(MUSE_SOCIAL_PLATFORM);
 
-export const SocialProfileFields = () => {
+type SocialProfileFieldsProps = { isOptional?: boolean };
+
+export const SocialProfileFields = ({ isOptional = false }: SocialProfileFieldsProps) => {
   const { control } = useFormContext<MuseApplicationFormValues>();
   const [socialPlatform, socialProfile] = useWatch({
     control,
@@ -34,11 +36,12 @@ export const SocialProfileFields = () => {
     <section aria-labelledby="muse-social-heading" className="space-y-4">
       <div>
         <h2 id="muse-social-heading" className="font-display text-lg font-bold text-foreground">
-          Your social profile
+          {isOptional ? "Your social profile (optional)" : "Your social profile"}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          This option is for people who regularly create or share fashion content on social media.
-          Make sure your profile is public and has enough fashion posts for our team to review.
+          {isOptional
+            ? "Our team will look at your Outfiqe profile and looks. If you also share fashion content elsewhere, you can add a link to help them know you better."
+            : "This option is for people who regularly create or share fashion content on social media. Make sure your profile is public and has enough fashion posts for our team to review."}
         </p>
       </div>
 
@@ -100,6 +103,11 @@ export const SocialProfileFields = () => {
       />
 
       <div className="space-y-1">
+        {isOptional && (
+          <p className="text-xs text-muted-foreground">
+            If you add a link, please confirm the three statements below.
+          </p>
+        )}
         <ConsentCheckbox name="profileIsPublic" label="My profile is public." />
         <ConsentCheckbox
           name="profileHasFashionContent"

@@ -3,6 +3,7 @@
 import { Button, FormBanner } from "@outfiqe/design-system";
 import { useState } from "react";
 
+import type { MuseApplication } from "../api/museApplicationSchemas";
 import {
   FORM_MODE,
   MUSE_APPLICATION_STATUS,
@@ -13,6 +14,7 @@ import { useMyMuseApplication } from "../hooks/useMyMuseApplication";
 import { formatMuseDate } from "../utils/museApplicationDates";
 import { resolveMuseApplicationView } from "../utils/museApplicationView";
 import { MuseApplicationForm } from "./MuseApplicationForm";
+import { MuseApplicationGate } from "./MuseApplicationGate";
 import { MuseApplicationOutcomeCard } from "./MuseApplicationOutcomeCard";
 import { MuseApplicationSkeleton } from "./MuseApplicationSkeleton";
 import { MuseApplicationStatusCard } from "./MuseApplicationStatusCard";
@@ -20,6 +22,11 @@ import { MuseApplicationStatusCard } from "./MuseApplicationStatusCard";
 type MuseApplicationPageProps = {
   applicant: { id: string; name: string; email: string };
 };
+
+const buildRejectionNotice = (application: MuseApplication | null): string | null =>
+  application?.status === MUSE_APPLICATION_STATUS.REJECTED
+    ? `Your last application wasn't approved.${application.decisionReason ? ` ${application.decisionReason}` : ""} You're welcome to apply again.`
+    : null;
 
 export const MuseApplicationPage = ({ applicant }: MuseApplicationPageProps) => {
   const { data: applicationState, isPending, isError, refetch } = useMyMuseApplication();
@@ -54,6 +61,7 @@ export const MuseApplicationPage = ({ applicant }: MuseApplicationPageProps) => 
             mode={FORM_MODE.EDIT}
             applicant={applicant}
             application={application ?? undefined}
+            allowedMethods={application ? [application.method] : []}
             onApplicationSent={() => setHasJustSentApplication(true)}
           />
         </div>
@@ -106,21 +114,12 @@ export const MuseApplicationPage = ({ applicant }: MuseApplicationPageProps) => 
 
     case MUSE_APPLICATION_VIEW.FORM:
       return (
-        <div className="space-y-6">
-          {application?.status === MUSE_APPLICATION_STATUS.REJECTED && (
-            <FormBanner tone="neutral" className="mb-0">
-              Your last application wasn&apos;t approved.
-              {application.decisionReason && ` ${application.decisionReason}`} You&apos;re welcome
-              to apply again.
-            </FormBanner>
-          )}
-          <MuseApplicationForm
-            key={application?.id ?? "new"}
-            mode={FORM_MODE.CREATE}
-            applicant={applicant}
-            onApplicationSent={() => setHasJustSentApplication(true)}
-          />
-        </div>
+        <MuseApplicationGate
+          key={application?.id ?? "new"}
+          applicant={applicant}
+          rejectionNotice={buildRejectionNotice(application)}
+          onApplicationSent={() => setHasJustSentApplication(true)}
+        />
       );
 
     default:

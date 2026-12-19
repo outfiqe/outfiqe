@@ -147,3 +147,28 @@ describe("hasEnoughOutfitPhotos", () => {
     expect(hasEnoughOutfitPhotos(uploadedPhotoCount)).toBe(expected);
   });
 });
+
+describe("Outfiqe profile method", () => {
+  const onPlatformValues = {
+    ...EMPTY_MUSE_APPLICATION_FORM_VALUES,
+    method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+    introduction: "I style thrifted pieces for friends and family.",
+    whyMuse: "I want to show real people wearing real clothes.",
+    styleInterests: ["minimal" as const],
+    acceptsTerms: true,
+    confirmsAccuracy: true,
+    confirmsContentRights: true,
+    consentsToReview: true,
+  };
+  const schema = MUSE_APPLICATION_FORM_SCHEMA_BY_MODE[FORM_MODE.CREATE];
+
+  it("does not need a social profile", () => {
+    expect(schema.safeParse(onPlatformValues).success).toBe(true);
+  });
+
+  it("asks for the confirmations once a social profile is added", () => {
+    const { success } = schema.safeParse({ ...onPlatformValues, socialProfile: "@ava" });
+
+    expect(success).toBe(false);
+  });
+});

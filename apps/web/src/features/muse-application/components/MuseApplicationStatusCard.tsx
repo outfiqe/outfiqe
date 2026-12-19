@@ -22,7 +22,7 @@ export const MuseApplicationStatusCard = ({
 }: MuseApplicationStatusCardProps) => {
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
   const { method, socialPlatform, socialProfileUrl, images, submittedAt } = application;
-  const isSocialProfileMethod = method === MUSE_APPLICATION_METHOD.SOCIAL_PROFILE;
+  const isOutfitPhotosMethod = method === MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS;
 
   return (
     <div className="space-y-4">
@@ -41,7 +41,10 @@ export const MuseApplicationStatusCard = ({
         </p>
 
         <div className="mt-4 text-sm text-foreground">
-          {isSocialProfileMethod && socialProfileUrl && socialPlatform ? (
+          {method === MUSE_APPLICATION_METHOD.ON_PLATFORM && (
+            <p>Applied with your Outfiqe profile and looks.</p>
+          )}
+          {socialProfileUrl && socialPlatform && (
             <p>
               Social profile ({MUSE_SOCIAL_PLATFORM_LABELS[socialPlatform]}):{" "}
               <a
@@ -53,7 +56,8 @@ export const MuseApplicationStatusCard = ({
                 {socialProfileUrl}
               </a>
             </p>
-          ) : (
+          )}
+          {isOutfitPhotosMethod && (
             <>
               <p>Outfit photos ({images.length})</p>
               <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">

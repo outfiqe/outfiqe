@@ -159,6 +159,69 @@ describe("buildFormValuesFromApplication", () => {
 
 describe("buildInitialFormValues", () => {
   it("starts empty when there is neither an application nor a draft", () => {
-    expect(buildInitialFormValues(undefined, null)).toEqual(EMPTY_MUSE_APPLICATION_FORM_VALUES);
+    expect(
+      buildInitialFormValues(undefined, null, [MUSE_APPLICATION_METHOD.SOCIAL_PROFILE]),
+    ).toEqual(EMPTY_MUSE_APPLICATION_FORM_VALUES);
+  });
+
+  it("starts on the first allowed method when the default one is not allowed", () => {
+    const values = buildInitialFormValues(undefined, null, [MUSE_APPLICATION_METHOD.ON_PLATFORM]);
+
+    expect(values.method).toBe(MUSE_APPLICATION_METHOD.ON_PLATFORM);
+  });
+});
+
+describe("Outfiqe profile applications", () => {
+  const onPlatformValues: MuseApplicationFormValues = {
+    ...completedValues,
+    method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+  };
+
+  it("sends the social profile with its confirmations when one was added", () => {
+    const body = buildCreateMuseApplicationBody(onPlatformValues, []);
+
+    expect(body).toMatchObject({
+      method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+      socialPlatform: "INSTAGRAM",
+      socialProfile: "@ava",
+      profileIsPublic: true,
+      profileHasFashionContent: true,
+      ownsProfile: true,
+    });
+    expect(body).not.toHaveProperty("imageAssetIds");
+  });
+
+  it("leaves every social field out when no profile was added", () => {
+    const body = buildCreateMuseApplicationBody({ ...onPlatformValues, socialProfile: "" }, []);
+
+    expect(body).not.toHaveProperty("socialPlatform");
+    expect(body).not.toHaveProperty("socialProfile");
+    expect(body).not.toHaveProperty("ownsProfile");
+  });
+
+  it("updates only the answers and the social profile, never photos", () => {
+    const body = buildUpdateMuseApplicationBody(onPlatformValues, ["asset-1"]);
+
+    expect(body).toMatchObject({ socialProfile: "@ava", ownsProfile: true });
+    expect(body).not.toHaveProperty("imageAssetIds");
+  });
+
+  it("prefills the confirmations only when the application has a social profile", () => {
+    const withProfile = buildFormValuesFromApplication({
+      ...submittedApplication,
+      method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+      images: [],
+      socialPlatform: "INSTAGRAM",
+      socialProfileUrl: "https://www.instagram.com/ava/",
+    });
+    const withoutProfile = buildFormValuesFromApplication({
+      ...submittedApplication,
+      method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+      images: [],
+    });
+
+    expect(withProfile.ownsProfile).toBe(true);
+    expect(withoutProfile.ownsProfile).toBe(false);
+    expect(withoutProfile.keepsExistingPhotos).toBe(false);
   });
 });

@@ -10,9 +10,23 @@ import type {
   MuseApplication,
   UpdateMuseApplicationBody,
 } from "../api/museApplicationSchemas";
-import { MUSE_APPLICATION_METHOD } from "../constants/museApplication.constants";
+import {
+  MUSE_APPLICATION_METHOD,
+  type MuseApplicationMethodValue,
+} from "../constants/museApplication.constants";
 import type { MuseApplicationFormValues } from "../schemas/museApplicationForm.schema";
 import type { MuseDraft } from "./museDraft";
+
+type CreateOnPlatformSocialFields = Partial<
+  Pick<
+    UpdateMuseApplicationBody,
+    | "socialPlatform"
+    | "socialProfile"
+    | "profileIsPublic"
+    | "profileHasFashionContent"
+    | "ownsProfile"
+  >
+>;
 
 const toOptionalText = (text: string): string | undefined => (text === "" ? undefined : text);
 
@@ -54,16 +68,17 @@ export const buildFormValuesFromDraft = (draft: MuseDraft): MuseApplicationFormV
 export const buildFormValuesFromApplication = (
   application: MuseApplication,
 ): MuseApplicationFormValues => {
-  const isSocialProfileMethod = application.method === MUSE_APPLICATION_METHOD.SOCIAL_PROFILE;
+  const hasSocialProfile = application.socialProfileUrl !== null;
+  const isOutfitPhotosMethod = application.method === MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS;
   return {
     ...EMPTY_MUSE_APPLICATION_FORM_VALUES,
     method: application.method,
     socialPlatform: application.socialPlatform ?? MUSE_SOCIAL_PLATFORM.INSTAGRAM,
     socialProfile: application.socialProfileUrl ?? "",
-    profileIsPublic: isSocialProfileMethod,
-    profileHasFashionContent: isSocialProfileMethod,
-    ownsProfile: isSocialProfileMethod,
-    keepsExistingPhotos: !isSocialProfileMethod,
+    profileIsPublic: hasSocialProfile,
+    profileHasFashionContent: hasSocialProfile,
+    ownsProfile: hasSocialProfile,
+    keepsExistingPhotos: isOutfitPhotosMethod,
     introduction: application.introduction,
     whyMuse: application.whyMuse,
     styleInterests: application.styleInterests.filter(isMuseStyleInterest),
@@ -76,10 +91,29 @@ export const buildFormValuesFromApplication = (
 export const buildInitialFormValues = (
   application: MuseApplication | undefined,
   restoredDraft: MuseDraft | null,
+  allowedMethods: readonly MuseApplicationMethodValue[],
 ): MuseApplicationFormValues => {
   if (application) return buildFormValuesFromApplication(application);
-  if (restoredDraft) return buildFormValuesFromDraft(restoredDraft);
-  return EMPTY_MUSE_APPLICATION_FORM_VALUES;
+  const [preferredMethod = EMPTY_MUSE_APPLICATION_FORM_VALUES.method] = allowedMethods;
+  const startingValues = restoredDraft
+    ? buildFormValuesFromDraft(restoredDraft)
+    : EMPTY_MUSE_APPLICATION_FORM_VALUES;
+  return allowedMethods.includes(startingValues.method)
+    ? startingValues
+    : { ...startingValues, method: preferredMethod };
+};
+
+const buildOptionalSocialProfile = (
+  values: MuseApplicationFormValues,
+): CreateOnPlatformSocialFields => {
+  if (values.socialProfile === "") return {};
+  return {
+    socialPlatform: values.socialPlatform,
+    socialProfile: values.socialProfile,
+    profileIsPublic: true,
+    profileHasFashionContent: true,
+    ownsProfile: true,
+  };
 };
 
 type AnswerFields = Pick<
@@ -121,6 +155,15 @@ export const buildCreateMuseApplicationBody = (
     };
   }
 
+  if (values.method === MUSE_APPLICATION_METHOD.ON_PLATFORM) {
+    return {
+      method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+      ...buildOptionalSocialProfile(values),
+      ...buildAnswerFields(values),
+      ...consents,
+    };
+  }
+
   return {
     method: MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS,
     imageAssetIds: uploadedAssetIds,
@@ -148,6 +191,10 @@ export const buildUpdateMuseApplicationBody = (
       profileHasFashionContent: true,
       ownsProfile: true,
     };
+  }
+
+  if (values.method === MUSE_APPLICATION_METHOD.ON_PLATFORM) {
+    return { ...answerFields, ...buildOptionalSocialProfile(values) };
   }
 
   return values.keepsExistingPhotos

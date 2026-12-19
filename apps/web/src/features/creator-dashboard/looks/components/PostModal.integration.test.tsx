@@ -664,9 +664,9 @@ describe("PostModal", () => {
 
       expect(screen.queryByRole("button", { name: "Tag a product" })).not.toBeInTheDocument();
       expect(screen.getByText(/opens up once you become a muse/)).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Learn how to become a muse" })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: "See your path to muse" })).toHaveAttribute(
         "href",
-        "/for-creators",
+        "/muse/apply",
       );
     });
   });

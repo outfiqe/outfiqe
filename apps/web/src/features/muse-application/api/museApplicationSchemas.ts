@@ -76,6 +76,7 @@ type MuseApplicationConsents = {
 
 type MethodAnswers =
   | ({ method: typeof MUSE_APPLICATION_METHOD.SOCIAL_PROFILE } & SocialProfileAnswers)
+  | ({ method: typeof MUSE_APPLICATION_METHOD.ON_PLATFORM } & Partial<SocialProfileAnswers>)
   | { method: typeof MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS; imageAssetIds: string[] };
 
 export type CreateMuseApplicationBody = MethodAnswers &
@@ -84,3 +85,34 @@ export type CreateMuseApplicationBody = MethodAnswers &
 
 export type UpdateMuseApplicationBody = Partial<MuseApplicationAnswers> &
   Partial<SocialProfileAnswers> & { imageAssetIds?: string[] };
+
+const eligibilityProgressSchema = z.object({
+  current: z.number(),
+  required: z.number(),
+  met: z.boolean(),
+});
+
+export const museEligibilitySchema = z.object({
+  isEligible: z.boolean(),
+  isInvited: z.boolean(),
+  inviteExpiresAt: z.string().nullable(),
+  isAlreadyMuse: z.boolean(),
+  audienceMet: z.boolean(),
+  criteria: z.object({
+    followers: eligibilityProgressSchema,
+    qualifiedViews: eligibilityProgressSchema.extend({ windowDays: z.number() }),
+    accountAge: z.object({
+      currentDays: z.number(),
+      requiredDays: z.number(),
+      met: z.boolean(),
+    }),
+    activeWeeks: eligibilityProgressSchema.extend({ windowWeeks: z.number() }),
+    cleanRecord: z.object({
+      met: z.boolean(),
+      restrictedUntil: z.string().nullable(),
+      lastViolationAt: z.string().nullable(),
+    }),
+  }),
+});
+
+export type MuseEligibility = z.infer<typeof museEligibilitySchema>;

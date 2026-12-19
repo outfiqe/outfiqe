@@ -10,7 +10,11 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 import { AuthStatus, CreatorStatus, UserRole } from "@/features/auth/types";
 import { uploadImagesThroughPipeline } from "@/shared/api/uploadsApi";
 
-import type { MuseApplication, MyMuseApplicationState } from "../api/museApplicationSchemas";
+import type {
+  MuseApplication,
+  MuseEligibility,
+  MyMuseApplicationState,
+} from "../api/museApplicationSchemas";
 import {
   MUSE_APPLICATION_METHOD,
   MUSE_APPLICATION_STATUS,
@@ -34,6 +38,7 @@ const EDITED_INTRODUCTION = "I restyle vintage pieces and share the looks.";
 const WHY_MUSE = "I want to show real people wearing real clothes.";
 const APPLICATIONS_PATH = "/api/muse-applications";
 const MY_APPLICATION_PATH = `${APPLICATIONS_PATH}/me`;
+const ELIGIBILITY_PATH = `${APPLICATIONS_PATH}/eligibility`;
 const AUTOSAVE_WAIT_MS = 3000;
 const OVERSIZED_PHOTO_BYTES = 6 * 1024 * 1024;
 const SUBMIT_DELAY_MS = 300;
@@ -96,7 +101,36 @@ const buildOutfitPhotosOverrides = (
   ...overrides,
 });
 
+const buildEligibility = (overrides: Partial<MuseEligibility> = {}): MuseEligibility => ({
+  isEligible: true,
+  isInvited: true,
+  inviteExpiresAt: "2027-01-20T00:00:00.000Z",
+  isAlreadyMuse: false,
+  audienceMet: true,
+  criteria: {
+    followers: { current: 620, required: 500, met: true },
+    qualifiedViews: { current: 4000, required: 10000, windowDays: 30, met: false },
+    accountAge: { currentDays: 90, requiredDays: 30, met: true },
+    activeWeeks: { current: 5, required: 4, windowWeeks: 8, met: true },
+    cleanRecord: { met: true, restrictedUntil: null, lastViolationAt: null },
+  },
+  ...overrides,
+});
+
+const ELIGIBLE_ONLY = buildEligibility({ isInvited: false, inviteExpiresAt: null });
+const INVITED_ONLY = buildEligibility({
+  isEligible: false,
+  audienceMet: false,
+  criteria: {
+    ...buildEligibility().criteria,
+    followers: { current: 120, required: 500, met: false },
+    activeWeeks: { current: 2, required: 4, windowWeeks: 8, met: false },
+  },
+});
+const CLOSED = buildEligibility({ ...INVITED_ONLY, isInvited: false, inviteExpiresAt: null });
+
 let currentState: MyMuseApplicationState = FORM_STATE;
+let currentEligibility: MuseEligibility = buildEligibility();
 
 const envelope = (responseData: unknown) =>
   HttpResponse.json({ success: true, message: "OK", data: responseData });
@@ -106,9 +140,16 @@ const readJsonBody = async (request: Request): Promise<Record<string, unknown>> 
   return typeof requestBody === "object" && requestBody !== null ? { ...requestBody } : {};
 };
 
-const renderPage = (state: MyMuseApplicationState) => {
+const renderPage = (
+  state: MyMuseApplicationState,
+  eligibility: MuseEligibility = buildEligibility(),
+) => {
   currentState = state;
-  mswServer.use(http.get(MY_APPLICATION_PATH, () => envelope(currentState)));
+  currentEligibility = eligibility;
+  mswServer.use(
+    http.get(MY_APPLICATION_PATH, () => envelope(currentState)),
+    http.get(ELIGIBILITY_PATH, () => envelope(currentEligibility)),
+  );
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -913,5 +954,161 @@ describe("the draft", () => {
     renderPage(FORM_STATE);
 
     expect(await screen.findByLabelText("Tell us about yourself")).toHaveValue("");
+  });
+});
+
+describe("MuseApplicationPage apply gating", () => {
+  it("shows the path to muse and no form when the member has not reached the requirements", async () => {
+    renderPage(FORM_STATE, CLOSED);
+
+    expect(await screen.findByRole("heading", { name: "Your path to muse" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/application opens as soon as you reach the requirements/),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tell us about yourself")).not.toBeInTheDocument();
+    expect(screen.queryByText(/invited to apply/)).not.toBeInTheDocument();
+  });
+
+  it("opens the form with only the Outfiqe profile method and an optional social link when eligible", async () => {
+    renderPage(FORM_STATE, ELIGIBLE_ONLY);
+
+    expect(await screen.findByLabelText("Tell us about yourself")).toBeInTheDocument();
+    expect(screen.getByText(/reached the requirements, so you can apply now/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByText("Your social profile (optional)")).toBeInTheDocument();
+    expect(screen.queryByText("Photos")).not.toBeInTheDocument();
+    expect(screen.queryByText(/invited to apply/)).not.toBeInTheDocument();
+  });
+
+  it("submits an Outfiqe profile application without photos or a social profile", async () => {
+    const user = userEvent.setup();
+    renderPage(FORM_STATE, ELIGIBLE_ONLY);
+    let submittedBody: Record<string, unknown> = {};
+    mswServer.use(
+      http.post(APPLICATIONS_PATH, async ({ request }) => {
+        submittedBody = await readJsonBody(request);
+        return envelope(
+          buildApplication(MUSE_APPLICATION_STATUS.PENDING_REVIEW, {
+            method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+            socialPlatform: null,
+            socialProfileUrl: null,
+          }),
+        );
+      }),
+    );
+    await screen.findByLabelText("Tell us about yourself");
+    await fillSharedAnswers(user);
+    await tickRequiredConsents(user);
+    await clickReview(user);
+    expect(await screen.findByText("Your Outfiqe profile and looks")).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: "Submit application" }));
+
+    expect(
+      await screen.findByText("Applied with your Outfiqe profile and looks."),
+    ).toBeInTheDocument();
+    expect(submittedBody).toMatchObject({ method: MUSE_APPLICATION_METHOD.ON_PLATFORM });
+    expect(submittedBody).not.toHaveProperty("socialProfile");
+    expect(submittedBody).not.toHaveProperty("imageAssetIds");
+  });
+
+  it("includes the social profile in an Outfiqe profile application when one is added", async () => {
+    const user = userEvent.setup();
+    renderPage(FORM_STATE, ELIGIBLE_ONLY);
+    let submittedBody: Record<string, unknown> = {};
+    mswServer.use(
+      http.post(APPLICATIONS_PATH, async ({ request }) => {
+        submittedBody = await readJsonBody(request);
+        return envelope(
+          buildApplication(MUSE_APPLICATION_STATUS.PENDING_REVIEW, {
+            method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+          }),
+        );
+      }),
+    );
+    await screen.findByLabelText("Tell us about yourself");
+    await fillSocialProfile(user);
+    await fillSharedAnswers(user);
+    await tickRequiredConsents(user);
+    await clickReview(user);
+
+    await user.click(await screen.findByRole("button", { name: "Submit application" }));
+
+    await screen.findByText("We're reviewing your application");
+    expect(submittedBody).toMatchObject({
+      method: MUSE_APPLICATION_METHOD.ON_PLATFORM,
+      socialProfile: "@ava.styles",
+      ownsProfile: true,
+    });
+  });
+
+  it("shows the invitation, its expiry and the profile and photo methods for an invited member who has not qualified", async () => {
+    renderPage(FORM_STATE, INVITED_ONLY);
+
+    expect(await screen.findByText("You've been invited to apply.")).toBeInTheDocument();
+    expect(screen.getByText("This invitation is open until 20 January 2027.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your path to muse" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Social profile" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Outfit photos" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Outfiqe profile" })).not.toBeInTheDocument();
+  });
+
+  it("offers every method to a member who is eligible and invited", async () => {
+    renderPage(FORM_STATE, buildEligibility());
+
+    expect(await screen.findByText("You've been invited to apply.")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Outfiqe profile" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Social profile" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Outfit photos" })).toBeInTheDocument();
+  });
+
+  it("tells a member who is already a muse instead of showing the form", async () => {
+    renderPage(FORM_STATE, buildEligibility({ isAlreadyMuse: true }));
+
+    expect(await screen.findByText("You're already a muse")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tell us about yourself")).not.toBeInTheDocument();
+  });
+
+  it("closes the application when the server says the member is not eligible any more", async () => {
+    const user = userEvent.setup();
+    renderPage(FORM_STATE, ELIGIBLE_ONLY);
+    mswServer.use(
+      http.post(APPLICATIONS_PATH, () => {
+        currentEligibility = CLOSED;
+        return HttpResponse.json(
+          { success: false, message: "No", code: "MUSE_NOT_ELIGIBLE" },
+          { status: 403 },
+        );
+      }),
+    );
+    await screen.findByLabelText("Tell us about yourself");
+    await fillSharedAnswers(user);
+    await tickRequiredConsents(user);
+    await clickReview(user);
+
+    await user.click(await screen.findByRole("button", { name: "Submit application" }));
+
+    expect(await screen.findByRole("heading", { name: "Your path to muse" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tell us about yourself")).not.toBeInTheDocument();
+  });
+
+  it("offers a retry when eligibility cannot be loaded", async () => {
+    const user = userEvent.setup();
+    renderPage(FORM_STATE, ELIGIBLE_ONLY);
+    mswServer.use(
+      http.get(
+        ELIGIBILITY_PATH,
+        () =>
+          HttpResponse.json(
+            { success: false, message: "Down", code: "INTERNAL_ERROR" },
+            { status: 500 },
+          ),
+        { once: true },
+      ),
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByLabelText("Tell us about yourself")).toBeInTheDocument();
   });
 });

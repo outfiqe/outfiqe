@@ -7,6 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import type { MuseApplication } from "../api/museApplicationSchemas";
 import {
+  APPLIED_WITH_LABEL,
   FORM_MODE,
   FORM_PHASE,
   type FormMode,
@@ -48,9 +49,11 @@ type MuseApplicationFormProps = {
   mode: FormMode;
   applicant: MuseApplicationApplicant;
   application?: MuseApplication;
+  allowedMethods: readonly MuseApplicationMethodValue[];
   onApplicationSent: () => void;
 };
 
+const SINGLE_METHOD_COUNT = 1;
 const PHOTOS_STILL_UPLOADING_MESSAGE = "Wait for your photos to finish uploading.";
 const MISSING_APPLICATION_MESSAGE = "We couldn't load your application. Please refresh the page.";
 
@@ -58,6 +61,7 @@ export const MuseApplicationForm = ({
   mode,
   applicant,
   application,
+  allowedMethods,
   onApplicationSent,
 }: MuseApplicationFormProps) => {
   const isCreating = mode === FORM_MODE.CREATE;
@@ -78,7 +82,7 @@ export const MuseApplicationForm = ({
 
   const form = useForm<MuseApplicationFormValues>({
     resolver: zodResolver(MUSE_APPLICATION_FORM_SCHEMA_BY_MODE[mode]),
-    defaultValues: buildInitialFormValues(application, restoredDraft),
+    defaultValues: buildInitialFormValues(application, restoredDraft, allowedMethods),
     mode: "onTouched",
   });
 
@@ -87,6 +91,7 @@ export const MuseApplicationForm = ({
     name: ["method", "keepsExistingPhotos"],
   });
   const isOutfitPhotosMethod = method === MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS;
+  const methodOptions = METHOD_OPTIONS.filter(({ value }) => allowedMethods.includes(value));
   const needsNewPhotos = isOutfitPhotosMethod && !keepsExistingPhotos;
 
   useMuseDraftAutosave({
@@ -186,17 +191,17 @@ export const MuseApplicationForm = ({
               </FormBanner>
             )}
 
-            {isCreating ? (
+            {isCreating && methodOptions.length > SINGLE_METHOD_COUNT && (
               <SegmentedControl
                 legend="Apply with"
-                options={METHOD_OPTIONS}
+                options={methodOptions}
                 value={method}
                 onChange={changeMethod}
               />
-            ) : (
+            )}
+            {!isCreating && (
               <p className="text-sm text-muted-foreground">
-                You applied with {isOutfitPhotosMethod ? "outfit photos" : "your social profile"}.
-                This can&apos;t be changed.
+                You applied with {APPLIED_WITH_LABEL[method]}. This can&apos;t be changed.
               </p>
             )}
 
@@ -211,7 +216,7 @@ export const MuseApplicationForm = ({
                 errorMessage={visiblePhotoProblem}
               />
             ) : (
-              <SocialProfileFields />
+              <SocialProfileFields isOptional={method === MUSE_APPLICATION_METHOD.ON_PLATFORM} />
             )}
 
             <AboutYouFields />

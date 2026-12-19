@@ -11,6 +11,7 @@ export type MuseApplicationStatusValue =
   (typeof MUSE_APPLICATION_STATUS)[keyof typeof MUSE_APPLICATION_STATUS];
 
 export const MUSE_APPLICATION_METHOD = {
+  ON_PLATFORM: "ON_PLATFORM",
   SOCIAL_PROFILE: "SOCIAL_PROFILE",
   OUTFIT_PHOTOS: "OUTFIT_PHOTOS",
 } as const;
@@ -36,11 +37,14 @@ export const MUSE_APPLICATION_ERROR_CODE = {
   DUPLICATE_PHOTO: "DUPLICATE_PHOTO",
   STAFF_CANNOT_APPLY: "STAFF_CANNOT_APPLY",
   RATE_LIMITED: "RATE_LIMITED",
+  MUSE_NOT_ELIGIBLE: "MUSE_NOT_ELIGIBLE",
   APPLICATION_NOT_EDITABLE: "APPLICATION_NOT_EDITABLE",
   APPLICATION_NOT_WITHDRAWABLE: "APPLICATION_NOT_WITHDRAWABLE",
 } as const;
 
-export const MUSE_APPLICATION_QUERY_KEY = ["muse-application", "mine"] as const;
+export const MUSE_APPLICATION_QUERY_SCOPE = ["muse-application"] as const;
+export const MUSE_APPLICATION_QUERY_KEY = [...MUSE_APPLICATION_QUERY_SCOPE, "mine"] as const;
+export const MUSE_ELIGIBILITY_QUERY_KEY = [...MUSE_APPLICATION_QUERY_SCOPE, "eligibility"] as const;
 
 export const MUSE_APPLY_PATH = "/muse/apply";
 export const MUSE_DASHBOARD_PATH = "/overview";
@@ -90,10 +94,29 @@ export const MUSE_APPLICATION_VIEW = {
 export type MuseApplicationView =
   (typeof MUSE_APPLICATION_VIEW)[keyof typeof MUSE_APPLICATION_VIEW];
 
-export const METHOD_OPTIONS = [
+export const METHOD_OPTIONS: { value: MuseApplicationMethodValue; label: string }[] = [
+  { value: MUSE_APPLICATION_METHOD.ON_PLATFORM, label: "Outfiqe profile" },
   { value: MUSE_APPLICATION_METHOD.SOCIAL_PROFILE, label: "Social profile" },
   { value: MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS, label: "Outfit photos" },
 ];
+
+export const APPLIED_WITH_LABEL: Record<MuseApplicationMethodValue, string> = {
+  ON_PLATFORM: "your Outfiqe profile",
+  SOCIAL_PROFILE: "your social profile",
+  OUTFIT_PHOTOS: "outfit photos",
+};
+
+export const MUSE_APPLY_ACCESS = {
+  ALREADY_A_MUSE: "ALREADY_A_MUSE",
+  CLOSED: "CLOSED",
+  ELIGIBLE: "ELIGIBLE",
+  INVITED_ONLY: "INVITED_ONLY",
+  ELIGIBLE_AND_INVITED: "ELIGIBLE_AND_INVITED",
+} as const;
+
+export type MuseApplyAccess = (typeof MUSE_APPLY_ACCESS)[keyof typeof MUSE_APPLY_ACCESS];
+
+export const NUMBER_LOCALE = "en-US";
 
 export const PHOTO_UPLOAD_STATUS = {
   UPLOADING: "UPLOADING",

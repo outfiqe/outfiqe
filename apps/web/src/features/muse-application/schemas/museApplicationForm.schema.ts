@@ -89,9 +89,12 @@ export const buildMuseApplicationFormSchema = (mode: FormMode) =>
       marketingOptIn: z.boolean(),
     })
     .superRefine((values, context) => {
-      if (values.method !== MUSE_APPLICATION_METHOD.SOCIAL_PROFILE) return;
+      const isSocialProfileOptional = values.method === MUSE_APPLICATION_METHOD.ON_PLATFORM;
+      const needsSocialProfile = values.method === MUSE_APPLICATION_METHOD.SOCIAL_PROFILE;
+      const hasSocialProfile = values.socialProfile !== "";
+      if (!needsSocialProfile && !(isSocialProfileOptional && hasSocialProfile)) return;
 
-      if (values.socialProfile === "") {
+      if (!hasSocialProfile) {
         context.addIssue({
           code: "custom",
           path: ["socialProfile"],

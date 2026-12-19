@@ -4,6 +4,8 @@ import {
   type CreateMuseApplicationBody,
   type MuseApplication,
   museApplicationSchema,
+  type MuseEligibility,
+  museEligibilitySchema,
   type MyMuseApplicationState,
   myMuseApplicationStateSchema,
   type UpdateMuseApplicationBody,
@@ -11,11 +13,17 @@ import {
 
 const MUSE_APPLICATIONS_PATH = "/muse-applications";
 const MY_APPLICATION_PATH = `${MUSE_APPLICATIONS_PATH}/me`;
+const ELIGIBILITY_PATH = `${MUSE_APPLICATIONS_PATH}/eligibility`;
 
 export const museApplicationApi = {
   async getMine(): Promise<MyMuseApplicationState> {
     const res = await apiClient.get<MyMuseApplicationState>(MY_APPLICATION_PATH);
     return myMuseApplicationStateSchema.parse(res.data);
+  },
+
+  async getEligibility(): Promise<MuseEligibility> {
+    const res = await apiClient.get<MuseEligibility>(ELIGIBILITY_PATH);
+    return museEligibilitySchema.parse(res.data);
   },
 
   async submit(body: CreateMuseApplicationBody): Promise<MuseApplication> {
