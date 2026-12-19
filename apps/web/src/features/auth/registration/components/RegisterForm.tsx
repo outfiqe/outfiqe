@@ -21,6 +21,7 @@ import { useForm } from "react-hook-form";
 import { FormFieldError } from "@/components/FormFieldError";
 import { PasswordInput } from "@/components/PasswordInput";
 import { SignupAgreementField } from "@/features/policies/components/SignupAgreementField";
+import { SHOPPER_SIGNUP_DOCUMENT_TYPES } from "@/features/policies/constants/policyDocuments";
 import { useSignupAgreement } from "@/features/policies/hooks/useSignupAgreement";
 import { useDelayedPending } from "@/shared/hooks/useDelayedPending";
 
@@ -37,7 +38,7 @@ const DEFAULT_OAUTH_REDIRECT = "/profile";
 export const RegisterForm = () => {
   const register = useRegister();
   const showPending = useDelayedPending(register.isPending);
-  const agreement = useSignupAgreement();
+  const agreement = useSignupAgreement(SHOPPER_SIGNUP_DOCUMENT_TYPES);
   const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
   const searchParams = useSearchParams();
   const oauthRedirectAfter =

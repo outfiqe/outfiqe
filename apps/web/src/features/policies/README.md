@@ -24,8 +24,11 @@ Shows published platform documents and collects a person's acceptance of them.
    nothing published it shows the page's built-in text. When the published version can't be
    checked (the API is down or errors) it shows the built-in text under a notice that it may not be
    the latest version, with a "Try again" link that reloads the page.
-2. Register, brand and rider invite and brand application forms show a required checkbox while
-   terms or a privacy policy are published, and send the version ids.
+2. Brand and rider invite and brand application forms show a required checkbox while terms or a
+   privacy policy are published, and send the version ids. The shopper register form shows one
+   checkbox, "I agree to the Terms of Use and the Community Guidelines, and I have read the Privacy
+   Policy", and sends the ids of all three; while no guidelines are published it falls back to the
+   terms and privacy wording.
 3. A signed-in shopper or brand account with something to accept sees a prompt. It can be closed,
    and opens again when an action answers `AGREEMENT_REQUIRED`.
 

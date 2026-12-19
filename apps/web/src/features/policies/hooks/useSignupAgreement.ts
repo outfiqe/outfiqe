@@ -1,5 +1,6 @@
 "use client";
 
+import type { PolicyDocumentType } from "@outfiqe/types";
 import { useState } from "react";
 
 import { SIGNUP_DOCUMENT_TYPES } from "../constants/policyDocuments";
@@ -7,10 +8,12 @@ import { useCurrentPolicies } from "./useCurrentPolicies";
 
 const ACCEPTANCE_MISSING_MESSAGE = "Tick the box to accept before you continue.";
 
-export const useSignupAgreement = () => {
+export const useSignupAgreement = (
+  documentTypes: readonly PolicyDocumentType[] = SIGNUP_DOCUMENT_TYPES,
+) => {
   const { data: currentVersions = [], refetch } = useCurrentPolicies();
   const documents = currentVersions.filter(({ documentType }) =>
-    SIGNUP_DOCUMENT_TYPES.includes(documentType),
+    documentTypes.includes(documentType),
   );
   const documentsKey = documents.map(({ id }) => id).join(",");
   const [acceptedKey, setAcceptedKey] = useState("");
