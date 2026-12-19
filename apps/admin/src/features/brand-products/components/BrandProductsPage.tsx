@@ -45,6 +45,7 @@ const BrandProductsPageContent = () => {
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const search = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS).trim();
   const { can } = useBrandWorkspaceAccess();
+  const canCreateProducts = can(BRAND_PERMISSION.PRODUCTS_CREATE);
   const canEditProducts = can(BRAND_PERMISSION.PRODUCTS_EDIT);
   const canManageStock = can(BRAND_PERMISSION.STOCK_MANAGE);
   const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
@@ -143,7 +144,7 @@ const BrandProductsPageContent = () => {
         title="Products"
         description="Your catalogue. Add products, edit details and photos, and keep stock up to date."
         actions={
-          canEditProducts ? (
+          canCreateProducts ? (
             <Button onClick={() => setIsAddingProduct(true)}>New product</Button>
           ) : undefined
         }
@@ -169,7 +170,7 @@ const BrandProductsPageContent = () => {
               <p className="p-6 text-sm text-muted-foreground">
                 {search
                   ? `No products match "${search}".`
-                  : `No products yet.${canEditProducts ? " Add your first one with New product." : ""}`}
+                  : `No products yet.${canCreateProducts ? " Add your first one with New product." : ""}`}
               </p>
             }
           />

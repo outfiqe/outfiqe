@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import { prisma } from "#db/prisma.js";
 import { disconnectRedis, redis } from "#redis/redis.client.js";
 
+import { releaseWorkerSlot } from "./worker-slot.js";
+
 beforeAll(async () => {
   await resetDatabase();
   await resetEphemeralRedisState();
@@ -16,6 +18,7 @@ afterEach(async () => {
 afterAll(async () => {
   await prisma.$disconnect();
   await disconnectRedis();
+  await releaseWorkerSlot();
 });
 
 const REFERENCE_DATA_TABLES = ["_prisma_migrations", "locations"];

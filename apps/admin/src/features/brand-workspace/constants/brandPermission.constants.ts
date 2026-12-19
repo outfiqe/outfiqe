@@ -1,6 +1,7 @@
 export const BRAND_PERMISSION = {
   OVERVIEW_VIEW: "overview:view",
   PRODUCTS_VIEW: "products:view",
+  PRODUCTS_CREATE: "products:create",
   PRODUCTS_EDIT: "products:edit",
   PRICES_MANAGE: "prices:manage",
   STOCK_MANAGE: "stock:manage",

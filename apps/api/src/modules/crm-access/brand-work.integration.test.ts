@@ -23,13 +23,15 @@ import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { SELF_DEALING_ATTEMPT } from "#modules/brand-activity/brand-activity.constants.js";
 import { productDiscountService } from "#modules/products/discounts/discount.service.js";
 import { redis } from "#redis/redis.client.js";
+import { giveBrandBusinessDetails } from "#test/integration/brand-compliance-fixtures.js";
 import {
   createBrand,
   createBrandOwner,
   seedOrganization,
 } from "#test/integration/crm-access-fixtures.js";
+import { makeBrandPickupReady } from "#test/integration/hub-fixtures.js";
 import { createBuyer } from "#test/integration/order-fixtures.js";
-import { ensureProductType } from "#test/integration/product-fixtures.js";
+import { createSizeStandard, ensureProductType } from "#test/integration/product-fixtures.js";
 import { createRefundableOrder } from "#test/integration/refund-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -100,6 +102,9 @@ const addStaffMember = async (
 
 type HttpMethod = "get" | "post" | "patch";
 
+const NEW_PRODUCT_PRICE = 3_200;
+const NEW_PRODUCT_OPENING_STOCK = 4;
+
 const inWorkspace = (
   workspace: BrandWorkspace,
   method: HttpMethod,
@@ -117,6 +122,24 @@ const onMainSite = (method: HttpMethod, path: string, userId: string, role: User
     [method](path)
     .set("Host", MAIN_SITE_HOST)
     .set("Authorization", bearerFor(userId, role));
+
+const postNewProduct = async (workspace: BrandWorkspace, staffUserId: string) => {
+  await ensureProductType();
+  await giveBrandBusinessDetails(workspace.brand.id);
+  await makeBrandPickupReady(workspace.brand.id);
+  const { sizeStandardId, standardLabelId } = await createSizeStandard(workspace.brand.id);
+  const category = await prisma.category.create({
+    data: { slug: `work-cat-${randomUUID().slice(0, 8)}`, name: "Workspace Category" },
+  });
+  return inWorkspace(workspace, "post", "/api/products", staffUserId).send({
+    name: "Staff Created Jacket",
+    price: NEW_PRODUCT_PRICE,
+    type: "tops",
+    categories: [category.slug],
+    sizeStandardId,
+    sizes: [{ standardLabelId, stock: NEW_PRODUCT_OPENING_STOCK }],
+  });
+};
 
 const deniedEntriesFor = (brandId: string, userId: string) =>
   prisma.brandActivityLog.findMany({
@@ -254,6 +277,43 @@ describe("brand work inside the workspace", () => {
     expect(response.status).toBe(FORBIDDEN_STATUS);
     const [entry] = await deniedEntriesFor(workspace.brand.id, staff.id);
     expect(entry?.attemptedPermission).toBe(BrandPermission.ORDERS_VIEW);
+  });
+
+  it("lets staff with only the create permission add a product but not edit one", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [
+      BrandPermission.PRODUCTS_VIEW,
+      BrandPermission.PRODUCTS_CREATE,
+    ]);
+    const existingProduct = await createApprovedProduct(workspace.brand.id);
+
+    const creation = await postNewProduct(workspace, staff.id);
+    const update = await inWorkspace(
+      workspace,
+      "patch",
+      `/api/products/${existingProduct.id}`,
+      staff.id,
+    ).send({ name: "Renamed Kurta" });
+
+    expect(creation.status).toBe(CREATED_STATUS);
+    expect(update.status).toBe(FORBIDDEN_STATUS);
+    expect(update.body.code).toBe(PERMISSION_DENIED_CODE);
+  });
+
+  it("refuses to create a product for staff who can edit but not create", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [
+      BrandPermission.PRODUCTS_VIEW,
+      BrandPermission.PRODUCTS_EDIT,
+    ]);
+
+    const creation = await postNewProduct(workspace, staff.id);
+
+    expect(creation.status).toBe(FORBIDDEN_STATUS);
+    expect(creation.body.code).toBe(PERMISSION_DENIED_CODE);
+    const [entry] = await deniedEntriesFor(workspace.brand.id, staff.id);
+    expect(entry?.attemptedPermission).toBe(BrandPermission.PRODUCTS_CREATE);
+    expect(await prisma.product.count({ where: { brandId: workspace.brand.id } })).toBe(0);
   });
 
   it("asks for the price permission only when the price changes", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { getNextCursorPageParam } from "@outfiqe/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 
@@ -21,6 +22,7 @@ export const usePrefetchTagReviewQueue = () => {
         queryKey: [TAG_REVIEW_QUEUE_KEY, status],
         queryFn: ({ pageParam }) => tagReviewApi.listQueue(status, pageParam),
         initialPageParam: undefined as string | undefined,
+        getNextPageParam: getNextCursorPageParam,
       });
     },
     [queryClient, isAuthenticated],

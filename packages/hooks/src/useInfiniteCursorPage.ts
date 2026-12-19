@@ -1,9 +1,10 @@
 "use client";
 
+import { type CursorPage, getNextCursorPageParam } from "@outfiqe/utils";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-export type CursorPage = { nextCursor: string | null };
+export type { CursorPage };
 
 type Cursor = string | undefined;
 
@@ -35,7 +36,7 @@ export const useInfiniteCursorPage = <T extends CursorPage>(
     queryKey,
     queryFn: ({ pageParam }) => fetchPage(pageParam),
     initialPageParam: undefined as Cursor,
-    getNextPageParam: (lastPage) => lastPage?.nextCursor ?? undefined,
+    getNextPageParam: getNextCursorPageParam,
     select: dropEmptyPages,
     enabled,
     refetchOnMount: revalidateStalePersistedCacheOnMount ? "always" : undefined,

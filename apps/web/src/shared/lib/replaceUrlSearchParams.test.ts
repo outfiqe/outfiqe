@@ -25,6 +25,15 @@ describe("replaceUrlSearchParams", () => {
     replaceStateSpy.mockRestore();
   });
 
+  it("leaves history alone when the query would not change", () => {
+    const replaceStateSpy = vi.spyOn(window.history, "replaceState");
+
+    replaceUrlSearchParams((params) => params.set("tab", "builds"));
+
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+    replaceStateSpy.mockRestore();
+  });
+
   it("drops the question mark when no params are left", () => {
     replaceUrlSearchParams((params) => params.delete("tab"));
 

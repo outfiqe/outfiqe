@@ -13,13 +13,14 @@
     "@outfiqe/client": "workspace:*",
     "@outfiqe/design-system": "workspace:*",
     "@outfiqe/types": "workspace:*",
-    "@tanstack/react-query": "^5.102.8",
-    "socket.io-client": "^4.8.3"
+    "@outfiqe/utils": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
+    "socket.io-client": "^4.8.4"
   },
   "peerDependencies": {
-    "react": "^19.2.8"
+    "react": "^19.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18"
+    "@types/react": "^19.3.4"
   }
 }

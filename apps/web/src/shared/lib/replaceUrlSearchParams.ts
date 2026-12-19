@@ -1,13 +1,12 @@
 const STATE_THAT_LETS_NEXT_SYNC_THE_URL = null;
 
 export const replaceUrlSearchParams = (updateSearchParams: (params: URLSearchParams) => void) => {
-  const nextParams = new URLSearchParams(window.location.search);
+  const { pathname, search, hash } = window.location;
+  const nextParams = new URLSearchParams(search);
   updateSearchParams(nextParams);
-  const { pathname, hash } = window.location;
   const nextSearch = nextParams.toString();
-  window.history.replaceState(
-    STATE_THAT_LETS_NEXT_SYNC_THE_URL,
-    "",
-    `${pathname}${nextSearch ? `?${nextSearch}` : ""}${hash}`,
-  );
+  const nextUrl = `${pathname}${nextSearch ? `?${nextSearch}` : ""}${hash}`;
+  const isUrlUnchanged = nextUrl === `${pathname}${search}${hash}`;
+  if (isUrlUnchanged) return;
+  window.history.replaceState(STATE_THAT_LETS_NEXT_SYNC_THE_URL, "", nextUrl);
 };

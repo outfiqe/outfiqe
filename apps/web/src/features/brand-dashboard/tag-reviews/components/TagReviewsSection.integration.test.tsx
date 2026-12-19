@@ -93,6 +93,7 @@ beforeEach(() => {
   vi.mocked(useSearchParams).mockImplementation(
     () => currentSearchParams as ReturnType<typeof useSearchParams>,
   );
+  window.history.replaceState(null, "", "/");
   replaceStateSpy = vi.spyOn(window.history, "replaceState");
 });
 

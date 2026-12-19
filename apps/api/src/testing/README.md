@@ -24,9 +24,14 @@ any one module, so they live here instead of being duplicated into every integra
   clones it into one `outfiqe_test_db_wN` per worker with `CREATE DATABASE ... TEMPLATE` and flushes
   each worker's Redis logical database. Runs exactly once for the whole test run, in vitest's main
   process — not once per test file (see rationale below). Its teardown drops the per-worker clones.
-- `integration/per-worker-env.ts` — the first `setupFiles` entry, ahead of `setup.ts`: rewrites
-  `process.env.DATABASE_URL` and `process.env.REDIS_URL` to this worker's own clone before any app
-  module (and therefore `#config/env.config.ts`) is imported.
+- `integration/per-worker-env.ts` — the first `setupFiles` entry, ahead of `setup.ts`: claims a free
+  worker database through `worker-slot.ts`, then rewrites `process.env.DATABASE_URL` and
+  `process.env.REDIS_URL` to that clone before any app module (and therefore
+  `#config/env.config.ts`) is imported.
+- `integration/worker-slot.ts` — `claimWorkerSlot()` takes a Postgres advisory lock inside one
+  `outfiqe_test_db_wN` (trying vitest's `VITEST_POOL_ID` first, then the others, waiting until one
+  is free) and holds it on its own connection; `releaseWorkerSlot()` drops it in `setup.ts`'s
+  `afterAll`, after the Prisma and Redis clients have disconnected.
 - `integration/setup.ts` — the second `setupFiles` entry: truncates every table except the `locations` reference data and clears any
   accumulated Redis rate-limit/lockout counters before each test file's first test and after every
   test, and disconnects Prisma/Redis after the suite. Now operating on this worker's private database and Redis logical database.
@@ -149,8 +154,15 @@ full_page_writes=off -c wal_level=minimal` with a `tmpfs` mount at `/var/lib/pos
   `setup.ts` pulls in the Prisma and Redis clients transitively — so the rewrite to the per-worker
   clone has to land before that first import. vitest runs `setupFiles` in array order, each fully
   evaluated before the next, and `process.env` mutations persist for the life of the worker process
-  across vitest's per-file module-registry resets, so a one-time sentinel (`INTEGRATION_WORKER_ROUTED`)
-  keeps the rewrite from compounding (`_w1_w1`) when `setupFiles` re-run for the next file.
+  across vitest's per-file module-registry resets, so the original URLs are kept in
+  `INTEGRATION_BASE_DATABASE_URL` / `INTEGRATION_BASE_REDIS_URL` and every rewrite starts from them
+  rather than compounding (`_w1_w1`) when `setupFiles` re-run for the next file.
+- **A worker claims its database with an advisory lock instead of trusting `VITEST_POOL_ID` alone.**
+  Vitest frees a pool id as soon as a file finishes, without waiting for that worker process to
+  exit, and its id bookkeeping can hand the same id to two live workers (seen when the unit and
+  integration groups run in one `vitest run --coverage`). Two workers on one clone truncate each
+  other's rows mid-test, which shows up as deadlocks and foreign key errors across dozens of
+  unrelated files. The lock makes a second worker wait for, or move to, a different clone.
 - **`vitest.config.ts`'s integration `env` block explicitly overrides `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`,
   `ESEWA_SECRET_KEY`, and `KHALTI_SECRET_KEY` to safe sandbox values, and this has to be an explicit
   override, not just omitting them.** `#config/env.config.ts` does `import "dotenv/config"` on every

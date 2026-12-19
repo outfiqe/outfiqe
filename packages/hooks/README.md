@@ -26,7 +26,7 @@ fetch/mutate/socket-sync logic.
 - `useInfiniteCursorPage.ts` — generic cursor-paginated `useInfiniteQuery` wrapper any
   cursor-shaped list endpoint can build on. A `select` strips any `null`/`undefined` page out of
   `data.pages` before consumers see it — a page can be null when an API client resolves a 5xx to
-  `null` instead of throwing (see the `getNextPageParam` `?.`), or when a failed server-side
+  `null` instead of throwing (see the `?.` in `getNextCursorPageParam` from `@outfiqe/utils`, which the web app's server-side prefetches also use), or when a failed server-side
   prefetch (a `*Server` fn that `catch`es to `null`) still gets dehydrated into the client cache.
   Without the filter, every `data.pages.flatMap((page) => page.something)` call site — and there
   are ~20 — crashes on `Cannot read properties of null`. The `select` is `useCallback`-wrapped so
