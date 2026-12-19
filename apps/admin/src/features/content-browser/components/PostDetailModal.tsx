@@ -1,8 +1,7 @@
 import { Badge, Button, Modal } from "@outfiqe/design-system";
-import { formatDate, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
+import { formatDate, LOOK_CATEGORY_LABEL, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 
 import {
-  LOOK_CATEGORY_LABEL,
   LOOK_DISCOVERY_STATUS_LABEL,
   LOOK_DISCOVERY_STATUS_TONE,
 } from "@/lib/lookDiscovery.constants";

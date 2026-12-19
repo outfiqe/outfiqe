@@ -1,7 +1,7 @@
-import { POST_LAYOUT_VALUES } from "@outfiqe/utils";
+import { LOOK_CATEGORY_VALUES, POST_LAYOUT_VALUES } from "@outfiqe/utils";
 import { z } from "zod";
 
-import { LOOK_CATEGORY_VALUES, LOOK_DISCOVERY_STATUS_VALUES } from "@/lib/lookDiscovery.constants";
+import { LOOK_DISCOVERY_STATUS_VALUES } from "@/lib/lookDiscovery.constants";
 
 export const lookDiscoveryStatusSchema = z.enum(LOOK_DISCOVERY_STATUS_VALUES);
 export type LookDiscoveryStatusValue = z.infer<typeof lookDiscoveryStatusSchema>;
