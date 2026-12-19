@@ -1,3 +1,4 @@
+import { getNextCursorPageParam } from "@outfiqe/utils";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { type ReactNode, Suspense } from "react";
@@ -56,6 +57,7 @@ const PrefetchedExploreFeed = async ({ feedTab, loadingState }: PrefetchedExplor
         queryKey: buildExploreFeedQueryKey(feedTab),
         queryFn: () => getExploreFeedFirstPageServer(feedTab),
         initialPageParam: undefined,
+        getNextPageParam: getNextCursorPageParam,
       })
       .catch(() => undefined);
   }

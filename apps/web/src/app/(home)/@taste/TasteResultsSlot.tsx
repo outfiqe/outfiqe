@@ -1,3 +1,4 @@
+import { getNextCursorPageParam } from "@outfiqe/utils";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { cookies } from "next/headers";
 
@@ -69,6 +70,7 @@ export const TasteResultsSlot = async ({ categorySlug, typeId }: TasteResultsSlo
             return firstPage;
           },
           initialPageParam: undefined,
+          getNextPageParam: getNextCursorPageParam,
         })
       : Promise.resolve(),
   ]);
