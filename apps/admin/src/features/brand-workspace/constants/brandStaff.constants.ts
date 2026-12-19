@@ -21,7 +21,11 @@ export const BRAND_PERMISSION_AREAS: readonly BrandPermissionArea[] = [
     id: "products",
     label: "Products",
     description: "Browse the catalogue, and add or edit products, photos and sizes.",
-    permissionKeys: [BRAND_PERMISSION.PRODUCTS_VIEW, BRAND_PERMISSION.PRODUCTS_EDIT],
+    permissionKeys: [
+      BRAND_PERMISSION.PRODUCTS_VIEW,
+      BRAND_PERMISSION.PRODUCTS_CREATE,
+      BRAND_PERMISSION.PRODUCTS_EDIT,
+    ],
   },
   {
     id: "prices",

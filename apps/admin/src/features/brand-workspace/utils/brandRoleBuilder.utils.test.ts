@@ -14,6 +14,7 @@ describe("groupBrandPermissionAreas", () => {
     const groups = groupBrandPermissionAreas([
       permission("orders:handle"),
       permission("products:edit"),
+      permission("products:create"),
       permission("products:view"),
       permission("orders:view"),
     ]);
@@ -21,6 +22,7 @@ describe("groupBrandPermissionAreas", () => {
     expect(groups.map(({ area }) => area.label)).toEqual(["Products", "Orders"]);
     expect(groups[0]?.permissions.map(({ key }) => key)).toEqual([
       "products:view",
+      "products:create",
       "products:edit",
     ]);
     expect(groups[1]?.permissions.map(({ key }) => key)).toEqual(["orders:view", "orders:handle"]);
