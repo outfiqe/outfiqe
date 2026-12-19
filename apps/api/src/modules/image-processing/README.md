@@ -134,6 +134,17 @@ retrying dead-lettered ones; anyone able to reach it can see job payloads (inclu
 `ownerId`/`checksum`), which is why it isn't just "internal-only by convention" but actually
 auth-gated the same way every other admin-only surface in this codebase is.
 
+## Perceptual hash
+
+`image-processing.perceptual-hash.ts` computes a 64-bit difference hash (dHash) for every upload in
+`submitUpload`, from the buffer that was just read for validation: auto-rotated, grayscale, resized
+to 9x8, one bit per row for "left pixel brighter than right neighbour". It is stored as a signed
+`BIGINT` in `perceptual_hash` so Postgres can XOR two hashes and `bit_count` the result. The
+pipeline has no per-feature asset kind, so every upload is hashed; only creator looks read the
+hash (duplicate-image check in `../creator-looks`). A hashing failure is logged and leaves the hash
+null; the upload still succeeds. Assets uploaded before this feature, and a re-upload that reuses
+an existing asset by checksum, keep whatever hash they already have.
+
 ## Not yet built (known gaps)
 
 - **Small-image waste.** Avatars render at 18–112px but the pipeline's smallest variant is 320px,

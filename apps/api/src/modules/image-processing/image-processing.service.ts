@@ -5,6 +5,7 @@ import logger from "#lib/winston.utils.js";
 import { describeError } from "#redis/redis.utils.js";
 
 import { imageProcessingErrors } from "./image-processing.errors.js";
+import { computePerceptualHash } from "./image-processing.perceptual-hash.js";
 import { enqueueImageProcessingJob } from "./image-processing.queue.js";
 import {
   type AssetShapeRow,
@@ -41,6 +42,15 @@ const discardTempUpload = async (tempStorageKey: string): Promise<void> => {
   });
 };
 
+const computePerceptualHashOrNull = async (imageBuffer: Buffer): Promise<bigint | null> => {
+  try {
+    return await computePerceptualHash(imageBuffer);
+  } catch (hashError) {
+    logger.warn(`Perceptual hash was not computed: ${describeError(hashError)}`);
+    return null;
+  }
+};
+
 export const imageProcessingService = {
   assertImageReadable: readImagePixelSize,
 
@@ -63,6 +73,7 @@ export const imageProcessingService = {
     }
 
     const priorityTier = resolvePriorityTier(uploader);
+    const perceptualHash = await computePerceptualHashOrNull(uploadedBuffer);
     const asset = await imageProcessingRepository.create({
       ownerId,
       checksum,
@@ -71,6 +82,7 @@ export const imageProcessingService = {
       qualityTier,
       size,
       sourceUrl,
+      perceptualHash,
     });
 
     await enqueueImageProcessingJob({

@@ -1,3 +1,5 @@
+import { subDays } from "date-fns/subDays";
+
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { UserRole } from "#generated/prisma/enums.js";
 import { LookDiscoveryStatus, PostLayout, TagReviewStatus } from "#generated/prisma/enums.js";
@@ -6,6 +8,7 @@ import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { isApprovedCreator } from "#lib/creator-guard.utils.js";
 import { extractHashtags } from "#lib/hashtags.utils.js";
 import { requireCanPublish } from "#lib/publish-guard.utils.js";
+import logger from "#lib/winston.utils.js";
 import type { AssetShapeRow } from "#modules/image-processing/image-processing.repository.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
@@ -15,10 +18,14 @@ import { productRepository } from "#modules/products/product.repository.js";
 import { productService } from "#modules/products/product.service.js";
 import type { ProductRecord } from "#modules/products/product.types.js";
 import { userRepository } from "#modules/users/user.repository.js";
+import { describeError } from "#redis/redis.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { creatorLookCommentService } from "./comments/comment.service.js";
-import { POSTING_QUOTA_WINDOW_MS } from "./creator-look.constants.js";
+import {
+  DUPLICATE_IMAGE_LOOKBACK_DAYS,
+  POSTING_QUOTA_WINDOW_MS,
+} from "./creator-look.constants.js";
 import { creatorLookErrors } from "./creator-look.errors.js";
 import { isPlatformModerator } from "./creator-look.guards.js";
 import { creatorLookRepository } from "./creator-look.repository.js";
@@ -81,6 +88,23 @@ const assertWithinPostingQuota = async ({
   const postsInWindow = await creatorLookRepository.countPostedSince(userId, windowStart);
   const quota = resolvePostsPerWindowQuota({ isApprovedMuse, accountCreatedAt, now });
   if (postsInWindow >= quota) throw creatorLookErrors.postingQuotaReached();
+};
+
+const findDuplicateLookIdOrNull = async (
+  creatorId: string,
+  imageAssetIds: (string | null)[] | undefined,
+  now: Date,
+): Promise<string | null> => {
+  try {
+    return await creatorLookRepository.findLookWithDuplicateImage({
+      creatorId,
+      imageAssetIds: (imageAssetIds ?? []).filter((assetId): assetId is string => assetId !== null),
+      since: subDays(now, DUPLICATE_IMAGE_LOOKBACK_DAYS),
+    });
+  } catch (duplicateCheckError) {
+    logger.error(`Duplicate image check failed: ${describeError(duplicateCheckError)}`);
+    return null;
+  }
 };
 
 const requireApprovedProducts = async (
@@ -222,12 +246,15 @@ export const creatorLookService = {
 
     const resolvedTags = await resolveTagReviewForProducts(userId, productIds, productsById);
 
-    const discoveryStatus = resolveInitialDiscoveryStatus({
-      isApprovedMuse,
-      accountCreatedAt: user.createdAt,
-      postingRestrictedUntil: user.postingRestrictedUntil,
-      now,
-    });
+    const duplicateOfLookId = await findDuplicateLookIdOrNull(userId, imageAssetIds, now);
+    const discoveryStatus = duplicateOfLookId
+      ? LookDiscoveryStatus.HELD_REVIEW
+      : resolveInitialDiscoveryStatus({
+          isApprovedMuse,
+          accountCreatedAt: user.createdAt,
+          postingRestrictedUntil: user.postingRestrictedUntil,
+          now,
+        });
 
     const look = await creatorLookRepository.create({
       creatorId: userId,
@@ -239,6 +266,7 @@ export const creatorLookService = {
       category,
       discoveryStatus,
       discoveryHeldAt: discoveryStatus === LookDiscoveryStatus.ELIGIBLE ? null : now,
+      duplicateOfLookId,
       taggedProducts: taggedProducts.map((tag) => ({
         ...tag,
         ...toResolvedTagReview(resolvedTags.get(tag.productId)),

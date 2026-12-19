@@ -104,6 +104,18 @@ export const platformSuspensionsRepository = {
     return count > 0;
   },
 
+  async clearPostingRestriction(
+    userId: string,
+    now: Date,
+    client: DbClient = prisma,
+  ): Promise<boolean> {
+    const { count } = await client.user.updateMany({
+      where: { id: userId, postingRestrictedUntil: { gt: now } },
+      data: { postingRestrictedUntil: null },
+    });
+    return count > 0;
+  },
+
   async findExpiredSuspendedUserIds(now: Date, client: DbClient = prisma): Promise<string[]> {
     const rows = await client.user.findMany({
       where: { accountStatus: AccountStatus.SUSPENDED, suspensionExpiresAt: { lte: now } },

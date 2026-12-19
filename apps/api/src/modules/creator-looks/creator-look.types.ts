@@ -55,8 +55,21 @@ export type CreateCreatorLookInput = {
   category: LookCategory;
   discoveryStatus: LookDiscoveryStatus;
   discoveryHeldAt: Date | null;
+  duplicateOfLookId: string | null;
   taggedProducts: TaggedProductCreateInput[];
   hashtags: string[];
+};
+
+export type LookAuthorStanding = {
+  accountCreatedAt: Date;
+  postingRestrictedUntil: Date | null;
+  isApprovedMuse: boolean;
+};
+
+export type FindDuplicateLookInput = {
+  creatorId: string;
+  imageAssetIds: string[];
+  since: Date;
 };
 
 export type UpdateCreatorLookInput = {

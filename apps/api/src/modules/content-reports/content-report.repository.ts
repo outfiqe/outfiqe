@@ -18,9 +18,11 @@ import {
   NEXT_PAGE_PROBE_ROWS,
 } from "#lib/pagination.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { creatorLookRepository } from "#modules/creator-looks/creator-look.repository.js";
 import { moderationRecordRepository } from "#modules/moderation-records/moderation-record.repository.js";
 import type { DbClient } from "#types/db.types.js";
 
+import { REPORTS_BEFORE_REVIEW_HOLD } from "./content-report.constants.js";
 import type {
   ContentReportListItem,
   ContentReportPage,
@@ -31,6 +33,7 @@ import type {
 } from "./content-report.types.js";
 
 const NO_ROWS_UPDATED = 0;
+const NO_REPORTERS = 0;
 
 type ReportCursor = { c: string; i: string };
 
@@ -47,6 +50,7 @@ const lookTargetSelect = {
   id: true,
   imageUrl: true,
   caption: true,
+  discoveryStatus: true,
   deletedAt: true,
   creator: { select: { id: true, name: true, handle: true, contentFlagCount: true } },
 } as const;
@@ -77,6 +81,7 @@ const hydrateLookTargets = async (
         outfitId: null,
         productId: null,
         imageUrl: row.imageUrl,
+        discoveryStatus: row.discoveryStatus,
         snippet: row.caption ?? "",
         isRemoved: row.deletedAt !== null,
         author: row.creator,
@@ -103,6 +108,7 @@ const hydrateCommentTargets = async (
         outfitId: null,
         productId: null,
         imageUrl: null,
+        discoveryStatus: null,
         snippet: row.body,
         isRemoved: row.deletedAt !== null,
         author: row.user,
@@ -157,6 +163,7 @@ const hydrateBuildTargets = async (
             outfitId: row.id,
             productId: null,
             imageUrl: firstItem?.product.imageUrl ?? null,
+            discoveryStatus: null,
             snippet: row.title ?? "",
             isRemoved: row.removedAt !== null,
             author: owner.user,
@@ -191,6 +198,7 @@ const hydrateBuildCommentTargets = async (
         outfitId: row.outfitId,
         productId: null,
         imageUrl: null,
+        discoveryStatus: null,
         snippet: row.body,
         isRemoved: row.deletedAt !== null,
         author: row.user,
@@ -226,6 +234,7 @@ const hydratePhotoTargets = async (
                 outfitId: row.outfitId,
                 productId: null,
                 imageUrl: row.imageUrl,
+                discoveryStatus: null,
                 snippet: "",
                 isRemoved: row.status === OutfitPhotoStatus.REMOVED,
                 author: row.uploader,
@@ -262,6 +271,7 @@ const hydrateProductTargets = async (
         outfitId: null,
         productId: row.id,
         imageUrl: row.imageUrl,
+        discoveryStatus: null,
         snippet: row.name,
         isRemoved: row.deletedAt !== null || row.status !== ProductStatus.APPROVED,
         author: { id: row.brand.id, name: row.brand.name, handle: null, contentFlagCount: 0 },
@@ -329,6 +339,7 @@ const toContentReportListItem = (
   targetId: row.targetId,
   reason: row.reason,
   note: row.note,
+  source: row.source,
   status: row.status,
   createdAt: row.createdAt,
   resolvedAt: row.resolvedAt,
@@ -400,8 +411,39 @@ export const contentReportRepository = {
     }
   },
 
+  async countDistinctOpenReporters(
+    targetType: ContentReportTarget,
+    targetId: string,
+    client: DbClient = prisma,
+  ): Promise<number> {
+    const [countRow] = await client.$queryRaw<{ reporterCount: number }[]>`
+      SELECT COUNT(DISTINCT COALESCE(reported_by_id::text, reporter_ip_hash))::int AS "reporterCount"
+      FROM content_reports
+      WHERE target_type = ${targetType}::"ContentReportTarget"
+        AND target_id = ${targetId}::uuid
+        AND status = ${ContentReportStatus.OPEN}::"ContentReportStatus"
+    `;
+    return countRow?.reporterCount ?? NO_REPORTERS;
+  },
+
   async create(data: CreateContentReportData): Promise<{ id: string }> {
-    return prisma.contentReport.create({ data, select: { id: true } });
+    if (data.targetType !== ContentReportTarget.CREATOR_LOOK) {
+      return prisma.contentReport.create({ data, select: { id: true } });
+    }
+
+    return prisma.$transaction(async (tx) => {
+      await creatorLookRepository.lockForDiscoveryChange(data.targetId, tx);
+      const report = await tx.contentReport.create({ data, select: { id: true } });
+      const reporterCount = await contentReportRepository.countDistinctOpenReporters(
+        data.targetType,
+        data.targetId,
+        tx,
+      );
+      if (reporterCount >= REPORTS_BEFORE_REVIEW_HOLD) {
+        await creatorLookRepository.holdForReview(data.targetId, new Date(), tx);
+      }
+      return report;
+    });
   },
 
   incrementUserFlagCount(userId: string, client: DbClient = prisma): Promise<unknown> {

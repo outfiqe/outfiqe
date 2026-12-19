@@ -11,6 +11,7 @@ import {
   NEW_ACCOUNT_POSTS_PER_WINDOW,
 } from "./creator-look.constants.js";
 import {
+  buildDuplicateImageReportNote,
   isPhotoShapeMatchingLayout,
   listNewPhotos,
   resolveInitialDiscoveryStatus,
@@ -363,5 +364,11 @@ describe("resolveInitialDiscoveryStatus", () => {
         now: NOW,
       }),
     ).toBe(LookDiscoveryStatus.ELIGIBLE);
+  });
+});
+
+describe("buildDuplicateImageReportNote", () => {
+  it("names the look the image matched", () => {
+    expect(buildDuplicateImageReportNote("look-42")).toContain("look-42");
   });
 });

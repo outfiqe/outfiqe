@@ -25,6 +25,7 @@ export type CreateImageProcessingAssetInput = {
   qualityTier: QualityTier;
   size: ImagePixelSize;
   sourceUrl: string | null;
+  perceptualHash: bigint | null;
 };
 
 export type AssetShapeRow = { id: string } & ImageAssetShape;
@@ -92,7 +93,16 @@ export const imageProcessingRepository = {
   },
 
   async create(input: CreateImageProcessingAssetInput): Promise<StoredImageAsset> {
-    const { ownerId, checksum, tempStorageKey, priorityTier, qualityTier, size, sourceUrl } = input;
+    const {
+      ownerId,
+      checksum,
+      tempStorageKey,
+      priorityTier,
+      qualityTier,
+      size,
+      sourceUrl,
+      perceptualHash,
+    } = input;
     const row = await prisma.imageProcessingAsset.create({
       data: {
         ownerId,
@@ -103,6 +113,7 @@ export const imageProcessingRepository = {
         width: size.width,
         height: size.height,
         sourceUrl,
+        perceptualHash,
       },
     });
     return toStoredImageAsset(row);

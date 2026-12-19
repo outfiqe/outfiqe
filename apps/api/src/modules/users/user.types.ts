@@ -72,6 +72,7 @@ export interface PublicUser {
   suspendedBy: string | null;
   suspensionReason: string | null;
   suspensionExpiresAt: string | null;
+  postingRestrictedUntil: string | null;
   createdAt: string;
 }
 

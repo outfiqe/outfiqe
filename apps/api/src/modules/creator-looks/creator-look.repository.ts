@@ -2,25 +2,37 @@ import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js"
 import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import type { LookDiscoveryStatus } from "#generated/prisma/enums.js";
-import { ProductStatus, TagReviewStatus } from "#generated/prisma/enums.js";
+import {
+  ContentReportReason,
+  ContentReportSource,
+  ContentReportTarget,
+  CreatorStatus,
+  LookDiscoveryStatus,
+  ProductStatus,
+  TagReviewStatus,
+} from "#generated/prisma/enums.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
 import type { ProductWithBrand } from "#modules/products/product.types.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { creatorLookCommentRepository } from "./comments/comment.repository.js";
-import { MAX_TAG_RE_REQUESTS } from "./creator-look.constants.js";
+import {
+  DUPLICATE_IMAGE_MAX_HAMMING_DISTANCE,
+  MAX_TAG_RE_REQUESTS,
+} from "./creator-look.constants.js";
 import type {
   AdminLookPage,
   CreateCreatorLookInput,
   CreatorLookEditDetail,
   CreatorLookSummary,
   CreatorLookUpdateOutcome,
+  FindDuplicateLookInput,
+  LookAuthorStanding,
   TaggedProductPage,
   UpdateCreatorLookInput,
 } from "./creator-look.types.js";
 import type { SimpleCursor } from "./creator-look.utils.js";
-import { toEditDetail, toSummary } from "./creator-look.utils.js";
+import { buildDuplicateImageReportNote, toEditDetail, toSummary } from "./creator-look.utils.js";
 import { creatorLookEngagementRepository } from "./engagement/engagement.repository.js";
 import { creatorLookFeedRepository } from "./feed/feed.repository.js";
 import { creatorLookTagReviewRepository } from "./tag-review/tag-review.repository.js";
@@ -172,6 +184,7 @@ export const creatorLookRepository = {
     category,
     discoveryStatus,
     discoveryHeldAt,
+    duplicateOfLookId,
     taggedProducts,
     hashtags,
   }: CreateCreatorLookInput): Promise<CreatorLookSummary> {
@@ -206,10 +219,104 @@ export const creatorLookRepository = {
         });
       }
 
+      if (duplicateOfLookId) {
+        await tx.contentReport.create({
+          data: {
+            targetType: ContentReportTarget.CREATOR_LOOK,
+            targetId: created.id,
+            reason: ContentReportReason.INTELLECTUAL_PROPERTY,
+            note: buildDuplicateImageReportNote(duplicateOfLookId),
+            source: ContentReportSource.SYSTEM_DUPLICATE_IMAGE,
+          },
+        });
+      }
+
       return created;
     });
 
     return toSummary(look);
+  },
+
+  async findLookWithDuplicateImage({
+    creatorId,
+    imageAssetIds,
+    since,
+  }: FindDuplicateLookInput): Promise<string | null> {
+    if (imageAssetIds.length === 0) return null;
+
+    const [match] = await prisma.$queryRaw<{ lookId: string }[]>`
+      SELECT look.id AS "lookId"
+      FROM image_processing_assets submitted
+      JOIN creator_looks look
+        ON look.creator_id <> ${creatorId}::uuid
+       AND look.deleted_at IS NULL
+       AND look.created_at >= ${since}
+      JOIN creator_look_images look_image ON look_image.creator_look_id = look.id
+      JOIN image_processing_assets existing ON existing.id = look_image.image_asset_id
+      WHERE submitted.id = ANY(${imageAssetIds}::uuid[])
+        AND submitted.perceptual_hash IS NOT NULL
+        AND existing.perceptual_hash IS NOT NULL
+        AND bit_count((submitted.perceptual_hash # existing.perceptual_hash)::bit(64)) <= ${DUPLICATE_IMAGE_MAX_HAMMING_DISTANCE}
+      LIMIT 1
+    `;
+    return match?.lookId ?? null;
+  },
+
+  async lockForDiscoveryChange(lookId: string, tx: DbClient): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM creator_looks WHERE id = ${lookId}::uuid FOR UPDATE`;
+  },
+
+  async holdForReview(lookId: string, heldAt: Date, tx: DbClient): Promise<boolean> {
+    const { count } = await tx.creatorLook.updateMany({
+      where: {
+        id: lookId,
+        deletedAt: null,
+        discoveryStatus: {
+          in: [LookDiscoveryStatus.ELIGIBLE, LookDiscoveryStatus.HELD_NEW_ACCOUNT],
+        },
+      },
+      data: { discoveryStatus: LookDiscoveryStatus.HELD_REVIEW, discoveryHeldAt: heldAt },
+    });
+    return count > 0;
+  },
+
+  async findAuthorStanding(lookId: string, tx: DbClient): Promise<LookAuthorStanding | null> {
+    const look = await tx.creatorLook.findUnique({
+      where: { id: lookId },
+      select: {
+        creator: {
+          select: {
+            createdAt: true,
+            postingRestrictedUntil: true,
+            isCreator: true,
+            creatorStatus: true,
+          },
+        },
+      },
+    });
+    if (!look) return null;
+    const { createdAt, postingRestrictedUntil, isCreator, creatorStatus } = look.creator;
+    return {
+      accountCreatedAt: createdAt,
+      postingRestrictedUntil,
+      isApprovedMuse: isCreator && creatorStatus === CreatorStatus.APPROVED,
+    };
+  },
+
+  async releaseFromReview(
+    lookId: string,
+    releasedStatus: LookDiscoveryStatus,
+    tx: DbClient,
+  ): Promise<boolean> {
+    const { count } = await tx.creatorLook.updateMany({
+      where: { id: lookId, deletedAt: null, discoveryStatus: LookDiscoveryStatus.HELD_REVIEW },
+      data: {
+        discoveryStatus: releasedStatus,
+        discoveryHeldAt:
+          releasedStatus === LookDiscoveryStatus.HELD_NEW_ACCOUNT ? new Date() : null,
+      },
+    });
+    return count > 0;
   },
 
   async findOwnedById(lookId: string, creatorId: string): Promise<CreatorLookEditDetail | null> {

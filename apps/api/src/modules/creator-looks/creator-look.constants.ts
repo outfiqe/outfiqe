@@ -93,6 +93,8 @@ export const COMMENT_REPLY_PREVIEW_COUNT = 2;
 export const MAX_TAG_RE_REQUESTS = 3;
 
 export const NEW_ACCOUNT_AGE_DAYS = 7;
+export const DUPLICATE_IMAGE_MAX_HAMMING_DISTANCE = 6;
+export const DUPLICATE_IMAGE_LOOKBACK_DAYS = 180;
 export const DISCOVERY_PROMOTION_INTERVAL_MS = millisecondsInHour;
 export const DISCOVERY_PROMOTION_BATCH_SIZE = 500;
 export const POSTING_QUOTA_WINDOW_MS = millisecondsInDay;

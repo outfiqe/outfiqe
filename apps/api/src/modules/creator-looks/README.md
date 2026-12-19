@@ -240,6 +240,19 @@ module.
 
 **Signed-in `for_you` pads with recent posts the same way anonymous `for_you` and `trending` do.** `buildPersonalizedSnapshot` used to rank only the scored trending pool, so a viewer could get a single post while an anonymous visitor got the full recent feed. That showed up on refresh: the server-rendered anonymous page painted many posts, then the signed-in response replaced them with one. `padWithRecentLooksWhenPoolIsSmall` now appends recent posts, below every scored one, whenever the pool is under `TRENDING_HYBRID_MIN_SCORED_POOL_SIZE`. Only genuinely scored posts keep `isTrending`.
 
+## Duplicate image check on create
+
+`creatorLookService.create` asks `creatorLookRepository.findLookWithDuplicateImage` whether any of
+the new look's uploaded images is within Hamming distance 6 (`bit_count(a # b)` on the 64-bit
+`perceptual_hash`, Postgres 14+) of an image on another account's non-deleted look created in the
+last 180 days. On a hit the look is stored `HELD_REVIEW` with `discoveryHeldAt` set and a system
+content report is inserted in the same transaction (see `../content-reports`). The same account
+reusing its own image is allowed. The query is `LIMIT 1` and walks looks through the indexed
+`created_at` window, so cost grows with the posts of the last 180 days rather than the whole table;
+that is accepted at the current scale and is the place to add a bucketed hash index if volume
+grows. A failing check is logged and the look is published with its normal status. Photos added
+later through `update` are not re-checked.
+
 ## Hidden authors
 
 Looks of an account that is not `ACTIVE` are left out of every feed tab, featured and saved lists,

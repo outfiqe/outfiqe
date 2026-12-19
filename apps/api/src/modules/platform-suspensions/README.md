@@ -130,6 +130,15 @@ Everything else authenticated is still open mid-session to a suspended user — 
   restores everything instantly, and no product's or look's own independent moderation state is
   disturbed.
 
+## Posting restriction
+
+`POST /api/platform/users/:userId/clear-posting-restriction` (permission
+`platform:suspensions:manage`) clears an active `posting_restricted_until` and writes a
+`user.posting-restriction-cleared` audit entry. It answers 409 `NOT_POSTING_RESTRICTED` when there
+is nothing to clear and 404 for an unknown user. The restriction itself is imposed automatically
+by `../moderation-records` after repeated upheld violations; it blocks publishing only and does not
+touch `accountStatus`.
+
 ## Follow-ups (tracked here, not yet built)
 
 - **Finish the `requireActiveAuth` rollout.** Currently wired into `orders`, `cart`, `products`,

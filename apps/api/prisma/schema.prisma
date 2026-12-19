@@ -1098,6 +1098,11 @@ enum ContentReportStatus {
   DISMISSED
 }
 
+enum ContentReportSource {
+  USER
+  SYSTEM_DUPLICATE_IMAGE
+}
+
 model ContentReport {
   id             String              @id @default(uuid()) @db.Uuid
   targetType     ContentReportTarget @map("target_type")
@@ -1107,6 +1112,7 @@ model ContentReport {
   reportedById   String?             @map("reported_by_id") @db.Uuid
   reportedBy     User?               @relation("ContentReportReporter", fields: [reportedById], references: [id], onDelete: SetNull)
   reporterIpHash String?             @map("reporter_ip_hash")
+  source         ContentReportSource @default(USER)
   status         ContentReportStatus @default(OPEN)
   resolvedById   String?             @map("resolved_by_id") @db.Uuid
   resolvedBy     User?               @relation("ContentReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)

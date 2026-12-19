@@ -44,6 +44,13 @@ platformSuspensionsRoutes.post(
 );
 
 platformSuspensionsRoutes.post(
+  "/users/:userId/clear-posting-restriction",
+  ...manageSuspensions,
+  validate({ params: targetUserIdParamSchema }),
+  platformSuspensionsController.clearPostingRestriction,
+);
+
+platformSuspensionsRoutes.post(
   "/brands/:brandId/suspend",
   ...manageSuspensions,
   validate({ params: targetBrandIdParamSchema, body: suspendUserBodySchema }),

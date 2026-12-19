@@ -8,7 +8,10 @@ import { assertCanEngage } from "#lib/engagement-guard.utils.js";
 import { hashToken } from "#lib/opaque-token.utils.js";
 import { isLikelyBotUserAgent } from "#lib/user-agent.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { creatorLookRepository } from "#modules/creator-looks/creator-look.repository.js";
 import { creatorLookService } from "#modules/creator-looks/creator-look.service.js";
+import { resolveInitialDiscoveryStatus } from "#modules/creator-looks/creator-look.utils.js";
+import { moderationRecordService } from "#modules/moderation-records/moderation-record.service.js";
 import {
   computePurgeAfter,
   toModerationDecision,
@@ -21,7 +24,10 @@ import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.co
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
 import { productRepository } from "#modules/products/product.repository.js";
 
-import { CONTENT_REPORT_AUDIT_TARGET_TYPE } from "./content-report.constants.js";
+import {
+  CONTENT_REPORT_AUDIT_TARGET_TYPE,
+  REPORTS_BEFORE_REVIEW_HOLD,
+} from "./content-report.constants.js";
 import { contentReportRepository } from "./content-report.repository.js";
 import {
   CONTENT_REPORT_RESOLUTION_ACTION,
@@ -70,6 +76,29 @@ const removeReportedContent = async (
       throw new Error(`Unhandled content report target: ${unhandledTargetType}`);
     }
   }
+};
+
+const releaseLookHeldForReview = async (
+  lookId: string,
+  now: Date,
+  tx: Prisma.TransactionClient,
+): Promise<void> => {
+  await creatorLookRepository.lockForDiscoveryChange(lookId, tx);
+  const remainingReporters = await contentReportRepository.countDistinctOpenReporters(
+    ContentReportTarget.CREATOR_LOOK,
+    lookId,
+    tx,
+  );
+  if (remainingReporters >= REPORTS_BEFORE_REVIEW_HOLD) return;
+
+  const authorStanding = await creatorLookRepository.findAuthorStanding(lookId, tx);
+  if (!authorStanding) return;
+
+  await creatorLookRepository.releaseFromReview(
+    lookId,
+    resolveInitialDiscoveryStatus({ ...authorStanding, now }),
+    tx,
+  );
 };
 
 export const contentReportService = {
@@ -178,7 +207,12 @@ export const contentReportService = {
         },
       },
       async (tx) => {
-        if (!shouldRemoveContent) return NO_AFTER_COMMIT_EFFECT;
+        if (!shouldRemoveContent) {
+          if (targetType === ContentReportTarget.CREATOR_LOOK) {
+            await releaseLookHeldForReview(targetId, resolvedAt, tx);
+          }
+          return NO_AFTER_COMMIT_EFFECT;
+        }
         const afterCommitEffect = await removeReportedContent(
           tx,
           targetType,
@@ -187,6 +221,11 @@ export const contentReportService = {
         );
         if (target.authorId) {
           await contentReportRepository.incrementUserFlagCount(target.authorId, tx);
+          await moderationRecordService.restrictPostingForRepeatViolations(
+            target.authorId,
+            resolvedAt,
+            tx,
+          );
         }
         return afterCommitEffect;
       },

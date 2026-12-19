@@ -57,7 +57,20 @@ depending on whether a resolver was recorded.
 **Viewing is audited.** Every list or detail view writes a `moderation-record.viewed` entry; a list
 entry holds only the applied filters, never record contents.
 
+## Repeat offenders
+
+After a `REMOVE_CONTENT` resolution on a look or comment, `restrictPostingForRepeatViolations`
+runs inside the resolving transaction. It counts the author's removals in the last 90 days from
+`moderation_records` (joined to the look or comment to find the author) and, at 3 or more, sets
+`users.posting_restricted_until` to now plus 14 days. The count is recomputed from the immutable
+records every time, so it is idempotent, and the update only ever extends the restriction, never
+shortens it. A restriction blocks publishing (`requireCanPublish`) and keeps new looks out of
+discovery. Staff can lift it with `POST /api/platform/users/:userId/clear-posting-restriction`
+(`../platform-suspensions`); the count still sees the old violations, so the next upheld one inside
+the window restricts again. The author is not notified yet.
+
 ## Follow-ups
 
+- Notify an author when a posting restriction starts (no suitable template exists yet).
 - A purge job for records past `purge_after`, once a retention period is decided.
 - Legal decision on storing a content snapshot and author/reporter ids.
