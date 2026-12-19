@@ -141,7 +141,6 @@ describe("runTagReviewSlaSweep", () => {
 
   it.each([
     [BrandMemberTagAccess.APPROVAL_REQUIRED, "PENDING"],
-    [BrandMemberTagAccess.MUSES_ONLY, "PENDING"],
     [BrandMemberTagAccess.SAME_AS_MUSES, "APPROVED"],
   ] as const)(
     "treats a stale member tag under %s as %s after the sweep",

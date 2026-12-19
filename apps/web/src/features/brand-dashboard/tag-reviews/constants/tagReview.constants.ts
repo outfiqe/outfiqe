@@ -72,19 +72,14 @@ export const BRAND_MEMBER_TAG_ACCESS_OPTIONS: {
 }[] = [
   {
     value: "APPROVAL_REQUIRED",
-    label: "I approve each tag",
+    label: "Review every member tag",
     description:
-      "A member's tag always waits for you, even if you trust muses automatically. Members never earn commission.",
+      "Every member tag waits for you to accept or reject, even if you trust muses automatically. Members never earn commission.",
   },
   {
     value: "SAME_AS_MUSES",
-    label: "Same rules as muses",
+    label: "Same as muses",
     description:
-      "A member's tag follows the muse rule above, including automatic approval for verified buyers. Members never earn commission.",
-  },
-  {
-    value: "MUSES_ONLY",
-    label: "Only muses can tag my products",
-    description: "Members can't tag your products at all.",
+      "Member tags follow your tag review rule above, including automatic approval for verified buyers. Members never earn commission.",
   },
 ];

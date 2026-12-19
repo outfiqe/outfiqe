@@ -12,7 +12,7 @@ export type TagRejectionReason =
 
 export type BrandTagReviewPolicy = "OPEN" | "TRUSTED_ONLY" | "APPROVAL_REQUIRED";
 
-export type BrandMemberTagAccess = "APPROVAL_REQUIRED" | "SAME_AS_MUSES" | "MUSES_ONLY";
+export type BrandMemberTagAccess = "APPROVAL_REQUIRED" | "SAME_AS_MUSES";
 
 export type TagAuthorKind = "MEMBER" | "MUSE";
 

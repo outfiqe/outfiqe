@@ -473,17 +473,17 @@ describe("PATCH /api/brands/me member tag access", () => {
         .set("Authorization", brandOwnerHeader(owner.id))
         .send(body);
 
-    const response = await patch({ memberTagAccess: "MUSES_ONLY" });
-    const invalid = await patch({ memberTagAccess: "EVERYONE" });
+    const response = await patch({ memberTagAccess: "SAME_AS_MUSES" });
+    const invalid = await patch({ memberTagAccess: "MUSES_ONLY" });
 
     expect(response.status).toBe(200);
-    expect(response.body.data.brand.memberTagAccess).toBe("MUSES_ONLY");
+    expect(response.body.data.brand.memberTagAccess).toBe("SAME_AS_MUSES");
     expect(invalid.status).toBe(422);
     const [entry] = await prisma.brandActivityLog.findMany({
       where: { brandId: brand.id, action: BrandActivityAction.BRAND_PROFILE_UPDATED },
     });
     expect(entry?.changes).toMatchObject({
-      memberTagAccess: { from: "APPROVAL_REQUIRED", to: "MUSES_ONLY" },
+      memberTagAccess: { from: "APPROVAL_REQUIRED", to: "SAME_AS_MUSES" },
     });
   });
 });

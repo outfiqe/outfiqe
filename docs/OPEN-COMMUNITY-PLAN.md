@@ -27,7 +27,7 @@ Three separate permissions that are one permission today (`requireApprovedCreato
    the earlier "members cannot tag" decision.) Each brand chooses how tags from members who aren't
    muses are handled (`Brand.memberTagAccess`): `APPROVAL_REQUIRED` (default, every member tag waits
    for the brand and is never auto-approved), `SAME_AS_MUSES` (resolved by the brand's normal tag
-   rule), or `MUSES_ONLY` (the tag is refused). Each tag records who made it (`taggedAs`
+   rule). A member's tag is never refused. Each tag records who made it (`taggedAs`
    `MEMBER` / `MUSE`, fixed at submission) so Brand Tag Review can filter members from muses.
    Commission attribution already requires an approved muse at order time, so a member's tag never
    earns; a member who is later approved earns only on sales placed after approval.

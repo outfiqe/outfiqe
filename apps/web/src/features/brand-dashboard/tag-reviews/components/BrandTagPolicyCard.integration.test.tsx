@@ -115,7 +115,7 @@ describe("BrandTagPolicyCard", () => {
         return HttpResponse.json({
           success: true,
           message: "ok",
-          data: buildProfile({ memberTagAccess: "MUSES_ONLY" }),
+          data: buildProfile({ memberTagAccess: "SAME_AS_MUSES" }),
         });
       }),
     );
@@ -123,13 +123,14 @@ describe("BrandTagPolicyCard", () => {
     const memberAccess = screen.getByLabelText("Members who aren't muses");
 
     expect(memberAccess).toHaveValue("APPROVAL_REQUIRED");
-    expect(screen.getByRole("option", { name: "I approve each tag" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Same rules as muses" })).toBeInTheDocument();
-    await userEvent.selectOptions(memberAccess, "MUSES_ONLY");
-    expect(screen.getByText("Members can't tag your products at all.")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Review every member tag" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Same as muses" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Only muses/ })).not.toBeInTheDocument();
+    await userEvent.selectOptions(memberAccess, "SAME_AS_MUSES");
+    expect(screen.getByText(/Member tags follow your tag review rule above/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(body).toMatchObject({ memberTagAccess: "MUSES_ONLY" }));
+    await waitFor(() => expect(body).toMatchObject({ memberTagAccess: "SAME_AS_MUSES" }));
   });
 
   it("refreshes the router on a successful save so a revisit of /profile can't show stale data", async () => {

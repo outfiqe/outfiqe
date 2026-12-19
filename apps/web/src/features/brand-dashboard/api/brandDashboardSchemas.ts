@@ -15,7 +15,6 @@ export type BrandTagReviewPolicyValue =
 export const BrandMemberTagAccess = {
   APPROVAL_REQUIRED: "APPROVAL_REQUIRED",
   SAME_AS_MUSES: "SAME_AS_MUSES",
-  MUSES_ONLY: "MUSES_ONLY",
 } as const satisfies Record<string, BrandMemberTagAccessType>;
 export type BrandMemberTagAccessValue =
   (typeof BrandMemberTagAccess)[keyof typeof BrandMemberTagAccess];

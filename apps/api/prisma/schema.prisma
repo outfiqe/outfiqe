@@ -986,7 +986,6 @@ enum BrandTagReviewPolicy {
 enum BrandMemberTagAccess {
   APPROVAL_REQUIRED
   SAME_AS_MUSES
-  MUSES_ONLY
 }
 
 enum TagAuthorKind {

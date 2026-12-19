@@ -444,36 +444,26 @@ describe("POST /api/creator-looks", () => {
     expect(stored.taggedAs).toBe(TagAuthorKind.MUSE);
   });
 
-  it("refuses a member's tag on a brand that only lets muses tag, and creates no look", async () => {
-    const member = await createPlainUser("Refused Member", "refused-member");
-    const product = await createApprovedProduct("Muses Only Jacket");
+  it("accepts a member's tag on a brand that requires approval and leaves it pending", async () => {
+    const member = await createPlainUser("Pending Member", "pending-member");
+    const product = await createApprovedProduct("Approval Required Jacket");
     await prisma.brand.update({
       where: { id: product.brandId },
-      data: { memberTagAccess: BrandMemberTagAccess.MUSES_ONLY },
+      data: { memberTagAccess: BrandMemberTagAccess.APPROVAL_REQUIRED },
     });
 
     const response = await postLook(member.id, {
       taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
     });
 
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe("TAGGING_BRAND_MUSES_ONLY");
-    expect(await prisma.creatorLook.count({ where: { creatorId: member.id } })).toBe(0);
-  });
-
-  it("still lets a muse tag a brand that only lets muses tag", async () => {
-    const creator = await createCreator("Welcome Muse", "welcome-muse");
-    const product = await createApprovedProduct("Muses Only Welcome Jacket");
-    await prisma.brand.update({
-      where: { id: product.brandId },
-      data: { memberTagAccess: BrandMemberTagAccess.MUSES_ONLY },
-    });
-
-    const response = await postLook(creator.id, {
-      taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
-    });
-
     expect(response.status).toBe(201);
+    const stored = await prisma.creatorLookProduct.findFirstOrThrow({
+      where: { creatorLookId: response.body.data.id },
+    });
+    expect(stored).toMatchObject({
+      reviewStatus: TagReviewStatus.PENDING,
+      taggedAs: TagAuthorKind.MEMBER,
+    });
   });
 
   it("requires a category", async () => {
@@ -876,25 +866,6 @@ describe("PATCH /api/creator-looks/:lookId", () => {
       reviewStatus: TagReviewStatus.PENDING,
       taggedAs: TagAuthorKind.MEMBER,
     });
-  });
-
-  it("refuses a member adding a tag for a muses-only brand while editing", async () => {
-    const member = await createPlainUser("Blocked Late Tagger", "blocked-late-tagger");
-    const look = await createLook(member.id, "No tags yet");
-    const product = await createApprovedProduct("Blocked Late Tag Jacket");
-    await prisma.brand.update({
-      where: { id: product.brandId },
-      data: { memberTagAccess: BrandMemberTagAccess.MUSES_ONLY },
-    });
-    const photos = await buildUploadedPhotoFields(member.id);
-
-    const response = await request(testApp)
-      .patch(`/api/creator-looks/${look.id}`)
-      .set("Authorization", authHeaderFor(member.id))
-      .send({ ...photos, taggedProducts: [{ productId: product.id, sizeWorn: "M" }] });
-
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe("TAGGING_BRAND_MUSES_ONLY");
   });
 
   it("keeps existing photos without asset ids and links the asset of a newly added one", async () => {

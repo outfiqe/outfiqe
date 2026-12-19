@@ -23452,8 +23452,7 @@
                     "type": "string",
                     "enum": [
                       "APPROVAL_REQUIRED",
-                      "SAME_AS_MUSES",
-                      "MUSES_ONLY"
+                      "SAME_AS_MUSES"
                     ]
                   }
                 }

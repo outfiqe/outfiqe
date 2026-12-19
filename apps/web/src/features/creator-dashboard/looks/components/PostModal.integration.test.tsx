@@ -817,20 +817,6 @@ describe("PostModal", () => {
       expect(await screen.findByText(/Please verify your email address/)).toBeVisible();
     });
 
-    it("names the products a muses-only brand won't let a member tag", async () => {
-      failCreateWith(
-        403,
-        "TAGGING_BRAND_MUSES_ONLY",
-        "Only muses can tag Linen Shirt. Remove it from your tags to continue.",
-      );
-      const user = userEvent.setup();
-      renderModal();
-
-      await dropLookWithCategory(user);
-
-      expect(await screen.findByText(/Only muses can tag Linen Shirt/)).toBeVisible();
-    });
-
     it("explains an account that cannot post", async () => {
       failCreateWith(403, "ACCOUNT_NOT_ACTIVE", "Inactive.");
       const user = userEvent.setup();
