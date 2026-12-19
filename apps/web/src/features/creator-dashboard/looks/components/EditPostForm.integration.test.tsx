@@ -186,23 +186,27 @@ describe("EditPostForm", () => {
   describe("for a member who is not a muse", () => {
     beforeEach(() => mockViewerCreatorStatus("NONE"));
 
-    it("keeps existing tags removable but offers no way to add products", async () => {
+    it("lets a member add products to a look and explains review and earning", async () => {
       const user = userEvent.setup();
       renderForm(buildDetail());
 
       await user.click(screen.getByRole("button", { name: "1 product tagged" }));
 
-      expect(screen.queryByPlaceholderText("Search products to tag…")).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Remove Denim Jacket tag" }));
-      expect(screen.getByText(/opens up once you become a muse/)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Search products to tag…")).toBeInTheDocument();
+      expect(screen.getByText(/Earning from tags is for muses/)).toBeInTheDocument();
     });
 
-    it("explains tagging instead of showing a picker when the look has no tags", () => {
+    it("offers a picker even when the look has no tags yet", () => {
       renderForm(buildDetail({ taggedProducts: [] }));
 
-      expect(screen.queryByRole("button", { name: "Tag a product" })).not.toBeInTheDocument();
-      expect(screen.getByText(/opens up once you become a muse/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tag a product" })).toBeInTheDocument();
     });
+  });
+
+  it("leaves the muse-earning note out for an approved muse", () => {
+    renderForm(buildDetail());
+
+    expect(screen.queryByText(/Earning from tags is for muses/)).not.toBeInTheDocument();
   });
 
   it("shows the existing photo count and caption", () => {

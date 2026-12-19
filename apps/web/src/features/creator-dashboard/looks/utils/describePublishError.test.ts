@@ -37,7 +37,6 @@ describe("describePublishError", () => {
   it.each([
     [PublishErrorCode.POSTING_QUOTA_REACHED, "You've reached today's posting limit"],
     [PublishErrorCode.EMAIL_NOT_VERIFIED, "Please verify your email address"],
-    [PublishErrorCode.TAGGING_REQUIRES_MUSE, "Tagging products is available to muses only"],
     [PublishErrorCode.ACCOUNT_NOT_ACTIVE, "Your account can't post right now"],
     [PublishErrorCode.ONLY_SHOPPERS_CAN_POST, "Only shopper accounts can post looks"],
     [PublishErrorCode.AGREEMENT_REQUIRED, "accept the community guidelines"],

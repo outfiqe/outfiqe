@@ -24,8 +24,8 @@ import {
   MAX_PHOTOS,
   SEARCH_DEBOUNCE_MS,
 } from "../constants/postModal.constants";
-import { useCanTagProducts } from "../hooks/useCanTagProducts";
 import { useCreateLook } from "../hooks/useCreateLook";
+import { useIsApprovedMuse } from "../hooks/useIsApprovedMuse";
 import { useMaxTaggedProducts } from "../hooks/useMaxTaggedProducts";
 import { useTaggableProducts } from "../hooks/useTaggableProducts";
 import { type LookFormInput, lookFormSchema } from "../schemas/lookForm.schema";
@@ -61,7 +61,7 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
   const isSearching = debouncedFilter.trim().length > 0;
   const taggableProducts = useTaggableProducts(debouncedFilter, open && isSearching);
   const create = useCreateLook();
-  const canTagProducts = useCanTagProducts();
+  const isApprovedMuse = useIsApprovedMuse();
   const { data: guidelinesStatus } = useCommunityGuidelinesStatus();
   const pendingGuidelines = guidelinesStatus?.pendingDocuments ?? [];
   const [isGuidelinesGateOpen, setIsGuidelinesGateOpen] = useState(false);
@@ -275,26 +275,23 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
           error={form.formState.errors.category?.message}
         />
 
-        {canTagProducts ? (
-          <ProductTagPicker
-            taggedProducts={taggedProducts}
-            maxTaggedProducts={maxTaggedProducts}
-            productCache={productCache}
-            onToggleProduct={toggleProduct}
-            onRemoveTag={removeTag}
-            onSizeChange={setSizeWorn}
-            sizeErrors={sizeErrors}
-            productFilter={productFilter}
-            onFilterChange={setProductFilter}
-            debouncedFilter={debouncedFilter}
-            isSearching={isSearching}
-            isSearchLoading={taggableProducts.isLoading}
-            searchResults={searchResults}
-            error={summarizeTaggedProductErrors(taggedProductErrors, sizeErrors)}
-          />
-        ) : (
-          <MemberTaggingNote />
-        )}
+        <ProductTagPicker
+          taggedProducts={taggedProducts}
+          maxTaggedProducts={maxTaggedProducts}
+          productCache={productCache}
+          onToggleProduct={toggleProduct}
+          onRemoveTag={removeTag}
+          onSizeChange={setSizeWorn}
+          sizeErrors={sizeErrors}
+          productFilter={productFilter}
+          onFilterChange={setProductFilter}
+          debouncedFilter={debouncedFilter}
+          isSearching={isSearching}
+          isSearchLoading={taggableProducts.isLoading}
+          searchResults={searchResults}
+          error={summarizeTaggedProductErrors(taggedProductErrors, sizeErrors)}
+        />
+        {!isApprovedMuse && <MemberTaggingNote />}
       </MediaFormShell>
 
       {isGuidelinesGateOpen && (

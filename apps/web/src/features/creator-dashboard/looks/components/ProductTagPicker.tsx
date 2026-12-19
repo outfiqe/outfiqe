@@ -125,7 +125,6 @@ type ProductTagPickerProps = {
   onReRequestTag?: (productId: string) => void;
   isReRequestPending?: boolean;
   initialExpanded?: boolean;
-  canAddTags?: boolean;
   sizeErrors?: Record<string, string>;
   productFilter: string;
   onFilterChange: (value: string) => void;
@@ -147,7 +146,6 @@ export const ProductTagPicker = ({
   onReRequestTag,
   isReRequestPending = false,
   initialExpanded = false,
-  canAddTags = true,
   sizeErrors,
   productFilter,
   onFilterChange,
@@ -176,11 +174,9 @@ export const ProductTagPicker = ({
 
       {isPickerOpen && (
         <div className="mt-3">
-          {canAddTags && (
-            <p className="mb-2 text-xs text-muted-foreground">
-              {taggedProducts.length}/{maxTaggedProducts} selected
-            </p>
-          )}
+          <p className="mb-2 text-xs text-muted-foreground">
+            {taggedProducts.length}/{maxTaggedProducts} selected
+          </p>
 
           {taggedProducts.length > 0 && (
             <div className="mb-2 space-y-1.5">
@@ -231,72 +227,70 @@ export const ProductTagPicker = ({
             </div>
           )}
 
-          {canAddTags && (
-            <Autocomplete>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-                <AutocompleteInput
-                  aria-label="Search products to tag"
-                  placeholder="Search products to tag…"
-                  value={productFilter}
-                  onChange={(event) => onFilterChange(event.target.value)}
-                  className="pl-9"
-                  autoFocus
-                />
-              </div>
+          <Autocomplete>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+              <AutocompleteInput
+                aria-label="Search products to tag"
+                placeholder="Search products to tag…"
+                value={productFilter}
+                onChange={(event) => onFilterChange(event.target.value)}
+                className="pl-9"
+                autoFocus
+              />
+            </div>
 
-              {isSearching && (
-                <AutocompleteContent className="mt-2">
-                  {isSearchLoading &&
-                    Array.from({ length: 4 }).map((_, index) => (
-                      <div key={index} className="flex items-center gap-2.5 px-1.5 py-1.5">
-                        <Skeleton className="size-9 shrink-0 rounded-md" />
-                        <div className="flex-1 space-y-1.5">
-                          <Skeleton className="h-3 w-2/3 rounded" />
-                          <Skeleton className="h-2.5 w-1/3 rounded" />
-                        </div>
+            {isSearching && (
+              <AutocompleteContent className="mt-2">
+                {isSearchLoading &&
+                  Array.from({ length: 4 }).map((_, index) => (
+                    <div key={index} className="flex items-center gap-2.5 px-1.5 py-1.5">
+                      <Skeleton className="size-9 shrink-0 rounded-md" />
+                      <div className="flex-1 space-y-1.5">
+                        <Skeleton className="h-3 w-2/3 rounded" />
+                        <Skeleton className="h-2.5 w-1/3 rounded" />
                       </div>
-                    ))}
+                    </div>
+                  ))}
 
-                  {!isSearchLoading && searchResults.length === 0 && (
-                    <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-                      No products found for &ldquo;{debouncedFilter}&rdquo;
-                    </p>
-                  )}
+                {!isSearchLoading && searchResults.length === 0 && (
+                  <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+                    No products found for &ldquo;{debouncedFilter}&rdquo;
+                  </p>
+                )}
 
-                  {searchResults.map((product) => {
-                    const isTagged = taggedProducts.some((tag) => tag.productId === product.id);
-                    return (
-                      <AutocompleteItem
-                        key={product.id}
-                        value={product.id}
-                        onSelect={() => {
-                          onToggleProduct(product);
-                          onFilterChange("");
-                        }}
-                      >
-                        <ProductThumb url={product.imageUrl} className="size-9" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] text-foreground">
-                            {product.name}
-                          </span>
-                          <span className="block truncate text-[11.5px] text-muted-foreground">
-                            {product.brand}
-                          </span>
+                {searchResults.map((product) => {
+                  const isTagged = taggedProducts.some((tag) => tag.productId === product.id);
+                  return (
+                    <AutocompleteItem
+                      key={product.id}
+                      value={product.id}
+                      onSelect={() => {
+                        onToggleProduct(product);
+                        onFilterChange("");
+                      }}
+                    >
+                      <ProductThumb url={product.imageUrl} className="size-9" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] text-foreground">
+                          {product.name}
                         </span>
-                        <span className="shrink-0 text-[12.5px] font-semibold text-primary-strong">
-                          Rs. {product.price.toLocaleString()}
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
+                          {product.brand}
                         </span>
-                        {isTagged && (
-                          <Check className="size-4 shrink-0 text-foreground" aria-label="Tagged" />
-                        )}
-                      </AutocompleteItem>
-                    );
-                  })}
-                </AutocompleteContent>
-              )}
-            </Autocomplete>
-          )}
+                      </span>
+                      <span className="shrink-0 text-[12.5px] font-semibold text-primary-strong">
+                        Rs. {product.price.toLocaleString()}
+                      </span>
+                      {isTagged && (
+                        <Check className="size-4 shrink-0 text-foreground" aria-label="Tagged" />
+                      )}
+                    </AutocompleteItem>
+                  );
+                })}
+              </AutocompleteContent>
+            )}
+          </Autocomplete>
         </div>
       )}
 

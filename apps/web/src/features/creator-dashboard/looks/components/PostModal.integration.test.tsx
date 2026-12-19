@@ -659,11 +659,15 @@ describe("PostModal", () => {
       } as ReturnType<typeof useAuth>);
     });
 
-    it("hides the product tag picker and explains how tagging opens up", () => {
+    it("offers the product tag picker with a note on review and earning", () => {
       renderModal();
 
-      expect(screen.queryByRole("button", { name: "Tag a product" })).not.toBeInTheDocument();
-      expect(screen.getByText(/opens up once you become a muse/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tag a product" })).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Tags help people shop your look\. Some brands review tags first\. Earning from tags is for muses\./,
+        ),
+      ).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "See your path to muse" })).toHaveAttribute(
         "href",
         "/muse/apply",
@@ -813,14 +817,18 @@ describe("PostModal", () => {
       expect(await screen.findByText(/Please verify your email address/)).toBeVisible();
     });
 
-    it("explains that tagging needs a muse", async () => {
-      failCreateWith(403, "TAGGING_REQUIRES_MUSE", "Muse only.");
+    it("names the products a muses-only brand won't let a member tag", async () => {
+      failCreateWith(
+        403,
+        "TAGGING_BRAND_MUSES_ONLY",
+        "Only muses can tag Linen Shirt. Remove it from your tags to continue.",
+      );
       const user = userEvent.setup();
       renderModal();
 
       await dropLookWithCategory(user);
 
-      expect(await screen.findByText(/Tagging products is available to muses only/)).toBeVisible();
+      expect(await screen.findByText(/Only muses can tag Linen Shirt/)).toBeVisible();
     });
 
     it("explains an account that cannot post", async () => {

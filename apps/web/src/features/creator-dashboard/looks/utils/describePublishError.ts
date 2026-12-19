@@ -9,7 +9,7 @@ export const PublishErrorCode = {
   POSTING_RESTRICTED: "POSTING_RESTRICTED",
   AGREEMENT_REQUIRED: "AGREEMENT_REQUIRED",
   POSTING_QUOTA_REACHED: "POSTING_QUOTA_REACHED",
-  TAGGING_REQUIRES_MUSE: "TAGGING_REQUIRES_MUSE",
+  TAGGING_BRAND_MUSES_ONLY: "TAGGING_BRAND_MUSES_ONLY",
 } as const;
 
 const POSTING_RESTRICTED_WITHOUT_DATE = "Posting is paused on your account for now.";
@@ -42,8 +42,8 @@ export const describePublishError = (error: unknown): string => {
       return "Please accept the community guidelines to post, then try again.";
     case PublishErrorCode.POSTING_QUOTA_REACHED:
       return "You've reached today's posting limit. Come back tomorrow to share more.";
-    case PublishErrorCode.TAGGING_REQUIRES_MUSE:
-      return "Tagging products is available to muses only. Remove the tags and try again.";
+    case PublishErrorCode.TAGGING_BRAND_MUSES_ONLY:
+      return getErrorMessage(error);
     default:
       return getErrorMessage(error);
   }

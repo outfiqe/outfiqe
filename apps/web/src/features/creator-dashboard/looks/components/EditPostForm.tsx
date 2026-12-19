@@ -16,8 +16,8 @@ import {
   DEFAULT_IMAGE_MIME_TYPE,
   SEARCH_DEBOUNCE_MS,
 } from "../constants/postModal.constants";
-import { useCanTagProducts } from "../hooks/useCanTagProducts";
 import { useEditLookPhotos } from "../hooks/useEditLookPhotos";
+import { useIsApprovedMuse } from "../hooks/useIsApprovedMuse";
 import { useMaxTaggedProducts } from "../hooks/useMaxTaggedProducts";
 import { useTaggableProducts } from "../hooks/useTaggableProducts";
 import { useUpdateLook } from "../hooks/useUpdateLook";
@@ -42,7 +42,7 @@ type EditPostFormProps = {
 export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => {
   const maxTaggedProducts = useMaxTaggedProducts();
   const update = useUpdateLook();
-  const canTagProducts = useCanTagProducts();
+  const isApprovedMuse = useIsApprovedMuse();
   const photoAspect = POST_LAYOUT_ASPECT[detail.layout];
   const cropBoxStyle = cropBoxStyleForAspect(photoAspect);
 
@@ -254,31 +254,27 @@ export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => 
           </p>
         )}
 
-        {canTagProducts || taggedProducts.length > 0 ? (
-          <ProductTagPicker
-            canAddTags={canTagProducts}
-            taggedProducts={taggedProducts}
-            maxTaggedProducts={maxTaggedProducts}
-            productCache={productCache}
-            reviewByProductId={reviewByProductId}
-            initialExpanded={hasUnresolvedTag}
-            onToggleProduct={toggleProduct}
-            onRemoveTag={removeTag}
-            onSizeChange={setSizeWorn}
-            onReRequestTag={() => void submitEdit()}
-            isReRequestPending={isSaving}
-            sizeErrors={sizeErrors}
-            productFilter={productFilter}
-            onFilterChange={setProductFilter}
-            debouncedFilter={debouncedFilter}
-            isSearching={isSearching}
-            isSearchLoading={taggableProducts.isLoading}
-            searchResults={taggableProducts.data?.products ?? []}
-            error={summarizeTaggedProductErrors(taggedProductErrors, sizeErrors)}
-          />
-        ) : (
-          <MemberTaggingNote />
-        )}
+        <ProductTagPicker
+          taggedProducts={taggedProducts}
+          maxTaggedProducts={maxTaggedProducts}
+          productCache={productCache}
+          reviewByProductId={reviewByProductId}
+          initialExpanded={hasUnresolvedTag}
+          onToggleProduct={toggleProduct}
+          onRemoveTag={removeTag}
+          onSizeChange={setSizeWorn}
+          onReRequestTag={() => void submitEdit()}
+          isReRequestPending={isSaving}
+          sizeErrors={sizeErrors}
+          productFilter={productFilter}
+          onFilterChange={setProductFilter}
+          debouncedFilter={debouncedFilter}
+          isSearching={isSearching}
+          isSearchLoading={taggableProducts.isLoading}
+          searchResults={taggableProducts.data?.products ?? []}
+          error={summarizeTaggedProductErrors(taggedProductErrors, sizeErrors)}
+        />
+        {!isApprovedMuse && <MemberTaggingNote />}
       </div>
 
       <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
