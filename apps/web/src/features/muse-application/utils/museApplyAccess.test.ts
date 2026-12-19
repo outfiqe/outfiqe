@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { MUSE_APPLICATION_METHOD, MUSE_APPLY_ACCESS } from "../constants/museApplication.constants";
-import { getAllowedMuseMethods, resolveMuseApplyAccess } from "./museApplyAccess";
+import { MUSE_APPLY_ACCESS } from "../constants/museApplication.constants";
+import { canApplyWithAccess, resolveMuseApplyAccess } from "./museApplyAccess";
 
 const NOT_ELIGIBLE_NOT_INVITED = { isAlreadyMuse: false, isEligible: false, isInvited: false };
 
@@ -20,26 +20,14 @@ describe("resolveMuseApplyAccess", () => {
   });
 });
 
-describe("getAllowedMuseMethods", () => {
-  it("lets an eligible member apply with their Outfiqe profile only", () => {
-    expect(getAllowedMuseMethods(MUSE_APPLY_ACCESS.ELIGIBLE)).toEqual([
-      MUSE_APPLICATION_METHOD.ON_PLATFORM,
-    ]);
-  });
-
-  it("keeps the Outfiqe profile method away from an invited member who has not qualified", () => {
-    expect(getAllowedMuseMethods(MUSE_APPLY_ACCESS.INVITED_ONLY)).toEqual([
-      MUSE_APPLICATION_METHOD.SOCIAL_PROFILE,
-      MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS,
-    ]);
-  });
-
-  it("offers every method to a member who is eligible and invited", () => {
-    expect(getAllowedMuseMethods(MUSE_APPLY_ACCESS.ELIGIBLE_AND_INVITED)).toHaveLength(3);
-  });
-
-  it("offers no method when the application is closed or the member is already a muse", () => {
-    expect(getAllowedMuseMethods(MUSE_APPLY_ACCESS.CLOSED)).toEqual([]);
-    expect(getAllowedMuseMethods(MUSE_APPLY_ACCESS.ALREADY_A_MUSE)).toEqual([]);
+describe("canApplyWithAccess", () => {
+  it.each([
+    [MUSE_APPLY_ACCESS.ELIGIBLE, true],
+    [MUSE_APPLY_ACCESS.INVITED_ONLY, true],
+    [MUSE_APPLY_ACCESS.ELIGIBLE_AND_INVITED, true],
+    [MUSE_APPLY_ACCESS.CLOSED, false],
+    [MUSE_APPLY_ACCESS.ALREADY_A_MUSE, false],
+  ])("maps %s to %s", (access, expectedCanApply) => {
+    expect(canApplyWithAccess(access)).toBe(expectedCanApply);
   });
 });

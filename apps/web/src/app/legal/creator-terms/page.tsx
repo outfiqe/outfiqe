@@ -1,9 +1,4 @@
-import {
-  MUSE_APPLICATION_MAX_PHOTOS,
-  MUSE_APPLICATION_MIN_PHOTOS,
-  MUSE_APPLICATION_PHOTO_RETENTION_DAYS,
-  MUSE_REAPPLY_COOLDOWN_DAYS,
-} from "@outfiqe/utils";
+import { MUSE_REAPPLY_COOLDOWN_DAYS } from "@outfiqe/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -37,19 +32,18 @@ const CreatorTermsPage = () => (
       <h2>1. Applying to become a muse</h2>
       <ul>
         <li>
-          You apply with the muse application form, either with a public social media profile that
-          shows your fashion content or with {MUSE_APPLICATION_MIN_PHOTOS} to{" "}
-          {MUSE_APPLICATION_MAX_PHOTOS} photos of you wearing outfits you put together. Our team
-          reviews every application by hand. Follower count alone doesn&apos;t decide it.
+          You apply from inside Outfiqe once you reach the requirements shown on the application
+          page, or when our team invites you. Our team reviews every application by hand, looking at
+          your Outfiqe profile and the looks you have posted. Follower count alone doesn&apos;t
+          decide it.
         </li>
         <li>
-          Everything you send must be accurate and your own. Only submit a social profile you own or
-          are allowed to submit, and only photos you own or have the right to use. Everyone in your
-          photos must agree to appear.
+          Everything you tell us must be accurate. The looks and photos you post on Outfiqe must be
+          your own or ones you have the right to use, and everyone in them must agree to appear.
         </li>
         <li>
-          We use what you send only to review your application. Photos from an application that is
-          rejected or withdrawn are deleted after {MUSE_APPLICATION_PHOTO_RETENTION_DAYS} days.
+          We use your application, profile and activity only to review your application and to run
+          the muse programme.
         </li>
         <li>
           You can have one application open at a time. If your application is rejected, you can
@@ -115,9 +109,9 @@ const CreatorTermsPage = () => (
         </li>
         <li>
           Outfiqe only features your content in marketing outside the platform, such as ads or our
-          social media posts, if you opted in to that. You can opt in when you apply and withdraw
-          that permission at any time by contacting us. Any paid advertising use beyond that needs
-          your separate agreement.
+          social media posts, if you agree to that separately. You can withdraw that permission at
+          any time by contacting us. Any paid advertising use beyond that needs your separate
+          agreement.
         </li>
       </ul>
 

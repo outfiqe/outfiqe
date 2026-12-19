@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import type { MuseApplication } from "../api/museApplicationSchemas";
 import {
-  FORM_MODE,
   MUSE_APPLICATION_STATUS,
   MUSE_APPLICATION_VIEW,
   MUSE_DASHBOARD_PATH,
@@ -13,22 +12,18 @@ import {
 import { useMyMuseApplication } from "../hooks/useMyMuseApplication";
 import { formatMuseDate } from "../utils/museApplicationDates";
 import { resolveMuseApplicationView } from "../utils/museApplicationView";
-import { MuseApplicationForm } from "./MuseApplicationForm";
 import { MuseApplicationGate } from "./MuseApplicationGate";
+import { MuseApplicationNoteForm } from "./MuseApplicationNoteForm";
 import { MuseApplicationOutcomeCard } from "./MuseApplicationOutcomeCard";
 import { MuseApplicationSkeleton } from "./MuseApplicationSkeleton";
 import { MuseApplicationStatusCard } from "./MuseApplicationStatusCard";
-
-type MuseApplicationPageProps = {
-  applicant: { id: string; name: string; email: string };
-};
 
 const buildRejectionNotice = (application: MuseApplication | null): string | null =>
   application?.status === MUSE_APPLICATION_STATUS.REJECTED
     ? `Your last application wasn't approved.${application.decisionReason ? ` ${application.decisionReason}` : ""} You're welcome to apply again.`
     : null;
 
-export const MuseApplicationPage = ({ applicant }: MuseApplicationPageProps) => {
+export const MuseApplicationPage = () => {
   const { data: applicationState, isPending, isError, refetch } = useMyMuseApplication();
   const [hasJustSentApplication, setHasJustSentApplication] = useState(false);
 
@@ -56,14 +51,13 @@ export const MuseApplicationPage = ({ applicant }: MuseApplicationPageProps) => 
             <p className="font-medium">Our team needs a little more from you.</p>
             <p className="mt-1 whitespace-pre-line">{application?.moreInfoRequest}</p>
           </FormBanner>
-          <MuseApplicationForm
-            key={application?.id}
-            mode={FORM_MODE.EDIT}
-            applicant={applicant}
-            application={application ?? undefined}
-            allowedMethods={application ? [application.method] : []}
-            onApplicationSent={() => setHasJustSentApplication(true)}
-          />
+          {application && (
+            <MuseApplicationNoteForm
+              key={application.id}
+              application={application}
+              onApplicationSent={() => setHasJustSentApplication(true)}
+            />
+          )}
         </div>
       );
 
@@ -116,7 +110,6 @@ export const MuseApplicationPage = ({ applicant }: MuseApplicationPageProps) => 
       return (
         <MuseApplicationGate
           key={application?.id ?? "new"}
-          applicant={applicant}
           rejectionNotice={buildRejectionNotice(application)}
           onApplicationSent={() => setHasJustSentApplication(true)}
         />

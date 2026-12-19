@@ -5,7 +5,6 @@ import { ApiClientError } from "@/shared/lib/apiClient";
 import { MUSE_APPLICATION_ERROR_CODE } from "../constants/museApplication.constants";
 import {
   doesErrorMeanStatusChanged,
-  doesErrorNeedFormFix,
   getMuseApplicationErrorMessage,
 } from "./museApplicationErrors";
 
@@ -17,10 +16,6 @@ describe("getMuseApplicationErrorMessage", () => {
     MUSE_APPLICATION_ERROR_CODE.TERMS_OUTDATED,
     MUSE_APPLICATION_ERROR_CODE.ALREADY_A_MUSE,
     MUSE_APPLICATION_ERROR_CODE.ACTIVE_APPLICATION_EXISTS,
-    MUSE_APPLICATION_ERROR_CODE.SOCIAL_PROFILE_ALREADY_SUBMITTED,
-    MUSE_APPLICATION_ERROR_CODE.INVALID_SOCIAL_PROFILE,
-    MUSE_APPLICATION_ERROR_CODE.PHOTO_UNUSABLE,
-    MUSE_APPLICATION_ERROR_CODE.DUPLICATE_PHOTO,
     MUSE_APPLICATION_ERROR_CODE.STAFF_CANNOT_APPLY,
     MUSE_APPLICATION_ERROR_CODE.RATE_LIMITED,
   ])("has its own friendly words for %s", (code) => {
@@ -64,17 +59,8 @@ describe("error classification", () => {
       ),
     ).toBe(true);
     expect(
-      doesErrorMeanStatusChanged(buildApiError(MUSE_APPLICATION_ERROR_CODE.DUPLICATE_PHOTO)),
+      doesErrorMeanStatusChanged(buildApiError(MUSE_APPLICATION_ERROR_CODE.RATE_LIMITED)),
     ).toBe(false);
     expect(doesErrorMeanStatusChanged(new Error("boom"))).toBe(false);
-  });
-
-  it("knows which errors send the applicant back to fix the form", () => {
-    expect(doesErrorNeedFormFix(buildApiError(MUSE_APPLICATION_ERROR_CODE.PHOTO_UNUSABLE))).toBe(
-      true,
-    );
-    expect(doesErrorNeedFormFix(buildApiError(MUSE_APPLICATION_ERROR_CODE.RATE_LIMITED))).toBe(
-      false,
-    );
   });
 });

@@ -1,8 +1,4 @@
-import {
-  MUSE_SOCIAL_PLATFORM,
-  type MuseSocialPlatformValue,
-  type MuseStyleInterest,
-} from "@outfiqe/utils";
+import { MUSE_SOCIAL_PLATFORM } from "@outfiqe/utils";
 import { z } from "zod";
 
 import {
@@ -49,42 +45,13 @@ export const myMuseApplicationStateSchema = z.object({
 
 export type MyMuseApplicationState = z.infer<typeof myMuseApplicationStateSchema>;
 
-type MuseApplicationAnswers = {
-  introduction: string;
-  whyMuse: string;
-  styleInterests: MuseStyleInterest[];
-  contentExperience?: string;
-  preferredChannel?: string;
-};
-
-type SocialProfileAnswers = {
-  socialPlatform: MuseSocialPlatformValue;
-  socialProfile: string;
-  profileIsPublic: true;
-  profileHasFashionContent: true;
-  ownsProfile: true;
-};
-
-type MuseApplicationConsents = {
+export type CreateMuseApplicationBody = {
+  introduction?: string;
   termsVersion: string;
   acceptsTerms: true;
-  confirmsAccuracy: true;
-  confirmsContentRights: true;
-  consentsToReview: true;
-  marketingOptIn: boolean;
 };
 
-type MethodAnswers =
-  | ({ method: typeof MUSE_APPLICATION_METHOD.SOCIAL_PROFILE } & SocialProfileAnswers)
-  | ({ method: typeof MUSE_APPLICATION_METHOD.ON_PLATFORM } & Partial<SocialProfileAnswers>)
-  | { method: typeof MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS; imageAssetIds: string[] };
-
-export type CreateMuseApplicationBody = MethodAnswers &
-  MuseApplicationAnswers &
-  MuseApplicationConsents;
-
-export type UpdateMuseApplicationBody = Partial<MuseApplicationAnswers> &
-  Partial<SocialProfileAnswers> & { imageAssetIds?: string[] };
+export type UpdateMuseApplicationBody = { introduction: string };
 
 const eligibilityProgressSchema = z.object({
   current: z.number(),

@@ -21,7 +21,8 @@ export const MuseApplicationStatusCard = ({
   hasJustSentApplication,
 }: MuseApplicationStatusCardProps) => {
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
-  const { method, socialPlatform, socialProfileUrl, images, submittedAt } = application;
+  const { method, socialPlatform, socialProfileUrl, images, submittedAt, introduction } =
+    application;
   const isOutfitPhotosMethod = method === MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS;
 
   return (
@@ -43,6 +44,12 @@ export const MuseApplicationStatusCard = ({
         <div className="mt-4 text-sm text-foreground">
           {method === MUSE_APPLICATION_METHOD.ON_PLATFORM && (
             <p>Applied with your Outfiqe profile and looks.</p>
+          )}
+          {introduction !== "" && (
+            <p className="mt-2 whitespace-pre-line">
+              <span className="text-muted-foreground">Your note: </span>
+              {introduction}
+            </p>
           )}
           {socialProfileUrl && socialPlatform && (
             <p>

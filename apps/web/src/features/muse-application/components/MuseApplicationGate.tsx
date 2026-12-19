@@ -2,27 +2,21 @@
 
 import { Button, FormBanner } from "@outfiqe/design-system";
 
-import {
-  FORM_MODE,
-  MUSE_APPLY_ACCESS,
-  MUSE_DASHBOARD_PATH,
-} from "../constants/museApplication.constants";
+import { MUSE_APPLY_ACCESS, MUSE_DASHBOARD_PATH } from "../constants/museApplication.constants";
 import { useMuseEligibility } from "../hooks/useMuseEligibility";
 import { formatMuseDate } from "../utils/museApplicationDates";
-import { getAllowedMuseMethods, resolveMuseApplyAccess } from "../utils/museApplyAccess";
-import { MuseApplicationForm } from "./MuseApplicationForm";
+import { resolveMuseApplyAccess } from "../utils/museApplyAccess";
 import { MuseApplicationOutcomeCard } from "./MuseApplicationOutcomeCard";
+import { MuseApplyAction } from "./MuseApplyAction";
 import { MusePathPanel } from "./MusePathPanel";
 import { MusePathPanelSkeleton } from "./MusePathPanelSkeleton";
 
 type MuseApplicationGateProps = {
-  applicant: { id: string; name: string; email: string };
   rejectionNotice: string | null;
   onApplicationSent: () => void;
 };
 
 export const MuseApplicationGate = ({
-  applicant,
   rejectionNotice,
   onApplicationSent,
 }: MuseApplicationGateProps) => {
@@ -85,19 +79,13 @@ export const MuseApplicationGate = ({
           You&apos;ve reached the requirements, so you can apply now.
         </FormBanner>
       )}
-      {access === MUSE_APPLY_ACCESS.INVITED_ONLY && <MusePathPanel eligibility={eligibility} />}
+      <MusePathPanel eligibility={eligibility} />
       {rejectionNotice && (
         <FormBanner tone="neutral" className="mb-0">
           {rejectionNotice}
         </FormBanner>
       )}
-      <MuseApplicationForm
-        key={access}
-        mode={FORM_MODE.CREATE}
-        applicant={applicant}
-        allowedMethods={getAllowedMuseMethods(access)}
-        onApplicationSent={onApplicationSent}
-      />
+      <MuseApplyAction onApplicationSent={onApplicationSent} />
     </div>
   );
 };

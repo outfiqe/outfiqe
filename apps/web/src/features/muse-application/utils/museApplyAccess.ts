@@ -1,10 +1,5 @@
 import type { MuseEligibility } from "../api/museApplicationSchemas";
-import {
-  MUSE_APPLICATION_METHOD,
-  MUSE_APPLY_ACCESS,
-  type MuseApplicationMethodValue,
-  type MuseApplyAccess,
-} from "../constants/museApplication.constants";
+import { MUSE_APPLY_ACCESS, type MuseApplyAccess } from "../constants/museApplication.constants";
 
 export const resolveMuseApplyAccess = ({
   isAlreadyMuse,
@@ -18,21 +13,15 @@ export const resolveMuseApplyAccess = ({
   return MUSE_APPLY_ACCESS.CLOSED;
 };
 
-export const getAllowedMuseMethods = (access: MuseApplyAccess): MuseApplicationMethodValue[] => {
+export const canApplyWithAccess = (access: MuseApplyAccess): boolean => {
   switch (access) {
     case MUSE_APPLY_ACCESS.ELIGIBLE:
-      return [MUSE_APPLICATION_METHOD.ON_PLATFORM];
     case MUSE_APPLY_ACCESS.INVITED_ONLY:
-      return [MUSE_APPLICATION_METHOD.SOCIAL_PROFILE, MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS];
     case MUSE_APPLY_ACCESS.ELIGIBLE_AND_INVITED:
-      return [
-        MUSE_APPLICATION_METHOD.ON_PLATFORM,
-        MUSE_APPLICATION_METHOD.SOCIAL_PROFILE,
-        MUSE_APPLICATION_METHOD.OUTFIT_PHOTOS,
-      ];
+      return true;
     case MUSE_APPLY_ACCESS.ALREADY_A_MUSE:
     case MUSE_APPLY_ACCESS.CLOSED:
-      return [];
+      return false;
     default: {
       const unhandledAccess: never = access;
       throw new Error(`Unhandled muse apply access: ${unhandledAccess}`);

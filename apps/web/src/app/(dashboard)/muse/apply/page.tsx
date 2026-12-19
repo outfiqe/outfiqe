@@ -10,18 +10,17 @@ export const metadata: Metadata = {
 };
 
 const MuseApplyPage = async () => {
-  const { user } = await requireDashboardSession(MUSE_APPLY_PATH);
-  const { id, name, email } = user;
+  await requireDashboardSession(MUSE_APPLY_PATH);
 
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="font-display text-2xl font-bold text-foreground">Apply to become a muse</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Muses share their looks, tag what they wear and earn when someone buys through a drop. Tell
-        us a bit about you and our team will take a look.
+        Muses share their looks, tag what they wear and earn when someone buys through a drop. Reach
+        the requirements below, apply in one step and our team will review your Outfiqe profile.
       </p>
       <div className="mt-8">
-        <MuseApplicationPage applicant={{ id, name, email }} />
+        <MuseApplicationPage />
       </div>
     </div>
   );
