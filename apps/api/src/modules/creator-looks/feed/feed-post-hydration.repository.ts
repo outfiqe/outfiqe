@@ -44,6 +44,7 @@ const toFeedPost = (
     imageUrl,
     images,
     layout,
+    category,
     caption,
     likeCount,
     commentCount,
@@ -72,6 +73,7 @@ const toFeedPost = (
       ? images.map((image) => toResponsiveImage(image.url, image.imageAsset))
       : [toResponsiveImage(imageUrl, null)],
   layout,
+  category,
   caption,
   likeCount,
   commentCount,

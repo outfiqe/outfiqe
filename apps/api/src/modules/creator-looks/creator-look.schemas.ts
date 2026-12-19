@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { SESSION_ID_MAX } from "#constants/commerce.constants.js";
 import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
-import { PostLayout } from "#generated/prisma/enums.js";
+import { LookCategory, PostLayout } from "#generated/prisma/enums.js";
 import { PLATFORM_SETTING_REGISTRY } from "#modules/platform-settings/platform-settings.registry.js";
 
 const CAPTION_MAX = 280;
@@ -45,8 +45,14 @@ export const IMAGE_ASSET_ALIGNMENT_ISSUE = {
   path: ["imageAssetIds"],
 };
 
-export const createCreatorLookSchema = lookContentSchema
-  .extend({ taggedProducts: taggedProductsSchema })
+const lookWithTagsSchema = lookContentSchema.extend({ taggedProducts: taggedProductsSchema });
+
+export const createCreatorLookSchema = lookWithTagsSchema
+  .extend({ category: z.enum(LookCategory) })
+  .refine(hasAlignedImageAssetIds, IMAGE_ASSET_ALIGNMENT_ISSUE);
+
+export const updateCreatorLookSchema = lookWithTagsSchema
+  .extend({ category: z.enum(LookCategory).optional() })
   .refine(hasAlignedImageAssetIds, IMAGE_ASSET_ALIGNMENT_ISSUE);
 
 export const listCreatorLooksQuerySchema = z.object({
@@ -155,6 +161,7 @@ export const recordViewSchema = z.object({
 });
 
 export type CreateCreatorLookBody = z.infer<typeof createCreatorLookSchema>;
+export type UpdateCreatorLookBody = z.infer<typeof updateCreatorLookSchema>;
 export type ListCreatorLooksQuery = z.infer<typeof listCreatorLooksQuerySchema>;
 export type LookIdParams = z.infer<typeof lookIdParamsSchema>;
 export type CommentIdParams = z.infer<typeof commentIdParamsSchema>;

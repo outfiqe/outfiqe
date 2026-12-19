@@ -8,6 +8,7 @@ import { DomainEvents, eventBus } from "#events/event-bus.js";
 import {
   BrandTagReviewPolicy,
   CreatorStatus,
+  LookCategory,
   PaymentMethod,
   PaymentStatus,
   ProductStatus,
@@ -42,6 +43,7 @@ const createCreator = () =>
       passwordHash: "not-used-in-tests",
       isCreator: true,
       creatorStatus: CreatorStatus.APPROVED,
+      emailVerified: true,
     },
   });
 
@@ -96,6 +98,7 @@ const settlePurchase = async (userId: string, productId: string) => {
 const postLook = async (creatorId: string, productId: string) =>
   creatorLookService.create(creatorId, {
     ...(await buildUploadedPhotoFields(creatorId)),
+    category: LookCategory.OUTFIT,
     caption: "look",
     taggedProducts: [{ productId, sizeWorn: "M" }],
   });
@@ -275,6 +278,7 @@ describe("tag review on edit", () => {
     ]);
     const look = await creatorLookService.create(creator.id, {
       ...(await buildUploadedPhotoFields(creator.id)),
+      category: LookCategory.OUTFIT,
       caption: "two tags",
       taggedProducts: [
         { productId: keptProduct.id, sizeWorn: "M" },

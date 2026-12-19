@@ -13,6 +13,7 @@ export const toAuthUser = (user: UserRecord): AuthUser => {
     role,
     isCreator,
     creatorStatus,
+    postingRestrictedUntil,
     passwordHash,
   } = user;
   return {
@@ -25,6 +26,7 @@ export const toAuthUser = (user: UserRecord): AuthUser => {
     role,
     isCreator,
     creatorStatus,
+    postingRestrictedUntil,
     hasPassword: passwordHash !== null,
     hasCrmAccess: false,
     hasPlatformAccess: false,

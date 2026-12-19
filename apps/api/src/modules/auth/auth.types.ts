@@ -110,6 +110,7 @@ export type AuthUser = {
   role: UserRole;
   isCreator: boolean;
   creatorStatus: CreatorStatus;
+  postingRestrictedUntil: Date | null;
   hasPassword: boolean;
   hasCrmAccess: boolean;
 } & PlatformNavAccessFields;

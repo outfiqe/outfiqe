@@ -31,6 +31,7 @@ export type PublicCreatorProfile = {
   showHeight: boolean;
   hideFromLeaderboards: boolean;
   creatorStatus: CreatorStatus;
+  isMuse: boolean;
   postsCount: number;
   followerCount: number;
   followingCount: number;

@@ -9,7 +9,7 @@ const DEFAULT_MESSAGE = "Only approved muses can do this.";
 
 type GuardedUser = Awaited<ReturnType<typeof userRepository.findById>>;
 
-const isApprovedCreator = (user: NonNullable<GuardedUser>): boolean =>
+export const isApprovedCreator = (user: NonNullable<GuardedUser>): boolean =>
   user.isCreator && user.creatorStatus === CreatorStatus.APPROVED;
 
 const rejectStaffAndBrandAccounts = (user: GuardedUser): void => {

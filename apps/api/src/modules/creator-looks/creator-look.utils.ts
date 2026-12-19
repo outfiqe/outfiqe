@@ -1,9 +1,17 @@
 import { POST_LAYOUT_ASPECT } from "@outfiqe/utils";
+import { millisecondsInDay } from "date-fns/constants";
 
-import type { PostLayout, TagRejectionReason } from "#generated/prisma/enums.js";
-import { TagReviewStatus } from "#generated/prisma/enums.js";
+import type { LookCategory, PostLayout, TagRejectionReason } from "#generated/prisma/enums.js";
+import { LookDiscoveryStatus, TagReviewStatus } from "#generated/prisma/enums.js";
 
-import { MAX_TAG_RE_REQUESTS, PHOTO_SHAPE_TOLERANCE } from "./creator-look.constants.js";
+import {
+  MAX_TAG_RE_REQUESTS,
+  MEMBER_POSTS_PER_WINDOW,
+  MUSE_POSTS_PER_WINDOW,
+  NEW_ACCOUNT_AGE_DAYS,
+  NEW_ACCOUNT_POSTS_PER_WINDOW,
+  PHOTO_SHAPE_TOLERANCE,
+} from "./creator-look.constants.js";
 import type {
   CreatorLookEditDetail,
   CreatorLookFeedPost,
@@ -28,6 +36,8 @@ export const toSummary = ({
   creatorId,
   imageUrl,
   layout,
+  category,
+  discoveryStatus,
   caption,
   createdAt,
   taggedProducts,
@@ -36,6 +46,8 @@ export const toSummary = ({
   creatorId: string;
   imageUrl: string;
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   createdAt: Date;
 } & {
@@ -45,6 +57,8 @@ export const toSummary = ({
   creatorId,
   imageUrl,
   layout,
+  category,
+  discoveryStatus,
   caption,
   createdAt,
   taggedProducts: taggedProducts.map((tagged) => tagged.product),
@@ -55,6 +69,8 @@ export const toEditDetail = ({
   imageUrl,
   images,
   layout,
+  category,
+  discoveryStatus,
   caption,
   taggedProducts,
 }: {
@@ -62,6 +78,8 @@ export const toEditDetail = ({
   imageUrl: string;
   images: { url: string }[];
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   taggedProducts: {
     productId: string;
@@ -82,6 +100,8 @@ export const toEditDetail = ({
   id,
   imageUrls: images.length > 0 ? images.map((image) => image.url) : [imageUrl],
   layout,
+  category,
+  discoveryStatus,
   caption,
   taggedProducts: taggedProducts.map(
     ({
@@ -130,6 +150,35 @@ export const isPhotoShapeMatchingLayout = (
   const layoutAspect = POST_LAYOUT_ASPECT[layout];
   const relativeDifference = Math.abs(width / height - layoutAspect) / layoutAspect;
   return relativeDifference <= PHOTO_SHAPE_TOLERANCE;
+};
+
+type PosterStanding = {
+  isApprovedMuse: boolean;
+  accountCreatedAt: Date;
+  now: Date;
+};
+
+const isNewAccount = ({
+  accountCreatedAt,
+  now,
+}: Pick<PosterStanding, "accountCreatedAt" | "now">) =>
+  now.getTime() - accountCreatedAt.getTime() < NEW_ACCOUNT_AGE_DAYS * millisecondsInDay;
+
+export const resolvePostsPerWindowQuota = (standing: PosterStanding): number => {
+  if (standing.isApprovedMuse) return MUSE_POSTS_PER_WINDOW;
+  return isNewAccount(standing) ? NEW_ACCOUNT_POSTS_PER_WINDOW : MEMBER_POSTS_PER_WINDOW;
+};
+
+export const resolveInitialDiscoveryStatus = ({
+  postingRestrictedUntil,
+  ...standing
+}: PosterStanding & { postingRestrictedUntil: Date | null }): LookDiscoveryStatus => {
+  if (standing.isApprovedMuse) return LookDiscoveryStatus.ELIGIBLE;
+  const isPostingRestricted =
+    postingRestrictedUntil !== null && postingRestrictedUntil.getTime() > standing.now.getTime();
+  return isNewAccount(standing) || isPostingRestricted
+    ? LookDiscoveryStatus.HELD_NEW_ACCOUNT
+    : LookDiscoveryStatus.ELIGIBLE;
 };
 
 export type SimpleCursor = { c: string; i: string };

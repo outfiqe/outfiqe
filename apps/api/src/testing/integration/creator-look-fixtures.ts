@@ -34,6 +34,7 @@ export const createCreator = async (name: string, handle: string) =>
       passwordHash: "not-used-in-tests",
       isCreator: true,
       creatorStatus: CreatorStatus.APPROVED,
+      emailVerified: true,
     },
   });
 
@@ -45,6 +46,7 @@ export const createPlainUser = async (name: string, handle: string) =>
       handle: `${handle}-${randomUUID().slice(0, 6)}`,
       phone: uniquePhone(),
       passwordHash: "not-used-in-tests",
+      emailVerified: true,
     },
   });
 

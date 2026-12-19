@@ -22,6 +22,7 @@ import type {
   SearchCreatorLooksQuery,
   TagClickBody,
   TagClickParams,
+  UpdateCreatorLookBody,
 } from "./creator-look.schemas.js";
 import { creatorLookService } from "./creator-look.service.js";
 
@@ -53,7 +54,7 @@ export const creatorLookController = {
   async update(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
     const { lookId } = validated.params<LookIdParams>(res);
-    const body = validated.body<CreateCreatorLookBody>(res);
+    const body = validated.body<UpdateCreatorLookBody>(res);
 
     const look = await creatorLookService.update(lookId, userId, body);
     sendSuccess(res, look, "Drop updated.");

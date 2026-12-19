@@ -91,3 +91,12 @@ export const UNAVAILABLE_COMMENT_BODY = "This chime is unavailable.";
 export const COMMENT_REPLY_PREVIEW_COUNT = 2;
 
 export const MAX_TAG_RE_REQUESTS = 3;
+
+export const NEW_ACCOUNT_AGE_DAYS = 7;
+export const POSTING_QUOTA_WINDOW_MS = millisecondsInDay;
+export const NEW_ACCOUNT_POSTS_PER_WINDOW = 3;
+export const MEMBER_POSTS_PER_WINDOW = 10;
+export const MUSE_POSTS_PER_WINDOW = 20;
+
+export const CREATE_RATE_LIMIT_WINDOW_MS = millisecondsInMinute;
+export const CREATE_RATE_LIMIT_MAX_REQUESTS = 10;

@@ -91,10 +91,10 @@ const organizationStaffHolding =
     membershipGrants.some((grant) => grantHoldsAnyOf(grant, permissionKeys));
 
 const RECEIVING_AUDIENCE_BY_TYPE: Record<NotificationType, AudienceRule> = {
-  [NotificationType.LOOK_LIKED]: approvedCreators,
-  [NotificationType.LOOK_COMMENTED]: approvedCreators,
+  [NotificationType.LOOK_LIKED]: shopperAccounts,
+  [NotificationType.LOOK_COMMENTED]: shopperAccounts,
   [NotificationType.COMMENT_REPLIED]: storefrontAccounts,
-  [NotificationType.NEW_FOLLOWER]: approvedCreators,
+  [NotificationType.NEW_FOLLOWER]: shopperAccounts,
   [NotificationType.NEW_BRAND_FOLLOWER]: businessAccounts,
   [NotificationType.ACHIEVEMENT_UNLOCKED]: storefrontAccounts,
   [NotificationType.LEVEL_UP]: storefrontAccounts,

@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
-import { CreatorStatus, UserRole } from "#generated/prisma/enums.js";
+import {
+  AccountStatus,
+  CreatorStatus,
+  LookDiscoveryStatus,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
 import { grantPlatformStaffMembership } from "#test/integration/crm-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -326,10 +331,53 @@ describe("GET /api/creators/by-handle/:handle", () => {
     expect(response.status).toBe(404);
   });
 
-  it("returns 404 for a user who exists but isn't a muse", async () => {
-    const user = await createPlainUser("Not A Muse", "not-a-creator");
+  it("serves a public profile for a member who isn't a muse, without the muse badge", async () => {
+    const member = await createPlainUser("Not A Muse", "not-a-creator");
 
-    const response = await request(testApp).get(`/api/creators/by-handle/${user.handle}`);
+    const response = await request(testApp).get(`/api/creators/by-handle/${member.handle}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      userId: member.id,
+      isMuse: false,
+      creatorStatus: CreatorStatus.NONE,
+      taggedPiecesCount: 0,
+    });
+  });
+
+  it("marks an approved muse's profile as a muse", async () => {
+    const creator = await createApprovedCreator("Verified Muse", "verified-muse");
+
+    const response = await request(testApp).get(`/api/creators/by-handle/${creator.handle}`);
+
+    expect(response.body.data.isMuse).toBe(true);
+  });
+
+  it("returns 404 for a staff or brand account with a handle", async () => {
+    const admin = await createUserWithRole("Staff Handle", "staff-handle", UserRole.ADMIN);
+    const brandOwner = await createUserWithRole(
+      "Brand Handle",
+      "brand-handle",
+      UserRole.BRAND_OWNER,
+    );
+
+    const adminResponse = await request(testApp).get(`/api/creators/by-handle/${admin.handle}`);
+    const brandOwnerResponse = await request(testApp).get(
+      `/api/creators/by-handle/${brandOwner.handle}`,
+    );
+
+    expect(adminResponse.status).toBe(404);
+    expect(brandOwnerResponse.status).toBe(404);
+  });
+
+  it("returns 404 for a suspended member", async () => {
+    const member = await createPlainUser("Suspended Member", "suspended-member");
+    await prisma.user.update({
+      where: { id: member.id },
+      data: { accountStatus: AccountStatus.SUSPENDED },
+    });
+
+    const response = await request(testApp).get(`/api/creators/by-handle/${member.handle}`);
 
     expect(response.status).toBe(404);
   });
@@ -389,6 +437,23 @@ describe("GET /api/creators/by-handle/:handle/looks", () => {
     });
 
     const response = await request(testApp).get(`/api/creators/by-handle/${creator.handle}/looks`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.posts).toHaveLength(1);
+  });
+
+  it("returns a member's looks even while they are held from discovery", async () => {
+    const member = await createPlainUser("Held Poster", "held-poster");
+    await prisma.creatorLook.create({
+      data: {
+        creatorId: member.id,
+        imageUrl: `https://cdn.outfiqe.test/${randomUUID()}.jpg`,
+        caption: "A member look",
+        discoveryStatus: LookDiscoveryStatus.HELD_NEW_ACCOUNT,
+      },
+    });
+
+    const response = await request(testApp).get(`/api/creators/by-handle/${member.handle}/looks`);
 
     expect(response.status).toBe(200);
     expect(response.body.data.posts).toHaveLength(1);

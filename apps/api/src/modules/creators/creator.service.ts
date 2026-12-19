@@ -8,6 +8,7 @@ import {
 } from "#email-templates/account.templates.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import { CreatorStatus, FollowTargetType, UserRole } from "#generated/prisma/enums.js";
+import { isApprovedCreator } from "#lib/creator-guard.utils.js";
 import { sendEmail } from "#lib/email.utils.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
 import { isPubliclyVisiblePerson } from "#lib/person-visibility.utils.js";
@@ -166,8 +167,8 @@ export const creatorService = {
     const user = await userRepository.findWithAvatarAssetByHandle(handle);
     const isHiddenFromViewer =
       user !== null && user.id !== viewerId && !isPubliclyVisiblePerson(user);
-    if (!user || !user.isCreator || isHiddenFromViewer) {
-      throw new AppError("NOT_FOUND", "Muse not found.", HTTP_STATUS.NOT_FOUND);
+    if (!user || user.role !== UserRole.CUSTOMER || isHiddenFromViewer) {
+      throw new AppError("NOT_FOUND", "Profile not found.", HTTP_STATUS.NOT_FOUND);
     }
 
     const {
@@ -183,6 +184,7 @@ export const creatorService = {
       followerCount,
       followingCount,
     } = user;
+    const isMuse = isApprovedCreator(user);
 
     const [postsCount, taggedProductIds, isFollowing, allFeaturedBadges, titleBadge] =
       await Promise.all([
@@ -206,6 +208,7 @@ export const creatorService = {
       showHeight,
       hideFromLeaderboards,
       creatorStatus,
+      isMuse,
       postsCount,
       followerCount,
       followingCount,

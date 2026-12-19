@@ -168,6 +168,9 @@ export const creatorLookRepository = {
     imageAssetIds,
     caption,
     layout,
+    category,
+    discoveryStatus,
+    discoveryHeldAt,
     taggedProducts,
     hashtags,
   }: CreateCreatorLookInput): Promise<CreatorLookSummary> {
@@ -179,6 +182,9 @@ export const creatorLookRepository = {
           sourceOutfitVersion: outfitSource?.outfitVersion,
           imageUrl: imageUrls[0],
           layout,
+          category,
+          discoveryStatus,
+          discoveryHeldAt,
           caption,
           images: { create: toLookImageRows(imageUrls, imageAssetIds) },
           taggedProducts: {
@@ -219,6 +225,7 @@ export const creatorLookRepository = {
       imageUrls,
       imageAssetIds,
       caption,
+      category,
       taggedProducts,
       newTagStatuses,
       hashtags,
@@ -265,6 +272,7 @@ export const creatorLookRepository = {
         data: {
           imageUrl: imageUrls[0],
           caption,
+          category,
           images: { create: toLookImageRows(imageUrls, imageAssetIds, keptAssetIdByUrl) },
         },
         include: taggedProductsInclude,
@@ -359,6 +367,10 @@ export const creatorLookRepository = {
       })),
       nextCursor,
     };
+  },
+
+  async countPostedSince(creatorId: string, since: Date): Promise<number> {
+    return prisma.creatorLook.count({ where: { creatorId, createdAt: { gte: since } } });
   },
 
   async countByCreatorId(creatorId: string): Promise<number> {

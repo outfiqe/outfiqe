@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Creator applications (a `User` opting in to become a creator), the admin approve/reject queue, and public creator profile/discovery reads — `GET /creators/by-handle/:handle`, its posts, `GET /creators/search`, and `GET /creators/autocomplete`. Creator _content_ (posts, likes, comments) is owned by `../creator-looks`; this module owns the creator as a person/account.
+Public profiles for every active shopper account, creator applications (a `User` opting in to become a creator), the admin approve/reject queue, and public creator profile/discovery reads — `GET /creators/by-handle/:handle`, its posts, `GET /creators/search`, and `GET /creators/autocomplete`. Creator _content_ (posts, likes, comments) is owned by `../creator-looks`; this module owns the creator as a person/account.
 
 ## Structure
 
@@ -15,11 +15,13 @@ Creator applications (a `User` opting in to become a creator), the admin approve
 
 ## Funnel
 
-**User-facing:** a signed-in customer applies via their dashboard → `creatorStatus` goes `NONE → PENDING`, sitting in the admin's approve/reject queue → once `APPROVED`, `isCreator` flips true and their `/creator/:handle` profile and posts become publicly visible. On approval they get two messages: the "You're an approved Outfiqe muse" email (`creatorApprovedTemplate`), and a welcome in their notification bell. `approve()` publishes `DomainEvents.CREATOR_APPROVED`, which `notifications/notification.events.ts` turns into an `ACCOUNT_APPROVED` notification linking to `/overview`. Anyone (signed in or not) can search for a creator by name or handle from `/explore/search`, with live suggestions appearing as they type in the nav search box (see `apps/web/src/features/search/README.md`).
+**User-facing:** a signed-in customer applies via their dashboard → `creatorStatus` goes `NONE → PENDING`, sitting in the admin's approve/reject queue → once `APPROVED`, `isCreator` flips true and they get the muse badge, shop surfaces and earnings. Every active shopper account with a handle, muse or not, already has a public `/creator/:handle` profile and posts; `isMuse` on the profile tells the web app which badge and indexing rules to use. On approval they get two messages: the "You're an approved Outfiqe muse" email (`creatorApprovedTemplate`), and a welcome in their notification bell. `approve()` publishes `DomainEvents.CREATOR_APPROVED`, which `notifications/notification.events.ts` turns into an `ACCOUNT_APPROVED` notification linking to `/overview`. Anyone (signed in or not) can search for a creator by name or handle from `/explore/search`, with live suggestions appearing as they type in the nav search box (see `apps/web/src/features/search/README.md`).
 
 **Technical:** `creator.service.search` calls `userRepository.searchCreatorIds` (`Prisma.$queryRaw` against the hand-written `search_creators` Postgres function — see `../products/README.md` for the general pg_trgm/full-text pattern this follows), then `userRepository.findVisibleManyByIds` to hydrate full rows in ranked order, same ids-then-hydrate shape `../products/product.service.ts` and `../creator-looks/creator-look.repository.ts` (`searchLooks`) both use. Offset-based pagination via `encodeCursor`/`decodeCursor` (`#lib/pagination.utils.js`), same as product search — rank isn't a stable column to keyset-paginate on. `creator.service.autocomplete` calls the same `searchCreatorIds`, just capped at `AUTOCOMPLETE_LIMIT` (4) with no offset.
 
 ## Non-obvious rationale
+
+`GET /by-handle/:handle` serves any active `CUSTOMER` account, not only approved muses. Staff, rider and brand accounts, and accounts that are hidden from the viewer, answer 404. The profile's looks list shows every non-deleted look regardless of its discovery status. Search, autocomplete and the creator leaderboards still list approved muses only.
 
 `POST /apply` runs `requireAcceptedPolicies` for the user and creator documents (`../policies`),
 so it answers `403 AGREEMENT_REQUIRED` while a published one is still unaccepted.

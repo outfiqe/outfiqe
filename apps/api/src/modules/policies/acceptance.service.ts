@@ -7,6 +7,7 @@ import type { DbClient } from "#types/db.types.js";
 
 import { acceptanceRepository } from "./acceptance.repository.js";
 import {
+  AUDIENCES_ASKED_ONLY_ON_REQUEST,
   CREATOR_TERMS_SUBJECT_STATUSES,
   POLICY_AUDIENCE,
   type PolicyAudience,
@@ -84,8 +85,18 @@ const isCreatorTermsSubject = async (userId: string): Promise<boolean> => {
   return Boolean(user && CREATOR_TERMS_SUBJECT_STATUSES.includes(user.creatorStatus));
 };
 
-const getStatus = async ({ userId, role }: PolicyPrincipal): Promise<AgreementStatus> => {
-  const requirements = await resolveRequirementsInForce(listEligibleAudiences(role));
+const getStatus = async (
+  { userId, role }: PolicyPrincipal,
+  requestedAudience?: PolicyAudience,
+): Promise<AgreementStatus> => {
+  const audiences = listEligibleAudiences(
+    role,
+    requestedAudience ? [requestedAudience] : undefined,
+  ).filter(
+    (audience) =>
+      requestedAudience !== undefined || !AUDIENCES_ASKED_ONLY_ON_REQUEST.includes(audience),
+  );
+  const requirements = await resolveRequirementsInForce(audiences);
   const hasCreatorRequirement = requirements.some(
     ({ audience }) => audience === POLICY_AUDIENCE.CREATOR,
   );

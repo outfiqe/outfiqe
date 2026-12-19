@@ -2,6 +2,8 @@ import type { ResponsiveImage } from "@outfiqe/types";
 
 import type {
   BrandTagReviewPolicy,
+  LookCategory,
+  LookDiscoveryStatus,
   PostLayout,
   TagApprovalSource,
   TagRejectionReason,
@@ -19,6 +21,8 @@ export type CreatorLookRecord = {
   creatorId: string;
   imageUrl: string;
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   createdAt: Date;
 };
@@ -48,6 +52,9 @@ export type CreateCreatorLookInput = {
   imageAssetIds?: (string | null)[];
   caption?: string;
   layout?: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
+  discoveryHeldAt: Date | null;
   taggedProducts: TaggedProductCreateInput[];
   hashtags: string[];
 };
@@ -56,6 +63,7 @@ export type UpdateCreatorLookInput = {
   imageUrls: [string, ...string[]];
   imageAssetIds?: (string | null)[];
   caption?: string;
+  category?: LookCategory;
   taggedProducts: TaggedProductInput[];
   newTagStatuses: Map<string, ResolvedTagReview>;
   hashtags: string[];
@@ -92,6 +100,8 @@ export type CreatorLookEditDetail = {
   id: string;
   imageUrls: string[];
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   taggedProducts: CreatorLookEditTaggedProduct[];
 };
@@ -126,6 +136,7 @@ export type CreatorLookFeedPost = {
   image: ResponsiveImage;
   photos: ResponsiveImage[];
   layout: PostLayout;
+  category: LookCategory;
   caption: string | null;
   likeCount: number;
   commentCount: number;

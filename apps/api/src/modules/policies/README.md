@@ -8,7 +8,7 @@ asks for acceptance before an account takes on a new obligation.
 
 ## Structure
 
-- `policy.constants.ts` — audiences, the document types behind each audience, which audiences each
+- `policy.constants.ts` — audiences (`USER`, `BRAND`, `CREATOR`, `COMMUNITY`), the document types behind each audience, which audiences each
   account role can belong to, field limits and rate limits.
 - `policy.utils.ts` — `resolveDocumentRequirements`, the one pure function that decides what is
   required, plus small helpers.
@@ -54,6 +54,8 @@ between paragraphs.
   `policy.admin.service` → repositories.
 
 ## Non-obvious rationale
+
+- **The community audience is asked only when posting.** `COMMUNITY` maps to the community guidelines and applies to shopper accounts. It is left out of `GET /me/status` unless the caller passes `?audience=COMMUNITY`, so publishing guidelines never prompts every shopper at sign-in. `requireCanPublish` (`#lib/publish-guard.utils.js`) checks it when someone posts a look, and acceptance goes through the usual `POST /me/acceptances`.
 
 - **What counts as accepted.** For each document type, find the newest published version that is
   already effective and asks for re-acceptance; if none does, take the first published version.

@@ -1,8 +1,20 @@
+import { addDays } from "date-fns/addDays";
+import { subDays } from "date-fns/subDays";
 import { describe, expect, it } from "vitest";
 
+import { LookDiscoveryStatus } from "#generated/prisma/enums.js";
+
+import {
+  MEMBER_POSTS_PER_WINDOW,
+  MUSE_POSTS_PER_WINDOW,
+  NEW_ACCOUNT_AGE_DAYS,
+  NEW_ACCOUNT_POSTS_PER_WINDOW,
+} from "./creator-look.constants.js";
 import {
   isPhotoShapeMatchingLayout,
   listNewPhotos,
+  resolveInitialDiscoveryStatus,
+  resolvePostsPerWindowQuota,
   toEditDetail,
   toSuggestion,
   toSummary,
@@ -34,6 +46,7 @@ describe("toSuggestion", () => {
         },
         photos: [],
         layout: "PORTRAIT",
+        category: "OUTFIT",
         likeCount: 0,
         commentCount: 0,
         saveCount: 0,
@@ -62,6 +75,8 @@ describe("toSummary", () => {
         creatorId: "creator-1",
         imageUrl: "https://cdn.example.com/look.png",
         layout: "PORTRAIT",
+        category: "OUTFIT",
+        discoveryStatus: "ELIGIBLE",
         caption: null,
         createdAt: NOW,
         taggedProducts: [
@@ -74,6 +89,8 @@ describe("toSummary", () => {
       creatorId: "creator-1",
       imageUrl: "https://cdn.example.com/look.png",
       layout: "PORTRAIT",
+      category: "OUTFIT",
+      discoveryStatus: "ELIGIBLE",
       caption: null,
       createdAt: NOW,
       taggedProducts: [
@@ -90,6 +107,8 @@ describe("toSummary", () => {
         creatorId: "creator-1",
         imageUrl: "https://cdn.example.com/look.png",
         layout: "PORTRAIT",
+        category: "OUTFIT",
+        discoveryStatus: "ELIGIBLE",
         caption: "hi",
         createdAt: NOW,
         taggedProducts: [],
@@ -121,6 +140,8 @@ describe("toEditDetail", () => {
       imageUrl: "https://cdn.example.com/cover.png",
       images: [{ url: "https://cdn.example.com/a.png" }, { url: "https://cdn.example.com/b.png" }],
       layout: "SQUARE",
+      category: "OUTFIT",
+      discoveryStatus: "ELIGIBLE",
       caption: "fit check",
       taggedProducts: [{ ...baseTaggedProduct, sizeWorn: "M" }],
     });
@@ -155,6 +176,8 @@ describe("toEditDetail", () => {
       imageUrl: "https://cdn.example.com/cover.png",
       images: [],
       layout: "PORTRAIT",
+      category: "OUTFIT",
+      discoveryStatus: "ELIGIBLE",
       caption: null,
       taggedProducts: [{ ...baseTaggedProduct, sizeWorn: null }],
     });
@@ -169,6 +192,8 @@ describe("toEditDetail", () => {
       imageUrl: "https://cdn.example.com/cover.png",
       images: [],
       layout: "PORTRAIT",
+      category: "OUTFIT",
+      discoveryStatus: "ELIGIBLE",
       caption: null,
       taggedProducts: [
         {
@@ -242,5 +267,100 @@ describe("listNewPhotos", () => {
 
   it("treats omitted asset ids as missing assets", () => {
     expect(listNewPhotos(["a"], undefined, new Set())).toEqual([{ url: "a", imageAssetId: null }]);
+  });
+});
+
+describe("resolvePostsPerWindowQuota", () => {
+  const justUnderNewAccountAge = subDays(NOW, NEW_ACCOUNT_AGE_DAYS - 1);
+  const exactlyNewAccountAge = subDays(NOW, NEW_ACCOUNT_AGE_DAYS);
+
+  it("limits an account younger than the new-account age", () => {
+    expect(
+      resolvePostsPerWindowQuota({
+        isApprovedMuse: false,
+        accountCreatedAt: justUnderNewAccountAge,
+        now: NOW,
+      }),
+    ).toBe(NEW_ACCOUNT_POSTS_PER_WINDOW);
+  });
+
+  it("treats an account that has just reached the new-account age as established", () => {
+    expect(
+      resolvePostsPerWindowQuota({
+        isApprovedMuse: false,
+        accountCreatedAt: exactlyNewAccountAge,
+        now: NOW,
+      }),
+    ).toBe(MEMBER_POSTS_PER_WINDOW);
+  });
+
+  it("gives an approved muse the muse limit even on a new account", () => {
+    expect(
+      resolvePostsPerWindowQuota({
+        isApprovedMuse: true,
+        accountCreatedAt: justUnderNewAccountAge,
+        now: NOW,
+      }),
+    ).toBe(MUSE_POSTS_PER_WINDOW);
+  });
+});
+
+describe("resolveInitialDiscoveryStatus", () => {
+  const establishedAccount = subDays(NOW, NEW_ACCOUNT_AGE_DAYS);
+  const newAccount = subDays(NOW, NEW_ACCOUNT_AGE_DAYS - 1);
+
+  it("makes an approved muse's look eligible at once", () => {
+    expect(
+      resolveInitialDiscoveryStatus({
+        isApprovedMuse: true,
+        accountCreatedAt: newAccount,
+        postingRestrictedUntil: null,
+        now: NOW,
+      }),
+    ).toBe(LookDiscoveryStatus.ELIGIBLE);
+  });
+
+  it("holds a new member's look", () => {
+    expect(
+      resolveInitialDiscoveryStatus({
+        isApprovedMuse: false,
+        accountCreatedAt: newAccount,
+        postingRestrictedUntil: null,
+        now: NOW,
+      }),
+    ).toBe(LookDiscoveryStatus.HELD_NEW_ACCOUNT);
+  });
+
+  it("makes an established member's look eligible", () => {
+    expect(
+      resolveInitialDiscoveryStatus({
+        isApprovedMuse: false,
+        accountCreatedAt: establishedAccount,
+        postingRestrictedUntil: null,
+        now: NOW,
+      }),
+    ).toBe(LookDiscoveryStatus.ELIGIBLE);
+  });
+
+  it("holds an established member's look while a posting restriction is active", () => {
+    expect(
+      resolveInitialDiscoveryStatus({
+        isApprovedMuse: false,
+        accountCreatedAt: establishedAccount,
+        postingRestrictedUntil: addDays(NOW, 1),
+        now: NOW,
+      }),
+    ).toBe(LookDiscoveryStatus.HELD_NEW_ACCOUNT);
+  });
+
+  it("ignores a posting restriction that has lapsed", () => {
+    expect(
+      resolveInitialDiscoveryStatus({
+        isApprovedMuse: false,
+        accountCreatedAt: establishedAccount,
+        postingRestrictedUntil: subDays(NOW, 1),
+        now: NOW,
+      }),
+    ).toBe(LookDiscoveryStatus.ELIGIBLE);
   });
 });

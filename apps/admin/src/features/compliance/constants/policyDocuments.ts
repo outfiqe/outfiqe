@@ -30,5 +30,5 @@ export const POLICY_ACCEPTANCE_NOTES: Record<PolicyDocumentType, string> = {
   RETURNS_POLICY: "Published for reading. Nobody is asked to accept it.",
   SHIPPING_POLICY: "Published for reading. Nobody is asked to accept it.",
   COOKIE_POLICY: "Published for reading. Nobody is asked to accept it.",
-  COMMUNITY_GUIDELINES: "Published for reading. Nobody is asked to accept it.",
+  COMMUNITY_GUIDELINES: "Shoppers are asked to accept this the first time they post a look.",
 };

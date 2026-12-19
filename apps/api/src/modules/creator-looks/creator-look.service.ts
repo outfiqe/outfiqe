@@ -1,10 +1,11 @@
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { UserRole } from "#generated/prisma/enums.js";
-import { PostLayout, TagReviewStatus } from "#generated/prisma/enums.js";
+import { LookDiscoveryStatus, PostLayout, TagReviewStatus } from "#generated/prisma/enums.js";
 import type { AfterCommitEffect } from "#lib/after-commit.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
-import { requireApprovedCreator } from "#lib/creator-guard.utils.js";
+import { isApprovedCreator } from "#lib/creator-guard.utils.js";
 import { extractHashtags } from "#lib/hashtags.utils.js";
+import { requireCanPublish } from "#lib/publish-guard.utils.js";
 import type { AssetShapeRow } from "#modules/image-processing/image-processing.repository.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
@@ -13,13 +14,19 @@ import { platformSettingsService } from "#modules/platform-settings/platform-set
 import { productRepository } from "#modules/products/product.repository.js";
 import { productService } from "#modules/products/product.service.js";
 import type { ProductRecord } from "#modules/products/product.types.js";
+import { userRepository } from "#modules/users/user.repository.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { creatorLookCommentService } from "./comments/comment.service.js";
+import { POSTING_QUOTA_WINDOW_MS } from "./creator-look.constants.js";
 import { creatorLookErrors } from "./creator-look.errors.js";
 import { isPlatformModerator } from "./creator-look.guards.js";
 import { creatorLookRepository } from "./creator-look.repository.js";
-import type { AdminListLooksQuery, CreateCreatorLookBody } from "./creator-look.schemas.js";
+import type {
+  AdminListLooksQuery,
+  CreateCreatorLookBody,
+  UpdateCreatorLookBody,
+} from "./creator-look.schemas.js";
 import type {
   AdminLookPage,
   CreatorLookEditDetail,
@@ -27,14 +34,18 @@ import type {
   LookOutfitSource,
   ResolvedTagReview,
 } from "./creator-look.types.js";
-import { isPhotoShapeMatchingLayout, listNewPhotos } from "./creator-look.utils.js";
+import {
+  isPhotoShapeMatchingLayout,
+  listNewPhotos,
+  resolveInitialDiscoveryStatus,
+  resolvePostsPerWindowQuota,
+} from "./creator-look.utils.js";
 import { creatorLookEngagementService } from "./engagement/engagement.service.js";
 import { creatorLookFeedService } from "./feed/feed.service.js";
 import { resolveTagReviewForProducts } from "./tag-review/tag-review.service.js";
 import { creatorLookTrendingService } from "./trending/trending.service.js";
 
 const MAX_TAGGED_PRODUCTS_SETTING = "outfit.maxItemsPerBoard";
-const APPROVED_CREATOR_REQUIRED_MESSAGE = "Only approved muses can drop looks.";
 const NO_CAPTION = "";
 const CREATOR_LOOK_AUDIT_TARGET = "CreatorLook";
 
@@ -52,6 +63,23 @@ const assertWithinTagLimit = async (taggedProductCount: number): Promise<void> =
   if (taggedProductCount > maxTaggedProducts) {
     throw creatorLookErrors.tooManyTaggedProducts(maxTaggedProducts);
   }
+};
+
+const assertWithinPostingQuota = async ({
+  userId,
+  isApprovedMuse,
+  accountCreatedAt,
+  now,
+}: {
+  userId: string;
+  isApprovedMuse: boolean;
+  accountCreatedAt: Date;
+  now: Date;
+}): Promise<void> => {
+  const windowStart = new Date(now.getTime() - POSTING_QUOTA_WINDOW_MS);
+  const postsInWindow = await creatorLookRepository.countPostedSince(userId, windowStart);
+  const quota = resolvePostsPerWindowQuota({ isApprovedMuse, accountCreatedAt, now });
+  if (postsInWindow >= quota) throw creatorLookErrors.postingQuotaReached();
 };
 
 const requireApprovedProducts = async (
@@ -99,7 +127,12 @@ const assertNewPhotosMatchShape = async ({
 
 const validateLookBody = async (
   userId: string,
-  { taggedProducts, imageUrls, imageAssetIds, caption }: CreateCreatorLookBody,
+  {
+    taggedProducts,
+    imageUrls,
+    imageAssetIds,
+    caption,
+  }: CreateCreatorLookBody | UpdateCreatorLookBody,
   photoRules: { layout: PostLayout; existingImageUrls: ReadonlySet<string> },
 ) => {
   await assertWithinTagLimit(taggedProducts.length);
@@ -113,6 +146,19 @@ const validateLookBody = async (
 
   const nonEmptyImageUrls: [string, ...string[]] = [coverImageUrl, ...restImageUrls];
   return { productIds, productsById, nonEmptyImageUrls };
+};
+
+const assertTagsOnlyAddedByMuse = async (
+  userId: string,
+  incomingTags: UpdateCreatorLookBody["taggedProducts"],
+  existing: CreatorLookEditDetail,
+): Promise<void> => {
+  const existingProductIds = new Set(existing.taggedProducts.map((tag) => tag.productId));
+  const addsNewTag = incomingTags.some((tag) => !existingProductIds.has(tag.productId));
+  if (!addsNewTag) return;
+
+  const user = await userRepository.findById(userId);
+  if (!user || !isApprovedCreator(user)) throw creatorLookErrors.taggingRequiresMuse();
 };
 
 const toResolvedTagReview = (resolved: ResolvedTagReview | undefined): ResolvedTagReview => ({
@@ -158,14 +204,29 @@ export const creatorLookService = {
     body: CreateCreatorLookBody,
     outfitSource?: LookOutfitSource,
   ): Promise<CreatorLookSummary> {
-    const { taggedProducts, imageAssetIds, caption, layout } = body;
-    await requireApprovedCreator(userId, APPROVED_CREATOR_REQUIRED_MESSAGE);
+    const { taggedProducts, imageAssetIds, caption, layout, category } = body;
+    const now = new Date();
+    const { user, isApprovedMuse } = await requireCanPublish(userId, now);
+    if (!isApprovedMuse && taggedProducts.length > 0) throw creatorLookErrors.taggingRequiresMuse();
+    await assertWithinPostingQuota({
+      userId,
+      isApprovedMuse,
+      accountCreatedAt: user.createdAt,
+      now,
+    });
     const { productIds, productsById, nonEmptyImageUrls } = await validateLookBody(userId, body, {
       layout: layout ?? DEFAULT_POST_LAYOUT,
       existingImageUrls: new Set(),
     });
 
     const resolvedTags = await resolveTagReviewForProducts(userId, productIds, productsById);
+
+    const discoveryStatus = resolveInitialDiscoveryStatus({
+      isApprovedMuse,
+      accountCreatedAt: user.createdAt,
+      postingRestrictedUntil: user.postingRestrictedUntil,
+      now,
+    });
 
     const look = await creatorLookRepository.create({
       creatorId: userId,
@@ -174,6 +235,9 @@ export const creatorLookService = {
       imageAssetIds,
       caption,
       layout,
+      category,
+      discoveryStatus,
+      discoveryHeldAt: discoveryStatus === LookDiscoveryStatus.ELIGIBLE ? null : now,
       taggedProducts: taggedProducts.map((tag) => ({
         ...tag,
         ...toResolvedTagReview(resolvedTags.get(tag.productId)),
@@ -215,10 +279,11 @@ export const creatorLookService = {
   async update(
     lookId: string,
     userId: string,
-    body: CreateCreatorLookBody,
+    body: UpdateCreatorLookBody,
   ): Promise<CreatorLookSummary> {
-    const { taggedProducts, imageAssetIds, caption } = body;
+    const { taggedProducts, imageAssetIds, caption, category } = body;
     const existing = await requireOwnedLook(lookId, userId);
+    await assertTagsOnlyAddedByMuse(userId, taggedProducts, existing);
     const {
       productIds: incomingProductIds,
       productsById,
@@ -249,6 +314,7 @@ export const creatorLookService = {
         imageUrls: nonEmptyImageUrls,
         imageAssetIds,
         caption,
+        category,
         taggedProducts,
         newTagStatuses,
         hashtags: extractHashtags(caption ?? NO_CAPTION),

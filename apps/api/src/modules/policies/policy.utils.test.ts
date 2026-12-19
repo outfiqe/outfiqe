@@ -128,10 +128,17 @@ describe("requirement helpers", () => {
     ]);
   });
 
+  it("maps the community audience to the community guidelines", () => {
+    expect(listDocumentTypesForAudiences([POLICY_AUDIENCE.COMMUNITY])).toEqual([
+      PolicyDocumentType.COMMUNITY_GUIDELINES,
+    ]);
+  });
+
   it("limits audiences by account role", () => {
     expect(listEligibleAudiences(UserRole.CUSTOMER)).toEqual([
       POLICY_AUDIENCE.USER,
       POLICY_AUDIENCE.CREATOR,
+      POLICY_AUDIENCE.COMMUNITY,
     ]);
     expect(listEligibleAudiences(UserRole.BRAND_OWNER, [POLICY_AUDIENCE.BRAND])).toEqual([
       POLICY_AUDIENCE.BRAND,

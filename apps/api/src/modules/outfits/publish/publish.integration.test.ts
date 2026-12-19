@@ -163,6 +163,7 @@ describe("posting a build as a Creator Look", () => {
     expect(missingSize.body.code).toBe("SIZES_WORN_MISMATCH");
     expect(asOutsider.status).toBe(HTTP_STATUS.NOT_FOUND);
     expect(asShopper.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(asShopper.body.code).toBe("TAGGING_REQUIRES_MUSE");
 
     await writeAtCurrentVersion(owner, "post", outfitId, "/unlock");
     const whileUnlocked = await postLook(owner, outfitId, fullSizes);

@@ -202,6 +202,8 @@ export const acceptanceRepository = {
           { role: UserRole.CUSTOMER, creatorStatus: { in: CREATOR_TERMS_SUBJECT_STATUSES } },
           satisfyingVersionIds,
         );
+      case POLICY_AUDIENCE.COMMUNITY:
+        return countUserSubjects({ role: UserRole.CUSTOMER }, satisfyingVersionIds);
       case POLICY_AUDIENCE.BRAND:
         return countBrandSubjects(satisfyingVersionIds);
     }

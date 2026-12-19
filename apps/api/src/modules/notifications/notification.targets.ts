@@ -61,7 +61,7 @@ const productReviewFormPath = (productId: string): string =>
   `/product/${productId}?review=write#reviews`;
 
 const followerProfileTarget = (follower: NotificationMetadata["actor"]): NotificationTarget => {
-  if (follower?.isCreator && follower.handle) return web(`/creator/${follower.handle}`);
+  if (follower?.handle && !follower.brandId) return web(`/creator/${follower.handle}`);
   if (follower?.brandId) return web(`/brand/${follower.brandId}`);
   return web(WEB_ROUTES.dashboardProfile);
 };

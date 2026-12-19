@@ -107,7 +107,7 @@ describe("resolveNotificationTarget", () => {
     ).toEqual({ surface: NotificationSurface.WEB, path: "/creator/anjeshghimire" });
   });
 
-  it("routes a follower with neither a muse profile nor a brand to the dashboard profile", () => {
+  it("routes a new follower who is a member to their public profile", () => {
     expect(
       resolve(NotificationType.NEW_FOLLOWER, "u1", {
         recentActors: [
@@ -115,6 +115,23 @@ describe("resolveNotificationTarget", () => {
             id: "u1",
             name: "Shopper",
             handle: "shopper",
+            avatarUrl: null,
+            isCreator: false,
+            brandId: null,
+          },
+        ],
+      }),
+    ).toEqual({ surface: NotificationSurface.WEB, path: "/creator/shopper" });
+  });
+
+  it("routes a follower without a handle or a brand to the dashboard profile", () => {
+    expect(
+      resolve(NotificationType.NEW_FOLLOWER, "u1", {
+        recentActors: [
+          {
+            id: "u1",
+            name: "Shopper",
+            handle: "",
             avatarUrl: null,
             isCreator: false,
             brandId: null,
