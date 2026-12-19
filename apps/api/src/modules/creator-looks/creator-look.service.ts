@@ -322,6 +322,15 @@ export const creatorLookService = {
       existingImageUrls: new Set(existing.imageUrls),
     });
 
+    const existingImageUrls = new Set(existing.imageUrls);
+    const duplicateOfLookId = await findDuplicateLookIdOrNull(
+      userId,
+      listNewPhotos(body.imageUrls, imageAssetIds, existingImageUrls).map(
+        ({ imageAssetId }) => imageAssetId,
+      ),
+      new Date(),
+    );
+
     const previousProductIds = new Set(existing.taggedProducts.map((tag) => tag.productId));
     const addedProductIds = incomingProductIds.filter(
       (productId) => !previousProductIds.has(productId),
@@ -346,6 +355,7 @@ export const creatorLookService = {
         category,
         taggedProducts,
         newTagStatuses,
+        duplicateOfLookId,
         hashtags: extractHashtags(caption ?? NO_CAPTION),
       });
 

@@ -60,6 +60,22 @@ const editDetailInclude = {
   },
 } as const;
 
+const createDuplicateImageReport = async (
+  tx: Prisma.TransactionClient,
+  lookId: string,
+  matchedLookId: string,
+): Promise<void> => {
+  await tx.contentReport.create({
+    data: {
+      targetType: ContentReportTarget.CREATOR_LOOK,
+      targetId: lookId,
+      reason: ContentReportReason.INTELLECTUAL_PROPERTY,
+      note: buildDuplicateImageReportNote(matchedLookId),
+      source: ContentReportSource.SYSTEM_DUPLICATE_IMAGE,
+    },
+  });
+};
+
 type ExistingLookTag = {
   productId: string;
   sizeWorn: string | null;
@@ -220,15 +236,7 @@ export const creatorLookRepository = {
       }
 
       if (duplicateOfLookId) {
-        await tx.contentReport.create({
-          data: {
-            targetType: ContentReportTarget.CREATOR_LOOK,
-            targetId: created.id,
-            reason: ContentReportReason.INTELLECTUAL_PROPERTY,
-            note: buildDuplicateImageReportNote(duplicateOfLookId),
-            source: ContentReportSource.SYSTEM_DUPLICATE_IMAGE,
-          },
-        });
+        await createDuplicateImageReport(tx, created.id, duplicateOfLookId);
       }
 
       return created;
@@ -336,6 +344,7 @@ export const creatorLookRepository = {
       category,
       taggedProducts,
       newTagStatuses,
+      duplicateOfLookId,
       hashtags,
     }: UpdateCreatorLookInput,
   ): Promise<CreatorLookUpdateOutcome> {
@@ -390,6 +399,12 @@ export const creatorLookRepository = {
         await tx.creatorLookHashtag.createMany({
           data: hashtags.map((tag) => ({ creatorLookId: lookId, tag })),
         });
+      }
+
+      if (duplicateOfLookId) {
+        await creatorLookRepository.lockForDiscoveryChange(lookId, tx);
+        const wasHeld = await creatorLookRepository.holdForReview(lookId, now, tx);
+        if (wasHeld) await createDuplicateImageReport(tx, lookId, duplicateOfLookId);
       }
 
       return { updated, newlyApprovedProductIds, submittedProductIds, removedProductIds };

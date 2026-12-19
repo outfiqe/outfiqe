@@ -79,6 +79,7 @@ export type UpdateCreatorLookInput = {
   category?: LookCategory;
   taggedProducts: TaggedProductInput[];
   newTagStatuses: Map<string, ResolvedTagReview>;
+  duplicateOfLookId: string | null;
   hashtags: string[];
 };
 

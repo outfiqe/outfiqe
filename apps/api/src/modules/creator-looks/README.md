@@ -250,8 +250,9 @@ content report is inserted in the same transaction (see `../content-reports`). T
 reusing its own image is allowed. The query is `LIMIT 1` and walks looks through the indexed
 `created_at` window, so cost grows with the posts of the last 180 days rather than the whole table;
 that is accepted at the current scale and is the place to add a bucketed hash index if volume
-grows. A failing check is logged and the look is published with its normal status. Photos added
-later through `update` are not re-checked.
+grows. A failing check is logged and the look is published with its normal status. `update` runs the same check on only the photos
+new to the look; on a hit an `ELIGIBLE` or `HELD_NEW_ACCOUNT` look is moved to `HELD_REVIEW` (a
+`SUPPRESSED` one is left alone) and the system report is opened in the same transaction.
 
 ## Hidden authors
 

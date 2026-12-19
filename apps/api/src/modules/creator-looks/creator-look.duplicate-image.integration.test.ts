@@ -152,3 +152,100 @@ describe("duplicate image check on look create", () => {
     expect(await findLookStatus(lookId)).toBe(LookDiscoveryStatus.ELIGIBLE);
   });
 });
+
+describe("duplicate image check on look edit", () => {
+  const OTHER_HASH = 0x7777_7777_7777_7777n;
+
+  const createLookViaApi = async (userId: string) => {
+    const photos = await buildUploadedPhotoFields(userId);
+    const response = await request(testApp)
+      .post("/api/creator-looks")
+      .set("Authorization", authHeaderFor(userId))
+      .send({ category: LookCategory.OUTFIT, ...photos, taggedProducts: [] });
+    expect(response.status).toBe(201);
+    return { lookId: response.body.data.id as string, photos };
+  };
+
+  const editLook = (userId: string, lookId: string, photos: Record<string, unknown>) =>
+    request(testApp)
+      .patch(`/api/creator-looks/${lookId}`)
+      .set("Authorization", authHeaderFor(userId))
+      .send({ ...photos, taggedProducts: [] });
+
+  const buildPhotosWithHash = async (userId: string, perceptualHash: bigint) => {
+    const photos = await buildUploadedPhotoFields(userId);
+    await prisma.imageProcessingAsset.updateMany({
+      where: { id: { in: photos.imageAssetIds } },
+      data: { perceptualHash },
+    });
+    return photos;
+  };
+
+  it("holds a look and opens a system report when an edit swaps in another account's photo", async () => {
+    const originalPoster = await createEstablishedMember("Edit Original", "edit-original");
+    const editor = await createEstablishedMember("Edit Swapper", "edit-swapper");
+    const originalLookId = await postLookWithHash(originalPoster.id, ORIGINAL_HASH);
+    const { lookId } = await createLookViaApi(editor.id);
+
+    const response = await editLook(
+      editor.id,
+      lookId,
+      await buildPhotosWithHash(editor.id, ORIGINAL_HASH),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await findLookStatus(lookId)).toBe(LookDiscoveryStatus.HELD_REVIEW);
+    const stored = await prisma.creatorLook.findUniqueOrThrow({ where: { id: lookId } });
+    expect(stored.discoveryHeldAt).not.toBeNull();
+    const report = await prisma.contentReport.findFirstOrThrow({ where: { targetId: lookId } });
+    expect(report).toMatchObject({
+      source: ContentReportSource.SYSTEM_DUPLICATE_IMAGE,
+      reason: ContentReportReason.INTELLECTUAL_PROPERTY,
+    });
+    expect(report.note).toContain(originalLookId);
+  });
+
+  it("does nothing when an edit keeps the existing photos", async () => {
+    const originalPoster = await createEstablishedMember("Keep Original", "keep-original");
+    const editor = await createEstablishedMember("Keep Editor", "keep-editor");
+    await postLookWithHash(originalPoster.id, ORIGINAL_HASH);
+    const { lookId, photos } = await createLookViaApi(editor.id);
+    await prisma.imageProcessingAsset.updateMany({
+      where: { id: { in: photos.imageAssetIds } },
+      data: { perceptualHash: ORIGINAL_HASH },
+    });
+
+    const response = await editLook(editor.id, lookId, photos);
+
+    expect(response.status).toBe(200);
+    expect(await findLookStatus(lookId)).toBe(LookDiscoveryStatus.ELIGIBLE);
+    expect(await prisma.contentReport.count({ where: { targetId: lookId } })).toBe(0);
+  });
+
+  it("does nothing when the new photo is not a duplicate", async () => {
+    const originalPoster = await createEstablishedMember("Distinct Original", "distinct-original");
+    const editor = await createEstablishedMember("Distinct Editor", "distinct-editor");
+    await postLookWithHash(originalPoster.id, ORIGINAL_HASH);
+    const { lookId } = await createLookViaApi(editor.id);
+
+    await editLook(editor.id, lookId, await buildPhotosWithHash(editor.id, OTHER_HASH));
+
+    expect(await findLookStatus(lookId)).toBe(LookDiscoveryStatus.ELIGIBLE);
+  });
+
+  it("never touches a suppressed look", async () => {
+    const originalPoster = await createEstablishedMember("Suppressed Original", "suppressed-orig");
+    const editor = await createEstablishedMember("Suppressed Editor", "suppressed-editor");
+    await postLookWithHash(originalPoster.id, ORIGINAL_HASH);
+    const { lookId } = await createLookViaApi(editor.id);
+    await prisma.creatorLook.update({
+      where: { id: lookId },
+      data: { discoveryStatus: LookDiscoveryStatus.SUPPRESSED },
+    });
+
+    await editLook(editor.id, lookId, await buildPhotosWithHash(editor.id, ORIGINAL_HASH));
+
+    expect(await findLookStatus(lookId)).toBe(LookDiscoveryStatus.SUPPRESSED);
+    expect(await prisma.contentReport.count({ where: { targetId: lookId } })).toBe(0);
+  });
+});
