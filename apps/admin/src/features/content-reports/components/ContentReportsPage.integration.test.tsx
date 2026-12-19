@@ -16,6 +16,7 @@ const aReport = (overrides: Partial<ContentReport> = {}): ContentReport => ({
   targetId: "look-1",
   reason: "SPAM",
   note: "This is a bot drop.",
+  source: "USER",
   status: "OPEN",
   createdAt: "2026-09-08T00:00:00.000Z",
   resolvedAt: null,
@@ -26,6 +27,7 @@ const aReport = (overrides: Partial<ContentReport> = {}): ContentReport => ({
     outfitId: null,
     productId: null,
     imageUrl: "https://cdn.test/look-1.jpg",
+    discoveryStatus: "ELIGIBLE",
     snippet: "Buy followers at cheapfollowers.test",
     isRemoved: false,
     author: { id: "creator-1", name: "Asha Rai", handle: "asharai", contentFlagCount: 2 },
@@ -74,6 +76,7 @@ describe("ContentReportsPage", () => {
           outfitId: "outfit-1",
           productId: null,
           imageUrl: null,
+          discoveryStatus: null,
           snippet: "Dashain look",
           isRemoved: false,
           author: { id: "owner-1", name: "Sita Rai", handle: "sita", contentFlagCount: 0 },
@@ -86,6 +89,32 @@ describe("ContentReportsPage", () => {
     expect(screen.getByRole("link", { name: "View build" }).getAttribute("href")).toMatch(
       /\/builds\/outfit-1$/,
     );
+  });
+
+  it("flags an automatic duplicate-photo report and shows the drop's discovery status", async () => {
+    stub([
+      aReport({
+        reason: "INTELLECTUAL_PROPERTY",
+        source: "SYSTEM_DUPLICATE_IMAGE",
+        note: "Photo matches look look-9.",
+        reporterName: null,
+        target: { ...aReport().target!, discoveryStatus: "HELD_REVIEW" },
+      }),
+    ]);
+    renderPage();
+
+    expect(await screen.findByText("Duplicate photo (automatic)")).toBeInTheDocument();
+    expect(screen.getByText("Held: under review")).toBeInTheDocument();
+    expect(screen.getByText(/Automatic note/)).toBeInTheDocument();
+  });
+
+  it("does not flag a viewer-submitted report as automatic", async () => {
+    stub([aReport()]);
+    renderPage();
+
+    await screen.findByText(/Buy followers at cheapfollowers\.test/);
+    expect(screen.queryByText("Duplicate photo (automatic)")).not.toBeInTheDocument();
+    expect(screen.getByText("Shown in Explore")).toBeInTheDocument();
   });
 
   it("resolves a report by removing the content", async () => {

@@ -33,6 +33,10 @@ export const usersApi = {
     await apiClient.post(`/platform/users/${userId}/unsuspend`);
   },
 
+  async clearPostingRestriction(userId: string): Promise<void> {
+    await apiClient.post(`/platform/users/${userId}/clear-posting-restriction`);
+  },
+
   async unban(userId: string): Promise<void> {
     await apiClient.post(`/platform/users/${userId}/unban`);
   },

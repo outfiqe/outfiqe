@@ -1,6 +1,8 @@
 import type { ContentReportReason, ContentReportStatus, ContentReportTarget } from "@outfiqe/types";
 import { z } from "zod";
 
+import { LOOK_DISCOVERY_STATUS_VALUES } from "@/lib/lookDiscovery.constants";
+
 const targetTypeValues = [
   "CREATOR_LOOK",
   "CREATOR_LOOK_COMMENT",
@@ -21,10 +23,12 @@ const reasonValues = [
   "NOT_FASHION",
   "OTHER",
 ] satisfies ContentReportReason[];
+const sourceValues = ["USER", "SYSTEM_DUPLICATE_IMAGE"] as const;
 const statusValues = ["OPEN", "ACTIONED", "DISMISSED"] satisfies ContentReportStatus[];
 
 export const contentReportTargetTypeSchema = z.enum(targetTypeValues);
 export const contentReportReasonSchema = z.enum(reasonValues);
+export const contentReportSourceSchema = z.enum(sourceValues);
 export const contentReportStatusSchema = z.enum(statusValues);
 export type ContentReportStatusValue = z.infer<typeof contentReportStatusSchema>;
 
@@ -33,6 +37,7 @@ export const contentReportTargetPreviewSchema = z.object({
   outfitId: z.string().nullable(),
   productId: z.string().nullable().default(null),
   imageUrl: z.string().nullable(),
+  discoveryStatus: z.enum(LOOK_DISCOVERY_STATUS_VALUES).nullable().default(null),
   snippet: z.string(),
   isRemoved: z.boolean(),
   author: z.object({
@@ -49,6 +54,7 @@ export const contentReportSchema = z.object({
   targetId: z.string(),
   reason: contentReportReasonSchema,
   note: z.string().nullable(),
+  source: contentReportSourceSchema.default("USER"),
   status: contentReportStatusSchema,
   createdAt: z.string(),
   resolvedAt: z.string().nullable(),

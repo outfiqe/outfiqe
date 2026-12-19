@@ -81,6 +81,7 @@ export default defineConfig({
         "src/components/UserSearchField.tsx",
         "src/components/BrandSearchField.tsx",
         "src/lib/useSearchFilter.ts",
+        "src/lib/lookDiscovery.constants.ts",
         "src/features/auth/components/AuthContext.tsx",
         "src/features/auth/components/RegisterInvitePage.tsx",
         "src/features/auth/api/authApi.ts",

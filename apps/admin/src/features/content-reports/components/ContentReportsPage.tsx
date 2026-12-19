@@ -5,6 +5,10 @@ import { useState } from "react";
 
 import { ReportRowSkeleton } from "@/components/ReportRowSkeleton";
 import { ApiClientError } from "@/lib/apiClient";
+import {
+  LOOK_DISCOVERY_STATUS_LABEL,
+  LOOK_DISCOVERY_STATUS_TONE,
+} from "@/lib/lookDiscovery.constants";
 import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
@@ -130,6 +134,19 @@ export const ContentReportsPage = () => {
                   <Badge showDot={false} tone="neutral">
                     Reported {targetNoun}
                   </Badge>
+                  {report.source === "SYSTEM_DUPLICATE_IMAGE" && (
+                    <Badge showDot={false} tone="negative">
+                      Duplicate photo (automatic)
+                    </Badge>
+                  )}
+                  {target?.discoveryStatus && (
+                    <Badge
+                      showDot={false}
+                      tone={LOOK_DISCOVERY_STATUS_TONE[target.discoveryStatus]}
+                    >
+                      {LOOK_DISCOVERY_STATUS_LABEL[target.discoveryStatus]}
+                    </Badge>
+                  )}
                   {target && target.isRemoved && (
                     <Badge showDot={false} tone="neutral">
                       Already removed
@@ -172,7 +189,10 @@ export const ContentReportsPage = () => {
                 )}
                 {report.note && (
                   <p className="mt-1.5 text-sm text-foreground">
-                    Reporter note: &ldquo;{report.note}&rdquo;
+                    {report.source === "SYSTEM_DUPLICATE_IMAGE"
+                      ? "Automatic note"
+                      : "Reporter note"}
+                    : &ldquo;{report.note}&rdquo;
                   </p>
                 )}
                 {report.status !== "OPEN" && report.resolutionNote && (

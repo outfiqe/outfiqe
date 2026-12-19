@@ -13,6 +13,10 @@ content.
   the storefront, plus a Resolve button.
 - `components/ResolveContentReportModal.tsx` — dismiss, or remove the content, with an optional note.
   Removing is turned off once the content is already gone.
+- Reports raised automatically for a re-used photo (`source = SYSTEM_DUPLICATE_IMAGE`) carry a
+  "Duplicate photo (automatic)" badge and an "Automatic note" naming the matched drop; look targets
+  also show their current Explore status. The matched drop id is plain text because the admin app has
+  no look detail route to link to.
 - `utils/contentReportTarget.ts` — `TARGET_NOUN` (post, comment, build, build comment) and
   `reportedContentHref`, the storefront link for a report's target (a look on its creator's
   profile, or `/builds/:id` for a build or build comment). Shared by the page and the modal.
