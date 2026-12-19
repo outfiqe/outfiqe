@@ -602,6 +602,23 @@ describe("GET /api/creators/search", () => {
     expect(second.body.data.creators[0].userId).not.toBe(first.body.data.creators[0].userId);
   });
 
+  it("finds a verified shopper who is not a muse but not an unverified one", async () => {
+    const tag = randomUUID().slice(0, 8);
+    const verifiedMember = await createPlainUser(`Member ${tag} Verified`, `member-${tag}-v`);
+    const unverifiedMember = await createPlainUser(`Member ${tag} Unverified`, `member-${tag}-u`);
+    await prisma.user.update({ where: { id: verifiedMember.id }, data: { emailVerified: true } });
+
+    const response = await request(testApp)
+      .get("/api/creators/search")
+      .query({ q: `Member ${tag}` });
+
+    const foundIds = (response.body.data.creators as { userId: string }[]).map(
+      ({ userId }) => userId,
+    );
+    expect(foundIds).toContain(verifiedMember.id);
+    expect(foundIds).not.toContain(unverifiedMember.id);
+  });
+
   it("returns an empty page for no match", async () => {
     const response = await request(testApp)
       .get("/api/creators/search")

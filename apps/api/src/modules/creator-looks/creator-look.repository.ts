@@ -2,6 +2,7 @@ import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js"
 import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
+import type { LookDiscoveryStatus } from "#generated/prisma/enums.js";
 import { ProductStatus, TagReviewStatus } from "#generated/prisma/enums.js";
 import { buildCursorPage, decodeCursor, encodeCursor } from "#lib/pagination.utils.js";
 import type { ProductWithBrand } from "#modules/products/product.types.js";
@@ -316,10 +317,12 @@ export const creatorLookRepository = {
     q,
     cursor,
     limit,
+    discoveryStatus,
   }: {
     q?: string;
     cursor?: string;
     limit: number;
+    discoveryStatus?: LookDiscoveryStatus;
   }): Promise<AdminLookPage> {
     const decoded = decodeCursor<SimpleCursor>(cursor);
     const cursorWhere: Prisma.CreatorLookWhereInput = decoded
@@ -341,7 +344,7 @@ export const creatorLookRepository = {
       : {};
 
     const rows = await prisma.creatorLook.findMany({
-      where: { AND: [{ deletedAt: null }, searchWhere, cursorWhere] },
+      where: { AND: [{ deletedAt: null }, searchWhere, cursorWhere, { discoveryStatus }] },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit + 1,
       include: {
@@ -358,6 +361,8 @@ export const creatorLookRepository = {
         id: row.id,
         imageUrl: row.imageUrl,
         layout: row.layout,
+        category: row.category,
+        discoveryStatus: row.discoveryStatus,
         caption: row.caption,
         creator: row.creator,
         likeCount: row.likeCount,
@@ -405,6 +410,24 @@ export const creatorLookRepository = {
     const { items: pageRows, nextCursor } = buildCursorPage(rows, params.limit, (row) => row.id);
 
     return { products: pageRows.map((row) => row.product), nextCursor };
+  },
+
+  async setDiscoveryStatus(
+    id: string,
+    discoveryStatus: LookDiscoveryStatus,
+    discoveryHeldAt: Date | null,
+  ): Promise<{ creatorId: string; previousDiscoveryStatus: LookDiscoveryStatus } | null> {
+    const existing = await prisma.creatorLook.findFirst({
+      where: { id, deletedAt: null },
+      select: { creatorId: true, discoveryStatus: true },
+    });
+    if (!existing) return null;
+
+    await prisma.creatorLook.update({ where: { id }, data: { discoveryStatus, discoveryHeldAt } });
+    return {
+      creatorId: existing.creatorId,
+      previousDiscoveryStatus: existing.discoveryStatus,
+    };
   },
 
   async findActiveById(

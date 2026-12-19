@@ -27,11 +27,13 @@ import { creatorCompetitionService } from "#modules/creator-competitions/creator
 import { CREATOR_LEADERBOARD_RECOMPUTE_INTERVAL_MS } from "#modules/creator-leaderboard/creator-leaderboard.constants.js";
 import { creatorLeaderboardService } from "#modules/creator-leaderboard/creator-leaderboard.service.js";
 import {
+  DISCOVERY_PROMOTION_INTERVAL_MS,
   TAG_TREND_AGGREGATION_INTERVAL_MS,
   TAG_TREND_SCORING_INTERVAL_MS,
   TRENDING_AGGREGATION_INTERVAL_MS,
   TRENDING_SCORING_INTERVAL_MS,
 } from "#modules/creator-looks/creator-look.constants.js";
+import { promoteHeldNewAccountLooks } from "#modules/creator-looks/creator-look.discovery.js";
 import { creatorLookService } from "#modules/creator-looks/creator-look.service.js";
 import { TRIAL_EXPIRY_SWEEP_INTERVAL_MS } from "#modules/crm-access/crm-access.constants.js";
 import { runCrmTrialExpirySweep } from "#modules/crm-access/organizations/organization-trial.jobs.js";
@@ -235,6 +237,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "explore-tag-trending-scoring",
     run: creatorLookService.runTagTrendingScoring,
     intervalMs: TAG_TREND_SCORING_INTERVAL_MS,
+  },
+  {
+    name: "held-look-discovery-promotion",
+    run: () => promoteHeldNewAccountLooks(),
+    intervalMs: DISCOVERY_PROMOTION_INTERVAL_MS,
   },
   {
     name: "leaderboard-most-purchased",

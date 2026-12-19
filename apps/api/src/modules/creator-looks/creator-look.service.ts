@@ -25,6 +25,7 @@ import { creatorLookRepository } from "./creator-look.repository.js";
 import type {
   AdminListLooksQuery,
   CreateCreatorLookBody,
+  SetLookDiscoveryBody,
   UpdateCreatorLookBody,
 } from "./creator-look.schemas.js";
 import type {
@@ -385,6 +386,31 @@ export const creatorLookService = {
         targetId: lookId,
       });
     };
+  },
+
+  async setDiscoveryStatus(
+    lookId: string,
+    discoveryStatus: SetLookDiscoveryBody["discoveryStatus"],
+    moderatorId: string,
+  ): Promise<SetLookDiscoveryBody> {
+    const discoveryHeldAt = discoveryStatus === LookDiscoveryStatus.SUPPRESSED ? new Date() : null;
+    const updated = await creatorLookRepository.setDiscoveryStatus(
+      lookId,
+      discoveryStatus,
+      discoveryHeldAt,
+    );
+    if (!updated) throw creatorLookErrors.dropNotFound();
+
+    await platformAudit.record({
+      actorUserId: moderatorId,
+      action: PLATFORM_AUDIT_ACTION.CREATOR_LOOK_DISCOVERY_SET_BY_ADMIN,
+      summary: `Set a drop by ${updated.creatorId} from ${updated.previousDiscoveryStatus} to ${discoveryStatus}`,
+      onBehalfOfUserId: updated.creatorId,
+      targetType: CREATOR_LOOK_AUDIT_TARGET,
+      targetId: lookId,
+    });
+
+    return { discoveryStatus };
   },
 
   async adminListLooks(query: AdminListLooksQuery): Promise<AdminLookPage> {

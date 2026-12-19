@@ -9,6 +9,7 @@ import {
   ImageProcessingPriorityTier,
   ImageProcessingQualityTier,
   ImageProcessingStatus,
+  LookDiscoveryStatus,
   PostLayout,
   ProductStatus,
   TagReviewStatus,
@@ -98,12 +99,17 @@ export const createContentModerator = async (name: string, handle: string) => {
   return moderator;
 };
 
-export const createLook = async (creatorId: string, caption: string) =>
+export const createLook = async (
+  creatorId: string,
+  caption: string,
+  discoveryStatus: LookDiscoveryStatus = LookDiscoveryStatus.ELIGIBLE,
+) =>
   prisma.creatorLook.create({
     data: {
       creatorId,
       imageUrl: `https://cdn.outfiqe.test/${randomUUID()}.jpg`,
       caption,
+      discoveryStatus,
     },
   });
 

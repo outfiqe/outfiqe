@@ -32,6 +32,7 @@ import {
   recordViewSchema,
   repliesQuerySchema,
   searchCreatorLooksQuerySchema,
+  setLookDiscoverySchema,
   tagClickParamsSchema,
   tagClickSchema,
   updateCreatorLookSchema,
@@ -121,6 +122,12 @@ creatorLookRoutes.get(
   requireAuth,
   validate({ params: lookIdParamsSchema }),
   creatorLookController.getOwn,
+);
+creatorLookRoutes.patch(
+  "/:lookId/discovery",
+  ...requirePlatformRole(CONTENT_MODERATE_PERMISSION_KEY),
+  validate({ params: lookIdParamsSchema, body: setLookDiscoverySchema }),
+  creatorLookController.setDiscoveryStatus,
 );
 creatorLookRoutes.get(
   "/:lookId/public",

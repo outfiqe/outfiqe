@@ -16,6 +16,7 @@ import {
   TAG_TREND_SCORE_RECOMPUTE_LOCK_TTL_MS,
   TAG_TRENDING_LIMIT,
 } from "../creator-look.constants.js";
+import { DISCOVERABLE_LOOK_WHERE, discoverableLookSql } from "../creator-look.discovery.js";
 import type { TagMetricBucket, TagScoreBreakdown, TrendingTag } from "../creator-look.types.js";
 import {
   computeGlobalTagBaseline,
@@ -40,7 +41,7 @@ const fetchLegacyTrendingTags = async (): Promise<TrendingTag[]> => {
     SELECT h.tag, COUNT(*)::bigint AS post_count
     FROM creator_look_hashtags h
     JOIN creator_looks cl ON cl.id = h.creator_look_id
-    WHERE cl.deleted_at IS NULL AND cl.created_at >= ${since}
+    WHERE cl.deleted_at IS NULL AND ${discoverableLookSql("cl")} AND cl.created_at >= ${since}
     GROUP BY h.tag
     ORDER BY post_count DESC
     LIMIT ${TRENDING_TAGS_LIMIT}
@@ -63,6 +64,7 @@ const upsertHashtagBucket = (bucketStart: Date, bucketEnd: Date) => prisma.$exec
   FROM creator_look_hashtags h
   JOIN creator_looks cl ON cl.id = h.creator_look_id
   WHERE cl.created_at >= ${bucketStart} AND cl.created_at < ${bucketEnd} AND cl.deleted_at IS NULL
+    AND ${discoverableLookSql("cl")}
   GROUP BY h.tag
   ON CONFLICT (tag, bucket_start)
   DO UPDATE SET post_count = excluded.post_count, updated_at = now();
@@ -146,7 +148,11 @@ const keepTagsWithVisibleLooks = async (trendingTags: TrendingTag[]): Promise<Tr
     by: ["tag"],
     where: {
       tag: { in: trendingTags.map(({ tag }) => tag) },
-      creatorLook: { deletedAt: null, creator: VISIBLE_PERSON_WHERE },
+      creatorLook: {
+        deletedAt: null,
+        creator: VISIBLE_PERSON_WHERE,
+        ...DISCOVERABLE_LOOK_WHERE,
+      },
     },
   });
   const visibleTags = new Set(visibleTagRows.map(({ tag }) => tag));

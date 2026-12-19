@@ -47,6 +47,7 @@ describe("toSuggestion", () => {
         photos: [],
         layout: "PORTRAIT",
         category: "OUTFIT",
+        discoveryStatus: null,
         likeCount: 0,
         commentCount: 0,
         saveCount: 0,

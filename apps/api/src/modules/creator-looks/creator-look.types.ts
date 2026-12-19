@@ -137,6 +137,7 @@ export type CreatorLookFeedPost = {
   photos: ResponsiveImage[];
   layout: PostLayout;
   category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus | null;
   caption: string | null;
   likeCount: number;
   commentCount: number;
@@ -227,6 +228,8 @@ export type AdminLookSummary = {
   id: string;
   imageUrl: string;
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   creator: AdminLookCreator;
   likeCount: number;

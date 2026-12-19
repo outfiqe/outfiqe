@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { SESSION_ID_MAX } from "#constants/commerce.constants.js";
 import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
-import { LookCategory, PostLayout } from "#generated/prisma/enums.js";
+import { LookCategory, LookDiscoveryStatus, PostLayout } from "#generated/prisma/enums.js";
 import { PLATFORM_SETTING_REGISTRY } from "#modules/platform-settings/platform-settings.registry.js";
 
 const CAPTION_MAX = 280;
@@ -98,12 +98,22 @@ const MAX_ADMIN_LOOK_PAGE_SIZE = 50;
 export const adminListLooksQuerySchema = z.object({
   q: z.string().trim().min(1).max(SEARCH_QUERY_MAX_LENGTH).optional(),
   cursor: z.string().min(1).optional(),
+  discoveryStatus: z.enum(LookDiscoveryStatus).optional(),
   limit: z.coerce
     .number()
     .int()
     .min(1)
     .max(MAX_ADMIN_LOOK_PAGE_SIZE)
     .default(DEFAULT_ADMIN_LOOK_PAGE_SIZE),
+});
+
+export const staffSettableDiscoveryStatuses = [
+  LookDiscoveryStatus.ELIGIBLE,
+  LookDiscoveryStatus.SUPPRESSED,
+] as const;
+
+export const setLookDiscoverySchema = z.object({
+  discoveryStatus: z.enum(staffSettableDiscoveryStatuses),
 });
 
 export const feedQuerySchema = z.object({
@@ -169,6 +179,7 @@ export type TagClickParams = z.infer<typeof tagClickParamsSchema>;
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
 export type SearchCreatorLooksQuery = z.infer<typeof searchCreatorLooksQuerySchema>;
 export type AutocompleteQuery = z.infer<typeof autocompleteQuerySchema>;
+export type SetLookDiscoveryBody = z.infer<typeof setLookDiscoverySchema>;
 export type AdminListLooksQuery = z.infer<typeof adminListLooksQuerySchema>;
 export type ListSavedQuery = z.infer<typeof listSavedQuerySchema>;
 export type FeedSyncRequest = z.infer<typeof feedSyncRequestSchema>;

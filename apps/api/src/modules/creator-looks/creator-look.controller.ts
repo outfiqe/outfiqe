@@ -20,6 +20,7 @@ import type {
   RecordViewBody,
   RepliesQuery,
   SearchCreatorLooksQuery,
+  SetLookDiscoveryBody,
   TagClickBody,
   TagClickParams,
   UpdateCreatorLookBody,
@@ -49,6 +50,15 @@ export const creatorLookController = {
 
     const post = await creatorLookService.getPublicById(lookId, principal?.userId);
     sendSuccess(res, post, "Post.");
+  },
+
+  async setDiscoveryStatus(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const { lookId } = validated.params<LookIdParams>(res);
+    const { discoveryStatus } = validated.body<SetLookDiscoveryBody>(res);
+
+    const result = await creatorLookService.setDiscoveryStatus(lookId, discoveryStatus, userId);
+    sendSuccess(res, result, "Discovery status updated.");
   },
 
   async update(_req: Request, res: Response) {
