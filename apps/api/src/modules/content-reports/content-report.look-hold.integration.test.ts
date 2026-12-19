@@ -5,7 +5,16 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
-import { ContentReportSource, LookDiscoveryStatus, UserRole } from "#generated/prisma/enums.js";
+import {
+  ContentReportReason,
+  ContentReportSource,
+  ContentReportStatus,
+  ContentReportTarget,
+  LookDiscoveryStatus,
+  ModerationDecidedBy,
+  ModerationDecision,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { NEW_ACCOUNT_AGE_DAYS } from "#modules/creator-looks/creator-look.constants.js";
 import {
   POSTING_RESTRICTION_DAYS,
@@ -258,6 +267,30 @@ describe("repeat offenders", () => {
     }
   };
 
+  const recordUpheldViolationDecidedAt = async (authorId: string, decidedAt: Date) => {
+    const look = await createLook(authorId, `Old violating look ${randomUUID()}`);
+    const report = await prisma.contentReport.create({
+      data: {
+        targetType: ContentReportTarget.CREATOR_LOOK,
+        targetId: look.id,
+        reason: ContentReportReason.SPAM,
+        status: ContentReportStatus.ACTIONED,
+      },
+    });
+    await prisma.moderationRecord.create({
+      data: {
+        reportId: report.id,
+        targetType: ContentReportTarget.CREATOR_LOOK,
+        targetId: look.id,
+        reportReason: ContentReportReason.SPAM,
+        reportedAt: decidedAt,
+        decision: ModerationDecision.REMOVE_CONTENT,
+        decidedAt,
+        decidedBy: ModerationDecidedBy.MODERATOR,
+      },
+    });
+  };
+
   it("restricts posting for 14 days once the third violation in 90 days is upheld, and blocks publishing", async () => {
     const moderator = await createContentModerator("Moderator", "restrict-moderator");
     const moderatorAuth = authHeaderFor(moderator.id, UserRole.ADMIN);
@@ -290,10 +323,14 @@ describe("repeat offenders", () => {
     const moderator = await createContentModerator("Window Moderator", "window-moderator");
     const moderatorAuth = authHeaderFor(moderator.id, UserRole.ADMIN);
     const author = await createEstablishedAuthor("old-offender");
-    await removeLooksUpheld(moderatorAuth, author.id, VIOLATIONS_BEFORE_POSTING_RESTRICTION - 1);
-    await prisma.moderationRecord.updateMany({
-      data: { decidedAt: subDays(new Date(), REPEAT_VIOLATION_WINDOW_DAYS + 1) },
-    });
+    const outsideWindow = subDays(new Date(), REPEAT_VIOLATION_WINDOW_DAYS + 1);
+    for (
+      let violationIndex = 1;
+      violationIndex < VIOLATIONS_BEFORE_POSTING_RESTRICTION;
+      violationIndex += 1
+    ) {
+      await recordUpheldViolationDecidedAt(author.id, outsideWindow);
+    }
 
     await removeLooksUpheld(moderatorAuth, author.id, 1);
 

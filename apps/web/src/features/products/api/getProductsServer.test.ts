@@ -23,6 +23,7 @@ const rawFeedPage = {
       images: [],
       image: null,
       layout: "PORTRAIT",
+      category: "OUTFIT",
       caption: null,
       likeCount: 0,
       commentCount: 0,

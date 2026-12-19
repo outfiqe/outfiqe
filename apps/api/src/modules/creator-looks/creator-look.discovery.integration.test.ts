@@ -415,7 +415,7 @@ describe("PATCH /api/creator-looks/:lookId/discovery", () => {
       .set("Authorization", moderatorHeader)
       .send({ discoveryStatus: LookDiscoveryStatus.SUPPRESSED });
 
-    expect(heldStatus.status).toBe(400);
+    expect(heldStatus.status).toBe(422);
     expect(unknownLook.status).toBe(404);
   });
 });
