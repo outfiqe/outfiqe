@@ -30,6 +30,11 @@ export const submitContentReportSchema = z
     ({ reason, targetType }) =>
       reason !== ContentReportReason.COUNTERFEIT || targetType === ContentReportTarget.PRODUCT,
     { error: "Only a product can be reported as counterfeit.", path: ["reason"] },
+  )
+  .refine(
+    ({ reason, targetType }) =>
+      reason !== ContentReportReason.NOT_FASHION || targetType === ContentReportTarget.CREATOR_LOOK,
+    { error: "Only a post can be reported as not fashion-related.", path: ["reason"] },
   );
 
 export const listContentReportsQuerySchema = z.object({

@@ -84,6 +84,7 @@ describe("toImageAssetRecord", () => {
     width: null,
     height: null,
     sourceUrl: null,
+    perceptualHash: null,
     optimizeCompletedAt: null,
     thumbnailCompletedAt: null,
     errorMessage: null,

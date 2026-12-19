@@ -18,6 +18,7 @@ const reasonValues = [
   "SCAM_OR_MISLEADING",
   "INTELLECTUAL_PROPERTY",
   "COUNTERFEIT",
+  "NOT_FASHION",
   "OTHER",
 ] satisfies ContentReportReason[];
 const statusValues = ["OPEN", "ACTIONED", "DISMISSED"] satisfies ContentReportStatus[];

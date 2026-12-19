@@ -40,6 +40,7 @@ const REASON_LABEL: Record<ContentReport["reason"], string> = {
   SCAM_OR_MISLEADING: "Scam or misleading",
   INTELLECTUAL_PROPERTY: "Intellectual property",
   COUNTERFEIT: "Counterfeit",
+  NOT_FASHION: "Not fashion-related",
   OTHER: "Other",
 };
 

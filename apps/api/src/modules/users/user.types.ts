@@ -28,6 +28,7 @@ export interface UserRecord {
   suspendedBy: string | null;
   suspensionReason: string | null;
   suspensionExpiresAt: Date | null;
+  postingRestrictedUntil: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

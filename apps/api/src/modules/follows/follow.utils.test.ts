@@ -74,6 +74,7 @@ const baseUser: UserRecord = {
   suspendedBy: null,
   suspensionReason: null,
   suspensionExpiresAt: null,
+  postingRestrictedUntil: null,
   createdAt: NOW,
   updatedAt: NOW,
 };

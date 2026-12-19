@@ -46,6 +46,7 @@ model User {
   suspendedBy             String?       @map("suspended_by") @db.Uuid
   suspensionReason        String?       @map("suspension_reason")
   suspensionExpiresAt     DateTime?     @map("suspension_expires_at")
+  postingRestrictedUntil  DateTime?     @map("posting_restricted_until")
   createdAt               DateTime      @default(now()) @map("created_at")
   updatedAt               DateTime      @updatedAt @map("updated_at")
 
@@ -841,22 +842,25 @@ model UserFitProfile {
 }
 
 model CreatorLook {
-  id                  String     @id @default(uuid()) @db.Uuid
-  creatorId           String     @map("creator_id") @db.Uuid
-  creator             User       @relation("CreatorLooks", fields: [creatorId], references: [id], onDelete: Cascade)
-  sourceOutfitId      String?    @map("source_outfit_id") @db.Uuid
-  sourceOutfit        Outfit?    @relation(fields: [sourceOutfitId], references: [id], onDelete: SetNull)
-  sourceOutfitVersion Int?       @map("source_outfit_version")
-  imageUrl            String     @map("image_url")
-  layout              PostLayout @default(PORTRAIT)
+  id                  String              @id @default(uuid()) @db.Uuid
+  creatorId           String              @map("creator_id") @db.Uuid
+  creator             User                @relation("CreatorLooks", fields: [creatorId], references: [id], onDelete: Cascade)
+  sourceOutfitId      String?             @map("source_outfit_id") @db.Uuid
+  sourceOutfit        Outfit?             @relation(fields: [sourceOutfitId], references: [id], onDelete: SetNull)
+  sourceOutfitVersion Int?                @map("source_outfit_version")
+  imageUrl            String              @map("image_url")
+  layout              PostLayout          @default(PORTRAIT)
+  category            LookCategory        @default(OUTFIT)
+  discoveryStatus     LookDiscoveryStatus @default(ELIGIBLE) @map("discovery_status")
+  discoveryHeldAt     DateTime?           @map("discovery_held_at")
   caption             String?
-  likeCount           Int        @default(0) @map("like_count")
-  commentCount        Int        @default(0) @map("comment_count")
-  saveCount           Int        @default(0) @map("save_count")
-  viewCount           Int        @default(0) @map("view_count")
-  deletedAt           DateTime?  @map("deleted_at")
-  erasedAt            DateTime?  @map("erased_at")
-  createdAt           DateTime   @default(now()) @map("created_at")
+  likeCount           Int                 @default(0) @map("like_count")
+  commentCount        Int                 @default(0) @map("comment_count")
+  saveCount           Int                 @default(0) @map("save_count")
+  viewCount           Int                 @default(0) @map("view_count")
+  deletedAt           DateTime?           @map("deleted_at")
+  erasedAt            DateTime?           @map("erased_at")
+  createdAt           DateTime            @default(now()) @map("created_at")
 
   taggedProducts       CreatorLookProduct[]
   likes                CreatorLookLike[]
@@ -874,6 +878,8 @@ model CreatorLook {
   @@index([sourceOutfitId])
   @@index([deletedAt])
   @@index([createdAt])
+  @@index([creatorId, createdAt])
+  @@index([discoveryStatus, createdAt])
   @@index([caption(ops: raw("gin_trgm_ops"))], type: Gin, map: "creator_looks_caption_trgm_idx")
   @@map("creator_looks")
 }
@@ -1083,6 +1089,7 @@ enum ContentReportReason {
   INTELLECTUAL_PROPERTY
   OTHER
   COUNTERFEIT
+  NOT_FASHION
 }
 
 enum ContentReportStatus {
@@ -1246,6 +1253,21 @@ enum ThriftCondition {
   LIKE_NEW
   GOOD
   FAIR
+}
+
+enum LookCategory {
+  OUTFIT
+  STYLING_IDEA
+  PRODUCT_FIND
+  REVIEW
+  TREND_TALK
+}
+
+enum LookDiscoveryStatus {
+  ELIGIBLE
+  HELD_NEW_ACCOUNT
+  HELD_REVIEW
+  SUPPRESSED
 }
 
 enum PostLayout {
@@ -4324,6 +4346,7 @@ model ImageProcessingAsset {
   lqip                 String?
   width                Int?
   height               Int?
+  perceptualHash       BigInt?                     @map("perceptual_hash")
   sourceUrl            String?                     @map("source_url")
   optimizeCompletedAt  DateTime?                   @map("optimize_completed_at")
   thumbnailCompletedAt DateTime?                   @map("thumbnail_completed_at")
@@ -4343,6 +4366,7 @@ model ImageProcessingAsset {
 
   @@unique([ownerId, checksum])
   @@index([status])
+  @@index([perceptualHash])
   @@map("image_processing_assets")
 }
 
