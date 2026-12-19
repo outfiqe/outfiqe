@@ -28,6 +28,15 @@ describe("createMuseApplicationSchema", () => {
     expect(parsed.data?.introduction).toBe("I style thrifted pieces.");
   });
 
+  it("defaults the marketing opt-in to false and refuses a non-boolean", () => {
+    expect(createMuseApplicationSchema.safeParse(submissionBody()).data?.marketingOptIn).toBe(
+      false,
+    );
+    expect(
+      createMuseApplicationSchema.safeParse(submissionBody({ marketingOptIn: "yes" })).success,
+    ).toBe(false);
+  });
+
   it("refuses a note longer than the maximum", () => {
     const parsed = createMuseApplicationSchema.safeParse(
       submissionBody({ introduction: "a".repeat(MUSE_APPLICANT_NOTE_MAX_LENGTH + 1) }),

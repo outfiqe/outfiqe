@@ -22,6 +22,7 @@ export const MuseApplyConfirmModal = ({
   const submitApplication = useSubmitMuseApplication();
   const [applicantNote, setApplicantNote] = useState("");
   const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
+  const [wantsMarketing, setWantsMarketing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const sendApplication = async () => {
@@ -32,6 +33,7 @@ export const MuseApplyConfirmModal = ({
         introduction: applicantNote.trim(),
         termsVersion: MUSE_TERMS_VERSION,
         acceptsTerms: true,
+        marketingOptIn: wantsMarketing,
       });
       onApplicationSent?.();
       onClose();
@@ -98,6 +100,24 @@ export const MuseApplyConfirmModal = ({
               Outfiqe muse terms
             </a>{" "}
             and agree that Outfiqe may review my profile and activity to decide on this application.
+          </Label>
+        </div>
+
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="muse-marketing-opt-in"
+            checked={wantsMarketing}
+            onChange={(event) => setWantsMarketing(event.target.checked)}
+            disabled={submitApplication.isPending}
+            className="mt-0.5"
+          />
+          <Label
+            htmlFor="muse-marketing-opt-in"
+            className="mb-0 text-sm font-normal normal-case tracking-normal text-foreground"
+          >
+            <span className="font-semibold">Get first pick of brand campaigns.</span> Send me early
+            access to paid collabs, styling tips that grow my earnings, and payout news. Unsubscribe
+            anytime.
           </Label>
         </div>
       </div>

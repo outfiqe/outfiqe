@@ -23,6 +23,7 @@ export const createMuseApplicationSchema = z.object({
   introduction: applicantNoteSchema.optional(),
   termsVersion: z.string().min(1).max(MAX_TERMS_VERSION_LENGTH),
   acceptsTerms: z.literal(true),
+  marketingOptIn: z.boolean().default(false),
 });
 
 export const updateMuseApplicationSchema = z.object({

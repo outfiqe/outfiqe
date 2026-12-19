@@ -25,6 +25,7 @@ export type CreateMuseApplicationInput = {
   userId: string;
   introduction: string;
   termsVersion: string;
+  marketingOptIn: boolean;
   submittedAt: Date;
   eligibilitySnapshot: MuseEligibilitySnapshot;
   requiresInvite: boolean;

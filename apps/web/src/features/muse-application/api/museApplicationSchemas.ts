@@ -49,6 +49,7 @@ export type CreateMuseApplicationBody = {
   introduction?: string;
   termsVersion: string;
   acceptsTerms: true;
+  marketingOptIn?: boolean;
 };
 
 export type UpdateMuseApplicationBody = { introduction: string };

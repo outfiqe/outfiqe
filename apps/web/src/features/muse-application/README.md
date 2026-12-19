@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The shopper-facing path to becoming a muse, at `/muse/apply`. A signed-in shopper sees their progress toward the requirements; once they have reached them (or been invited) a single "Apply to become a muse" button opens a short confirm (muse terms checkbox and an optional note) and sends the application. The same page shows where an application stands (in review, more information needed, approved, rejected with a waiting period, withdrawn). It talks to `apps/api/src/modules/muse-applications`.
+The shopper-facing path to becoming a muse, at `/muse/apply`. A signed-in shopper sees their progress toward the requirements; once they have reached them (or been invited) a single "Apply to become a muse" button opens a short confirm (muse terms checkbox, an optional unticked marketing opt-in, and an optional note) and sends the application. The same page shows where an application stands (in review, more information needed, approved, rejected with a waiting period, withdrawn). It talks to `apps/api/src/modules/muse-applications`.
 
 ## Structure
 

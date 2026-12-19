@@ -182,6 +182,25 @@ describe("POST /api/muse-applications", () => {
     expect(await prisma.museApplication.count({ where: { userId: applicant.id } })).toBe(0);
   });
 
+  it("stamps the marketing consent only when the applicant ticked it", async () => {
+    const optedIn = await createPlainUser("Wants Updates", "wants-updates");
+    const optedOut = await createPlainUser("No Updates", "no-updates");
+
+    await submit(optedIn.id, submissionBody({ marketingOptIn: true }));
+    await submit(optedOut.id, submissionBody());
+
+    const consented = await prisma.museApplication.findFirstOrThrow({
+      where: { userId: optedIn.id },
+    });
+    const declined = await prisma.museApplication.findFirstOrThrow({
+      where: { userId: optedOut.id },
+    });
+    expect(consented.marketingOptIn).toBe(true);
+    expect(consented.marketingOptInAt).toEqual(consented.submittedAt);
+    expect(declined.marketingOptIn).toBe(false);
+    expect(declined.marketingOptInAt).toBeNull();
+  });
+
   it("rejects a note longer than the maximum", async () => {
     const applicant = await createPlainUser("Wordy Applicant", "wordy-applicant");
 

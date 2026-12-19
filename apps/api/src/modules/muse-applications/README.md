@@ -33,7 +33,7 @@ columns, enum values and rows) remain only for applications sent before they wer
   application.
 - `muse-application.repository.ts` — Prisma access. Every status change is one transaction that also
   writes a `MuseApplicationEvent` row and keeps `users.creator_status` in step.
-- `muse-application.schemas.ts` — Zod bodies. Submit is `{ introduction?, termsVersion, acceptsTerms }`; the edit after a more-info request is `{ introduction }`.
+- `muse-application.schemas.ts` — Zod bodies. Submit is `{ introduction?, termsVersion, acceptsTerms, marketingOptIn? }`; the edit after a more-info request is `{ introduction }`.
 - `muse-application.types.ts`, `muse-application.utils.ts` — record and public response shapes,
   `resolveApplyBlock` (why a user can or cannot apply) and the public mapper.
 - `muse-application.review.controller.ts`, `muse-application.review.service.ts`,
@@ -61,7 +61,7 @@ period (`MUSE_APPLICATION_PHOTO_RETENTION_DAYS`) and the decision message / inte
 1. A signed-in shopper sees their progress towards the requirements (`GET /eligibility`). Once they
    are eligible, or staff invited them, the path-to-muse page shows "Apply to become a muse".
 2. A short confirm asks them to accept the muse terms and offers an optional note ("Anything you'd
-   like the team to know?"). "Send application" submits it.
+   like the team to know?") and an optional, unticked marketing opt-in. "Send application" submits it.
 3. They get a "we received your application" email. The application sits in review. If the team asks
    for more information, the applicant gets an email and a bell notification linking to
    `/muse/apply`, where they can edit the note and send it back. They can withdraw at any time while
@@ -138,7 +138,7 @@ event happen only after the commit.
   are NOT NULL or legacy-only; no migration was needed.
 - **One acceptance covers the stored consents.** The applicant ticks one box (muse terms, accurate
   application, staff may review their profile and activity). The API stamps the four consent
-  timestamps from it; the marketing opt-in is no longer collected (stays `false`).
+  timestamps from it; the marketing opt-in is a separate optional box (default `false`); `marketing_opt_in_at` is stamped only when ticked, and it does not bump the terms version.
 - **Legacy applicants were reset.** The migration sets `creator_status = NONE` for users left
   `PENDING` by the one-click flow, since there is no application behind them. They reapply with the form.
 - **`reapply_allowed_at` is written by the reject action**; the cooldown length is

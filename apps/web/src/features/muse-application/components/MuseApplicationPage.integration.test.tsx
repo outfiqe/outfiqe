@@ -445,6 +445,7 @@ describe("applying in one step", () => {
       introduction: APPLICANT_NOTE,
       termsVersion: MUSE_TERMS_VERSION,
       acceptsTerms: true,
+      marketingOptIn: false,
     });
     expect(updateUser).toHaveBeenCalledWith({ creatorStatus: "PENDING" });
     expect(refresh).toHaveBeenCalled();
@@ -469,6 +470,31 @@ describe("applying in one step", () => {
 
     await screen.findByText("We're reviewing your application");
     expect(submittedBody).toMatchObject({ introduction: "", acceptsTerms: true });
+  });
+
+  it("offers an unticked marketing opt-in and sends it when ticked", async () => {
+    const user = userEvent.setup();
+    renderPage(FORM_STATE, ELIGIBLE_ONLY);
+    let submittedBody: Record<string, unknown> = {};
+    mswServer.use(
+      http.post(APPLICATIONS_PATH, async ({ request }) => {
+        submittedBody = await readJsonBody(request);
+        return envelope(buildApplication(MUSE_APPLICATION_STATUS.PENDING_REVIEW));
+      }),
+    );
+    await openConfirmModal(user);
+    const marketingCheckbox = screen.getByRole("checkbox", {
+      name: /Get first pick of brand campaigns\./,
+    });
+    expect(marketingCheckbox).not.toBeChecked();
+    expect(marketingCheckbox).toBeEnabled();
+    await acceptTerms(user);
+    await user.click(marketingCheckbox);
+
+    await user.click(screen.getByRole("button", { name: SEND_BUTTON_NAME }));
+
+    await screen.findByText("We're reviewing your application");
+    expect(submittedBody).toMatchObject({ marketingOptIn: true });
   });
 
   it("locks the send button while the application is being sent", async () => {

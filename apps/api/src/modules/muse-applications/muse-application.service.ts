@@ -78,6 +78,7 @@ export const museApplicationService = {
         userId,
         introduction: body.introduction ?? "",
         termsVersion: body.termsVersion,
+        marketingOptIn: body.marketingOptIn,
         submittedAt,
         eligibilitySnapshot,
         requiresInvite: !isEligible,

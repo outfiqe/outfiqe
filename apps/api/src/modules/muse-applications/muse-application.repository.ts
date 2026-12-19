@@ -63,7 +63,7 @@ export const museApplicationRepository = {
   },
 
   async createSubmission(input: CreateMuseApplicationInput): Promise<MuseApplicationWithImages> {
-    const { userId, introduction, termsVersion } = input;
+    const { userId, introduction, termsVersion, marketingOptIn } = input;
     const { submittedAt, eligibilitySnapshot, requiresInvite } = input;
 
     return prisma.$transaction(async (tx) => {
@@ -75,6 +75,8 @@ export const museApplicationRepository = {
           ...ON_PLATFORM_BLANK_ANSWERS,
           termsVersion,
           termsAcceptedAt: submittedAt,
+          marketingOptIn,
+          marketingOptInAt: marketingOptIn ? submittedAt : null,
           consentAccuracyAt: submittedAt,
           consentContentRightsAt: submittedAt,
           consentReviewProcessingAt: submittedAt,
