@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@outfiqe/types": "workspace:*",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "zod": "^4.6.6"
   }
 }

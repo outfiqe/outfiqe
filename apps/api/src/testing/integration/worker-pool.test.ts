@@ -4,6 +4,7 @@ import {
   allWorkerPoolIds,
   baseDatabaseName,
   maintenanceDatabaseUrl,
+  poolIdsInClaimOrder,
   resolvePoolId,
   templateDatabaseName,
   templateDatabaseUrl,
@@ -93,5 +94,23 @@ describe("allWorkerPoolIds", () => {
     expect(poolIds.at(-1)).toBe(poolIds.length);
     expect(poolIds.length).toBeGreaterThanOrEqual(1);
     expect(poolIds.length).toBeLessThanOrEqual(8);
+  });
+});
+
+describe("poolIdsInClaimOrder", () => {
+  it("tries the preferred pool id first, then every other pool id once", () => {
+    const poolIds = allWorkerPoolIds();
+    const preferredPoolId = poolIds.at(-1) ?? 1;
+
+    const claimOrder = poolIdsInClaimOrder(preferredPoolId);
+
+    expect(claimOrder[0]).toBe(preferredPoolId);
+    expect([...claimOrder].sort((first, second) => first - second)).toEqual(poolIds);
+  });
+
+  it("keeps the normal order when the preferred pool id is outside the worker range", () => {
+    const poolIds = allWorkerPoolIds();
+
+    expect(poolIdsInClaimOrder(poolIds.length + 1)).toEqual(poolIds);
   });
 });

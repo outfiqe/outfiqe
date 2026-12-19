@@ -110,12 +110,23 @@ describe("Autocomplete", () => {
     expect(screen.getByRole("listbox")).toBeInTheDocument();
   });
 
-  it("navigates with the arrow keys and selects the active option on Enter", () => {
+  it("navigates with the arrow keys from no highlight and selects the active option on Enter", () => {
+    const onSelect = vi.fn();
+    render(<CityHarness onSelect={onSelect} autoHighlightFirst={false} />);
+
+    const input = typeQuery("a");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("Lalitpur");
+  });
+
+  it("moves from the auto-highlighted first option to the next one on ArrowDown", () => {
     const onSelect = vi.fn();
     render(<CityHarness onSelect={onSelect} />);
 
     const input = typeQuery("a");
-    fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
 

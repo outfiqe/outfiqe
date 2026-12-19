@@ -1,3 +1,4 @@
+import { getNextCursorPageParam } from "@outfiqe/utils";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -19,6 +20,7 @@ const DashboardProductsPage = async () => {
     queryKey: ["brand-products"],
     queryFn: () => getBrandProductsFirstPageServer(accessToken),
     initialPageParam: undefined,
+    getNextPageParam: getNextCursorPageParam,
   });
 
   return (
