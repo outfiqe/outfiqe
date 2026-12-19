@@ -265,9 +265,14 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
     route("post", `/api/platform/brands/${SOME_ID}/unsuspend`, "platform:suspensions:manage"),
   ],
   creators: [
-    route("get", "/api/creators", ...CREATORS_READ),
-    route("post", `/api/creators/${SOME_ID}/approve`, "platform:creators:manage"),
-    route("post", `/api/creators/${SOME_ID}/reject`, "platform:creators:manage"),
+    route("get", "/api/muse-applications", ...CREATORS_READ),
+    route("get", `/api/muse-applications/${SOME_ID}`, ...CREATORS_READ),
+    route("post", `/api/muse-applications/${SOME_ID}/start-review`, "platform:creators:manage"),
+    route("post", `/api/muse-applications/${SOME_ID}/approve`, "platform:creators:manage"),
+    route("post", `/api/muse-applications/${SOME_ID}/reject`, "platform:creators:manage"),
+    route("post", `/api/muse-applications/${SOME_ID}/request-info`, "platform:creators:manage"),
+    route("post", `/api/muse-applications/${SOME_ID}/reopen`, "platform:creators:manage"),
+    route("post", `/api/muse-applications/${SOME_ID}/notes`, "platform:creators:manage"),
   ],
   moderation: [
     route("get", "/api/tag-reviews/metrics", "platform:reviews:moderate"),

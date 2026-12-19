@@ -242,20 +242,6 @@ describe("the agreement gate", () => {
     expect(allowed.status).toBe(422);
   });
 
-  it("blocks a muse application until creator terms are accepted", async () => {
-    const terms = await publishPolicyVersion(PolicyDocumentType.CREATOR_TERMS);
-    const { authHeader } = await createSignedInUser();
-    const apply = () =>
-      request(testApp).post("/api/creators/apply").set("Authorization", authHeader);
-
-    const blockedApplication = await apply();
-    await accept(authHeader, { versionIds: [terms.id] });
-    const application = await apply();
-
-    expect(blockedApplication.body.code).toBe("AGREEMENT_REQUIRED");
-    expect(application.status).toBe(200);
-  });
-
   it("keeps the community guidelines out of the general status until they are asked for", async () => {
     const guidelines = await publishPolicyVersion(PolicyDocumentType.COMMUNITY_GUIDELINES);
     const { authHeader } = await createSignedInUser();

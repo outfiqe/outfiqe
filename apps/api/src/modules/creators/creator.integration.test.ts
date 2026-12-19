@@ -43,6 +43,18 @@ const createPlainUser = async (name: string, handle: string) =>
     },
   });
 
+const createUserWithRole = async (name: string, handle: string, role: UserRole) =>
+  prisma.user.create({
+    data: {
+      email: `${handle}-${randomUUID()}@outfiqe.test`,
+      name,
+      handle: `${handle}-${randomUUID().slice(0, 6)}`,
+      phone: uniquePhone(),
+      passwordHash: "not-used-in-tests",
+      role,
+    },
+  });
+
 const authHeaderFor = (userId: string, role: UserRole = UserRole.CUSTOMER) => {
   const { accessToken } = generateTokenpair({ sub: userId, role });
   return `Bearer ${accessToken}`;

@@ -204,6 +204,7 @@ beforeEach(() => {
     isStaff: false,
     isCreator: false,
     isShopper: true,
+    isWorkAccount: false,
     isRider: false,
     hasCrmAccess: false,
     logout: vi.fn(),
