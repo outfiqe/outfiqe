@@ -2,20 +2,23 @@ import { addDays } from "date-fns/addDays";
 
 import { IS_PROD } from "../src/config/app-env.js";
 import {
+  BrandRole,
+  CreatorStatus,
   CrmBillingProvider,
+  MembershipStatus,
   SubscriptionInvoiceStatus,
   SubscriptionStatus,
   UserRole,
 } from "../src/generated/prisma/enums.js";
 import {
-  BRAND_WORKSPACE_ROLE_PERMISSIONS,
+  BRAND_WORKSPACE_ROLE_NAME,
   BUILT_IN_ROLE_NAME,
   BUILT_IN_ROLE_PERMISSIONS,
   PERMISSION_CATALOG,
   PLATFORM_ACCESS_PERMISSION_KEY,
 } from "../src/modules/crm-access/crm-access.constants.js";
+import { crmOrganizationRepository } from "../src/modules/crm-access/organizations/organization.repository.js";
 import { CRM_PLAN_CATALOG, CRM_PLAN_ID } from "../src/modules/crm-billing/crm-billing.constants.js";
-import { DEFAULT_PIPELINE_STAGES } from "../src/modules/crm-pipeline/crm-pipeline.constants.js";
 import { PLATFORM_PERMISSION_CATALOG } from "../src/modules/platform-access/platform-access.constants.js";
 import { prisma } from "../src/shared/db/prisma.js";
 import { hashPassword } from "../src/shared/utils/password.utils.js";
@@ -24,38 +27,113 @@ const TRIAL_LENGTH_DAYS = 60;
 const DEFAULT_ORGANIZATION_SUBDOMAIN = "outfiqe";
 const DEMO_ACCOUNT_PASSWORD = "demo-password-123";
 
-type DemoStaffSeed = { name: string; email: string; phone: string; roleName: string };
+const DEMO_ACCOUNT_KIND = {
+  SHOPPER: "shopper",
+  MUSE: "muse",
+  BRAND_OWNER: "brand-owner",
+  OUTFIQE_ADMIN: "outfiqe-admin",
+} as const;
 
-type DemoOrganizationSeed = {
+type DemoAccountKind = (typeof DEMO_ACCOUNT_KIND)[keyof typeof DEMO_ACCOUNT_KIND];
+
+type DemoAccountSeed = { name: string; email: string; phone: string; kind: DemoAccountKind };
+
+type DemoWorkspaceMemberSeed = {
+  account: DemoAccountSeed;
+  roleName: string;
+  status: MembershipStatus;
+};
+
+type DemoBrandWorkspaceSeed = {
   name: string;
   subdomain: string;
   linkedBrandName: string;
-  staff: DemoStaffSeed[];
+  owner: DemoAccountSeed;
+  staff: DemoWorkspaceMemberSeed[];
 };
 
-const DEMO_ORGANIZATIONS: DemoOrganizationSeed[] = [
+const MERIDIAN_SUBDOMAIN = "meridian";
+const MERIDIAN_PAID_STAFF_SEATS = 8;
+
+const OUTFIQE_OPS_ADMIN: DemoAccountSeed = {
+  name: "Outfiqe Ops Admin",
+  email: "ops.admin@outfiqe.test",
+  phone: "9841000010",
+  kind: DEMO_ACCOUNT_KIND.OUTFIQE_ADMIN,
+};
+
+const OUTFIQE_BRAND_SUPPORT_ADMIN: DemoAccountSeed = {
+  name: "Outfiqe Brand Support",
+  email: "brand.support@outfiqe.test",
+  phone: "9841000011",
+  kind: DEMO_ACCOUNT_KIND.OUTFIQE_ADMIN,
+};
+
+const PRAPTI_BASNET: DemoAccountSeed = {
+  name: "Prapti Basnet",
+  email: "prapti.basnet@nordaystudio.test",
+  phone: "9841000004",
+  kind: DEMO_ACCOUNT_KIND.SHOPPER,
+};
+
+const DEMO_SHOPPER_ONLY: DemoAccountSeed = {
+  name: "Asmita Gurung",
+  email: "asmita.gurung@shopper.test",
+  phone: "9841000012",
+  kind: DEMO_ACCOUNT_KIND.SHOPPER,
+};
+
+const DEMO_BRAND_WORKSPACES: DemoBrandWorkspaceSeed[] = [
   {
     name: "Meridian Apparel Co.",
-    subdomain: "meridian",
+    subdomain: MERIDIAN_SUBDOMAIN,
     linkedBrandName: "Kastha Studio",
+    owner: {
+      name: "Aasha Maharjan",
+      email: "aasha.maharjan@meridianapparel.test",
+      phone: "9841000006",
+      kind: DEMO_ACCOUNT_KIND.BRAND_OWNER,
+    },
     staff: [
       {
-        name: "Bipin Karki",
-        email: "bipin.karki@meridianapparel.test",
-        phone: "9841000001",
-        roleName: BUILT_IN_ROLE_NAME.ADMIN,
+        account: {
+          name: "Bipin Karki",
+          email: "bipin.karki@meridianapparel.test",
+          phone: "9841000001",
+          kind: DEMO_ACCOUNT_KIND.SHOPPER,
+        },
+        roleName: BRAND_WORKSPACE_ROLE_NAME.MANAGER,
+        status: MembershipStatus.ACTIVE,
       },
       {
-        name: "Sunita Adhikari",
-        email: "sunita.adhikari@meridianapparel.test",
-        phone: "9841000002",
-        roleName: BUILT_IN_ROLE_NAME.MEMBER,
+        account: {
+          name: "Sunita Adhikari",
+          email: "sunita.adhikari@meridianapparel.test",
+          phone: "9841000002",
+          kind: DEMO_ACCOUNT_KIND.SHOPPER,
+        },
+        roleName: BRAND_WORKSPACE_ROLE_NAME.ORDER_HANDLER,
+        status: MembershipStatus.ACTIVE,
       },
       {
-        name: "Nischal Rana",
-        email: "nischal.rana@meridianapparel.test",
-        phone: "9841000003",
-        roleName: BUILT_IN_ROLE_NAME.MEMBER,
+        account: {
+          name: "Nischal Rana",
+          email: "nischal.rana@meridianapparel.test",
+          phone: "9841000003",
+          kind: DEMO_ACCOUNT_KIND.MUSE,
+        },
+        roleName: BRAND_WORKSPACE_ROLE_NAME.CATALOGUE_EDITOR,
+        status: MembershipStatus.ACTIVE,
+      },
+      {
+        account: PRAPTI_BASNET,
+        roleName: BRAND_WORKSPACE_ROLE_NAME.VIEWER,
+        status: MembershipStatus.ACTIVE,
+      },
+      {
+        account: OUTFIQE_BRAND_SUPPORT_ADMIN,
+        roleName: BRAND_WORKSPACE_ROLE_NAME.VIEWER,
+        status: MembershipStatus.ACTIVE,
       },
     ],
   },
@@ -63,18 +141,27 @@ const DEMO_ORGANIZATIONS: DemoOrganizationSeed[] = [
     name: "Norday Studio",
     subdomain: "norday",
     linkedBrandName: "Nepa Threads",
+    owner: {
+      name: "Bikash Shakya",
+      email: "bikash.shakya@nordaystudio.test",
+      phone: "9841000007",
+      kind: DEMO_ACCOUNT_KIND.BRAND_OWNER,
+    },
     staff: [
       {
-        name: "Prapti Basnet",
-        email: "prapti.basnet@nordaystudio.test",
-        phone: "9841000004",
-        roleName: BUILT_IN_ROLE_NAME.ADMIN,
+        account: PRAPTI_BASNET,
+        roleName: BRAND_WORKSPACE_ROLE_NAME.MANAGER,
+        status: MembershipStatus.ACTIVE,
       },
       {
-        name: "Suraj Thapa Magar",
-        email: "suraj.thapamagar@nordaystudio.test",
-        phone: "9841000005",
-        roleName: BUILT_IN_ROLE_NAME.ADMIN,
+        account: {
+          name: "Suraj Thapa Magar",
+          email: "suraj.thapamagar@nordaystudio.test",
+          phone: "9841000005",
+          kind: DEMO_ACCOUNT_KIND.SHOPPER,
+        },
+        roleName: BRAND_WORKSPACE_ROLE_NAME.ORDER_HANDLER,
+        status: MembershipStatus.DEACTIVATED,
       },
     ],
   },
@@ -155,7 +242,10 @@ async function seedSuperAdmin(
 ) {
   if (currentSuperAdminMembershipId) return;
 
-  const adminUser = await prisma.user.findFirst({ where: { role: UserRole.ADMIN } });
+  const adminUser = await prisma.user.findFirst({
+    where: { role: UserRole.ADMIN },
+    orderBy: { createdAt: "asc" },
+  });
   if (!adminUser) {
     console.warn("Skipping CRM SUPERADMIN seed — no ADMIN user exists yet.");
     return;
@@ -248,110 +338,145 @@ async function seedPlatformStaffMemberships(organizationId: string) {
   }
 }
 
-async function seedDemoStaffUser(staff: DemoStaffSeed) {
-  const [emailLocalPart = staff.email] = staff.email.split("@");
+const USER_ROLE_BY_DEMO_ACCOUNT_KIND: Record<DemoAccountKind, UserRole> = {
+  [DEMO_ACCOUNT_KIND.SHOPPER]: UserRole.CUSTOMER,
+  [DEMO_ACCOUNT_KIND.MUSE]: UserRole.CUSTOMER,
+  [DEMO_ACCOUNT_KIND.BRAND_OWNER]: UserRole.BRAND_OWNER,
+  [DEMO_ACCOUNT_KIND.OUTFIQE_ADMIN]: UserRole.ADMIN,
+};
+
+async function seedDemoAccount(account: DemoAccountSeed) {
+  const [emailLocalPart = account.email] = account.email.split("@");
+  const isMuse = account.kind === DEMO_ACCOUNT_KIND.MUSE;
 
   return prisma.user.upsert({
-    where: { email: staff.email },
+    where: { email: account.email },
     update: {},
     create: {
-      email: staff.email,
-      name: staff.name,
+      email: account.email,
+      name: account.name,
       handle: emailLocalPart.replace(/\./g, "-"),
-      phone: staff.phone,
+      phone: account.phone,
       passwordHash: await hashPassword(DEMO_ACCOUNT_PASSWORD),
-      role: UserRole.ADMIN,
+      role: USER_ROLE_BY_DEMO_ACCOUNT_KIND[account.kind],
       emailVerified: true,
+      ...(isMuse && { isCreator: true, creatorStatus: CreatorStatus.APPROVED }),
     },
   });
 }
 
-async function resolveLinkedBrandId(brandName: string): Promise<string | null> {
-  const brand = await prisma.brand.findFirst({ where: { name: brandName }, select: { id: true } });
-  if (!brand) {
-    console.warn(`Demo org linked brand "${brandName}" not found — leaving the link empty.`);
-    return null;
+async function seedPlatformAdminMembership(
+  platformOrganizationId: string,
+  account: DemoAccountSeed,
+  roleName: string,
+) {
+  const role = await prisma.role.findFirst({
+    where: { organizationId: platformOrganizationId, name: roleName },
+  });
+  if (!role) {
+    console.warn(`Skipping ${account.email} — the platform "${roleName}" role wasn't seeded yet.`);
+    return;
   }
-  return brand.id;
+
+  const admin = await seedDemoAccount(account);
+  await prisma.membership.upsert({
+    where: { userId_organizationId: { userId: admin.id, organizationId: platformOrganizationId } },
+    update: {},
+    create: {
+      userId: admin.id,
+      organizationId: platformOrganizationId,
+      roleId: role.id,
+      status: MembershipStatus.ACTIVE,
+    },
+  });
 }
 
-async function seedDemoOrganizations() {
-  for (const demo of DEMO_ORGANIZATIONS) {
-    const linkedBrandId = await resolveLinkedBrandId(demo.linkedBrandName);
+async function seedDemoOutfiqeAdmins(platformOrganizationId: string) {
+  await seedPlatformAdminMembership(
+    platformOrganizationId,
+    OUTFIQE_OPS_ADMIN,
+    BUILT_IN_ROLE_NAME.ADMIN,
+  );
+  await seedPlatformAdminMembership(
+    platformOrganizationId,
+    OUTFIQE_BRAND_SUPPORT_ADMIN,
+    BUILT_IN_ROLE_NAME.MEMBER,
+  );
+}
 
-    const existing = await prisma.organization.findUnique({
-      where: { subdomain: demo.subdomain },
-    });
-    if (existing) {
-      if (!existing.linkedBrandId && linkedBrandId) {
-        await prisma.organization.update({
-          where: { id: existing.id },
-          data: { linkedBrandId },
-        });
-      }
-      continue;
-    }
+async function findBrandIdByName(brandName: string): Promise<string | null> {
+  const brand = await prisma.brand.findFirst({ where: { name: brandName }, select: { id: true } });
+  if (!brand) console.warn(`Demo workspace brand "${brandName}" not found — skipping it.`);
+  return brand?.id ?? null;
+}
 
-    const organization = await prisma.organization.create({
-      data: {
-        name: demo.name,
-        subdomain: demo.subdomain,
-        plan: "trial",
-        trialEndsAt: addDays(new Date(), TRIAL_LENGTH_DAYS),
-        linkedBrandId,
-      },
-    });
+async function seedDemoBrandOwner(brandId: string, owner: DemoAccountSeed) {
+  const ownerUser = await seedDemoAccount(owner);
+  await prisma.brandMembership.upsert({
+    where: { userId_brandId: { userId: ownerUser.id, brandId } },
+    update: {},
+    create: { userId: ownerUser.id, brandId, role: BrandRole.OWNER },
+  });
+  return ownerUser;
+}
 
-    await prisma.pipelineStage.createMany({
-      data: DEFAULT_PIPELINE_STAGES.map((stage) => ({
-        organizationId: organization.id,
-        name: stage.name,
-        sortOrder: stage.sortOrder,
-        isWon: stage.isWon,
-        isLost: stage.isLost,
-      })),
-    });
+async function findOrCreateDemoWorkspace(
+  workspace: DemoBrandWorkspaceSeed,
+  brandId: string,
+  ownerUserId: string,
+) {
+  const existing = await prisma.organization.findUnique({
+    where: { subdomain: workspace.subdomain },
+  });
+  if (existing) return existing;
 
-    const roleIdByName = new Map<string, string>();
-    const roleDefinitions = [
-      ...Object.entries(BUILT_IN_ROLE_PERMISSIONS),
-      ...(linkedBrandId ? Object.entries(BRAND_WORKSPACE_ROLE_PERMISSIONS) : []),
-    ];
-    for (const [roleName, permissionKeys] of roleDefinitions) {
-      const role = await prisma.role.create({
-        data: {
-          organizationId: organization.id,
-          name: roleName,
-          isBuiltIn: true,
-          permissions: { create: permissionKeys.map((permissionKey) => ({ permissionKey })) },
-        },
-      });
-      roleIdByName.set(roleName, role.id);
-    }
+  const { organization } = await prisma.$transaction((tx) =>
+    crmOrganizationRepository.createOrganizationWithClient(tx, {
+      name: workspace.name,
+      subdomain: workspace.subdomain,
+      superAdminUserId: ownerUserId,
+      linkedBrandId: brandId,
+      startsTrial: false,
+    }),
+  );
+  return organization;
+}
 
-    let superAdminMembershipId: string | undefined;
-    for (const staff of demo.staff) {
-      const staffUser = await seedDemoStaffUser(staff);
-      const roleId = roleIdByName.get(staff.roleName);
-      if (!roleId) continue;
+async function seedDemoWorkspaceMember(organizationId: string, member: DemoWorkspaceMemberSeed) {
+  const role = await prisma.role.findFirst({
+    where: { organizationId, name: member.roleName },
+  });
+  if (!role) {
+    console.warn(`Skipping ${member.account.email} — role "${member.roleName}" not found.`);
+    return;
+  }
 
-      const membership = await prisma.membership.create({
-        data: { userId: staffUser.id, organizationId: organization.id, roleId, status: "ACTIVE" },
-      });
-      superAdminMembershipId ??= membership.id;
-    }
+  const staffUser = await seedDemoAccount(member.account);
+  await prisma.membership.upsert({
+    where: { userId_organizationId: { userId: staffUser.id, organizationId } },
+    update: {},
+    create: { userId: staffUser.id, organizationId, roleId: role.id, status: member.status },
+  });
+}
 
-    if (superAdminMembershipId) {
-      await prisma.organization.update({
-        where: { id: organization.id },
-        data: { superAdminMembershipId },
-      });
+async function seedDemoBrandWorkspaces() {
+  for (const workspace of DEMO_BRAND_WORKSPACES) {
+    const brandId = await findBrandIdByName(workspace.linkedBrandName);
+    if (!brandId) continue;
+
+    const ownerUser = await seedDemoBrandOwner(brandId, workspace.owner);
+    const organization = await findOrCreateDemoWorkspace(workspace, brandId, ownerUser.id);
+
+    for (const member of workspace.staff) {
+      await seedDemoWorkspaceMember(organization.id, member);
     }
   }
 }
 
 async function seedDemoSubscriptions() {
-  const meridian = await prisma.organization.findUnique({ where: { subdomain: "meridian" } });
+  const meridian = await prisma.organization.findUnique({
+    where: { subdomain: MERIDIAN_SUBDOMAIN },
+  });
   if (!meridian) return;
 
   const existing = await prisma.subscription.findUnique({
@@ -359,7 +484,7 @@ async function seedDemoSubscriptions() {
   });
   if (existing) return;
 
-  const seats = 5;
+  const seats = MERIDIAN_PAID_STAFF_SEATS;
   const periodStart = new Date();
   const periodEnd = addDays(periodStart, 30);
   const amount = CRM_PLAN_CATALOG[CRM_PLAN_ID.STARTER].pricePerSeatPerMonth * seats;
@@ -402,6 +527,9 @@ export async function seedPlatformCrm() {
 
 export async function seedCrmAccess() {
   await seedPlatformCrm();
-  await seedDemoOrganizations();
+  const platformOrganization = await seedOrganization();
+  await seedDemoOutfiqeAdmins(platformOrganization.id);
+  await seedDemoBrandWorkspaces();
+  await seedDemoAccount(DEMO_SHOPPER_ONLY);
   await seedDemoSubscriptions();
 }

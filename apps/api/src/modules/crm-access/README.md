@@ -106,10 +106,15 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
 
 `apps/api/prisma/seed-crm.ts` seeds the permission catalog, the single Organization, the built-in
 roles, the `platform:access` grant on the built-in Admin role, the first SUPERADMIN membership (on
-whichever `User` holds `UserRole.ADMIN`), and a platform-org Membership for every other
+the oldest `UserRole.ADMIN` account), and a platform-org Membership for every other
 membership-less `UserRole.ADMIN` account. Those platform-level steps are grouped into
 `seedPlatformCrm`, which two entry points share: `seedCrmAccess` (invoked from `prisma/seed.ts`'s
-`main()`) runs `seedPlatformCrm` plus the demo tenant organizations and their subscriptions;
+`main()`) runs `seedPlatformCrm` plus the local demo accounts (two Outfiqe admins, two brand
+workspaces with an owner and shopper-account staff, a shopper with no workspace; listed in
+`docs/TESTING-CRM.md`) and Meridian's paid subscription. Each demo workspace is created through
+`crmOrganizationRepository.createOrganizationWithClient`, the same path a brand owner's one-click
+setup uses, so demo data has the real shape: the brand owner heads it and staff keep `CUSTOMER`
+accounts;
 `apps/api/prisma/bootstrap-platform-crm.ts` (`pnpm --filter @outfiqe/api db:bootstrap:crm`) runs
 `seedPlatformCrm` alone — no demo data — for provisioning a real deployment whose admin account
 was created (via `prisma/createAdmin.ts` or otherwise) after, or instead of, the full seed. The
@@ -372,9 +377,7 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   until the moment they accepted an invite, if they ever did. Fixed as a deny-by-default default
   instead, with two companion changes so it doesn't regress real onboarding: `seed-crm.ts`'s
   `seedPlatformStaffMemberships` backfills every pre-existing zero-membership `UserRole.ADMIN`
-  account with a real platform-org Membership (one-time, idempotent, must run after
-  `seedDemoOrganizations` so tenant demo staff — who already have their own tenant membership by
-  then — aren't wrongly swept in); and `auth.service.ts`'s `registerAdmin` (the ongoing path that
+  account with a real platform-org Membership (one-time, idempotent; demo brand staff are `CUSTOMER` accounts, so it never sweeps them in); and `auth.service.ts`'s `registerAdmin` (the ongoing path that
   creates brand-new platform staff accounts via the admin-invite flow) now grants a platform-org
   Membership atomically in the same transaction as the user create and invite-accept, via
   `crmAccessService.grantPlatformStaffMembership`, so every future legitimate hire is explicitly
