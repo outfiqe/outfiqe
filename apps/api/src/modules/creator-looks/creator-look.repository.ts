@@ -168,6 +168,7 @@ const syncTaggedProducts = async (
         sizeWorn: tag.sizeWorn,
         reviewStatus: resolved.reviewStatus,
         approvalSource: resolved.approvalSource,
+        taggedAs: resolved.taggedAs,
         submittedAt: now,
       },
     });
@@ -218,12 +219,15 @@ export const creatorLookRepository = {
           caption,
           images: { create: toLookImageRows(imageUrls, imageAssetIds) },
           taggedProducts: {
-            create: taggedProducts.map(({ productId, sizeWorn, reviewStatus, approvalSource }) => ({
-              productId,
-              sizeWorn,
-              reviewStatus,
-              approvalSource,
-            })),
+            create: taggedProducts.map(
+              ({ productId, sizeWorn, reviewStatus, approvalSource, taggedAs }) => ({
+                productId,
+                sizeWorn,
+                reviewStatus,
+                approvalSource,
+                taggedAs,
+              }),
+            ),
           },
         },
         include: taggedProductsInclude,

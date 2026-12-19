@@ -45,10 +45,10 @@ export const creatorLookErrors = {
       VALIDATION_STATUS,
     ),
 
-  taggingRequiresMuse: () =>
+  brandAllowsMusesOnly: (productNames: string[]) =>
     new AppError(
-      "TAGGING_REQUIRES_MUSE",
-      "Only verified muses can tag products in a look.",
+      "TAGGING_BRAND_MUSES_ONLY",
+      `Only muses can tag ${productNames.join(", ")}. Remove it from your tags to continue.`,
       HTTP_STATUS.FORBIDDEN,
     ),
 

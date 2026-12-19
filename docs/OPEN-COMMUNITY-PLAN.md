@@ -23,9 +23,14 @@ Three separate permissions that are one permission today (`requireApprovedCreato
 2. **Who can post.** Active `CUSTOMER` accounts only, email verified, community rules accepted.
    Brand-owner posting stays a separate future feature (see one-account-one-role). Staff, riders and
    admins still cannot post.
-3. **Members cannot tag products.** Tagging is the monetization surface and feeds brand tag review;
-   letting members tag would flood brand queues and blur the line. Members can still mention a product
-   in the caption. Revisit once moderation volume is known.
+3. **Members can tag products, subject to each brand's setting; only approved muses earn.** (Reverses
+   the earlier "members cannot tag" decision.) Each brand chooses how tags from members who aren't
+   muses are handled (`Brand.memberTagAccess`): `APPROVAL_REQUIRED` (default, every member tag waits
+   for the brand and is never auto-approved), `SAME_AS_MUSES` (resolved by the brand's normal tag
+   rule), or `MUSES_ONLY` (the tag is refused). Each tag records who made it (`taggedAs`
+   `MEMBER` / `MUSE`, fixed at submission) so Brand Tag Review can filter members from muses.
+   Commission attribution already requires an approved muse at order time, so a member's tag never
+   earns; a member who is later approved earns only on sales placed after approval.
 4. **Post categories.** Required on new looks, a fixed enum `LookCategory`: `OUTFIT` (daily outfit),
    `STYLING_IDEA`, `PRODUCT_FIND`, `REVIEW`, `TREND_TALK`. Existing looks are backfilled to `OUTFIT`.
 5. **Discovery eligibility is per look, stored, not computed on read.** `LookDiscoveryStatus`:
@@ -99,13 +104,14 @@ Three separate permissions that are one permission today (`requireApprovedCreato
   user community-rules acceptance fields; posting-restriction fields; `ContentReportReason.NOT_FASHION`.
   Migration with backfill (existing looks `OUTFIT` + `ELIGIBLE`). Shared types in `packages/types`.
 - **C2 API publish path.** `requireCanPublish` guard; `create` uses it; members' tagged products
-  rejected; category required; DB posting quota; discovery status resolved at create; community
-  rules accept endpoint; public profile for members; READMEs + tests.
+  allowed under each brand's setting; category required; DB posting quota; discovery status resolved at create; community
+  rules accept endpoint; public profile for members; READMEs + tests. (Members tagging products
+  was added later, see decision 3.)
 - **C3 API discovery.** Swap the `creatorStatus = APPROVED` discovery filters for
   `discoveryStatus = ELIGIBLE`; daily promotion job; staff endpoint to set a look's discovery status.
 - **C4 API trust & safety.** dHash on upload processing, duplicate check on create, `NOT_FASHION`,
   report-threshold hold, repeat-offender posting restriction.
-- **C5 Web.** Composer for every member (category picker; tag picker only for muses), guidelines
+- **C5 Web.** Composer for every member (category picker; tag picker for everyone, with a note that earning is for muses), guidelines
   page + acceptance step, member profile, explanatory copy for held posts on the author's own view.
 - **C6 Admin.** Discovery status on the look moderation surfaces, duplicate-image flags, posting
   restriction visibility.

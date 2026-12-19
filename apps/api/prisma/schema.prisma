@@ -345,6 +345,7 @@ model Brand {
 
   tagReviewPolicy           BrandTagReviewPolicy @default(TRUSTED_ONLY) @map("tag_review_policy")
   autoApproveVerifiedBuyers Boolean              @default(true) @map("auto_approve_verified_buyers")
+  memberTagAccess           BrandMemberTagAccess @default(APPROVAL_REQUIRED) @map("member_tag_access")
 
   accountStatus       AccountStatus @default(ACTIVE) @map("account_status")
   suspendedAt         DateTime?     @map("suspended_at")
@@ -941,6 +942,7 @@ model CreatorLookProduct {
   rejectionReason TagRejectionReason? @map("rejection_reason")
   rejectionNote   String?             @map("rejection_note")
   reRequestCount  Int                 @default(0) @map("re_request_count")
+  taggedAs        TagAuthorKind       @default(MUSE) @map("tagged_as")
 
   createdAt DateTime          @default(now()) @map("created_at")
   reports   TagReviewReport[]
@@ -948,6 +950,7 @@ model CreatorLookProduct {
   @@unique([creatorLookId, productId])
   @@index([productId, reviewStatus])
   @@index([reviewStatus, submittedAt])
+  @@index([taggedAs, reviewStatus, submittedAt])
   @@map("creator_look_products")
 }
 
@@ -978,6 +981,17 @@ enum BrandTagReviewPolicy {
   OPEN
   TRUSTED_ONLY
   APPROVAL_REQUIRED
+}
+
+enum BrandMemberTagAccess {
+  APPROVAL_REQUIRED
+  SAME_AS_MUSES
+  MUSES_ONLY
+}
+
+enum TagAuthorKind {
+  MEMBER
+  MUSE
 }
 
 enum TagReportSource {

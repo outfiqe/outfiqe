@@ -1,6 +1,7 @@
 import type {
   BrandTagReviewPolicy,
   TagApprovalSource,
+  TagAuthorKind,
   TagRejectionReason,
   TagReviewStatus,
 } from "#generated/prisma/enums.js";
@@ -16,11 +17,17 @@ export type TagReviewQueueItem = {
   rejectionReason: TagRejectionReason | null;
   rejectionNote: string | null;
   reRequestCount: number;
+  taggedAs: TagAuthorKind;
   sizeWorn: string | null;
   isVerifiedBuyer: boolean;
   isTrustedCreator: boolean;
   creator: { id: string; name: string; handle: string };
   product: { id: string; name: string; imageUrl: string | null; brandId: string };
+};
+
+export type PendingTagCounts = {
+  pendingCount: number;
+  pendingByTaggedAs: Record<TagAuthorKind, number>;
 };
 
 export type TagReviewQueuePage = {

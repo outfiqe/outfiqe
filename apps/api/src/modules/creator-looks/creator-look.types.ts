@@ -1,11 +1,13 @@
 import type { ResponsiveImage } from "@outfiqe/types";
 
 import type {
+  BrandMemberTagAccess,
   BrandTagReviewPolicy,
   LookCategory,
   LookDiscoveryStatus,
   PostLayout,
   TagApprovalSource,
+  TagAuthorKind,
   TagRejectionReason,
   TagReviewStatus,
 } from "#generated/prisma/enums.js";
@@ -39,6 +41,7 @@ export type TaggedProductInput = {
 export type ResolvedTagReview = {
   reviewStatus: TagReviewStatus;
   approvalSource: TagApprovalSource | null;
+  taggedAs: TagAuthorKind;
 };
 
 export type TaggedProductCreateInput = TaggedProductInput & ResolvedTagReview;
@@ -94,6 +97,7 @@ export type BrandTagPolicy = {
   id: string;
   tagReviewPolicy: BrandTagReviewPolicy;
   autoApproveVerifiedBuyers: boolean;
+  memberTagAccess: BrandMemberTagAccess;
 };
 
 export type CreatorLookEditTaggedProduct = TaggedProductInput & {

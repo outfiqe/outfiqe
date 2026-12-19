@@ -23294,6 +23294,14 @@
                   },
                   "autoApproveVerifiedBuyers": {
                     "type": "boolean"
+                  },
+                  "memberTagAccess": {
+                    "type": "string",
+                    "enum": [
+                      "APPROVAL_REQUIRED",
+                      "SAME_AS_MUSES",
+                      "MUSES_ONLY"
+                    ]
                   }
                 }
               },
@@ -148920,6 +148928,18 @@
                 "PENDING",
                 "APPROVED",
                 "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "taggedAs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "MEMBER",
+                "MUSE"
               ]
             }
           },

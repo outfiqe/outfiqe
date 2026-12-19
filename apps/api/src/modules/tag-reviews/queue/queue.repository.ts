@@ -1,7 +1,12 @@
 import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { FulfilmentStatus, PaymentStatus, TagReviewStatus } from "#generated/prisma/enums.js";
+import {
+  FulfilmentStatus,
+  PaymentStatus,
+  TagAuthorKind,
+  TagReviewStatus,
+} from "#generated/prisma/enums.js";
 import {
   buildCursorPage,
   decodeCursor,
@@ -9,7 +14,11 @@ import {
   NEXT_PAGE_PROBE_ROWS,
 } from "#lib/pagination.utils.js";
 
-import type { TagReviewQueueItem, TagReviewQueuePage } from "../tag-review.types.js";
+import type {
+  PendingTagCounts,
+  TagReviewQueueItem,
+  TagReviewQueuePage,
+} from "../tag-review.types.js";
 
 type QueueCursor = { s: string; i: string };
 
@@ -103,6 +112,7 @@ const toQueueItem = (row: QueueRow, signals: QueueSignals): TagReviewQueueItem =
   rejectionReason: row.rejectionReason,
   rejectionNote: row.rejectionNote,
   reRequestCount: row.reRequestCount,
+  taggedAs: row.taggedAs,
   sizeWorn: row.sizeWorn,
   isVerifiedBuyer: signals.isVerifiedBuyer,
   isTrustedCreator: signals.isTrustedCreator,
@@ -113,13 +123,19 @@ const toQueueItem = (row: QueueRow, signals: QueueSignals): TagReviewQueueItem =
 export const tagReviewQueueRepository = {
   async listQueue(
     brandIds: string[],
-    { status, cursor, limit }: { status: TagReviewStatus; cursor?: string; limit: number },
+    {
+      status,
+      taggedAs,
+      cursor,
+      limit,
+    }: { status: TagReviewStatus; taggedAs?: TagAuthorKind; cursor?: string; limit: number },
   ): Promise<TagReviewQueuePage> {
     if (brandIds.length === 0) return { items: [], nextCursor: null };
 
     const rows = await prisma.creatorLookProduct.findMany({
       where: {
         reviewStatus: status,
+        ...(taggedAs ? { taggedAs } : {}),
         product: { brandId: { in: brandIds } },
         creatorLook: { deletedAt: null, creator: VISIBLE_PERSON_WHERE },
         ...buildQueueCursorWhere(cursor),
@@ -143,14 +159,27 @@ export const tagReviewQueueRepository = {
     };
   },
 
-  async countPending(brandIds: string[]): Promise<number> {
-    if (brandIds.length === 0) return 0;
-    return prisma.creatorLookProduct.count({
+  async countPending(brandIds: string[]): Promise<PendingTagCounts> {
+    const pendingByTaggedAs: Record<TagAuthorKind, number> = {
+      [TagAuthorKind.MEMBER]: 0,
+      [TagAuthorKind.MUSE]: 0,
+    };
+    if (brandIds.length === 0) return { pendingCount: 0, pendingByTaggedAs };
+
+    const groups = await prisma.creatorLookProduct.groupBy({
+      by: ["taggedAs"],
       where: {
         reviewStatus: TagReviewStatus.PENDING,
         product: { brandId: { in: brandIds } },
         creatorLook: { deletedAt: null, creator: VISIBLE_PERSON_WHERE },
       },
+      _count: { _all: true },
     });
+    for (const { taggedAs, _count } of groups) pendingByTaggedAs[taggedAs] = _count._all;
+
+    return {
+      pendingCount: pendingByTaggedAs.MEMBER + pendingByTaggedAs.MUSE,
+      pendingByTaggedAs,
+    };
   },
 };

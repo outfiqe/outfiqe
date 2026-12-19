@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   BrandTagReviewPolicy,
   TagApprovalSource,
+  TagAuthorKind,
   TagRejectionReason,
   TagReviewStatus,
 } from "#generated/prisma/enums.js";
@@ -23,6 +24,7 @@ export const tagReviewIdParamSchema = z.object({ id: z.uuid() });
 
 export const listTagReviewsQuerySchema = z.object({
   status: z.enum(TagReviewStatus).default(TagReviewStatus.PENDING),
+  taggedAs: z.enum(TagAuthorKind).optional(),
   cursor: z.string().min(MIN_CURSOR_LENGTH).optional(),
   limit: z.coerce.number().int().min(MIN_PAGE_SIZE).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 });

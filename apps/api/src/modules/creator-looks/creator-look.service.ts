@@ -2,7 +2,12 @@ import { subDays } from "date-fns/subDays";
 
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { UserRole } from "#generated/prisma/enums.js";
-import { LookDiscoveryStatus, PostLayout, TagReviewStatus } from "#generated/prisma/enums.js";
+import {
+  LookDiscoveryStatus,
+  PostLayout,
+  TagAuthorKind,
+  TagReviewStatus,
+} from "#generated/prisma/enums.js";
 import type { AfterCommitEffect } from "#lib/after-commit.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
 import { isApprovedCreator } from "#lib/creator-guard.utils.js";
@@ -173,22 +178,18 @@ const validateLookBody = async (
   return { productIds, productsById, nonEmptyImageUrls };
 };
 
-const assertTagsOnlyAddedByMuse = async (
-  userId: string,
-  incomingTags: UpdateCreatorLookBody["taggedProducts"],
-  existing: CreatorLookEditDetail,
-): Promise<void> => {
-  const existingProductIds = new Set(existing.taggedProducts.map((tag) => tag.productId));
-  const addsNewTag = incomingTags.some((tag) => !existingProductIds.has(tag.productId));
-  if (!addsNewTag) return;
-
+const resolveTagAuthorKind = async (userId: string): Promise<TagAuthorKind> => {
   const user = await userRepository.findById(userId);
-  if (!user || !isApprovedCreator(user)) throw creatorLookErrors.taggingRequiresMuse();
+  return user && isApprovedCreator(user) ? TagAuthorKind.MUSE : TagAuthorKind.MEMBER;
 };
 
-const toResolvedTagReview = (resolved: ResolvedTagReview | undefined): ResolvedTagReview => ({
+const toResolvedTagReview = (
+  resolved: Omit<ResolvedTagReview, "taggedAs"> | undefined,
+  taggedAs: TagAuthorKind,
+): ResolvedTagReview => ({
   reviewStatus: resolved?.reviewStatus ?? TagReviewStatus.PENDING,
   approvalSource: resolved?.approvalSource ?? null,
+  taggedAs,
 });
 
 const publishTagEvents = async ({
@@ -232,7 +233,6 @@ export const creatorLookService = {
     const { taggedProducts, imageAssetIds, caption, layout, category } = body;
     const now = new Date();
     const { user, isApprovedMuse } = await requireCanPublish(userId, now);
-    if (!isApprovedMuse && taggedProducts.length > 0) throw creatorLookErrors.taggingRequiresMuse();
     await assertWithinPostingQuota({
       userId,
       isApprovedMuse,
@@ -244,7 +244,13 @@ export const creatorLookService = {
       existingImageUrls: new Set(),
     });
 
-    const resolvedTags = await resolveTagReviewForProducts(userId, productIds, productsById);
+    const taggedAs = isApprovedMuse ? TagAuthorKind.MUSE : TagAuthorKind.MEMBER;
+    const resolvedTags = await resolveTagReviewForProducts(
+      userId,
+      taggedAs,
+      productIds,
+      productsById,
+    );
 
     const duplicateOfLookId = await findDuplicateLookIdOrNull(userId, imageAssetIds, now);
     const discoveryStatus = duplicateOfLookId
@@ -269,7 +275,7 @@ export const creatorLookService = {
       duplicateOfLookId,
       taggedProducts: taggedProducts.map((tag) => ({
         ...tag,
-        ...toResolvedTagReview(resolvedTags.get(tag.productId)),
+        ...toResolvedTagReview(resolvedTags.get(tag.productId), taggedAs),
       })),
       hashtags: extractHashtags(caption ?? NO_CAPTION),
     });
@@ -312,7 +318,6 @@ export const creatorLookService = {
   ): Promise<CreatorLookSummary> {
     const { taggedProducts, imageAssetIds, caption, category } = body;
     const existing = await requireOwnedLook(lookId, userId);
-    await assertTagsOnlyAddedByMuse(userId, taggedProducts, existing);
     const {
       productIds: incomingProductIds,
       productsById,
@@ -335,15 +340,17 @@ export const creatorLookService = {
     const addedProductIds = incomingProductIds.filter(
       (productId) => !previousProductIds.has(productId),
     );
+    const taggedAs = await resolveTagAuthorKind(userId);
     const resolvedAddedTags = await resolveTagReviewForProducts(
       userId,
+      taggedAs,
       addedProductIds,
       productsById,
     );
     const newTagStatuses = new Map<string, ResolvedTagReview>(
       addedProductIds.map((productId) => [
         productId,
-        toResolvedTagReview(resolvedAddedTags.get(productId)),
+        toResolvedTagReview(resolvedAddedTags.get(productId), taggedAs),
       ]),
     );
 

@@ -51,7 +51,12 @@ export const creatorLookTagReviewRepository = {
     if (brandIds.length === 0) return [];
     return prisma.brand.findMany({
       where: { id: { in: brandIds } },
-      select: { id: true, tagReviewPolicy: true, autoApproveVerifiedBuyers: true },
+      select: {
+        id: true,
+        tagReviewPolicy: true,
+        autoApproveVerifiedBuyers: true,
+        memberTagAccess: true,
+      },
     });
   },
 };

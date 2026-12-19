@@ -1,6 +1,11 @@
 import type { ResponsiveImage } from "@outfiqe/types";
 
-import type { AccountStatus, BrandRole, BrandTagReviewPolicy } from "#generated/prisma/enums.js";
+import type {
+  AccountStatus,
+  BrandMemberTagAccess,
+  BrandRole,
+  BrandTagReviewPolicy,
+} from "#generated/prisma/enums.js";
 import type { ImageAssetForResponsiveImage } from "#lib/responsive-image.utils.js";
 import type { SeatUsage } from "#modules/crm-access/crm-access.types.js";
 
@@ -21,6 +26,7 @@ export type BrandRecord = {
   rating: number | null;
   tagReviewPolicy: BrandTagReviewPolicy;
   autoApproveVerifiedBuyers: boolean;
+  memberTagAccess: BrandMemberTagAccess;
   accountStatus: AccountStatus;
   suspendedAt: Date | null;
   suspendedBy: string | null;
@@ -64,6 +70,7 @@ export type UpdateBrandInput = Partial<
     | "bannerUrl"
     | "tagReviewPolicy"
     | "autoApproveVerifiedBuyers"
+    | "memberTagAccess"
   > & {
     bannerImageAssetId: string | null;
     avatarImageAssetId: string | null;

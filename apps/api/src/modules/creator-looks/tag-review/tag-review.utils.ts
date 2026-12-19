@@ -1,6 +1,8 @@
 import {
+  BrandMemberTagAccess,
   BrandTagReviewPolicy,
   TagApprovalSource,
+  TagAuthorKind,
   TagReviewStatus,
 } from "#generated/prisma/enums.js";
 
@@ -15,6 +17,13 @@ type ResolveTagReviewStatusInput = {
   autoApproveVerifiedBuyers: boolean;
   isVerifiedBuyer: boolean;
   isTrustedCreator: boolean;
+  authorKind: TagAuthorKind;
+  memberTagAccess: BrandMemberTagAccess;
+};
+
+const PENDING_BRAND_REVIEW: ResolvedTagReviewStatus = {
+  reviewStatus: TagReviewStatus.PENDING,
+  approvalSource: null,
 };
 
 const approvedFrom = (approvalSource: TagApprovalSource): ResolvedTagReviewStatus => ({
@@ -28,7 +37,14 @@ export const resolveTagReviewStatus = ({
   autoApproveVerifiedBuyers,
   isVerifiedBuyer,
   isTrustedCreator,
+  authorKind,
+  memberTagAccess,
 }: ResolveTagReviewStatusInput): ResolvedTagReviewStatus => {
+  const needsBrandApprovalOfMember =
+    authorKind === TagAuthorKind.MEMBER &&
+    memberTagAccess === BrandMemberTagAccess.APPROVAL_REQUIRED;
+  if (needsBrandApprovalOfMember) return PENDING_BRAND_REVIEW;
+
   if (!featureEnabled) return approvedFrom(TagApprovalSource.POLICY_OPEN);
 
   if (isVerifiedBuyer && autoApproveVerifiedBuyers) {
@@ -41,5 +57,5 @@ export const resolveTagReviewStatus = ({
     return approvedFrom(TagApprovalSource.TRUSTED_CREATOR);
   }
 
-  return { reviewStatus: TagReviewStatus.PENDING, approvalSource: null };
+  return PENDING_BRAND_REVIEW;
 };

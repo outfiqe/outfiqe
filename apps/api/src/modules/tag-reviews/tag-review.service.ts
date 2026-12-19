@@ -25,6 +25,7 @@ import type {
   RejectTagBody,
 } from "./tag-review.schemas.js";
 import type {
+  PendingTagCounts,
   ReviewableTag,
   TagReviewMetrics,
   TagReviewMetricTagPage,
@@ -155,9 +156,9 @@ export const tagReviewService = {
     return tagReviewRepository.listQueue([brandId], query);
   },
 
-  async countPending(actor: BrandActor): Promise<{ pendingCount: number }> {
+  async countPending(actor: BrandActor): Promise<PendingTagCounts> {
     const brandId = await requireBrandAccess(actor, BrandPermission.TAG_REVIEWS_MANAGE);
-    return { pendingCount: await tagReviewRepository.countPending([brandId]) };
+    return tagReviewRepository.countPending([brandId]);
   },
 
   getMetrics(): Promise<TagReviewMetrics> {
