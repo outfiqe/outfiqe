@@ -17,6 +17,7 @@ const asQuery = (queryKey: readonly unknown[], status: string) => ({ queryKey, s
 const aSuccessfulDehydratedQuery = (queryKey: readonly unknown[]) => ({
   queryKey,
   queryHash: JSON.stringify(queryKey),
+  dehydratedAt: Date.now(),
   state: {
     data: null,
     dataUpdateCount: 1,

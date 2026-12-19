@@ -176,7 +176,7 @@ export const productService = {
       manufacturerName,
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_CREATE);
     if (await sellingHoldService.isEnforced()) await assertBusinessDetailsProvided(brandId);
     if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
       throw logisticsErrors.pickupAddressRequired();

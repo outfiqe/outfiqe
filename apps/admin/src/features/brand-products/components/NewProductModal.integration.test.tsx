@@ -24,7 +24,7 @@ const CREATE_URL = `${API_BASE}/products`;
 const TYPES_URL = `${API_BASE}/product-types/assignable`;
 const CATEGORIES_URL = `${API_BASE}/categories`;
 const STANDARDS_URL = `${API_BASE}/size-standards`;
-const EDITOR = ["products:view", "products:edit"];
+const CREATOR = ["products:view", "products:create"];
 
 const sizeStandard = {
   id: "ss-1",
@@ -78,7 +78,7 @@ const fillRequiredFields = async () => {
 };
 
 describe("New product", () => {
-  it("is offered only to roles that can edit products", async () => {
+  it("is offered only to roles that can create products", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view"] });
     serveFormOptions();
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
@@ -87,8 +87,25 @@ describe("New product", () => {
     expect(screen.queryByRole("button", { name: "New product" })).not.toBeInTheDocument();
   });
 
+  it("is not offered to a role that can only edit products", async () => {
+    mockBrandWorkspace({ permissionKeys: ["products:view", "products:edit"] });
+    serveFormOptions();
+    renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
+
+    expect(await screen.findByText(/No products yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New product" })).not.toBeInTheDocument();
+  });
+
+  it("is offered to a role that can create products", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR });
+    serveFormOptions();
+    renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
+
+    expect(await screen.findByRole("button", { name: "New product" })).toBeInTheDocument();
+  });
+
   it("creates a product with its offered sizes, stock, details and uploaded photo", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
     uploadWithPipelineMock.mockResolvedValue([
       { url: "https://img.test/new.jpg", assetId: "asset-7" },
@@ -134,7 +151,7 @@ describe("New product", () => {
   });
 
   it("asks for every required choice before calling the server", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
     await openNewProductForm();
 
@@ -147,7 +164,7 @@ describe("New product", () => {
   });
 
   it("refuses a product with no size offered or a stock that is not a number", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
     await openNewProductForm();
     await fillRequiredFields();
@@ -166,7 +183,7 @@ describe("New product", () => {
   });
 
   it("sends people without a size standard to create one first", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions({ standards: [] });
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
@@ -181,7 +198,7 @@ describe("New product", () => {
   });
 
   it("shows a loading state and then an error when the options fail", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
     mswServer.use(http.get(TYPES_URL, () => delay("infinite")));
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
@@ -194,7 +211,7 @@ describe("New product", () => {
   });
 
   it("shows an error banner when the options cannot be loaded", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
     mswServer.use(
       http.get(CATEGORIES_URL, () =>
@@ -210,7 +227,7 @@ describe("New product", () => {
   });
 
   it("explains why the server refused the product", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
     mswServer.use(
       http.post(CREATE_URL, () =>
@@ -230,7 +247,7 @@ describe("New product", () => {
   });
 
   it("explains a permission refusal from the server", async () => {
-    mockBrandWorkspace({ permissionKeys: EDITOR });
+    mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
     mswServer.use(
       http.post(CREATE_URL, () => respondWithError("BRAND_PERMISSION_DENIED", "Not allowed.")),
