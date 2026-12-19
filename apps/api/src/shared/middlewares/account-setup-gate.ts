@@ -8,7 +8,6 @@ const ALLOWED_WHILE_ACCOUNT_SETUP_REQUIRED: readonly AllowedAccountSetupRoute[] 
   { method: "GET", path: /^\/api\/auth\/me$/ },
   { method: "POST", path: /^\/api\/auth\/account-setup$/ },
   { method: "GET", path: /^\/api\/policies\/me\/(status|acceptances)$/ },
-  { method: "POST", path: /^\/api\/policies\/me\/acceptances$/ },
   { method: "GET", path: /^\/api\/users\/handle-availability$/ },
   { method: "GET", path: /^\/api\/account\/(data-export|closure-options|closure-request)$/ },
   { method: "POST", path: /^\/api\/account\/(closure-code|closure-request)$/ },

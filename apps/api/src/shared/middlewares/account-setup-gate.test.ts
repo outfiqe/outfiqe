@@ -13,7 +13,6 @@ describe("isBlockedByAccountSetup", () => {
     ["POST", "/api/auth/account-setup"],
     ["GET", "/api/policies/me/status"],
     ["GET", "/api/policies/me/acceptances"],
-    ["POST", "/api/policies/me/acceptances"],
     ["GET", "/api/users/handle-availability"],
     ["GET", "/api/account/data-export"],
     ["GET", "/api/account/closure-options"],
@@ -35,6 +34,7 @@ describe("isBlockedByAccountSetup", () => {
     ["GET", "/api/auth/ME"],
     ["GET", "/api/auth/me/extra"],
     ["POST", "/api/policies/me/status"],
+    ["POST", "/api/policies/me/acceptances"],
     ["PUT", "/api/account/closure-request"],
     ["POST", "/api/account/reopen/anything"],
   ])("blocks %s %s", (method, path) => {
