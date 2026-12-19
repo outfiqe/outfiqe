@@ -112,10 +112,10 @@ export const AccountMenu = () => {
           )}
           {hasCrmAccess && !isStaff && isOnTenantHost && (
             <a
-              href={`${ADMIN_URL}/crm`}
+              href={ADMIN_URL}
               className="block rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
             >
-              CRM
+              Workspace
             </a>
           )}
           {!isRider && (
