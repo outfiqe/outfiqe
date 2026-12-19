@@ -17,6 +17,7 @@ export interface JWTPayload extends JwtPayload {
   sub: string;
   role?: UserRole;
   act?: ImpersonationActor;
+  accountSetupRequired?: boolean;
 }
 
 export type ImpersonationContext = {

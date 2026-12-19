@@ -113,6 +113,7 @@ export type AuthUser = {
   postingRestrictedUntil: Date | null;
   hasPassword: boolean;
   hasCrmAccess: boolean;
+  accountSetupRequired: boolean;
 } & PlatformNavAccessFields;
 
 export type BrandAuthUser = {

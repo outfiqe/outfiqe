@@ -16,6 +16,7 @@ export default defineConfig({
       provider: "v8",
       include: [
         "src/features/auth/utils/safeRedirect.ts",
+        "src/features/account-setup/**/*.{ts,tsx}",
         "src/features/auth/utils/getDefaultRoute.ts",
         "src/features/auth/utils/workAccountViewerHint.ts",
         "src/features/auth/registration/hooks/useRiderRegister.ts",

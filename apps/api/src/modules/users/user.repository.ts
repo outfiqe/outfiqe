@@ -248,8 +248,12 @@ export const userRepository = {
     await client.user.update({ where: { id }, data: { passwordHash } });
   },
 
-  async updateProfile(id: string, profileInput: UpdateUserProfileInput): Promise<UserRecord> {
-    return prisma.user.update({ where: { id }, data: profileInput });
+  async updateProfile(
+    id: string,
+    profileInput: UpdateUserProfileInput,
+    client: DbClient = prisma,
+  ): Promise<UserRecord> {
+    return client.user.update({ where: { id }, data: profileInput });
   },
 
   async searchCreatorIds(

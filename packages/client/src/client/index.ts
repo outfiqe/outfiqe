@@ -12,6 +12,7 @@ const CSRF_TOKEN_COOKIE_NAME = "csrf_token";
 const CSRF_TOKEN_HEADER_NAME = "X-CSRF-Token";
 const ACCOUNT_SUSPENDED_CODE = "ACCOUNT_SUSPENDED";
 const AGREEMENT_REQUIRED_CODE = "AGREEMENT_REQUIRED";
+const ACCOUNT_SETUP_REQUIRED_CODE = "ACCOUNT_SETUP_REQUIRED";
 const FORBIDDEN_STATUS = 403;
 
 export type AgreementRequiredDetails = { pendingDocuments: PendingPolicyDocument[] };
@@ -54,6 +55,7 @@ export const createApiClient = ({
   let unauthorizedHandler: (() => void) | null = null;
   let suspendedHandler: SuspendedHandler | null = null;
   let agreementRequiredHandler: AgreementRequiredHandler | null = null;
+  let accountSetupRequiredHandler: (() => void) | null = null;
   let refreshPromise: Promise<string> | null = null;
 
   const setAccessToken = (token: string | null): void => {
@@ -72,6 +74,10 @@ export const createApiClient = ({
 
   const setAgreementRequiredHandler = (handler: AgreementRequiredHandler | null): void => {
     agreementRequiredHandler = handler;
+  };
+
+  const setAccountSetupRequiredHandler = (handler: (() => void) | null): void => {
+    accountSetupRequiredHandler = handler;
   };
 
   const http = axios.create({ baseURL, withCredentials: true });
@@ -156,6 +162,10 @@ export const createApiClient = ({
         agreementRequiredHandler?.(details);
       }
 
+      if (code === ACCOUNT_SETUP_REQUIRED_CODE && error.response?.status === FORBIDDEN_STATUS) {
+        accountSetupRequiredHandler?.();
+      }
+
       throw new ApiClientError(
         message ?? error.message ?? "Request failed",
         code ?? "UNKNOWN_ERROR",
@@ -219,6 +229,7 @@ export const createApiClient = ({
     setUnauthorizedHandler,
     setSuspendedHandler,
     setAgreementRequiredHandler,
+    setAccountSetupRequiredHandler,
     waitForSession,
     refresh: refreshAccessToken,
   };

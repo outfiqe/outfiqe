@@ -41,6 +41,7 @@ between paragraphs.
 4. A signed-in person with pending documents can still read and manage what already exists, but
    placing an order, sending or paying an outfit offer, applying as a muse, posting a look and
    changing a product answer `403 AGREEMENT_REQUIRED` with the pending documents until accepted.
+   4a. A customer who signed up with Google has accepted nothing yet. `accountSetupRequired` locks every other route until they finish `POST /auth/account-setup`, which records the Terms, Privacy Policy and Community Guidelines with source `SOCIAL_SIGN_IN` (see the auth README). The `/policies/me/*` routes stay open for it.
 5. A brand owner accepts the seller agreement once for the brand, giving their name and role.
 
 **Technical:**

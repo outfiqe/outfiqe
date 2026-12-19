@@ -102,6 +102,8 @@ export default defineConfig({
         "src/shared/email-templates/**/*.ts",
         "src/shared/events/event-bus.utils.ts",
         "src/modules/auth/auth.retention.ts",
+        "src/modules/auth/account-setup/account-setup.service.ts",
+        "src/shared/middlewares/account-setup-gate.ts",
         "src/modules/auth/auth.lockout.utils.ts",
         "src/modules/auth/auth.captcha.utils.ts",
         "src/modules/auth/oauth/**/*.ts",

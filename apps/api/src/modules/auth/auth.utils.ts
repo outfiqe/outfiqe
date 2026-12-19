@@ -29,6 +29,7 @@ export const toAuthUser = (user: UserRecord): AuthUser => {
     postingRestrictedUntil,
     hasPassword: passwordHash !== null,
     hasCrmAccess: false,
+    accountSetupRequired: false,
     hasPlatformAccess: false,
     isCoFounder: false,
     hiddenPlatformNavKeys: [],

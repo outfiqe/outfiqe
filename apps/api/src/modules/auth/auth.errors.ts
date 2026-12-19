@@ -2,6 +2,13 @@ import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AppError } from "#middlewares/error-handler.js";
 
 export const authErrors = {
+  accountSetupAlreadyComplete: () =>
+    new AppError(
+      "ACCOUNT_SETUP_ALREADY_COMPLETE",
+      "Your account is already set up.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   inviteExpired: () =>
     new AppError(
       "INVITE_EXPIRED",

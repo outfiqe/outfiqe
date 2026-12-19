@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { TokenPurpose } from "#constants/enums/auth.enum.js";
+import { handleField } from "#lib/handle.schemas.js";
 import { phoneSchema } from "#lib/phone.utils.js";
 import { acceptedPolicyVersionIdsSchema } from "#modules/policies/policy.schemas.js";
 
@@ -54,6 +55,12 @@ export const resetPasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine(passwordsMatch, CONFIRM_PASSWORD_ISSUE);
+
+export const accountSetupSchema = z.object({
+  name: z.string().trim().min(1).max(NAME_MAX),
+  handle: handleField,
+  acceptedPolicyVersionIds: acceptedPolicyVersionIdsSchema.min(1),
+});
 
 export const changePasswordSchema = z
   .object({
@@ -138,6 +145,7 @@ export type VerifyEmailBody = z.infer<typeof verifyEmailSchema>;
 export type LoginBody = z.infer<typeof loginSchema>;
 export type ForgotPasswordBody = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordBody = z.infer<typeof resetPasswordSchema>;
+export type AccountSetupBody = z.infer<typeof accountSetupSchema>;
 export type ChangePasswordBody = z.infer<typeof changePasswordSchema>;
 export type RegisterBrandBody = z.infer<typeof registerBrandSchema>;
 export type BrandInviteQuery = z.infer<typeof brandInviteQuerySchema>;
