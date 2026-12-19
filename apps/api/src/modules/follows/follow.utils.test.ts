@@ -96,6 +96,7 @@ const baseBrand: BrandRecord = {
   followerCount: 40,
   rating: 4.5,
   tagReviewPolicy: "TRUSTED_ONLY",
+  memberTagAccess: "APPROVAL_REQUIRED",
   autoApproveVerifiedBuyers: true,
   accountStatus: AccountStatus.ACTIVE,
   suspendedAt: null,

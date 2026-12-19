@@ -219,6 +219,7 @@ describe("ContentReportsPage", () => {
           outfitId: null,
           productId: "product-1",
           imageUrl: null,
+          discoveryStatus: null,
           snippet: "Test jacket",
           isRemoved: false,
           author: { id: "brand-1", name: "Meridian Apparel", handle: null, contentFlagCount: 0 },

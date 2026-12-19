@@ -52,7 +52,6 @@ const MuseApplicationRowSkeleton = () => (
 const MuseApplicationListRow = ({ application }: { application: MuseApplicationRow }) => {
   const { id, applicant, status, method, submittedAt, photoCount, hasReusedPhotos } = application;
   const socialLabel = toSocialLabel(application);
-  const methodLabel = MUSE_APPLICATION_METHOD_LABEL[method];
   const methodDetail =
     method === "SOCIAL_PROFILE" && socialLabel ? socialLabel : toPhotoCountLabel(photoCount);
 

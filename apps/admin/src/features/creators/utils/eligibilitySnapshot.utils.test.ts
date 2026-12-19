@@ -31,7 +31,7 @@ describe("toEligibilityCriterionRows", () => {
     ]);
     expect(rows[1]).toMatchObject({ label: "Qualified views (last 1 day)", met: true });
     expect(rows[2]).toMatchObject({ current: "1 day", required: "14 days", met: false });
-    expect(rows[3].label).toBe("Active weeks (last 4 weeks)");
+    expect(rows[3]).toMatchObject({ label: "Active weeks (last 4 weeks)" });
   });
 
   it("describes a clean record, a restriction and a past violation", () => {
