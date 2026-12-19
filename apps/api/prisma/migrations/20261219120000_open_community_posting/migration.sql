@@ -1,4 +1,3 @@
-◇ injected env (49) from .env.local // tip: ⌘ override existing { override: true }
 -- CreateEnum
 CREATE TYPE "LookCategory" AS ENUM ('OUTFIT', 'STYLING_IDEA', 'PRODUCT_FIND', 'REVIEW', 'TREND_TALK');
 
