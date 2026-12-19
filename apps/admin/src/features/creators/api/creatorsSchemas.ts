@@ -9,7 +9,7 @@ export const MUSE_APPLICATION_STATUSES = [
   "WITHDRAWN",
 ] as const;
 
-export const MUSE_APPLICATION_METHODS = ["SOCIAL_PROFILE", "OUTFIT_PHOTOS"] as const;
+export const MUSE_APPLICATION_METHODS = ["SOCIAL_PROFILE", "OUTFIT_PHOTOS", "ON_PLATFORM"] as const;
 
 export const museApplicationStatusSchema = z.enum(MUSE_APPLICATION_STATUSES);
 export type MuseApplicationStatusValue = z.infer<typeof museApplicationStatusSchema>;
@@ -83,6 +83,62 @@ const reusedPhotoSchema = z.object({
   ),
 });
 
+const countSchema = z.number().int().nonnegative();
+const isoTimestampSchema = z.string();
+
+const museEligibilityCriteriaSchema = z.object({
+  followers: z.object({ current: countSchema, required: countSchema, met: z.boolean() }),
+  qualifiedViews: z.object({
+    current: countSchema,
+    required: countSchema,
+    windowDays: countSchema,
+    met: z.boolean(),
+  }),
+  accountAge: z.object({
+    currentDays: countSchema,
+    requiredDays: countSchema,
+    met: z.boolean(),
+  }),
+  activeWeeks: z.object({
+    current: countSchema,
+    required: countSchema,
+    windowWeeks: countSchema,
+    met: z.boolean(),
+  }),
+  cleanRecord: z.object({
+    met: z.boolean(),
+    restrictedUntil: isoTimestampSchema.nullable(),
+    lastViolationAt: isoTimestampSchema.nullable(),
+  }),
+});
+export type MuseEligibilityCriteria = z.infer<typeof museEligibilityCriteriaSchema>;
+
+const museEligibilitySnapshotSchema = z.object({
+  capturedAt: isoTimestampSchema,
+  eligibility: z.object({
+    isEligible: z.boolean(),
+    isInvited: z.boolean(),
+    criteria: museEligibilityCriteriaSchema,
+  }),
+  signals: z.object({
+    totalLooks: countSchema,
+    looksHeldForReview: countSchema,
+    looksSuppressed: countSchema,
+    openReports: countSchema,
+    upheldReports: countSchema,
+    duplicateImageReports: countSchema,
+    accountCreatedAt: isoTimestampSchema,
+    invite: z
+      .object({
+        invitedBy: staffActorSchema.nullable(),
+        note: z.string().nullable(),
+        invitedAt: isoTimestampSchema,
+      })
+      .nullable(),
+  }),
+});
+export type MuseEligibilitySnapshot = z.infer<typeof museEligibilitySnapshotSchema>;
+
 export const museApplicationDetailSchema = z.object({
   id: z.string(),
   status: museApplicationStatusSchema,
@@ -124,6 +180,7 @@ export const museApplicationDetailSchema = z.object({
   notes: z.array(museApplicationNoteSchema),
   previousApplications: z.array(previousApplicationSchema),
   reusedPhotos: z.array(reusedPhotoSchema),
+  eligibilitySnapshot: museEligibilitySnapshotSchema.nullable().catch(null),
 });
 export type MuseApplicationDetail = z.infer<typeof museApplicationDetailSchema>;
 

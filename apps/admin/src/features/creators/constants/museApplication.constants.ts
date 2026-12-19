@@ -43,6 +43,7 @@ export const MUSE_APPLICATION_STATUS_TONE: Record<
 export const MUSE_APPLICATION_METHOD_LABEL: Record<MuseApplicationMethodValue, string> = {
   SOCIAL_PROFILE: "Social profile",
   OUTFIT_PHOTOS: "Outfit photos",
+  ON_PLATFORM: "Outfiqe profile",
 };
 
 export const MUSE_EMPTY_TAB_MESSAGE: Record<MuseApplicationTab, string> = {

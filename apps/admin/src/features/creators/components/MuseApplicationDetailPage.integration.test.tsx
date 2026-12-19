@@ -538,4 +538,99 @@ describe("MuseApplicationDetailPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Sita Rai" })).toBeInTheDocument();
   });
+
+  describe("eligibility at submission", () => {
+    const criteria = (overrides: Record<string, unknown> = {}) => ({
+      followers: { current: 12, required: 10, met: true },
+      qualifiedViews: { current: 40, required: 100, windowDays: 30, met: false },
+      accountAge: { currentDays: 90, requiredDays: 14, met: true },
+      activeWeeks: { current: 3, required: 2, windowWeeks: 4, met: true },
+      cleanRecord: { met: true, restrictedUntil: null, lastViolationAt: null },
+      ...overrides,
+    });
+
+    const snapshot = (invite: Record<string, unknown> | null = null) => ({
+      capturedAt: "2026-12-01T10:00:00.000Z",
+      eligibility: { isEligible: false, isInvited: invite !== null, criteria: criteria() },
+      signals: {
+        totalLooks: 7,
+        looksHeldForReview: 1,
+        looksSuppressed: 2,
+        openReports: 3,
+        upheldReports: 4,
+        duplicateImageReports: 5,
+        accountCreatedAt: "2026-09-01T10:00:00.000Z",
+        invite,
+      },
+    });
+
+    it("shows each criterion with a Met or Not met badge and the reviewer signals", async () => {
+      serveDetail(detail({ eligibilitySnapshot: snapshot() }));
+      renderPage();
+
+      const section = (
+        await screen.findByRole("heading", { name: "Eligibility at submission" })
+      ).closest("section")!;
+      const viewsRow = within(section).getByRole("row", { name: /Qualified views/ });
+      expect(within(viewsRow).getByText("40")).toBeInTheDocument();
+      expect(within(viewsRow).getByText("100")).toBeInTheDocument();
+      expect(within(viewsRow).getByText("Not met")).toBeInTheDocument();
+      const followersRow = within(section).getByRole("row", { name: /Followers/ });
+      expect(within(followersRow).getByText("Met")).toBeInTheDocument();
+      expect(within(section).getByText("Looks posted").nextSibling).toHaveTextContent("7");
+      expect(within(section).getByText("Duplicate-photo reports").nextSibling).toHaveTextContent(
+        "5",
+      );
+      expect(within(section).getByText("Invited by").nextSibling).toHaveTextContent("Not invited");
+    });
+
+    it("names who invited the applicant and shows the invite note", async () => {
+      serveDetail(
+        detail({
+          eligibilitySnapshot: snapshot({
+            invitedBy: STAFF,
+            note: "Great street style.",
+            invitedAt: "2026-11-20T10:00:00.000Z",
+          }),
+        }),
+      );
+      renderPage();
+
+      expect(await screen.findByText(/Rina Staff on/)).toBeInTheDocument();
+      expect(screen.getByText("Invite note: Great street style.")).toBeInTheDocument();
+    });
+
+    it("explains when the application has no snapshot", async () => {
+      serveDetail(detail({ eligibilitySnapshot: null }));
+      renderPage();
+
+      expect(
+        await screen.findByText("No eligibility snapshot (submitted before eligibility checks)."),
+      ).toBeInTheDocument();
+    });
+
+    it("treats a malformed snapshot as missing instead of failing the page", async () => {
+      serveDetail(detail({ eligibilitySnapshot: { capturedAt: 5 } }));
+      renderPage();
+
+      expect(
+        await screen.findByText("No eligibility snapshot (submitted before eligibility checks)."),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("on-platform application", () => {
+    it("labels the method, links the public profile and shows no photo section", async () => {
+      serveDetail(detail({ method: "ON_PLATFORM", socialProfile: null }));
+      renderPage();
+
+      expect(await screen.findByText("Outfiqe profile")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "View public profile" })).toHaveAttribute(
+        "href",
+        `${import.meta.env.VITE_WEB_URL ?? "http://localhost:3000"}/creator/sita`,
+      );
+      expect(screen.queryByText(/photos/i)).not.toBeInTheDocument();
+      expect(screen.queryByText("Social profile")).not.toBeInTheDocument();
+    });
+  });
 });

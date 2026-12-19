@@ -52,6 +52,7 @@ const MuseApplicationRowSkeleton = () => (
 const MuseApplicationListRow = ({ application }: { application: MuseApplicationRow }) => {
   const { id, applicant, status, method, submittedAt, photoCount, hasReusedPhotos } = application;
   const socialLabel = toSocialLabel(application);
+  const methodLabel = MUSE_APPLICATION_METHOD_LABEL[method];
   const methodDetail =
     method === "SOCIAL_PROFILE" && socialLabel ? socialLabel : toPhotoCountLabel(photoCount);
 
@@ -113,11 +114,19 @@ export const CreatorsPage = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-foreground">Muse applications</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Review who wants to become a muse. Open an application to read it and decide.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-foreground">Muse applications</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Review who wants to become a muse. Open an application to read it and decide.
+          </p>
+        </div>
+        <Link
+          to="/creators/invites"
+          className="text-sm font-medium text-primary-strong underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Invitations to apply
+        </Link>
       </div>
 
       <div role="tablist" aria-label="Application status" className="flex flex-wrap gap-2">

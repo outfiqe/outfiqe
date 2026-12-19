@@ -14,6 +14,7 @@ import { ApplicationHistory } from "./ApplicationHistory";
 import { ApplicationPhotos } from "./ApplicationPhotos";
 import { ConsentRecord } from "./ConsentRecord";
 import { DecisionPanel } from "./DecisionPanel";
+import { EligibilitySnapshot } from "./EligibilitySnapshot";
 import { InternalNotes } from "./InternalNotes";
 import { MuseApplicationHeader } from "./MuseApplicationHeader";
 import { ReviewActions } from "./ReviewActions";
@@ -67,6 +68,7 @@ export const MuseApplicationDetailPage = ({ applicationId }: { applicationId: st
       {canReview && <ReviewActions detail={detail} />}
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <EligibilitySnapshot snapshot={detail.eligibilitySnapshot} />
         {socialProfile && <SocialProfileCard socialProfile={socialProfile} />}
         {hasDecisionDetails(detail) && <DecisionPanel detail={detail} />}
         <ApplicationAnswers detail={detail} />
