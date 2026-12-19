@@ -1,3 +1,4 @@
+import { OWNER_HANDOFF_STATUS } from "@outfiqe/utils";
 import { z } from "zod";
 
 const linkedOrganizationRefSchema = z.object({ id: z.string(), name: z.string() });
@@ -13,11 +14,19 @@ export const organizationSchema = z.object({
 });
 export type Organization = z.infer<typeof organizationSchema>;
 
+export const ownerHandoffSchema = z.object({
+  status: z.enum(OWNER_HANDOFF_STATUS),
+  expiresAt: z.string().nullable(),
+  ownerName: z.string().nullable(),
+});
+export type OwnerHandoff = z.infer<typeof ownerHandoffSchema>;
+
 export const organizationListItemSchema = organizationSchema.extend({
   memberCount: z.number(),
   ownerName: z.string().nullable(),
   subscriptionStatus: z.string().nullable(),
   lastCrmActivityAt: z.string().nullable(),
+  ownerHandoff: ownerHandoffSchema.nullable(),
 });
 export type OrganizationListItem = z.infer<typeof organizationListItemSchema>;
 

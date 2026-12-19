@@ -37,6 +37,7 @@ describe("OrganizationsPage", () => {
                 ownerName: null,
                 subscriptionStatus: null,
                 lastCrmActivityAt: null,
+                ownerHandoff: null,
                 createdAt: "2026-01-01T00:00:00.000Z",
               },
               {
@@ -50,6 +51,7 @@ describe("OrganizationsPage", () => {
                 ownerName: null,
                 subscriptionStatus: null,
                 lastCrmActivityAt: null,
+                ownerHandoff: null,
                 createdAt: "2026-01-02T00:00:00.000Z",
               },
             ],
@@ -90,6 +92,7 @@ describe("OrganizationsPage", () => {
                   ownerName: null,
                   subscriptionStatus: null,
                   lastCrmActivityAt: null,
+                  ownerHandoff: null,
                   createdAt: "2026-01-01T00:00:00.000Z",
                 },
               ],
@@ -112,6 +115,7 @@ describe("OrganizationsPage", () => {
                 ownerName: null,
                 subscriptionStatus: null,
                 lastCrmActivityAt: null,
+                ownerHandoff: null,
                 createdAt: "2026-01-02T00:00:00.000Z",
               },
             ],
@@ -387,5 +391,36 @@ describe("OrganizationsPage", () => {
     expect(
       await screen.findByText("This subdomain is reserved and can't be used."),
     ).toBeInTheDocument();
+  });
+
+  it("explains a business with no owner account and keeps Create disabled", async () => {
+    mswServer.use(
+      http.get(`${API_BASE}/crm/organizations`, () =>
+        HttpResponse.json({ success: true, data: { organizations: [], nextCursor: null } }),
+      ),
+      http.get(
+        `${API_BASE}/crm/organizations/suggest`,
+        () =>
+          new HttpResponse(
+            JSON.stringify({
+              success: false,
+              message: "This brand has no owner account to invite.",
+              code: "BRAND_HAS_NO_OWNER",
+            }),
+            { status: 409 },
+          ),
+      ),
+    );
+    mockBrandSearch();
+
+    renderOrganizationsPage();
+    await screen.findByText("No organizations yet.");
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Business"), "Acme");
+    await user.click(await screen.findByRole("option", { name: "Acme" }));
+
+    expect(await screen.findByText(/has no owner account yet/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create organization" })).toBeDisabled();
   });
 });
