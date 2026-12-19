@@ -9,6 +9,7 @@ import {
   BrandRole,
   CommissionScope,
   CommissionSource,
+  CreatorStatus,
   FeatureFlagRollout,
   PaymentMethod,
   PlatformFeeType,
@@ -73,6 +74,12 @@ const writeAtCurrentVersion = async (
   path: string,
   body?: Record<string, unknown>,
 ) => writeToBuild(caller, method, `/${outfitId}${path}`, await currentBuildVersion(outfitId), body);
+
+const approveAsMuse = (user: OutfitTestUser) =>
+  prisma.user.update({
+    where: { id: user.id },
+    data: { isCreator: true, creatorStatus: CreatorStatus.APPROVED },
+  });
 
 const lockedBuild = async (owner: OutfitTestUser, editors: OutfitTestUser[] = []) => {
   const outfitId = await startBuildOrFail(owner);
@@ -258,6 +265,7 @@ describe("Build commission", () => {
     const editor = await createOutfitUser("Ram");
     const { brandOwner, brandId } = await createBrandOwner("Bikash");
     const buyer = await createOutfitUser("Gita");
+    await Promise.all([approveAsMuse(owner), approveAsMuse(editor)]);
     const { outfitId, shirt, trousers } = await lockedBuild(owner, [editor, brandOwner]);
     await makePublic(owner, outfitId);
 
@@ -298,6 +306,7 @@ describe("Build commission", () => {
     await prepareCheckout();
     const owner = await createOutfitUser("Sita");
     const editor = await createOutfitUser("Ram");
+    await Promise.all([approveAsMuse(owner), approveAsMuse(editor)]);
     const { outfitId, shirt } = await lockedBuild(owner, [editor]);
 
     await addBuildToCart(editor, outfitId, {
@@ -315,35 +324,59 @@ describe("Build commission", () => {
     ]);
   });
 
-  it("lets a contributor who isn't a creator see the build earnings they've made", async () => {
+  it("pays nothing to a member on the build, and only the muse's own share to the approved muse beside them", async () => {
     await prepareCheckout();
-    const owner = await createOutfitUser("Sita");
+    const muse = await createOutfitUser("Sita");
+    const member = await createOutfitUser("Ram");
     const buyer = await createOutfitUser("Gita");
-    const { outfitId, shirt } = await lockedBuild(owner);
-    await makePublic(owner, outfitId);
+    await approveAsMuse(muse);
+    const { outfitId, shirt } = await lockedBuild(muse, [member]);
+    await makePublic(muse, outfitId);
 
-    const beforeAnySale = await request(testApp)
-      .get("/api/commissions/me/summary")
-      .set("Authorization", owner.auth);
-    const eligibilityBeforeSale = await request(testApp)
-      .get("/api/commissions/me/eligibility")
-      .set("Authorization", owner.auth);
     await addBuildToCart(buyer, outfitId, {
       isFullSet: false,
       sizes: [{ productId: shirt.id, sizeLabel: "M" }],
     });
-    await checkOutCart(buyer);
-    const afterSale = await request(testApp)
-      .get("/api/commissions/me/summary")
-      .set("Authorization", owner.auth);
-    const eligibilityAfterSale = await request(testApp)
-      .get("/api/commissions/me/eligibility")
-      .set("Authorization", owner.auth);
+    const checkout = await checkOutCart(buyer);
 
-    expect(beforeAnySale.status).toBe(HTTP_STATUS.FORBIDDEN);
-    expect(eligibilityBeforeSale.body.data).toEqual({ canEarn: false });
-    expect(afterSale.status).toBe(HTTP_STATUS.OK);
-    expect(afterSale.body.data.pending).toBe(BUILD_COMMISSION_AMOUNT);
-    expect(eligibilityAfterSale.body.data).toEqual({ canEarn: true });
+    expect(checkout.status).toBe(HTTP_STATUS.CREATED);
+    const commissions = await prisma.creatorCommission.findMany({
+      where: { orderItem: { orderId: checkout.body.data.id } },
+    });
+    expect(commissions.map(({ creatorId, amount }) => ({ creatorId, amount }))).toEqual([
+      { creatorId: muse.id, amount: BUILD_COMMISSION_AMOUNT / 2 },
+    ]);
+    const memberSummary = await request(testApp)
+      .get("/api/commissions/me/summary")
+      .set("Authorization", member.auth);
+    expect(memberSummary.status).toBe(HTTP_STATUS.FORBIDDEN);
+  });
+
+  it("pays a member who becomes a muse only on orders placed after approval", async () => {
+    await prepareCheckout();
+    const owner = await createOutfitUser("Sita");
+    const contributor = await createOutfitUser("Ram");
+    const buyer = await createOutfitUser("Gita");
+    await approveAsMuse(owner);
+    const { outfitId, shirt } = await lockedBuild(owner, [contributor]);
+    await makePublic(owner, outfitId);
+    const orderFromBuild = async () => {
+      await addBuildToCart(buyer, outfitId, {
+        isFullSet: false,
+        sizes: [{ productId: shirt.id, sizeLabel: "M" }],
+      });
+      const checkout = await checkOutCart(buyer);
+      expect(checkout.status).toBe(HTTP_STATUS.CREATED);
+      return prisma.creatorCommission.findMany({
+        where: { orderItem: { orderId: checkout.body.data.id }, creatorId: contributor.id },
+      });
+    };
+
+    const beforeApproval = await orderFromBuild();
+    await approveAsMuse(contributor);
+    const afterApproval = await orderFromBuild();
+
+    expect(beforeApproval).toEqual([]);
+    expect(afterApproval).toHaveLength(1);
   });
 });
