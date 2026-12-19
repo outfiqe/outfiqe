@@ -12,6 +12,8 @@ import {
   CRM_INVITE_RATE_LIMIT_WINDOW_MS,
   CRM_ORGANIZATION_RATE_LIMIT_MAX_REQUESTS,
   CRM_ORGANIZATION_RATE_LIMIT_WINDOW_MS,
+  CRM_OWNER_HANDOFF_RATE_LIMIT_MAX_REQUESTS,
+  CRM_OWNER_HANDOFF_RATE_LIMIT_WINDOW_MS,
   CRM_OWNERSHIP_TRANSFER_RATE_LIMIT_MAX_REQUESTS,
   CRM_OWNERSHIP_TRANSFER_RATE_LIMIT_WINDOW_MS,
   CRM_ROLE_RATE_LIMIT_MAX_REQUESTS,
@@ -50,6 +52,14 @@ const crmInviteRateLimit = rateLimit({
   max: CRM_INVITE_RATE_LIMIT_MAX_REQUESTS,
   keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
   message: "Too many invites sent. Please try again later.",
+});
+
+const crmOwnerHandoffRateLimit = rateLimit({
+  namespace: "crm-owner-handoff",
+  windowMs: CRM_OWNER_HANDOFF_RATE_LIMIT_WINDOW_MS,
+  max: CRM_OWNER_HANDOFF_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+  message: "Too many hand-offs sent. Please try again later.",
 });
 
 const crmOrganizationRateLimit = rateLimit({
@@ -120,6 +130,13 @@ crmAccessRoutes.post(
   crmTrialRateLimit,
   validate({ params: organizationIdParamsSchema, body: grantOrganizationTrialSchema }),
   crmAccessController.grantOrganizationTrial,
+);
+crmAccessRoutes.post(
+  "/organizations/:organizationId/owner-handoff",
+  ...requireOrganizationsMutationAdmin,
+  crmOwnerHandoffRateLimit,
+  validate({ params: organizationIdParamsSchema }),
+  crmAccessController.sendOrganizationOwnerHandoff,
 );
 crmAccessRoutes.delete(
   "/organizations/:organizationId/trial",

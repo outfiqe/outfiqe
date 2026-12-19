@@ -1,4 +1,4 @@
-import { extractTenantSubdomain, isStaffUserRole } from "@outfiqe/utils";
+import { extractTenantSubdomain, isStaffUserRole, OWNER_HANDOFF_STATUS } from "@outfiqe/utils";
 import { isFuture } from "date-fns/isFuture";
 
 import { UserRole } from "#generated/prisma/enums.js";
@@ -11,6 +11,7 @@ import {
 } from "./crm-access.constants.js";
 import type {
   ActingPermissionGrant,
+  LatestOwnershipTransferState,
   MembershipJoinRow,
   MembershipSummary,
   MembershipWithRole,
@@ -21,6 +22,7 @@ import type {
   OrganizationInviteSummary,
   OrganizationRecord,
   OrganizationWithViewerContext,
+  OwnerHandoff,
   OwnershipTransferJoinRow,
   PendingOwnershipTransferSummary,
 } from "./crm-access.types.js";
@@ -174,4 +176,32 @@ export const resolveTenantHostname = (
 ): string => {
   const forwardedHost = forwardedHostHeader?.split(",")[0]?.trim();
   return forwardedHost || requestHostname;
+};
+
+export const deriveOwnerHandoff = ({
+  linkedBrandId,
+  headUserRole,
+  latestTransfer,
+  now,
+}: {
+  linkedBrandId: string | null;
+  headUserRole: UserRole | null;
+  latestTransfer: LatestOwnershipTransferState | null;
+  now: Date;
+}): OwnerHandoff | null => {
+  if (!linkedBrandId || headUserRole !== UserRole.ADMIN) return null;
+  if (!latestTransfer) {
+    return { status: OWNER_HANDOFF_STATUS.NO_OWNER_INVITED, expiresAt: null, ownerName: null };
+  }
+
+  const { acceptedAt, declinedAt, revokedAt, expiresAt, recipientName } = latestTransfer;
+  const isLive = !acceptedAt && !declinedAt && !revokedAt && expiresAt.getTime() > now.getTime();
+  if (!isLive) {
+    return {
+      status: OWNER_HANDOFF_STATUS.HANDOFF_EXPIRED,
+      expiresAt: null,
+      ownerName: recipientName,
+    };
+  }
+  return { status: OWNER_HANDOFF_STATUS.AWAITING_OWNER, expiresAt, ownerName: recipientName };
 };

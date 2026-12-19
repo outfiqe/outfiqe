@@ -91,6 +91,7 @@ export const PLATFORM_AUDIT_ACTION = {
   MODERATION_RECORD_VIEWED: "moderation-record.viewed",
   WORKSPACE_TRIAL_GRANTED: "workspace-trial.granted",
   WORKSPACE_TRIAL_ENDED: "workspace-trial.ended",
+  WORKSPACE_OWNER_HANDOFF_SENT: "workspace-owner-handoff.sent",
 } as const;
 export const PLATFORM_AUDIT_SYSTEM_ACTOR_USER_ID = "00000000-0000-0000-0000-000000000000";
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;
