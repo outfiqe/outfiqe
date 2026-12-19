@@ -6,7 +6,7 @@ import { useState } from "react";
 import { MuseApplyConfirmModal } from "./MuseApplyConfirmModal";
 
 type MuseApplyActionProps = {
-  onApplicationSent: () => void;
+  onApplicationSent?: () => void;
 };
 
 export const MuseApplyAction = ({ onApplicationSent }: MuseApplyActionProps) => {

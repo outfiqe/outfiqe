@@ -11,7 +11,7 @@ import { getMuseApplicationErrorMessage } from "../utils/museApplicationErrors";
 type MuseApplyConfirmModalProps = {
   open: boolean;
   onClose: () => void;
-  onApplicationSent: () => void;
+  onApplicationSent?: () => void;
 };
 
 export const MuseApplyConfirmModal = ({
@@ -33,7 +33,7 @@ export const MuseApplyConfirmModal = ({
         termsVersion: MUSE_TERMS_VERSION,
         acceptsTerms: true,
       });
-      onApplicationSent();
+      onApplicationSent?.();
       onClose();
     } catch (submitError) {
       setErrorMessage(getMuseApplicationErrorMessage(submitError));

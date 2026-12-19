@@ -9,6 +9,7 @@ The shopper-facing path to becoming a muse, at `/muse/apply`. A signed-in shoppe
 - `components/MuseApplicationPage.tsx` - loads the shopper's state from `GET /muse-applications/me` and picks the view with `resolveMuseApplicationView`.
 - `components/MuseApplicationGate.tsx` - the new-application view. Loads `GET /muse-applications/eligibility` and chooses between the closed state (path panel, no button), the already-a-muse card, and the path panel with the invited or eligible banner and the apply button.
 - `components/MusePathPanel.tsx`, `MusePathPanelSkeleton.tsx` - "Your path to muse": audience (followers or qualified views, either one), account age, posting weeks and clean record, each with text status and an accessible progress bar.
+- `components/ProfilePathToMuseCard.tsx` - the compact "Path to muse" card on the member's own profile (`/profile`, non-muse branch). Shoppers who are not muses only: progress bars while they have not qualified, the same apply button and confirm when eligible or invited, the status with a link to `/muse/apply` while an application is active or the team asked for more, the reapply date after a rejection. Both queries failing degrade to a quiet link to `/muse/apply`; muses, brand owners and team accounts see nothing.
 - `components/MuseApplyAction.tsx`, `MuseApplyConfirmModal.tsx` - the apply button and the confirm modal (terms checkbox that gates "Send application", optional note, error banner).
 - `components/MuseApplicationNoteForm.tsx` - the "more information requested" view: the team's message and the note, then "Send updated application".
 - `components/MuseApplicationStatusCard.tsx`, `WithdrawApplicationModal.tsx`, `MuseApplicationOutcomeCard.tsx`, `MuseApplicationSkeleton.tsx` - the status views. The status card still renders the social profile or photos of an application sent before those methods were retired.
@@ -21,7 +22,7 @@ The shopper-facing path to becoming a muse, at `/muse/apply`. A signed-in shoppe
 
 **User-facing:**
 
-1. The shopper taps "Apply to become a muse" (or "See your path to muse" on the Earn page or the post form) and lands on `/muse/apply`.
+1. The shopper taps "Apply to become a muse" (on their own profile card or on `/muse/apply`) (or "See your path to muse" on the Earn page or the post form) and lands on `/muse/apply`.
 2. If they have not reached the requirements and are not invited, they see "Your path to muse" and no button. Once eligible (or invited) the button appears under the panel.
 3. The button opens a confirm: tick "I accept the Outfiqe muse terms" (the link opens the full terms in a new tab), optionally write a note for the team, press "Send application". That is the whole application.
 4. They see "Application sent. We'll email you once it's reviewed." and the status card, which has "Withdraw application".

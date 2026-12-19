@@ -8,12 +8,13 @@ import {
   BrandProfileViewSkeleton,
   getBrandProfileServer,
 } from "@/features/brand-dashboard";
-import { CreatorStatusGate, getCreatorProfileServer } from "@/features/creator-dashboard";
+import { getCreatorProfileServer } from "@/features/creator-dashboard";
 import {
   CreatorProfile,
   CreatorProfilePageSkeleton,
   getCreatorProfileServerPublic,
 } from "@/features/creator-profile";
+import { ProfilePathToMuseCard } from "@/features/muse-application";
 import { EditOwnProfileCard } from "@/features/users";
 
 import { requireDashboardSession } from "../requireDashboardSession";
@@ -43,10 +44,7 @@ const CreatorProfileSection = async ({ accessToken }: { accessToken: string }) =
           handle={profile.handle}
           avatarUrl={profile.avatarUrl}
         />
-        <CreatorStatusGate
-          creatorStatus={profile.creatorStatus}
-          pitch="Set up your public muse profile — drop your fits and let people discover what you're wearing."
-        />
+        <ProfilePathToMuseCard />
       </>
     );
   }
