@@ -112,3 +112,14 @@ Files:
 **Overview:** the period chips choose 7, 30 or 90 days. The earnings change, chart, top looks and sources follow the period. Balances, followers and looks are always "right now". Every card opens the page behind it.
 
 **The overview period lives in the link.** `?range=7d`, `30d` or `90d` keeps the chosen period on refresh and when the link is shared, through `useOverviewPeriod`. A missing or unknown range means 30 days. `app/(dashboard)/overview/page.tsx` reads the same value, so the server loads the right period and the page doesn't flash the 30-day numbers first.
+
+## Posting is open to every member
+
+The composer (`looks/components/PostModal.tsx`) and the edit form (`EditPostForm.tsx`) are used by any signed-in shopper. What differs for a member who isn't a muse:
+
+- **Category** is required on every new post and preselected on edit (`CategoryPicker`).
+- **Product tagging** is hidden and replaced by `MemberTaggingNote`, which points to the muse page. On edit, a member keeps their existing tags and can remove them, but can't add new ones (`ProductTagPicker`'s `canAddTags`). The API enforces this with `TAGGING_REQUIRES_MUSE`; the UI only avoids offering it.
+- **Community guidelines:** before the first publish the composer asks `policies` for pending `COMMUNITY` documents and shows `CommunityGuidelinesGate`. If that read fails the post still goes ahead, because the API's `AGREEMENT_REQUIRED` answer opens the shared agreement prompt anyway.
+- **Publish errors** are mapped to kind, specific copy by `describePublishError` (restricted until a date, daily limit, unverified email, inactive account, tagging needs a muse).
+
+Muse-only dashboard pages (earnings, links, overview) keep their own `CreatorStatusGate`; `requireDashboardSession` is unchanged, so a member can reach `/share-target` but nothing monetised.

@@ -36,6 +36,7 @@ const POST = {
   imageUrl: "https://cdn.outfiqe.test/post-1.jpg",
   images: ["https://cdn.outfiqe.test/post-1.jpg"],
   layout: "PORTRAIT",
+  category: "OUTFIT",
   caption: "Everyday fit",
   likeCount: 0,
   commentCount: 0,

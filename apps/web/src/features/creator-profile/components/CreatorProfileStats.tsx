@@ -1,10 +1,13 @@
 "use client";
 
+import { cn } from "@/shared/lib/cn";
+
 type CreatorProfileStatsProps = {
   postsCount: number;
   followerCount: number;
   followingCount: number;
   taggedPiecesCount: number;
+  showsTaggedPieces: boolean;
   openFollowersModal: () => void;
   openFollowingModal: () => void;
 };
@@ -14,10 +17,16 @@ export const CreatorProfileStats = ({
   followerCount,
   followingCount,
   taggedPiecesCount,
+  showsTaggedPieces,
   openFollowersModal,
   openFollowingModal,
 }: CreatorProfileStatsProps) => (
-  <div className="mt-3 grid grid-cols-4 gap-2 sm:mt-4 sm:flex sm:gap-6">
+  <div
+    className={cn(
+      "mt-3 grid gap-2 sm:mt-4 sm:flex sm:gap-6",
+      showsTaggedPieces ? "grid-cols-4" : "grid-cols-3",
+    )}
+  >
     <div>
       <p className="font-display text-base font-extrabold text-foreground sm:text-lg">
         {postsCount}
@@ -46,13 +55,15 @@ export const CreatorProfileStats = ({
       </p>
       <p className="text-[11px] text-muted-foreground sm:text-[11.5px]">Following</p>
     </button>
-    <div>
-      <p className="font-display text-base font-extrabold text-foreground sm:text-lg">
-        {taggedPiecesCount}
-      </p>
-      <p className="text-[11px] leading-tight text-muted-foreground sm:text-[11.5px]">
-        Tagged pieces
-      </p>
-    </div>
+    {showsTaggedPieces && (
+      <div>
+        <p className="font-display text-base font-extrabold text-foreground sm:text-lg">
+          {taggedPiecesCount}
+        </p>
+        <p className="text-[11px] leading-tight text-muted-foreground sm:text-[11.5px]">
+          Tagged pieces
+        </p>
+      </div>
+    )}
   </div>
 );

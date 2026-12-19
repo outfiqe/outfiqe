@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { CommunityGuidelinesGate, useCommunityGuidelinesStatus } from "@/features/policies";
 import type { PublicProduct } from "@/features/products/api/productSchemas";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
 import { PendingPhotoThumbnailRail } from "@/shared/components/PendingPhotoThumbnailRail";
@@ -23,20 +24,25 @@ import {
   MAX_PHOTOS,
   SEARCH_DEBOUNCE_MS,
 } from "../constants/postModal.constants";
+import { useCanTagProducts } from "../hooks/useCanTagProducts";
 import { useCreateLook } from "../hooks/useCreateLook";
 import { useMaxTaggedProducts } from "../hooks/useMaxTaggedProducts";
 import { useTaggableProducts } from "../hooks/useTaggableProducts";
 import { type LookFormInput, lookFormSchema } from "../schemas/lookForm.schema";
+import { describePublishError } from "../utils/describePublishError";
 import {
   collectTaggedProductSizeErrors,
   summarizeTaggedProductErrors,
 } from "../utils/taggedProductSizeErrors";
+import { CategoryPicker } from "./CategoryPicker";
 import { LayoutPicker } from "./LayoutPicker";
+import { MemberTaggingNote } from "./MemberTaggingNote";
 import { ProductTagPicker } from "./ProductTagPicker";
 
 const FIELDS_CHECKED_BEFORE_UPLOAD: (keyof LookFormInput)[] = [
   "caption",
   "layout",
+  "category",
   "taggedProducts",
 ];
 
@@ -55,6 +61,10 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
   const isSearching = debouncedFilter.trim().length > 0;
   const taggableProducts = useTaggableProducts(debouncedFilter, open && isSearching);
   const create = useCreateLook();
+  const canTagProducts = useCanTagProducts();
+  const { data: guidelinesStatus } = useCommunityGuidelinesStatus();
+  const pendingGuidelines = guidelinesStatus?.pendingDocuments ?? [];
+  const [isGuidelinesGateOpen, setIsGuidelinesGateOpen] = useState(false);
 
   const form = useForm<LookFormInput>({
     resolver: zodResolver(lookFormSchema),
@@ -107,11 +117,11 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
       toast.success("Look dropped");
       close();
     } catch (createError) {
-      toast.error(getErrorMessage(createError));
+      toast.error(describePublishError(createError));
     }
   });
 
-  const handlePostLook = async () => {
+  const publishLook = async () => {
     if (pending.photos.length === 0) return;
     const areDetailsValid = await form.trigger(FIELDS_CHECKED_BEFORE_UPLOAD);
     if (!areDetailsValid) return;
@@ -173,6 +183,19 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
     form.setValue("layout", nextLayout, { shouldValidate: true });
   };
 
+  const startPublishing = () => {
+    if (pendingGuidelines.length > 0) {
+      setIsGuidelinesGateOpen(true);
+      return;
+    }
+    void publishLook();
+  };
+
+  const publishAfterGuidelinesAccepted = () => {
+    setIsGuidelinesGateOpen(false);
+    void publishLook();
+  };
+
   const searchResults = taggableProducts.data?.products ?? [];
 
   return (
@@ -183,7 +206,7 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
       description="Share a fit and tag the pieces you're wearing."
       className="h-dvh max-h-dvh rounded-none sm:h-auto sm:max-h-[90vh] sm:max-w-4xl sm:rounded-2xl"
     >
-      {create.isError && <FormBanner>{getErrorMessage(create.error)}</FormBanner>}
+      {create.isError && <FormBanner>{describePublishError(create.error)}</FormBanner>}
 
       <MediaFormShell
         photoAspect={photoAspect}
@@ -202,7 +225,7 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
               Cancel
             </Button>
             <Button
-              onClick={() => void handlePostLook()}
+              onClick={startPublishing}
               disabled={pending.photos.length === 0 || pending.hasUnresolvedCrop}
               isLoading={isProcessingPhotos || create.isPending}
             >
@@ -246,23 +269,41 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
           disabled={pending.photos.length > 0}
         />
 
-        <ProductTagPicker
-          taggedProducts={taggedProducts}
-          maxTaggedProducts={maxTaggedProducts}
-          productCache={productCache}
-          onToggleProduct={toggleProduct}
-          onRemoveTag={removeTag}
-          onSizeChange={setSizeWorn}
-          sizeErrors={sizeErrors}
-          productFilter={productFilter}
-          onFilterChange={setProductFilter}
-          debouncedFilter={debouncedFilter}
-          isSearching={isSearching}
-          isSearchLoading={taggableProducts.isLoading}
-          searchResults={searchResults}
-          error={summarizeTaggedProductErrors(taggedProductErrors, sizeErrors)}
+        <CategoryPicker
+          selected={form.watch("category")}
+          onSelect={(category) => form.setValue("category", category, { shouldValidate: true })}
+          error={form.formState.errors.category?.message}
         />
+
+        {canTagProducts ? (
+          <ProductTagPicker
+            taggedProducts={taggedProducts}
+            maxTaggedProducts={maxTaggedProducts}
+            productCache={productCache}
+            onToggleProduct={toggleProduct}
+            onRemoveTag={removeTag}
+            onSizeChange={setSizeWorn}
+            sizeErrors={sizeErrors}
+            productFilter={productFilter}
+            onFilterChange={setProductFilter}
+            debouncedFilter={debouncedFilter}
+            isSearching={isSearching}
+            isSearchLoading={taggableProducts.isLoading}
+            searchResults={searchResults}
+            error={summarizeTaggedProductErrors(taggedProductErrors, sizeErrors)}
+          />
+        ) : (
+          <MemberTaggingNote />
+        )}
       </MediaFormShell>
+
+      {isGuidelinesGateOpen && (
+        <CommunityGuidelinesGate
+          documents={pendingGuidelines}
+          onAccepted={publishAfterGuidelinesAccepted}
+          onCancel={() => setIsGuidelinesGateOpen(false)}
+        />
+      )}
     </Modal>
   );
 };

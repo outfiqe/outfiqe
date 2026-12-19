@@ -7,6 +7,7 @@ export * from "./format";
 export * from "./landing";
 export * from "./logistics-alerts/logisticsAlertType";
 export * from "./logistics-codes";
+export * from "./look-category";
 export * from "./money";
 export * from "./notifications/brandStaffAlertCopy";
 export * from "./notifications/formatActorList";

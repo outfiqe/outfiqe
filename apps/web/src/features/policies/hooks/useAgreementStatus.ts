@@ -12,7 +12,7 @@ export const useAgreementStatus = () => {
 
   return useQuery({
     queryKey: policyQueryKeys.agreementStatus(state.user?.id),
-    queryFn: policiesApi.getAgreementStatus,
+    queryFn: () => policiesApi.getAgreementStatus(),
     enabled: isAuthenticated && (isShopper || isBrandOwner),
   });
 };

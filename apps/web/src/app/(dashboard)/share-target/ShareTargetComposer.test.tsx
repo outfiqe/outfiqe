@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CreatorStatus } from "@/features/auth/types";
+import { UserRole } from "@/features/auth/types";
 import { useSharedPhoto } from "@/features/pwa";
 
 import { ShareTargetComposer } from "./ShareTargetComposer";
@@ -14,10 +14,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/features/pwa", () => ({ useSharedPhoto: vi.fn() }));
-
-vi.mock("@/features/creator-dashboard/components/ApplyAsCreatorButton", () => ({
-  ApplyAsCreatorButton: () => <button type="button">Apply now</button>,
-}));
 
 vi.mock("@/features/creator-dashboard/looks/components/PostModal", () => ({
   PostModal: ({ initialPhotoFile }: { initialPhotoFile?: File | null }) => (
@@ -43,40 +39,32 @@ describe("ShareTargetComposer", () => {
   it("renders nothing while the shared photo is still being read", () => {
     vi.mocked(useSharedPhoto).mockReturnValue(sharedPhotoQuery({ isLoading: true }));
 
-    const { container } = render(<ShareTargetComposer creatorStatus={CreatorStatus.APPROVED} />);
+    const { container } = render(<ShareTargetComposer role={UserRole.CUSTOMER} />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("tells someone whose application is pending to wait", () => {
+  it("tells a non-shopper account that posting is for shoppers", () => {
     vi.mocked(useSharedPhoto).mockReturnValue(sharedPhotoQuery());
 
-    render(<ShareTargetComposer creatorStatus={CreatorStatus.PENDING} />);
+    render(<ShareTargetComposer role={UserRole.BRAND_OWNER} />);
 
-    expect(screen.getByText("Application under review")).toBeInTheDocument();
+    expect(screen.getByText("Posting is for shopper accounts")).toBeInTheDocument();
   });
 
-  it("asks someone who isn't a muse yet to apply", () => {
-    vi.mocked(useSharedPhoto).mockReturnValue(sharedPhotoQuery());
-
-    render(<ShareTargetComposer creatorStatus={CreatorStatus.NONE} />);
-
-    expect(screen.getByRole("button", { name: "Apply now" })).toBeInTheDocument();
-  });
-
-  it("explains that nothing was shared when an approved muse arrives with no photo", () => {
+  it("explains that nothing was shared when a shopper arrives with no photo", () => {
     vi.mocked(useSharedPhoto).mockReturnValue(sharedPhotoQuery({ data: null }));
 
-    render(<ShareTargetComposer creatorStatus={CreatorStatus.APPROVED} />);
+    render(<ShareTargetComposer role={UserRole.CUSTOMER} />);
 
     expect(screen.getByText("Nothing was shared")).toBeInTheDocument();
   });
 
-  it("opens the compose modal pre-loaded with the shared photo for an approved muse", () => {
+  it("opens the compose modal pre-loaded with the shared photo for any shopper", () => {
     const sharedPhoto = new File(["bytes"], "shared-photo", { type: "image/jpeg" });
     vi.mocked(useSharedPhoto).mockReturnValue(sharedPhotoQuery({ data: sharedPhoto }));
 
-    render(<ShareTargetComposer creatorStatus={CreatorStatus.APPROVED} />);
+    render(<ShareTargetComposer role={UserRole.CUSTOMER} />);
 
     expect(screen.getByTestId("post-modal")).toHaveTextContent("shared-photo");
   });

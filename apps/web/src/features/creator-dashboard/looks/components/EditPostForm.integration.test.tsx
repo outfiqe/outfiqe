@@ -6,10 +6,20 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAuth } from "@/features/auth/context/AuthContext";
 import { HeicConversionError } from "@/shared/lib/heicImage";
 
 import type { CreatorLookEditDetail } from "../api/creatorLooksSchemas";
 import { EditPostForm } from "./EditPostForm";
+
+vi.mock("@/features/auth/context/AuthContext", () => ({
+  useAuth: vi.fn(),
+}));
+
+const mockViewerCreatorStatus = (creatorStatus: "APPROVED" | "NONE") =>
+  vi.mocked(useAuth).mockReturnValue({
+    state: { user: { id: "viewer-1", creatorStatus } },
+  } as ReturnType<typeof useAuth>);
 
 const getCroppedImageFile = vi.fn();
 const isHeicImage = vi.fn<(file: File) => boolean>(() => false);
@@ -65,6 +75,7 @@ const buildDetail = (overrides: Partial<CreatorLookEditDetail> = {}): CreatorLoo
   id: "look-1",
   imageUrls: ["https://cdn.outfiqe.test/existing.jpg"],
   layout: "PORTRAIT",
+  category: "OUTFIT",
   caption: "A great fit",
   taggedProducts: [
     {
@@ -133,6 +144,7 @@ const renderForm = (detail: CreatorLookEditDetail, onClose = vi.fn()) => {
 };
 
 beforeEach(() => {
+  mockViewerCreatorStatus("APPROVED");
   mswServer.use(
     http.get("/api/creator-looks/limits", () =>
       HttpResponse.json({ success: true, message: "Look limits.", data: { maxTaggedProducts: 7 } }),
@@ -141,6 +153,58 @@ beforeEach(() => {
 });
 
 describe("EditPostForm", () => {
+  it("preselects the look's category and sends a changed one", async () => {
+    let requestedCategory: string | undefined;
+    mswServer.use(
+      http.patch("/api/creator-looks/look-1", async ({ request }) => {
+        requestedCategory = ((await request.json()) as { category?: string }).category;
+        return HttpResponse.json({
+          success: true,
+          message: "Updated.",
+          data: {
+            id: "look-1",
+            imageUrl: "https://cdn.outfiqe.test/existing.jpg",
+            layout: "PORTRAIT",
+            caption: "A great fit",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            taggedProducts: [],
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    const { onClose } = renderForm(buildDetail());
+
+    expect(screen.getByLabelText("Category")).toHaveValue("OUTFIT");
+    await user.selectOptions(screen.getByLabelText("Category"), "Trend talk");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(requestedCategory).toBe("TREND_TALK");
+  });
+
+  describe("for a member who is not a muse", () => {
+    beforeEach(() => mockViewerCreatorStatus("NONE"));
+
+    it("keeps existing tags removable but offers no way to add products", async () => {
+      const user = userEvent.setup();
+      renderForm(buildDetail());
+
+      await user.click(screen.getByRole("button", { name: "1 product tagged" }));
+
+      expect(screen.queryByPlaceholderText("Search products to tag…")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Remove Denim Jacket tag" }));
+      expect(screen.getByText(/opens up once you become a muse/)).toBeInTheDocument();
+    });
+
+    it("explains tagging instead of showing a picker when the look has no tags", () => {
+      renderForm(buildDetail({ taggedProducts: [] }));
+
+      expect(screen.queryByRole("button", { name: "Tag a product" })).not.toBeInTheDocument();
+      expect(screen.getByText(/opens up once you become a muse/)).toBeInTheDocument();
+    });
+  });
+
   it("shows the existing photo count and caption", () => {
     renderForm(buildDetail());
 

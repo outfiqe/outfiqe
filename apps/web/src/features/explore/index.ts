@@ -14,6 +14,7 @@ export { ExploreFeed } from "./feed/components/ExploreFeed";
 export { ExploreFeedLoading } from "./feed/components/ExploreFeedLoading";
 export { FeedFilterTabs } from "./feed/components/FeedFilterTabs";
 export { useInfiniteExploreFeed } from "./feed/hooks/useInfiniteExploreFeed";
+export { DiscoveryStatusNote } from "./posts/components/DiscoveryStatusNote";
 export { PostCaption } from "./posts/components/PostCaption";
 export { PostCard } from "./posts/components/PostCard";
 export { ExploreFeedSkeleton, PostCardSkeleton } from "./posts/components/PostCardSkeleton";

@@ -3,7 +3,7 @@
 import { POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 
 import type { FeedPost } from "@/features/explore";
-import { PostCaption } from "@/features/explore";
+import { DiscoveryStatusNote, PostCaption } from "@/features/explore";
 import { AppImage } from "@/shared/components/AppImage";
 import { getAvatarColor } from "@/shared/lib/avatarColor";
 
@@ -55,6 +55,10 @@ export const CreatorPostThumbnail = ({
         text={post.caption}
         className="mt-2 text-[12.5px] leading-snug text-muted-foreground"
       />
+    )}
+
+    {isOwnProfile && (
+      <DiscoveryStatusNote discoveryStatus={post.discoveryStatus} className="mt-2" />
     )}
   </div>
 );

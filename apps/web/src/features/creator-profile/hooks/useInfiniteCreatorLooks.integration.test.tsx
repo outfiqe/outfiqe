@@ -21,6 +21,7 @@ const buildPost = (id: string) => ({
   imageUrl: `https://cdn.test/${id}.jpg`,
   images: [`https://cdn.test/${id}.jpg`],
   layout: "PORTRAIT",
+  category: "OUTFIT",
   caption: `Drop ${id}`,
   likeCount: 0,
   commentCount: 0,

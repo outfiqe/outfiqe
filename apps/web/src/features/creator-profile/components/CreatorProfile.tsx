@@ -46,8 +46,7 @@ export const CreatorProfile = ({ creator }: CreatorProfileProps) => {
   const { isAuthenticated, isAuthResolved, isWorkAccount, state } = useAuth();
   const { openConversationWith, isStartingConversation } = useChatPanel();
   const deleteLook = useDeleteLook();
-  const { userId, creatorStatus, taggedPiecesCount, followingCount, featuredBadges, titleBadge } =
-    creator;
+  const { userId, isMuse, taggedPiecesCount, followingCount, featuredBadges, titleBadge } = creator;
   const titleBadgeAccentColor = titleBadge ? badgeAccentColor(titleBadge.designConfig) : null;
   const showsAvatarRing = titleBadge?.showProfileRing ?? false;
 
@@ -153,7 +152,7 @@ export const CreatorProfile = ({ creator }: CreatorProfileProps) => {
         <div className="min-w-0 flex-1">
           <h1 className="flex items-center gap-2 font-display text-lg font-extrabold uppercase leading-tight tracking-tight text-foreground sm:text-2xl lg:text-3xl">
             {name}
-            {creatorStatus === "APPROVED" && (
+            {isMuse && (
               <span
                 role="img"
                 aria-label="Approved muse"
@@ -187,6 +186,7 @@ export const CreatorProfile = ({ creator }: CreatorProfileProps) => {
             followerCount={followerCount}
             followingCount={followingCount}
             taggedPiecesCount={taggedPiecesCount}
+            showsTaggedPieces={isMuse}
             openFollowersModal={() => setFollowersModalOpen(true)}
             openFollowingModal={() => setFollowingModalOpen(true)}
           />
@@ -212,7 +212,11 @@ export const CreatorProfile = ({ creator }: CreatorProfileProps) => {
         {isLoading ? (
           <CreatorPostGridSkeleton />
         ) : posts.length === 0 ? (
-          <p className="py-10 text-sm text-muted-foreground">No drops yet.</p>
+          <p className="py-10 text-sm text-muted-foreground">
+            {isOwnProfile
+              ? "You haven't dropped a look yet. Tap Drop to share your first one."
+              : "No drops yet."}
+          </p>
         ) : (
           <Masonry
             breakpointCols={CREATOR_POST_GRID_BREAKPOINT_COLUMNS}

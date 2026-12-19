@@ -23,6 +23,7 @@ describe("useLookDetail", () => {
             id: "look-1",
             imageUrls: ["https://cdn.outfiqe.test/a.jpg"],
             layout: "PORTRAIT",
+            category: "OUTFIT",
             caption: "A great fit",
             taggedProducts: [],
           },
