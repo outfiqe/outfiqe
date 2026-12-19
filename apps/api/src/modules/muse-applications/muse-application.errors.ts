@@ -1,7 +1,43 @@
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AppError } from "#middlewares/error-handler.js";
 
+import { MUSE_APPLY_BLOCK_REASON } from "./muse-application.constants.js";
+import type { MuseApplyBlockReason } from "./muse-application.types.js";
+
 export const museApplicationErrors = {
+  notEligible: () =>
+    new AppError(
+      "MUSE_NOT_ELIGIBLE",
+      "You don't meet the requirements to apply as a muse yet. Check your progress and try again later.",
+      HTTP_STATUS.FORBIDDEN,
+    ),
+
+  userNotFound: () => new AppError("USER_NOT_FOUND", "User not found.", HTTP_STATUS.NOT_FOUND),
+
+  inviteTargetInvalid: () =>
+    new AppError(
+      "INVITE_TARGET_INVALID",
+      "Only active shopper accounts can be invited to apply as a muse.",
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    ),
+
+  inviteAlreadyActive: () =>
+    new AppError(
+      "INVITE_ALREADY_ACTIVE",
+      "This member already has an invitation to apply.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  inviteNotFound: () =>
+    new AppError("INVITE_NOT_FOUND", "Invitation not found.", HTTP_STATUS.NOT_FOUND),
+
+  inviteNotActive: () =>
+    new AppError(
+      "INVITE_NOT_ACTIVE",
+      "This invitation was already used or withdrawn.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
   termsOutdated: () =>
     new AppError(
       "TERMS_OUTDATED",
@@ -113,4 +149,17 @@ export const museApplicationErrors = {
       "A rejection can only be reopened shortly after it was made.",
       HTTP_STATUS.CONFLICT,
     ),
+};
+
+export const throwForApplyBlock = (
+  blockReason: MuseApplyBlockReason,
+  reapplyAllowedAt: Date | null,
+): never => {
+  if (blockReason === MUSE_APPLY_BLOCK_REASON.ALREADY_A_MUSE) {
+    throw museApplicationErrors.alreadyAMuse();
+  }
+  if (blockReason === MUSE_APPLY_BLOCK_REASON.REAPPLY_COOLDOWN && reapplyAllowedAt) {
+    throw museApplicationErrors.reapplyCooldown(reapplyAllowedAt);
+  }
+  throw museApplicationErrors.activeApplicationExists();
 };

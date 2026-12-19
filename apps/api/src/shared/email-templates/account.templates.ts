@@ -210,6 +210,22 @@ export const museApplicationMoreInfoTemplate = (input: {
   }),
 });
 
+export const museApplicationInviteTemplate = (input: {
+  applicationUrl: string;
+  note: string | null;
+}): { subject: string; html: string } => ({
+  subject: "You're invited to apply as an Outfiqe muse",
+  html: renderEmailLayout({
+    preheader: "Our team would love to have you as a muse.",
+    bodyHtml: `
+      ${emailHeading("You're invited to apply")}
+      ${emailLede("Our team noticed your looks and would love to have you as an Outfiqe muse.")}
+      ${input.note ? paragraphsHtml(input.note) : ""}
+      ${emailButtonHtml("Start your application", input.applicationUrl)}
+    `,
+  }),
+});
+
 export const riderInviteTemplate = (
   name: string,
   inviteUrl: string,

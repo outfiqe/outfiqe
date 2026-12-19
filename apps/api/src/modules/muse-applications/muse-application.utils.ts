@@ -18,6 +18,7 @@ import type {
   ReusedPhotoMatch,
   ReusedPhotoRow,
 } from "./muse-application.types.js";
+import { readEligibilitySnapshot } from "./muse-eligibility.utils.js";
 
 type ApplicantAccount = {
   role: UserRole;
@@ -175,5 +176,6 @@ export const toReviewDetail = (
     notes: application.notes,
     previousApplications,
     reusedPhotos,
+    eligibilitySnapshot: readEligibilitySnapshot(application.id, application.eligibilitySnapshot),
   };
 };

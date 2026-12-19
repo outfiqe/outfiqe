@@ -15,6 +15,7 @@ export const DomainEvents = {
   BRAND_OWNER_REGISTERED: "brand.owner.registered",
   CREATOR_APPROVED: "creator.approved",
   MUSE_APPLICATION_MORE_INFO_REQUESTED: "muse.application.more_info_requested",
+  MUSE_APPLICATION_INVITED: "muse.application.invited",
   ADMIN_REGISTERED: "admin.registered",
   LOOK_CREATED: "look.created",
   LOOK_LIKED: "look.liked",

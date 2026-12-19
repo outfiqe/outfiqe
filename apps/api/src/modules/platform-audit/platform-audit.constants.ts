@@ -91,6 +91,8 @@ export const PLATFORM_AUDIT_ACTION = {
   CLOSED_ACCOUNT_CONTACT_USED: "closed-account-contact.used",
   CONTENT_REPORT_RESOLVED: "content-report.resolved",
   MODERATION_RECORD_VIEWED: "moderation-record.viewed",
+  MUSE_INVITE_CREATED: "muse-invite.created",
+  MUSE_INVITE_REVOKED: "muse-invite.revoked",
   WORKSPACE_TRIAL_GRANTED: "workspace-trial.granted",
   WORKSPACE_TRIAL_ENDED: "workspace-trial.ended",
 } as const;

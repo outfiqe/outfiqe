@@ -87,15 +87,22 @@ const outfitPhotosBody = (imageAssetIds: string[], overrides: Record<string, unk
   ...overrides,
 });
 
-const submit = (
+const INVITE_VALIDITY_MS = 30 * millisecondsInDay;
+
+const submit = async (
   userId: string,
   body: Record<string, unknown>,
   role: UserRole = UserRole.CUSTOMER,
-) =>
-  request(testApp)
+) => {
+  await prisma.museApplicationInvite.createMany({
+    data: [{ userId, expiresAt: new Date(Date.now() + INVITE_VALIDITY_MS) }],
+    skipDuplicates: true,
+  });
+  return request(testApp)
     .post(APPLICATIONS_PATH)
     .set("Authorization", authHeaderFor(userId, role))
     .send(body);
+};
 
 const createApplicantWithApplication = async (status: MuseApplicationStatus) => {
   const applicant = await createPlainUser("Seeded Applicant", "seeded-applicant");

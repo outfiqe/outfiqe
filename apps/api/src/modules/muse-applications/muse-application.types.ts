@@ -12,6 +12,7 @@ import type {
   REVIEW_DETAIL_INCLUDE,
   REVIEW_ROW_SELECT,
 } from "./muse-application.constants.js";
+import type { MuseEligibilitySnapshot } from "./muse-eligibility.schemas.js";
 
 export type MuseApplyBlockReason =
   (typeof MUSE_APPLY_BLOCK_REASON)[keyof typeof MUSE_APPLY_BLOCK_REASON];
@@ -49,6 +50,8 @@ export type CreateMuseApplicationInput = {
   termsVersion: string;
   marketingOptIn: boolean;
   submittedAt: Date;
+  eligibilitySnapshot: MuseEligibilitySnapshot;
+  requiresInvite: boolean;
 };
 
 export type ResubmitMuseApplicationInput = {
@@ -173,6 +176,7 @@ export type MuseApplicationReviewDetail = {
   notes: MuseApplicationReviewNote[];
   previousApplications: PreviousApplicationSummary[];
   reusedPhotos: ReusedPhotoMatch[];
+  eligibilitySnapshot: MuseEligibilitySnapshot | null;
 };
 
 export type MuseApplicationReviewNote = {

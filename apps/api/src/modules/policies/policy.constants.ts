@@ -32,10 +32,7 @@ export const AUDIENCES_ASKED_ONLY_ON_REQUEST: readonly PolicyAudience[] = [
 
 export const USER_AGREEMENT_SUBJECT_ROLES: UserRole[] = [UserRole.CUSTOMER, UserRole.BRAND_OWNER];
 
-export const CREATOR_TERMS_SUBJECT_STATUSES: CreatorStatus[] = [
-  CreatorStatus.PENDING,
-  CreatorStatus.APPROVED,
-];
+export const CREATOR_TERMS_SUBJECT_STATUSES: CreatorStatus[] = [CreatorStatus.APPROVED];
 
 export const POLICY_TITLE_MAX_LENGTH = 200;
 export const POLICY_BODY_MAX_LENGTH = 60_000;

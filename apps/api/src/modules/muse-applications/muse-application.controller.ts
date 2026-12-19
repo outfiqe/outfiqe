@@ -10,6 +10,7 @@ import type {
   UpdateMuseApplicationBody,
 } from "./muse-application.schemas.js";
 import { museApplicationService } from "./muse-application.service.js";
+import { museEligibilityService } from "./muse-eligibility.service.js";
 
 export const museApplicationController = {
   async submit(_req: Request, res: Response) {
@@ -19,6 +20,13 @@ export const museApplicationController = {
     const application = await museApplicationService.submit(userId, body);
 
     sendSuccess(res, application, "Muse application submitted.", HTTP_STATUS.CREATED);
+  },
+
+  async getEligibility(_req: Request, res: Response) {
+    const { userId } = requireAuthPrincipal(res);
+    const eligibility = await museEligibilityService.getEligibility(userId);
+
+    sendSuccess(res, eligibility, "Your muse eligibility.");
   },
 
   async getMine(_req: Request, res: Response) {

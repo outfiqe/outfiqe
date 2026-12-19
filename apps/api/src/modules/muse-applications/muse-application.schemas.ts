@@ -32,6 +32,7 @@ import {
 const MAX_SOCIAL_PROFILE_INPUT_LENGTH = 300;
 const MIN_UPDATED_FIELD_COUNT = 1;
 const MAX_TERMS_VERSION_LENGTH = 32;
+const NO_SOCIAL_FIELDS = 0;
 
 const introductionSchema = z
   .string()
@@ -99,9 +100,39 @@ const outfitPhotosSubmissionSchema = z.object({
   ...consentFields,
 });
 
+const onPlatformSubmissionSchema = z
+  .object({
+    method: z.literal(MuseApplicationMethod.ON_PLATFORM),
+    socialPlatform: socialPlatformSchema.optional(),
+    socialProfile: socialProfileInputSchema.optional(),
+    profileIsPublic: z.literal(true).optional(),
+    profileHasFashionContent: z.literal(true).optional(),
+    ownsProfile: z.literal(true).optional(),
+    ...answerFields,
+    ...consentFields,
+  })
+  .refine(
+    ({ socialPlatform, socialProfile, profileIsPublic, profileHasFashionContent, ownsProfile }) => {
+      const socialFields = [
+        socialPlatform,
+        socialProfile,
+        profileIsPublic,
+        profileHasFashionContent,
+        ownsProfile,
+      ];
+      const providedFieldCount = socialFields.filter((field) => field !== undefined).length;
+      return providedFieldCount === NO_SOCIAL_FIELDS || providedFieldCount === socialFields.length;
+    },
+    {
+      message: "A social profile needs the platform, the profile and all confirmations.",
+      path: ["socialProfile"],
+    },
+  );
+
 export const createMuseApplicationSchema = z.discriminatedUnion("method", [
   socialProfileSubmissionSchema,
   outfitPhotosSubmissionSchema,
+  onPlatformSubmissionSchema,
 ]);
 
 const hasSocialProfileUpdate = (update: {

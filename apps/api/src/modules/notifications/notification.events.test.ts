@@ -61,6 +61,20 @@ describe("account-approved welcome notifications", () => {
     });
   });
 
+  it("tells a member when staff invite them to apply as a muse", async () => {
+    await handlerFor(DomainEvents.MUSE_APPLICATION_INVITED)(
+      { userId: "user-4", inviteId: "invite-1" },
+      { eventId: "event-4" },
+    );
+
+    expect(notificationService.notifyIndividual).toHaveBeenCalledWith({
+      recipientId: "user-4",
+      type: NotificationType.MUSE_APPLICATION_INVITED,
+      sourceEventId: "event-4",
+      metadata: {},
+    });
+  });
+
   it("welcomes a brand owner by brand name once they finish registering", async () => {
     vi.mocked(notificationRepository.findBrandName).mockResolvedValue("Meridian Apparel");
 

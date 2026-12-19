@@ -4,18 +4,29 @@
 
 The application a shopper fills in to become a muse (creator), and the staff review of it. It
 replaces the old one-click `POST /creators/apply` and the old `POST /creators/:userId/approve|reject`
-queue: the applicant explains who they are, proves their style either with a public social profile
-or with outfit photos, accepts the muse terms, and then waits for a staff decision.
+queue: the applicant explains who they are, accepts the muse terms, and then waits for a staff
+decision. Applying is open only to members who meet the eligibility thresholds (their activity on
+the platform is the proof) or whom staff invited; invited members may instead prove their style
+with a public social profile or outfit photos.
 
 ## Structure
 
-- `muse-application.routes.ts` — applicant side: `POST /` (submit, rate limited), `GET /me`,
-  `PATCH /me`, `POST /me/withdraw`. Staff side (`platformGuards.creatorsRead` for reads,
-  `creatorsManage` for writes): `GET /`, `GET /:id`, `POST /:id/start-review|approve|reject|request-info|reopen|notes`.
-  Mounted at `/api/muse-applications`. The `/me` routes are registered before `/:id`.
+- `muse-application.routes.ts` — applicant side: `POST /` (submit, rate limited), `GET /eligibility`
+  (rate limited), `GET /me`, `PATCH /me`, `POST /me/withdraw`. Staff side (`platformGuards.creatorsRead`
+  for reads, `creatorsManage` for writes): `GET /`, `GET /:id`,
+  `POST /:id/start-review|approve|reject|request-info|reopen|notes`, and the invites
+  `GET /invites`, `POST /invites`, `DELETE /invites/:id`. Mounted at `/api/muse-applications`. The
+  `/eligibility`, `/me` and `/invites` routes are registered before `/:id`.
+- `muse-eligibility.service.ts`, `.repository.ts`, `.utils.ts`, `.schemas.ts`, `.constants.ts` — the
+  eligibility check. The repository holds the raw SQL (qualified views, active weeks, reviewer
+  signals), `evaluateEligibility` in utils is the pure rule, the schemas define the result, the cached
+  metrics and the frozen submission snapshot (types come from `z.infer`).
+- `muse-invite.*.ts` — staff invitations to apply: routes are in `muse-application.routes.ts`,
+  `muse-invite.controller.ts`, `muse-invite.service.ts` (checks, audit, notification),
+  `muse-invite.repository.ts`, `muse-invite.schemas.ts`, `muse-invite.utils.ts` (status and view mapper).
 - `muse-application.controller.ts` — reads the validated request and the signed-in user, calls the
   service, sends the response envelope.
-- `muse-application.service.ts` — the rules: eligibility, terms version, cooldown, one active
+- `muse-application.service.ts` — the rules: eligibility gate, terms version, cooldown, one active
   application, social profile normalization and claim check, photo ownership and usability.
 - `muse-application.repository.ts` — Prisma access. Every status change is one transaction that also
   writes a `MuseApplicationEvent` row and keeps `users.creator_status` in step.
@@ -44,23 +55,30 @@ period (`MUSE_APPLICATION_PHOTO_RETENTION_DAYS`) and the decision message / inte
 
 **User-facing:**
 
-1. A signed-in shopper opens the application and picks a method: link a public social profile or
-   upload 3 to 5 outfit photos.
-2. They describe themselves, pick style interests, tick four required confirmations and send it.
+1. A signed-in shopper sees their progress towards the requirements (`GET /eligibility`). Once they
+   are eligible, or staff invited them, they can open the application. Eligible members apply
+   on the platform (no photos; a social profile is optional supporting info). Invited members pick
+   a method: link a public social profile or upload 3 to 5 outfit photos.
+2. They describe themselves, pick style interests, tick the required confirmations and send it.
 3. They get a "we received your application" email. The application sits in review. If the team asks
    for more information, the applicant gets an email and a bell notification linking to
    `/muse/apply`, edits, and sends it back. They can withdraw at any time while it is in review.
 4. Approval makes them a muse (email plus the usual welcome in the bell). A rejection carries a
    reason (emailed) and a waiting period before they can apply again.
 
-**Staff:** open the queue (oldest submission first), open an application, optionally start review,
-leave internal notes, then approve, reject with a reason, or ask for more information. A rejection
+**Staff:** open the queue (oldest submission first), open an application (the detail shows the
+eligibility snapshot frozen at submission), optionally start review, leave internal notes, then
+approve, reject with a reason, or ask for more information. Staff can also invite a member to
+apply from outside the thresholds (creator outreach); the member gets a bell notification and an
+email. Meeting the numbers never approves anyone: staff can still reject. A rejection
 made by mistake can be reopened for a limited time.
 
 **Technical:**
 
 routes (`requireActiveAuth` → Zod validation → rate limit) → controller → service → repository →
-Postgres. Submit creates the application, its images, the first event and sets
+Postgres. Submit re-computes eligibility live (never from the cache), refuses with 403 `MUSE_NOT_ELIGIBLE`
+unless the member is eligible or has an active invite, then creates the application, its images,
+the first event, the eligibility snapshot, consumes the invite and sets
 `users.creator_status = PENDING` in one transaction, then sends the received email after commit.
 
 Staff actions: routes (`requireAuth` + platform permission guard → Zod validation) → review
@@ -118,6 +136,49 @@ event happen only after the commit.
   `MUSE_REAPPLY_COOLDOWN_DAYS`. Reopening clears it.
 - **Internal notes and events are never returned to the applicant**, and neither is who decided.
 
+- **Eligibility rules** (all must hold; thresholds are platform settings under "Muse Eligibility",
+  defaults in `platform-settings.registry.ts`): followers >= `minFollowers` OR qualified views >=
+  `minQualifiedViews` in the last `qualifiedViewsWindowDays`; account age >= `minAccountAgeDays`;
+  looks posted in >= `minActiveWeeks` distinct weeks of the last `activeWeeksWindow`; no active
+  posting restriction and no upheld (`REMOVE_CONTENT`) violation in the last `cleanRecordDays`.
+  Only shopper accounts that are not already muses can be eligible.
+- **Followers** use `users.follower_count`: the follow repository changes it in the same
+  transaction as the follow row, so it is as trustworthy as the count shown on the profile and
+  needs no extra query.
+- **Qualified view** = one distinct `(look, signed-in viewer)` pair in `creator_look_views`, viewer
+  not the author, viewer account `ACTIVE`, look not deleted. Counted in one SQL query supported by
+  `creator_look_views (creator_look_id, created_at)`. Active weeks are `date_trunc('week')` buckets
+  (UTC), so a window of N weeks can touch N + 1 calendar weeks at its edges.
+- **Cache.** Only the expensive metrics (qualified views, active weeks, last violation) are cached
+  per user and per window settings for 10 minutes (`CACHE_TTL.MUSE_ELIGIBILITY_METRICS`);
+  followers, restriction, role, account age, invite state and thresholds are read live, so a staff
+  invite or a settings change shows immediately. A cache failure is logged and falls back to a
+  live compute. The submit gate never reads the cache.
+- **On-platform method.** `ON_PLATFORM` needs real eligibility, not just an invite: an invited member
+  who does not meet the numbers has nothing on the platform for staff to judge, so they must
+  use `SOCIAL_PROFILE` or `OUTFIT_PHOTOS`. Social fields on `ON_PLATFORM` are all-or-nothing
+  (platform, profile and the three confirmations) and editable after a more-info request, but photos
+  are not.
+- **Snapshot.** `muse_applications.eligibility_snapshot` freezes the full criteria result plus
+  reviewer signals (look counts, looks held or suppressed, open and upheld reports, duplicate-image
+  system reports, account creation date, who invited the applicant and their note). It is validated
+  with Zod when read; an unreadable or missing snapshot (applications from before this existed) reads
+  as `null`.
+- **Invites.** One active invite per member is a partial unique index (`used_at IS NULL AND
+revoked_at IS NULL`). Expired invites still occupy that slot, so creating a new invite first
+  marks the member's expired ones revoked in the same transaction. An invite is valid for
+  `MUSE_INVITE_VALIDITY_DAYS` (30). Inviting is refused for members who cannot apply anyway (not an
+  active shopper account, already a muse, application in review, in the reapply cooldown). Creating
+  and revoking are recorded in the platform audit log; the member is told through
+  `MUSE_APPLICATION_INVITED` (bell, push, email), sent after the invite is saved. The invite is consumed
+  inside the submit transaction after the application row is created, so two simultaneous
+  submissions lose on the active-application index (409) instead of on the invite.
+- **Creator terms.** A member with an application under review (`creator_status = PENDING`) is
+  not asked for the creator terms; they accepted the muse terms in the form. The terms are asked when
+  the application is approved (see the policies module).
+
 ## Follow-ups
 
 - Admin review UI. (The web application form is `apps/web/src/features/muse-application`.)
+- Web and admin Zod schemas for the muse application still list two methods; they need `ON_PLATFORM`
+  and the `eligibilitySnapshot` field before the apps show or send the new flow.

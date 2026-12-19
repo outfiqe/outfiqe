@@ -14,6 +14,7 @@ import type {
   MuseApplicationWithImages,
   ResubmitMuseApplicationInput,
 } from "./muse-application.types.js";
+import { museInviteRepository } from "./muse-invite.repository.js";
 
 const IMAGES_IN_DISPLAY_ORDER = { orderBy: { sortOrder: "asc" } } as const;
 
@@ -92,7 +93,7 @@ export const museApplicationRepository = {
 
   async createSubmission(input: CreateMuseApplicationInput): Promise<MuseApplicationWithImages> {
     const { userId, method, answers, socialProfile, photos, termsVersion, marketingOptIn } = input;
-    const { submittedAt } = input;
+    const { submittedAt, eligibilitySnapshot, requiresInvite } = input;
 
     return prisma.$transaction(async (tx) => {
       const application = await tx.museApplication.create({
@@ -109,6 +110,7 @@ export const museApplicationRepository = {
           marketingOptIn,
           marketingOptInAt: marketingOptIn ? submittedAt : null,
           submittedAt,
+          eligibilitySnapshot,
           images: { create: toImageRows(photos) },
           events: {
             create: {
@@ -125,6 +127,13 @@ export const museApplicationRepository = {
         where: { id: userId },
         data: { creatorStatus: CreatorStatus.PENDING },
       });
+
+      const isInviteConsumed = await museInviteRepository.consumeActiveInvite(
+        tx,
+        userId,
+        submittedAt,
+      );
+      if (requiresInvite && !isInviteConsumed) throw museApplicationErrors.notEligible();
 
       return application;
     });

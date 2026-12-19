@@ -16,9 +16,8 @@ import { imageProcessingService } from "#modules/image-processing/image-processi
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 
-import { MUSE_APPLY_BLOCK_REASON } from "./muse-application.constants.js";
 import { emailApplicant, runAfterCommit } from "./muse-application.delivery.js";
-import { museApplicationErrors } from "./muse-application.errors.js";
+import { museApplicationErrors, throwForApplyBlock } from "./muse-application.errors.js";
 import { museApplicationRepository } from "./muse-application.repository.js";
 import type {
   CreateMuseApplicationBody,
@@ -28,8 +27,6 @@ import type {
   MuseApplicationAnswers,
   MuseApplicationPhotoInput,
   MuseApplicationSocialProfileInput,
-  MuseApplicationWithImages,
-  MuseApplyBlockReason,
   MyMuseApplicationState,
   PublicMuseApplication,
 } from "./muse-application.types.js";
@@ -39,27 +36,12 @@ import {
   resolveApplyBlock,
   toPublicMuseApplication,
 } from "./muse-application.utils.js";
+import { museEligibilityService } from "./muse-eligibility.service.js";
 
 const requireUser = async (userId: string): Promise<UserRecord> => {
   const user = await userRepository.findById(userId);
   if (!user) throw new AppError("USER_NOT_FOUND", "User not found.", HTTP_STATUS.NOT_FOUND);
   return user;
-};
-
-const throwForApplyBlock = (
-  blockReason: MuseApplyBlockReason,
-  latestApplication: MuseApplicationWithImages | null,
-): never => {
-  if (blockReason === MUSE_APPLY_BLOCK_REASON.ALREADY_A_MUSE) {
-    throw museApplicationErrors.alreadyAMuse();
-  }
-  if (
-    blockReason === MUSE_APPLY_BLOCK_REASON.REAPPLY_COOLDOWN &&
-    latestApplication?.reapplyAllowedAt
-  ) {
-    throw museApplicationErrors.reapplyCooldown(latestApplication.reapplyAllowedAt);
-  }
-  throw museApplicationErrors.activeApplicationExists();
 };
 
 const resolveSocialProfile = async (
@@ -81,6 +63,25 @@ const resolveSocialProfile = async (
     throw museApplicationErrors.socialProfileAlreadySubmitted();
   }
   return socialProfile;
+};
+
+const resolveSubmissionSocialProfile = async (
+  body: CreateMuseApplicationBody,
+): Promise<MuseApplicationSocialProfileInput | null> => {
+  switch (body.method) {
+    case MuseApplicationMethod.SOCIAL_PROFILE:
+      return resolveSocialProfile(body.socialPlatform, body.socialProfile, null);
+    case MuseApplicationMethod.ON_PLATFORM:
+      return body.socialPlatform && body.socialProfile
+        ? resolveSocialProfile(body.socialPlatform, body.socialProfile, null)
+        : null;
+    case MuseApplicationMethod.OUTFIT_PHOTOS:
+      return null;
+    default: {
+      const unhandledMethod: never = body;
+      throw new Error(`Unhandled muse application method: ${JSON.stringify(unhandledMethod)}`);
+    }
+  }
 };
 
 const resolvePhotos = async (
@@ -157,12 +158,21 @@ export const museApplicationService = {
     const latestApplication = await museApplicationRepository.findLatestForUser(userId);
     const submittedAt = new Date();
     const blockReason = resolveApplyBlock(user, latestApplication, submittedAt);
-    if (blockReason) throwForApplyBlock(blockReason, latestApplication);
+    if (blockReason) throwForApplyBlock(blockReason, latestApplication?.reapplyAllowedAt ?? null);
 
-    const socialProfile =
-      body.method === MuseApplicationMethod.SOCIAL_PROFILE
-        ? await resolveSocialProfile(body.socialPlatform, body.socialProfile, null)
-        : null;
+    const eligibilityAssessment = await museEligibilityService.assessForSubmission(user);
+    const { isEligible, isInvited } = eligibilityAssessment.eligibility;
+    const isOnPlatformWithoutEligibility =
+      body.method === MuseApplicationMethod.ON_PLATFORM && !isEligible;
+    if ((!isEligible && !isInvited) || isOnPlatformWithoutEligibility) {
+      throw museApplicationErrors.notEligible();
+    }
+    const eligibilitySnapshot = await museEligibilityService.captureSnapshot(
+      user,
+      eligibilityAssessment,
+    );
+
+    const socialProfile = await resolveSubmissionSocialProfile(body);
     const photos =
       body.method === MuseApplicationMethod.OUTFIT_PHOTOS
         ? await resolvePhotos(userId, body.imageAssetIds)
@@ -184,6 +194,8 @@ export const museApplicationService = {
         termsVersion: body.termsVersion,
         marketingOptIn: body.marketingOptIn ?? false,
         submittedAt,
+        eligibilitySnapshot,
+        requiresInvite: !isEligible,
       });
       logger.info(`Muse application submitted: ${application.id} by ${userId}`);
       await notifyApplicationReceived(application.id, user.email);
@@ -215,12 +227,13 @@ export const museApplicationService = {
       throw museApplicationErrors.applicationNotEditable();
     }
 
-    const isSocialProfileMethod = latestApplication.method === MuseApplicationMethod.SOCIAL_PROFILE;
+    const canChangeSocialProfile = latestApplication.method !== MuseApplicationMethod.OUTFIT_PHOTOS;
+    const canChangePhotos = latestApplication.method === MuseApplicationMethod.OUTFIT_PHOTOS;
     const isChangingSocialProfile = body.socialPlatform !== undefined;
     const isChangingPhotos = body.imageAssetIds !== undefined;
     if (
-      (isChangingSocialProfile && !isSocialProfileMethod) ||
-      (isChangingPhotos && isSocialProfileMethod)
+      (isChangingSocialProfile && !canChangeSocialProfile) ||
+      (isChangingPhotos && !canChangePhotos)
     ) {
       throw museApplicationErrors.fieldNotApplicable();
     }

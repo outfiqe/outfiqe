@@ -155,6 +155,13 @@ describe("resolveNotificationTarget", () => {
     });
   });
 
+  it("sends a muse invitation to the application page", () => {
+    expect(resolve(NotificationType.MUSE_APPLICATION_INVITED)).toEqual({
+      surface: NotificationSurface.WEB,
+      path: "/muse/apply",
+    });
+  });
+
   it("routes gamification, commission and order types to their web dashboard pages", () => {
     expect(resolve(NotificationType.ACHIEVEMENT_UNLOCKED)).toEqual({
       surface: NotificationSurface.WEB,

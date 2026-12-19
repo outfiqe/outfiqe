@@ -11,6 +11,7 @@ import {
   accountSuspendedTemplate,
   adminInviteTemplate,
   creatorApprovedTemplate,
+  museApplicationInviteTemplate,
   museApplicationMoreInfoTemplate,
   museApplicationReceivedTemplate,
   museApplicationRejectedTemplate,
@@ -163,6 +164,21 @@ describe("muse and product templates", () => {
 
     expect(html).not.toContain(XSS_PAYLOAD);
     expect(html).toContain("https://outfiqe.test/muse/apply");
+  });
+
+  it("museApplicationInviteTemplate escapes the staff note and links to the application", () => {
+    const { html } = museApplicationInviteTemplate({
+      note: XSS_PAYLOAD,
+      applicationUrl: "https://outfiqe.test/muse/apply",
+    });
+    const { html: htmlWithoutNote } = museApplicationInviteTemplate({
+      note: null,
+      applicationUrl: "https://outfiqe.test/muse/apply",
+    });
+
+    expect(html).not.toContain(XSS_PAYLOAD);
+    expect(html).toContain("https://outfiqe.test/muse/apply");
+    expect(htmlWithoutNote).toContain("https://outfiqe.test/muse/apply");
   });
 
   it("productApprovedTemplate and productRejectedTemplate escape the product name", () => {

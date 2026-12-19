@@ -101,6 +101,36 @@ export const moderationRecordRepository = {
     return Number(countRow?.violationCount ?? NO_VIOLATIONS);
   },
 
+  async findLatestUpheldViolationAtByAuthor(
+    authorId: string,
+    since: Date,
+    tx: DbClient,
+  ): Promise<Date | null> {
+    const [latestRow] = await tx.$queryRaw<{ latestViolationAt: Date | null }[]>`
+      SELECT GREATEST(
+        (
+          SELECT MAX(record.decided_at)
+          FROM moderation_records record
+          JOIN creator_looks look ON look.id = record.target_id
+          WHERE record.target_type = ${ContentReportTarget.CREATOR_LOOK}::"ContentReportTarget"
+            AND record.decision = ${ModerationDecision.REMOVE_CONTENT}::"ModerationDecision"
+            AND record.decided_at >= ${since}
+            AND look.creator_id = ${authorId}::uuid
+        ),
+        (
+          SELECT MAX(record.decided_at)
+          FROM moderation_records record
+          JOIN creator_look_comments comment ON comment.id = record.target_id
+          WHERE record.target_type = ${ContentReportTarget.CREATOR_LOOK_COMMENT}::"ContentReportTarget"
+            AND record.decision = ${ModerationDecision.REMOVE_CONTENT}::"ModerationDecision"
+            AND record.decided_at >= ${since}
+            AND comment.user_id = ${authorId}::uuid
+        )
+      ) AS "latestViolationAt"
+    `;
+    return latestRow?.latestViolationAt ?? null;
+  },
+
   async extendPostingRestriction(
     authorId: string,
     restrictedUntil: Date,

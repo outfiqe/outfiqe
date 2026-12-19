@@ -71,8 +71,8 @@ between paragraphs.
   the seller agreement to brand accounts (checked against the brand, so brand staff are covered
   once the owner accepts), creator terms to shopper accounts. Platform admin, tenant staff and
   rider accounts have no pending documents. The status endpoint lists creator terms only for
-  applicants and approved muses, while the muse routes ask for them from any shopper who calls
-  them.
+  approved muses: a member with a muse application under review has accepted the muse terms in
+  the application form and is not asked for the creator terms until they are approved.
 - **Invite sign-up still asks for terms and privacy for every role**, including staff and rider
   invites, because the account is being created at that moment.
 - **Social sign-in creates the account without acceptance.** The status endpoint and the gate

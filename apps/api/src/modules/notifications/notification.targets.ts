@@ -176,6 +176,7 @@ export const resolveNotificationTarget = ({
     case NotificationType.ACCOUNT_APPROVED:
       return web(WEB_ROUTES.dashboardOverview);
     case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
+    case NotificationType.MUSE_APPLICATION_INVITED:
       return web(WEB_ROUTES.museApplication);
     case NotificationType.NEW_MESSAGE:
       return webEntityTarget(WEB_ROUTES.messagesList, entityId);

@@ -171,6 +171,7 @@ const RECEIVING_AUDIENCE_BY_TYPE: Record<NotificationType, AudienceRule> = {
   [NotificationType.BRAND_STAFF_CHANGED]: businessAccounts,
   [NotificationType.BRAND_STAFF_PRICE_DROP]: businessAccounts,
   [NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED]: shopperAccounts,
+  [NotificationType.MUSE_APPLICATION_INVITED]: shopperAccounts,
 };
 
 export const canReceiveNotificationType = (

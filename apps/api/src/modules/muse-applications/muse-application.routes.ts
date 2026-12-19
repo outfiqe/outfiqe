@@ -22,6 +22,17 @@ import {
   requestMuseApplicationInfoSchema,
   updateMuseApplicationSchema,
 } from "./muse-application.schemas.js";
+import {
+  MUSE_ELIGIBILITY_READ_MAX_PER_WINDOW,
+  MUSE_ELIGIBILITY_READ_RATE_LIMIT_NAMESPACE,
+  MUSE_ELIGIBILITY_READ_WINDOW_MS,
+} from "./muse-eligibility.constants.js";
+import { museInviteController } from "./muse-invite.controller.js";
+import {
+  createMuseInviteSchema,
+  listMuseInvitesQuerySchema,
+  museInviteIdParamSchema,
+} from "./muse-invite.schemas.js";
 
 const museApplicationSubmitRateLimit = rateLimit({
   namespace: MUSE_APPLICATION_SUBMIT_RATE_LIMIT_NAMESPACE,
@@ -29,6 +40,14 @@ const museApplicationSubmitRateLimit = rateLimit({
   max: MUSE_APPLICATION_SUBMIT_MAX_PER_WINDOW,
   keyGenerator: (_req, res) => requireAuthPrincipal(res).userId,
   message: "You've submitted too many muse applications today. Please try again tomorrow.",
+});
+
+const museEligibilityReadRateLimit = rateLimit({
+  namespace: MUSE_ELIGIBILITY_READ_RATE_LIMIT_NAMESPACE,
+  windowMs: MUSE_ELIGIBILITY_READ_WINDOW_MS,
+  max: MUSE_ELIGIBILITY_READ_MAX_PER_WINDOW,
+  keyGenerator: (_req, res) => requireAuthPrincipal(res).userId,
+  message: "You're checking too often. Please try again in a minute.",
 });
 
 export const museApplicationRoutes = Router();
@@ -41,6 +60,13 @@ museApplicationRoutes.post(
   museApplicationController.submit,
 );
 
+museApplicationRoutes.get(
+  "/eligibility",
+  requireAuth,
+  museEligibilityReadRateLimit,
+  museApplicationController.getEligibility,
+);
+
 museApplicationRoutes.get("/me", requireAuth, museApplicationController.getMine);
 
 museApplicationRoutes.patch(
@@ -51,6 +77,27 @@ museApplicationRoutes.patch(
 );
 
 museApplicationRoutes.post("/me/withdraw", requireAuth, museApplicationController.withdrawMine);
+
+museApplicationRoutes.post(
+  "/invites",
+  ...platformGuards.creatorsManage,
+  validate({ body: createMuseInviteSchema }),
+  museInviteController.create,
+);
+
+museApplicationRoutes.get(
+  "/invites",
+  ...platformGuards.creatorsRead,
+  validate({ query: listMuseInvitesQuerySchema }),
+  museInviteController.list,
+);
+
+museApplicationRoutes.delete(
+  "/invites/:id",
+  ...platformGuards.creatorsManage,
+  validate({ params: museInviteIdParamSchema }),
+  museInviteController.revoke,
+);
 
 museApplicationRoutes.get(
   "/",

@@ -155,7 +155,7 @@ describe("a signed-in account's agreements", () => {
     expect(attempt.status).toBe(400);
   });
 
-  it("shows creator terms to applicants and approved creators only", async () => {
+  it("shows creator terms to approved creators only, not to applicants under review", async () => {
     await publishPolicyVersion(PolicyDocumentType.CREATOR_TERMS);
     const { userId, authHeader } = await createSignedInUser();
 
@@ -165,9 +165,15 @@ describe("a signed-in account's agreements", () => {
       data: { creatorStatus: CreatorStatus.PENDING },
     });
     const asApplicant = await readStatus(authHeader);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { creatorStatus: CreatorStatus.APPROVED },
+    });
+    const asApprovedCreator = await readStatus(authHeader);
 
     expect(asShopper.body.data.pendingDocuments).toEqual([]);
-    expect(pendingTypes(asApplicant.body.data.pendingDocuments)).toEqual([
+    expect(asApplicant.body.data.pendingDocuments).toEqual([]);
+    expect(pendingTypes(asApprovedCreator.body.data.pendingDocuments)).toEqual([
       PolicyDocumentType.CREATOR_TERMS,
     ]);
   });
