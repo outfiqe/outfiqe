@@ -30,6 +30,12 @@ describe("resolveNotificationHref", () => {
     ).toEqual({ to: "/platform/brand-applications" });
   });
 
+  it("has no admin page for the muse eligibility notice", () => {
+    expect(
+      resolveNotificationHref(buildNotification({ type: "MUSE_ELIGIBILITY_REACHED" })),
+    ).toBeNull();
+  });
+
   it("deep-links support ticket events to the ticket route with its params", () => {
     const created = buildNotification({ type: "SUPPORT_TICKET_CREATED", entityId: "ticket-1" });
     expect(resolveNotificationHref(created)).toEqual({

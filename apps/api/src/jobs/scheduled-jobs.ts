@@ -67,6 +67,8 @@ import {
 } from "#modules/logistics/logistics.jobs.js";
 import { MUSE_APPLICATION_RETENTION_SWEEP_INTERVAL_MS } from "#modules/muse-applications/muse-application.constants.js";
 import { runMuseApplicationPhotoRetentionSweep } from "#modules/muse-applications/muse-application.retention.js";
+import { MUSE_ELIGIBILITY_NOTICE_INTERVAL_MS } from "#modules/muse-applications/muse-eligibility.constants.js";
+import { runMuseEligibilityNotice } from "#modules/muse-applications/muse-eligibility.notice.js";
 import { NOTIFICATION_RETENTION_SWEEP_INTERVAL_MS } from "#modules/notifications/notification.constants.js";
 import { runNotificationRetentionSweep } from "#modules/notifications/notification.retention.js";
 import {
@@ -279,6 +281,11 @@ export const INTERVAL_JOBS: RecurringJob[] = [
     name: "muse-application-photo-retention-sweep",
     run: runMuseApplicationPhotoRetentionSweep,
     intervalMs: MUSE_APPLICATION_RETENTION_SWEEP_INTERVAL_MS,
+  },
+  {
+    name: "muse-eligibility-notice",
+    run: runMuseEligibilityNotice,
+    intervalMs: MUSE_ELIGIBILITY_NOTICE_INTERVAL_MS,
   },
   {
     name: "auth-retention-sweep",

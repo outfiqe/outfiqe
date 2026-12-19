@@ -296,6 +296,21 @@ describe("toPushMessage", () => {
     expect(message.url).toBe("/muse/apply");
   });
 
+  it("tells a member they can now apply as a muse and sends them to the application", () => {
+    const message = toPushMessage(
+      aNotification({
+        type: NotificationType.MUSE_ELIGIBILITY_REACHED,
+        actorId: null,
+        entityType: null,
+        entityId: null,
+        metadata: {},
+      }),
+    );
+
+    expect(message.title).toBe("You can now apply to become a muse");
+    expect(message.url).toBe("/muse/apply");
+  });
+
   it("welcomes a new brand by name, or generically when the name is missing", () => {
     const named = toPushMessage(
       aNotification({

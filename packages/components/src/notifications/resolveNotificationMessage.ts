@@ -207,6 +207,8 @@ export const resolveNotificationMessage = (notification: Notification): string =
       return "We have a question about your muse application. Open it to reply";
     case NotificationType.MUSE_APPLICATION_INVITED:
       return "You're invited to apply as a muse. Open the application to get started";
+    case NotificationType.MUSE_ELIGIBILITY_REACHED:
+      return "You can now apply to become a muse. Tag the pieces you wear and earn when people buy them";
     case NotificationType.ACCOUNT_APPROVED:
       return metadata.approvedAccountKind === ApprovedAccountKind.BRAND
         ? `Welcome to Outfiqe! ${metadata.brandName ?? "Your brand"} is set up. Add your first products to start selling.`

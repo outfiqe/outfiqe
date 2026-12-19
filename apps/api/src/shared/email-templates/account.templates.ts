@@ -226,6 +226,20 @@ export const museApplicationInviteTemplate = (input: {
   }),
 });
 
+export const museEligibilityReachedTemplate = (input: {
+  applicationUrl: string;
+}): { subject: string; html: string } => ({
+  subject: "You can now apply to become an Outfiqe muse",
+  html: renderEmailLayout({
+    preheader: "Tag the pieces you wear and earn when people buy them.",
+    bodyHtml: `
+      ${emailHeading("You can now apply to become a muse")}
+      ${emailLede("Tag the pieces you wear and earn when people buy them.")}
+      ${emailButtonHtml("Start your application", input.applicationUrl)}
+    `,
+  }),
+});
+
 export const riderInviteTemplate = (
   name: string,
   inviteUrl: string,

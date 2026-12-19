@@ -16,6 +16,7 @@ export const DomainEvents = {
   CREATOR_APPROVED: "creator.approved",
   MUSE_APPLICATION_MORE_INFO_REQUESTED: "muse.application.more_info_requested",
   MUSE_APPLICATION_INVITED: "muse.application.invited",
+  MUSE_ELIGIBILITY_REACHED: "muse.eligibility.reached",
   ADMIN_REGISTERED: "admin.registered",
   LOOK_CREATED: "look.created",
   LOOK_LIKED: "look.liked",

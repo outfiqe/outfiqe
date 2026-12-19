@@ -155,6 +155,8 @@ const assess = async (
 };
 
 export const museEligibilityService = {
+  loadThresholds,
+
   async getEligibility(userId: string): Promise<MuseEligibility> {
     const user = await userRepository.findById(userId);
     if (!user) throw museApplicationErrors.userNotFound();

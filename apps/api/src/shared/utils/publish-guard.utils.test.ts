@@ -54,6 +54,7 @@ const aUser = (overrides: Partial<UserRecord> = {}): UserRecord => ({
   suspensionReason: null,
   suspensionExpiresAt: null,
   postingRestrictedUntil: null,
+  museEligibilityNotifiedAt: null,
   createdAt: subDays(NOW, 30),
   updatedAt: NOW,
   ...overrides,

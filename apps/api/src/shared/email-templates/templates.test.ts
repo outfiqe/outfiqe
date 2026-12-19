@@ -15,6 +15,7 @@ import {
   museApplicationMoreInfoTemplate,
   museApplicationReceivedTemplate,
   museApplicationRejectedTemplate,
+  museEligibilityReachedTemplate,
   passwordResetTemplate,
   verifyEmailTemplate,
 } from "./account.templates.js";
@@ -179,6 +180,16 @@ describe("muse and product templates", () => {
     expect(html).not.toContain(XSS_PAYLOAD);
     expect(html).toContain("https://outfiqe.test/muse/apply");
     expect(htmlWithoutNote).toContain("https://outfiqe.test/muse/apply");
+  });
+
+  it("museEligibilityReachedTemplate tells the member they can apply and links to the application", () => {
+    const { subject, html } = museEligibilityReachedTemplate({
+      applicationUrl: "https://outfiqe.test/muse/apply",
+    });
+
+    expect(subject).toBe("You can now apply to become an Outfiqe muse");
+    expect(html).toContain("Tag the pieces you wear and earn when people buy them.");
+    expect(html).toContain("https://outfiqe.test/muse/apply");
   });
 
   it("productApprovedTemplate and productRejectedTemplate escape the product name", () => {

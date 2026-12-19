@@ -4,16 +4,95 @@ import {
   ContentReportSource,
   ContentReportStatus,
   ContentReportTarget,
+  CreatorStatus,
   LookDiscoveryStatus,
+  MuseApplicationStatus,
+  UserRole,
 } from "#generated/prisma/enums.js";
 
+import { ACTIVE_MUSE_APPLICATION_STATUSES } from "./muse-application.constants.js";
 import type { MuseReviewerSignals } from "./muse-eligibility.schemas.js";
 
 type ReviewerSignalCounts = Omit<MuseReviewerSignals, "accountCreatedAt" | "invite">;
 
 const NO_ROWS = 0;
 
+export type MuseNoticeCandidateQuery = {
+  afterUserId: string | null;
+  now: Date;
+  minFollowers: number;
+  accountCreatedBefore: Date;
+  qualifiedViewsSince: Date;
+  limit: number;
+};
+
+export type MuseNoticeCandidate = { id: string; email: string };
+
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
 export const museEligibilityRepository = {
+  findNoticeCandidates({
+    afterUserId,
+    now,
+    minFollowers,
+    accountCreatedBefore,
+    qualifiedViewsSince,
+    limit,
+  }: MuseNoticeCandidateQuery): Promise<MuseNoticeCandidate[]> {
+    return prisma.$queryRaw<MuseNoticeCandidate[]>`
+      SELECT member.id, member.email
+      FROM users member
+      WHERE member.id > ${afterUserId ?? NIL_UUID}::uuid
+        AND member.role = ${UserRole.CUSTOMER}::"UserRole"
+        AND member.account_status = ${AccountStatus.ACTIVE}::"AccountStatus"
+        AND member.email_verified
+        AND NOT member.is_creator
+        AND member.creator_status <> ${CreatorStatus.APPROVED}::"CreatorStatus"
+        AND member.muse_eligibility_notified_at IS NULL
+        AND member.created_at <= ${accountCreatedBefore}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM muse_applications application
+          WHERE application.user_id = member.id
+            AND (
+              application.status = ANY(${[...ACTIVE_MUSE_APPLICATION_STATUSES]}::"MuseApplicationStatus"[])
+              OR (
+                application.status = ${MuseApplicationStatus.REJECTED}::"MuseApplicationStatus"
+                AND application.reapply_allowed_at > ${now}
+              )
+            )
+        )
+        AND (
+          member.follower_count >= ${minFollowers}
+          OR EXISTS (
+            SELECT 1
+            FROM creator_looks look
+            JOIN creator_look_views look_view ON look_view.creator_look_id = look.id
+            WHERE look.creator_id = member.id
+              AND look.deleted_at IS NULL
+              AND look_view.created_at >= ${qualifiedViewsSince}
+          )
+        )
+      ORDER BY member.id
+      LIMIT ${limit}
+    `;
+  },
+
+  async claimNotice(userId: string, claimedAt: Date): Promise<boolean> {
+    const { count } = await prisma.user.updateMany({
+      where: { id: userId, museEligibilityNotifiedAt: null },
+      data: { museEligibilityNotifiedAt: claimedAt },
+    });
+    return count > NO_ROWS;
+  },
+
+  async releaseNotice(userId: string, claimedAt: Date): Promise<void> {
+    await prisma.user.updateMany({
+      where: { id: userId, museEligibilityNotifiedAt: claimedAt },
+      data: { museEligibilityNotifiedAt: null },
+    });
+  },
+
   async countQualifiedViews(userId: string, since: Date): Promise<number> {
     const [countRow] = await prisma.$queryRaw<{ qualifiedViewCount: bigint }[]>`
       SELECT COUNT(DISTINCT (look_view.creator_look_id, look_view.viewer_id)) AS "qualifiedViewCount"

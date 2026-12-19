@@ -21,6 +21,8 @@ with a public social profile or outfit photos.
   eligibility check. The repository holds the raw SQL (qualified views, active weeks, reviewer
   signals), `evaluateEligibility` in utils is the pure rule, the schemas define the result, the cached
   metrics and the frozen submission snapshot (types come from `z.infer`).
+- `muse-eligibility.notice.ts` — the daily `muse-eligibility-notice` job (wired in `jobs/scheduled-jobs.ts`):
+  finds members who may now qualify, evaluates them live, claims the one-time notice and announces it.
 - `muse-invite.*.ts` — staff invitations to apply: routes are in `muse-application.routes.ts`,
   `muse-invite.controller.ts`, `muse-invite.service.ts` (checks, audit, notification),
   `muse-invite.repository.ts`, `muse-invite.schemas.ts`, `muse-invite.utils.ts` (status and view mapper).
@@ -176,6 +178,18 @@ revoked_at IS NULL`). Expired invites still occupy that slot, so creating a new 
 - **Creator terms.** A member with an application under review (`creator_status = PENDING`) is
   not asked for the creator terms; they accepted the muse terms in the form. The terms are asked when
   the application is approved (see the policies module).
+
+- **"You can now apply" notice.** A daily job scans verified, active shoppers who are not muses, have no
+  active application, are outside a reapply cooldown, are old enough and have not been notified
+  (`users.muse_eligibility_notified_at IS NULL`). A SQL pre-filter keeps only members with enough
+  followers or a view on a look in the qualified-views window; each is then checked with the live
+  eligibility service. Eligible members are claimed with a conditional update (`WHERE
+muse_eligibility_notified_at IS NULL`), then `MUSE_ELIGIBILITY_REACHED` is published (bell + push)
+  and an email is sent. If publishing fails the claim is released so the next run retries; an email
+  failure is only logged. A run evaluates at most 10 batches of 100 candidates ordered by id and saves
+  its position in Redis (fail-open: a lost cursor restarts from the beginning), so a backlog of
+  not-yet-eligible members cannot starve later ones. The notice is one-time: a member who later
+  loses and regains eligibility is not nudged again.
 
 ## Follow-ups
 

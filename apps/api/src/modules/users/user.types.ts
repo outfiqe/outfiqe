@@ -29,6 +29,7 @@ export interface UserRecord {
   suspensionReason: string | null;
   suspensionExpiresAt: Date | null;
   postingRestrictedUntil: Date | null;
+  museEligibilityNotifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

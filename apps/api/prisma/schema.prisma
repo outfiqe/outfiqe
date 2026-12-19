@@ -20,35 +20,36 @@ datasource db {
 }
 
 model User {
-  id                      String        @id @default(uuid()) @db.Uuid
-  email                   String        @unique
-  name                    String
-  handle                  String        @unique
-  phone                   String?       @unique
-  avatarUrl               String?       @map("avatar_url")
-  passwordHash            String?       @map("password_hash")
-  role                    UserRole      @default(CUSTOMER)
-  isCreator               Boolean       @default(false) @map("is_creator")
-  creatorStatus           CreatorStatus @default(NONE) @map("creator_status")
-  creatorApprovedAt       DateTime?     @map("creator_approved_at")
-  heightCm                Int?          @map("height_cm")
-  showHeight              Boolean       @default(false) @map("show_height")
-  emailVerified           Boolean       @default(false) @map("email_verified")
-  followerCount           Int           @default(0) @map("follower_count")
-  followingCount          Int           @default(0) @map("following_count")
-  tagCounterfeitFlagCount Int           @default(0) @map("tag_counterfeit_flag_count")
-  contentFlagCount        Int           @default(0) @map("content_flag_count")
-  hideFromLeaderboards    Boolean       @default(false) @map("hide_from_leaderboards")
-  handleChangedAt         DateTime?     @map("handle_changed_at")
-  lastSeenAt              DateTime?     @map("last_seen_at")
-  accountStatus           AccountStatus @default(ACTIVE) @map("account_status")
-  suspendedAt             DateTime?     @map("suspended_at")
-  suspendedBy             String?       @map("suspended_by") @db.Uuid
-  suspensionReason        String?       @map("suspension_reason")
-  suspensionExpiresAt     DateTime?     @map("suspension_expires_at")
-  postingRestrictedUntil  DateTime?     @map("posting_restricted_until")
-  createdAt               DateTime      @default(now()) @map("created_at")
-  updatedAt               DateTime      @updatedAt @map("updated_at")
+  id                        String        @id @default(uuid()) @db.Uuid
+  email                     String        @unique
+  name                      String
+  handle                    String        @unique
+  phone                     String?       @unique
+  avatarUrl                 String?       @map("avatar_url")
+  passwordHash              String?       @map("password_hash")
+  role                      UserRole      @default(CUSTOMER)
+  isCreator                 Boolean       @default(false) @map("is_creator")
+  creatorStatus             CreatorStatus @default(NONE) @map("creator_status")
+  creatorApprovedAt         DateTime?     @map("creator_approved_at")
+  heightCm                  Int?          @map("height_cm")
+  showHeight                Boolean       @default(false) @map("show_height")
+  emailVerified             Boolean       @default(false) @map("email_verified")
+  followerCount             Int           @default(0) @map("follower_count")
+  followingCount            Int           @default(0) @map("following_count")
+  tagCounterfeitFlagCount   Int           @default(0) @map("tag_counterfeit_flag_count")
+  contentFlagCount          Int           @default(0) @map("content_flag_count")
+  hideFromLeaderboards      Boolean       @default(false) @map("hide_from_leaderboards")
+  handleChangedAt           DateTime?     @map("handle_changed_at")
+  lastSeenAt                DateTime?     @map("last_seen_at")
+  accountStatus             AccountStatus @default(ACTIVE) @map("account_status")
+  suspendedAt               DateTime?     @map("suspended_at")
+  suspendedBy               String?       @map("suspended_by") @db.Uuid
+  suspensionReason          String?       @map("suspension_reason")
+  suspensionExpiresAt       DateTime?     @map("suspension_expires_at")
+  postingRestrictedUntil    DateTime?     @map("posting_restricted_until")
+  museEligibilityNotifiedAt DateTime?     @map("muse_eligibility_notified_at")
+  createdAt                 DateTime      @default(now()) @map("created_at")
+  updatedAt                 DateTime      @updatedAt @map("updated_at")
 
   memberships                              BrandMembership[]
   brandActivityEntries                     BrandActivityLog[]          @relation("BrandActivityActor")
@@ -2759,6 +2760,7 @@ enum NotificationType {
   BRAND_STAFF_PRICE_DROP
   MUSE_APPLICATION_MORE_INFO_REQUESTED
   MUSE_APPLICATION_INVITED
+  MUSE_ELIGIBILITY_REACHED
 }
 
 enum NotificationEntityType {

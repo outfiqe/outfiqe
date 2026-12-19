@@ -170,6 +170,7 @@ describe("canReceiveNotificationType", () => {
     expect(types).toContain(NotificationType.SUPPORT_TICKET_RESOLVED);
     expect(types).toContain(NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED);
     expect(types).toContain(NotificationType.MUSE_APPLICATION_INVITED);
+    expect(types).toContain(NotificationType.MUSE_ELIGIBILITY_REACHED);
     expect(types).not.toContain(NotificationType.COMMISSION_EARNED);
     expect(types).not.toContain(NotificationType.NEW_ORDER);
     expect(types).not.toContain(NotificationType.WITHDRAW_REQUEST_PAID);

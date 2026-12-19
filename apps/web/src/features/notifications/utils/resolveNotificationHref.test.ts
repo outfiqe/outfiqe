@@ -129,6 +129,12 @@ describe("resolveNotificationHref", () => {
     ).toBe("/muse/apply");
   });
 
+  it("sends a muse eligibility notice to the application page", () => {
+    expect(
+      resolveNotificationHref(buildNotification({ type: "MUSE_ELIGIBILITY_REACHED" }), OWN_HANDLE),
+    ).toBe("/muse/apply");
+  });
+
   it("routes a new follower who is a muse to their muse profile", () => {
     const notification = buildNotification({
       type: "NEW_FOLLOWER",

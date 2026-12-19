@@ -358,6 +358,10 @@ const COPY_BY_TYPE: Record<NotificationType, MessageCopy> = {
     title: "You're invited to apply as a muse",
     body: () => "Our team would love to have you. Open the application to get started",
   },
+  [NotificationType.MUSE_ELIGIBILITY_REACHED]: {
+    title: "You can now apply to become a muse",
+    body: () => "Tag the pieces you wear and earn when people buy them. Open the application",
+  },
   [NotificationType.ACCOUNT_APPROVED]: {
     title: "Welcome to Outfiqe",
     body: (payload) =>
@@ -404,6 +408,7 @@ const urlFor = (payload: NotificationBroadcastPayload): string => {
       return "/overview";
     case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
     case NotificationType.MUSE_APPLICATION_INVITED:
+    case NotificationType.MUSE_ELIGIBILITY_REACHED:
       return "/muse/apply";
     case NotificationType.NEW_MESSAGE:
       return "/messages";

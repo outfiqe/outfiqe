@@ -173,6 +173,15 @@ describe("resolveNotificationMessage", () => {
     expect(message).toBe("You're invited to apply as a muse. Open the application to get started");
   });
 
+  it("tells a member they can now apply as a muse", () => {
+    const message = resolveNotificationMessage(
+      buildNotification({ type: "MUSE_ELIGIBILITY_REACHED" }),
+    );
+    expect(message).toBe(
+      "You can now apply to become a muse. Tag the pieces you wear and earn when people buy them",
+    );
+  });
+
   it("names the coupon awaiting approval", () => {
     const message = resolveNotificationMessage(
       buildNotification({ type: "COUPON_APPROVAL_REQUESTED", metadata: { couponCode: "SAVE10" } }),

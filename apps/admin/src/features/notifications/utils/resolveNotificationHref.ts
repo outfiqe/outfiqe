@@ -72,6 +72,7 @@ export const resolveNotificationHref = (
     case NotificationType.ORDER_DELIVERY_LATE:
     case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
     case NotificationType.MUSE_APPLICATION_INVITED:
+    case NotificationType.MUSE_ELIGIBILITY_REACHED:
     case NotificationType.WITHDRAW_REQUEST_APPROVED:
     case NotificationType.WITHDRAW_REQUEST_REJECTED:
     case NotificationType.WITHDRAW_REQUEST_PAID:

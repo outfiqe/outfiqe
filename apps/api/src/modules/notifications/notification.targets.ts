@@ -177,6 +177,7 @@ export const resolveNotificationTarget = ({
       return web(WEB_ROUTES.dashboardOverview);
     case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
     case NotificationType.MUSE_APPLICATION_INVITED:
+    case NotificationType.MUSE_ELIGIBILITY_REACHED:
       return web(WEB_ROUTES.museApplication);
     case NotificationType.NEW_MESSAGE:
       return webEntityTarget(WEB_ROUTES.messagesList, entityId);

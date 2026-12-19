@@ -75,6 +75,7 @@ const baseUser: UserRecord = {
   suspensionReason: null,
   suspensionExpiresAt: null,
   postingRestrictedUntil: null,
+  museEligibilityNotifiedAt: null,
   createdAt: NOW,
   updatedAt: NOW,
 };
