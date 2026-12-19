@@ -26,6 +26,11 @@ export const ELIGIBLE_AUDIENCES_BY_ROLE: Record<UserRole, readonly PolicyAudienc
   [UserRole.RIDER]: [],
 };
 
+export const SHOPPER_SIGNUP_AUDIENCES: PolicyAudience[] = [
+  POLICY_AUDIENCE.USER,
+  POLICY_AUDIENCE.COMMUNITY,
+];
+
 export const AUDIENCES_ASKED_ONLY_ON_REQUEST: readonly PolicyAudience[] = [
   POLICY_AUDIENCE.COMMUNITY,
 ];

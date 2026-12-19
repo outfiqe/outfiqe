@@ -145,7 +145,7 @@
     },
     {
       "name": "Creators",
-      "description": "Creator profile reads and edits and public creator discovery. Applying and the staff approve/reject queue live in `../muse-applications`. This module serves `GET /creators/by-handle/:handle`, its posts, `GET /creators/search`, and `GET /creators/autocomplete`. Creator _content_ (posts, likes, comments) is owned by `../creator-looks`; this module owns the creator as a person/account."
+      "description": "Public profiles for every active shopper account, profile reads and edits, and public creator discovery. Applying to become a muse and the staff review live in `../muse-applications`. This module serves `GET /creators/by-handle/:handle`, its posts, `GET /creators/search`, and `GET /creators/autocomplete`. Creator _content_ (posts, likes, comments) is owned by `../creator-looks`; this module owns the creator as a person/account."
     },
     {
       "name": "CRM access",
@@ -301,7 +301,7 @@
     },
     {
       "name": "Muse applications",
-      "description": "The application a shopper fills in to become a muse (creator), and the staff review of it. It replaces the old one-click `POST /creators/apply` and the old `POST /creators/:userId/approve|reject` queue: the applicant explains who they are, proves their style either with a public social profile or with outfit photos, accepts the muse terms, and then waits for a staff decision."
+      "description": "The one-step application a shopper sends to become a muse (creator), and the staff review of it. It replaces the old one-click `POST /creators/apply` and the old `POST /creators/:userId/approve|reject` queue: the applicant accepts the muse terms (and may add a short note), then waits for a staff decision. Applying is open only to members who meet the eligibility thresholds or whom staff invited, and staff judge the application by the applicant's Outfiqe profile and the eligibility snapshot frozen at submission. There is no social profile, photo or long-form answer: those methods (and their columns, enum values and rows) remain only for applications sent before they were retired."
     },
     {
       "name": "Nepal banks",
@@ -33983,7 +33983,8 @@
                       "SCAM_OR_MISLEADING",
                       "INTELLECTUAL_PROPERTY",
                       "OTHER",
-                      "COUNTERFEIT"
+                      "COUNTERFEIT",
+                      "NOT_FASHION"
                     ]
                   },
                   "note": {
@@ -40593,7 +40594,7 @@
       "post": {
         "operationId": "post-api-creator-looks",
         "summary": "Create creator looks",
-        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Accounts must have accepted the current published agreements for: `USER`, `CREATOR`.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 10 requests per 1 minute.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
         "tags": [
           "Creator looks"
         ],
@@ -40671,11 +40672,22 @@
                         "sizeWorn"
                       ]
                     }
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "OUTFIT",
+                      "STYLING_IDEA",
+                      "PRODUCT_FIND",
+                      "REVIEW",
+                      "TREND_TALK"
+                    ]
                   }
                 },
                 "required": [
                   "imageUrls",
-                  "taggedProducts"
+                  "taggedProducts",
+                  "category"
                 ]
               },
               "example": {
@@ -40821,14 +40833,6 @@
                       "message": "Muse features are for shopper accounts. Staff, brand and rider accounts can't use them.",
                       "code": "STAFF_CANNOT_BE_CREATOR"
                     }
-                  },
-                  "AGREEMENT_REQUIRED": {
-                    "summary": "Please accept the latest agreements to continue.",
-                    "value": {
-                      "success": false,
-                      "message": "Please accept the latest agreements to continue.",
-                      "code": "AGREEMENT_REQUIRED"
-                    }
                   }
                 }
               }
@@ -40877,6 +40881,26 @@
                           "message": "imageAssetIds must line up one-to-one with imageUrls when provided."
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
                     }
                   }
                 }
@@ -41195,6 +41219,16 @@
                         "sizeWorn"
                       ]
                     }
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "OUTFIT",
+                      "STYLING_IDEA",
+                      "PRODUCT_FIND",
+                      "REVIEW",
+                      "TREND_TALK"
+                    ]
                   }
                 },
                 "required": [
@@ -42545,6 +42579,154 @@
         }
       }
     },
+    "/api/creator-looks/{lookId}/discovery": {
+      "patch": {
+        "operationId": "patch-api-creator-looks-lookId-discovery",
+        "summary": "Set discovery status",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:content:moderate`.\n\nDefined in `apps/api/src/modules/creator-looks/creator-look.routes.ts`.",
+        "tags": [
+          "Creator looks"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "discoveryStatus": {
+                    "type": "string",
+                    "enum": [
+                      "ELIGIBLE",
+                      "SUPPRESSED"
+                    ]
+                  }
+                },
+                "required": [
+                  "discoveryStatus"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/creator-looks/{lookId}/like": {
       "post": {
         "operationId": "post-api-creator-looks-lookId-like",
@@ -43689,6 +43871,20 @@
             "schema": {
               "type": "string",
               "minLength": 1
+            }
+          },
+          {
+            "name": "discoveryStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ELIGIBLE",
+                "HELD_NEW_ACCOUNT",
+                "HELD_REVIEW",
+                "SUPPRESSED"
+              ]
             }
           },
           {
@@ -88678,210 +88874,25 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "method": {
-                        "type": "string",
-                        "const": "SOCIAL_PROFILE"
-                      },
-                      "socialPlatform": {
-                        "type": "string",
-                        "enum": [
-                          "INSTAGRAM",
-                          "FACEBOOK",
-                          "YOUTUBE",
-                          "TIKTOK",
-                          "OTHER"
-                        ]
-                      },
-                      "socialProfile": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 300
-                      },
-                      "profileIsPublic": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "profileHasFashionContent": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "ownsProfile": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "introduction": {
-                        "type": "string",
-                        "minLength": 30,
-                        "maxLength": 600
-                      },
-                      "whyMuse": {
-                        "type": "string",
-                        "minLength": 30,
-                        "maxLength": 600
-                      },
-                      "styleInterests": {
-                        "minItems": 1,
-                        "maxItems": 6,
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "enum": [
-                            "streetwear",
-                            "ethnic-traditional",
-                            "minimal",
-                            "thrift-vintage",
-                            "formal",
-                            "sporty",
-                            "boho",
-                            "party"
-                          ]
-                        }
-                      },
-                      "contentExperience": {
-                        "type": "string",
-                        "maxLength": 600
-                      },
-                      "preferredChannel": {
-                        "type": "string",
-                        "maxLength": 100
-                      },
-                      "termsVersion": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "acceptsTerms": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "confirmsAccuracy": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "confirmsContentRights": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "consentsToReview": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "marketingOptIn": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "method",
-                      "socialPlatform",
-                      "socialProfile",
-                      "profileIsPublic",
-                      "profileHasFashionContent",
-                      "ownsProfile",
-                      "introduction",
-                      "whyMuse",
-                      "styleInterests",
-                      "termsVersion",
-                      "acceptsTerms",
-                      "confirmsAccuracy",
-                      "confirmsContentRights",
-                      "consentsToReview"
-                    ]
+                "type": "object",
+                "properties": {
+                  "introduction": {
+                    "type": "string",
+                    "maxLength": 600
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "method": {
-                        "type": "string",
-                        "const": "OUTFIT_PHOTOS"
-                      },
-                      "imageAssetIds": {
-                        "minItems": 3,
-                        "maxItems": 5,
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        }
-                      },
-                      "introduction": {
-                        "type": "string",
-                        "minLength": 30,
-                        "maxLength": 600
-                      },
-                      "whyMuse": {
-                        "type": "string",
-                        "minLength": 30,
-                        "maxLength": 600
-                      },
-                      "styleInterests": {
-                        "minItems": 1,
-                        "maxItems": 6,
-                        "type": "array",
-                        "items": {
-                          "type": "string",
-                          "enum": [
-                            "streetwear",
-                            "ethnic-traditional",
-                            "minimal",
-                            "thrift-vintage",
-                            "formal",
-                            "sporty",
-                            "boho",
-                            "party"
-                          ]
-                        }
-                      },
-                      "contentExperience": {
-                        "type": "string",
-                        "maxLength": 600
-                      },
-                      "preferredChannel": {
-                        "type": "string",
-                        "maxLength": 100
-                      },
-                      "termsVersion": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 32
-                      },
-                      "acceptsTerms": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "confirmsAccuracy": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "confirmsContentRights": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "consentsToReview": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "marketingOptIn": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "method",
-                      "imageAssetIds",
-                      "introduction",
-                      "whyMuse",
-                      "styleInterests",
-                      "termsVersion",
-                      "acceptsTerms",
-                      "confirmsAccuracy",
-                      "confirmsContentRights",
-                      "consentsToReview"
-                    ]
+                  "termsVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "acceptsTerms": {
+                    "type": "boolean",
+                    "const": true
                   }
+                },
+                "required": [
+                  "termsVersion",
+                  "acceptsTerms"
                 ]
               }
             }
@@ -89950,6 +89961,505 @@
         }
       }
     },
+    "/api/muse-applications/eligibility": {
+      "get": {
+        "operationId": "get-api-muse-applications-eligibility",
+        "summary": "Get eligibility",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Rate limit: 30 requests per 1 minute.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/muse-applications/invites": {
+      "get": {
+        "operationId": "get-api-muse-applications-invites",
+        "summary": "List invites",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:creators:read`, `platform:creators:manage`.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "USED",
+                "REVOKED",
+                "EXPIRED"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post-api-muse-applications-invites",
+        "summary": "Create invites",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:creators:manage`.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "handle": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/muse-applications/invites/{id}": {
+      "delete": {
+        "operationId": "delete-api-muse-applications-invites-id",
+        "summary": "Revoke invite",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:creators:manage`.\n\nDefined in `apps/api/src/modules/muse-applications/muse-application.routes.ts`.",
+        "tags": [
+          "Muse applications"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/muse-applications/me": {
       "get": {
         "operationId": "get-api-muse-applications-me",
@@ -90036,78 +90546,12 @@
                 "properties": {
                   "introduction": {
                     "type": "string",
-                    "minLength": 30,
                     "maxLength": 600
-                  },
-                  "whyMuse": {
-                    "type": "string",
-                    "minLength": 30,
-                    "maxLength": 600
-                  },
-                  "styleInterests": {
-                    "minItems": 1,
-                    "maxItems": 6,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "streetwear",
-                        "ethnic-traditional",
-                        "minimal",
-                        "thrift-vintage",
-                        "formal",
-                        "sporty",
-                        "boho",
-                        "party"
-                      ]
-                    }
-                  },
-                  "contentExperience": {
-                    "type": "string",
-                    "maxLength": 600
-                  },
-                  "preferredChannel": {
-                    "type": "string",
-                    "maxLength": 100
-                  },
-                  "socialPlatform": {
-                    "type": "string",
-                    "enum": [
-                      "INSTAGRAM",
-                      "FACEBOOK",
-                      "YOUTUBE",
-                      "TIKTOK",
-                      "OTHER"
-                    ]
-                  },
-                  "socialProfile": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  },
-                  "profileIsPublic": {
-                    "type": "boolean",
-                    "const": true
-                  },
-                  "profileHasFashionContent": {
-                    "type": "boolean",
-                    "const": true
-                  },
-                  "ownsProfile": {
-                    "type": "boolean",
-                    "const": true
-                  },
-                  "imageAssetIds": {
-                    "minItems": 3,
-                    "maxItems": 5,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    }
                   }
-                }
+                },
+                "required": [
+                  "introduction"
+                ]
               }
             }
           }
@@ -90861,8 +91305,10 @@
                 "LOGISTICS_BRAND_NOTICE",
                 "ORDER_DELIVERY_LATE",
                 "BRAND_STAFF_CHANGED",
-                "BRAND_STAFF_PRICE_DROP",
-                "MUSE_APPLICATION_MORE_INFO_REQUESTED"
+                "BRAND_STAFF_PRICE_DROP",
+                "MUSE_APPLICATION_MORE_INFO_REQUESTED",
+                "MUSE_APPLICATION_INVITED",
+                "MUSE_ELIGIBILITY_REACHED"
               ]
             }
           }
@@ -133244,7 +133690,14 @@
                 "outfit.offerHoldDays",
                 "outfit.offerMinAmount",
                 "outfit.offerMaxAmount",
-                "chat.maxGroupMembers"
+                "chat.maxGroupMembers",
+                "muse.eligibility.minFollowers",
+                "muse.eligibility.minQualifiedViews",
+                "muse.eligibility.qualifiedViewsWindowDays",
+                "muse.eligibility.minAccountAgeDays",
+                "muse.eligibility.minActiveWeeks",
+                "muse.eligibility.activeWeeksWindow",
+                "muse.eligibility.cleanRecordDays"
               ]
             }
           }
@@ -133426,7 +133879,14 @@
                 "outfit.offerHoldDays",
                 "outfit.offerMinAmount",
                 "outfit.offerMaxAmount",
-                "chat.maxGroupMembers"
+                "chat.maxGroupMembers",
+                "muse.eligibility.minFollowers",
+                "muse.eligibility.minQualifiedViews",
+                "muse.eligibility.qualifiedViewsWindowDays",
+                "muse.eligibility.minAccountAgeDays",
+                "muse.eligibility.minActiveWeeks",
+                "muse.eligibility.activeWeeksWindow",
+                "muse.eligibility.cleanRecordDays"
               ]
             }
           }
@@ -134059,6 +134519,132 @@
                           "code": "invalid_type",
                           "path": [
                             "reason"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/users/{userId}/clear-posting-restriction": {
+      "post": {
+        "operationId": "post-api-platform-users-userId-clear-posting-restriction",
+        "summary": "Clear posting restriction",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: `platform:suspensions:manage`.\n\nDefined in `apps/api/src/modules/platform-suspensions/platform-suspensions.routes.ts`.",
+        "tags": [
+          "Platform suspensions"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
                           ],
                           "message": "Invalid input: expected string, received undefined"
                         }
@@ -135199,7 +135785,22 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USER",
+                "BRAND",
+                "CREATOR",
+                "COMMUNITY"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -135242,6 +135843,36 @@
                       "success": false,
                       "message": "Authentication required.",
                       "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
                     }
                   }
                 }

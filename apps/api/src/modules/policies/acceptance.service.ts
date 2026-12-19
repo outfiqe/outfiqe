@@ -178,8 +178,11 @@ export const policyAcceptanceService = {
     return getStatus(principal);
   },
 
-  async assertUserAgreementsAccepted(acceptedVersionIds: string[] = []): Promise<string[]> {
-    const requirements = await resolveRequirementsInForce([POLICY_AUDIENCE.USER]);
+  async assertUserAgreementsAccepted(
+    acceptedVersionIds: string[] = [],
+    audiences: PolicyAudience[] = [POLICY_AUDIENCE.USER],
+  ): Promise<string[]> {
+    const requirements = await resolveRequirementsInForce(audiences);
     const offeredVersionIds = new Set(acceptedVersionIds);
 
     const missing = requirements.filter(
