@@ -57,7 +57,8 @@ Owner-only forever: bank accounts (all), withdrawals (eligibility, create, list)
 | ------------------------- | ----------------------------------------------------------------------------------------- |
 | `overview:view`           | dashboard overview, reliability stats                                                     |
 | `products:view`           | product list, size standards list                                                         |
-| `products:edit`           | create, update, delete products, size charts, size standards writes                       |
+| `products:create`         | create a product, including its starting price and opening stock                          |
+| `products:edit`           | update, delete products, size charts, size standards writes                               |
 | `prices:manage`           | discount set/update/remove; a product update that changes `price` also needs it           |
 | `stock:manage`            | stock adjustments                                                                         |
 | `orders:view`             | fulfilment groups (list/detail), unavailable-item lists, pickup locations list            |

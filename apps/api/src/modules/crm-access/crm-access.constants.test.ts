@@ -24,6 +24,7 @@ describe("brand workspace permissions", () => {
         "overview:view",
         "pickup_locations:manage",
         "prices:manage",
+        "products:create",
         "products:edit",
         "products:view",
         "returns:handle",
@@ -55,6 +56,16 @@ describe("brand workspace permissions", () => {
     expect(
       BRAND_WORKSPACE_ROLE_PERMISSIONS[BRAND_WORKSPACE_ROLE_NAME.CATALOGUE_EDITOR],
     ).not.toContain("prices:manage");
+  });
+
+  it("lets only roles that build the catalogue create products", () => {
+    const rolesThatCreateProducts = Object.entries(BRAND_WORKSPACE_ROLE_PERMISSIONS)
+      .filter(([, permissionKeys]) => permissionKeys.includes("products:create"))
+      .map(([roleName]) => roleName);
+
+    expect(rolesThatCreateProducts.sort()).toEqual(
+      [BRAND_WORKSPACE_ROLE_NAME.MANAGER, BRAND_WORKSPACE_ROLE_NAME.CATALOGUE_EDITOR].sort(),
+    );
   });
 
   it("limits the viewer to view permissions", () => {

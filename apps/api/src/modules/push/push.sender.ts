@@ -1,4 +1,4 @@
-import webpush, { WebPushError } from "web-push";
+import { sendNotification, setVapidDetails, WebPushError } from "web-push";
 
 import { env } from "#config/env.config.js";
 
@@ -14,7 +14,7 @@ export const isPushConfigured = (): boolean =>
 
 const ensureVapidConfigured = (): void => {
   if (hasConfiguredVapid || !isPushConfigured()) return;
-  webpush.setVapidDetails(env.VAPID_SUBJECT!, env.VAPID_PUBLIC_KEY!, env.VAPID_PRIVATE_KEY!);
+  setVapidDetails(env.VAPID_SUBJECT!, env.VAPID_PUBLIC_KEY!, env.VAPID_PRIVATE_KEY!);
   hasConfiguredVapid = true;
 };
 
@@ -29,7 +29,7 @@ export const sendPushMessage = async (
   ensureVapidConfigured();
 
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       {
         endpoint: target.endpoint,
         keys: { p256dh: target.p256dhKey, auth: target.authKey },
