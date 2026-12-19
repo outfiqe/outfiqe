@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { type ReactNode, useState } from "react";
 
+import { AccountSetupGuard } from "@/features/account-setup/components/AccountSetupGuard";
 import { AnalyticsIdentity, CookieConsentBanner } from "@/features/analytics";
 import { AccountSuspensionSocketListener, AuthProvider } from "@/features/auth";
 import { GamificationSocketListener } from "@/features/creator-dashboard/progress/components/GamificationSocketListener";
@@ -66,6 +67,7 @@ export const Providers = ({ children }: { children: ReactNode }) => {
           <GamificationSocketListener />
           <AccountSuspensionSocketListener />
           <AnalyticsIdentity />
+          <AccountSetupGuard />
           <DeferredMount>
             <AgreementPrompt />
             <CookieConsentBanner />

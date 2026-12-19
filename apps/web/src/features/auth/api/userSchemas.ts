@@ -14,6 +14,7 @@ export const customerUserSchema = z.object({
   creatorStatus: creatorStatusSchema,
   hasPassword: z.boolean(),
   hasCrmAccess: z.boolean().optional(),
+  accountSetupRequired: z.boolean().optional(),
 });
 
 export const brandUserSchema = z.object({
@@ -62,5 +63,6 @@ export const toUserSession = (
     brandId: "brandId" in user ? user.brandId : undefined,
     hasPassword: "hasPassword" in user ? user.hasPassword : true,
     hasCrmAccess: user.hasCrmAccess ?? false,
+    accountSetupRequired: "accountSetupRequired" in user && user.accountSetupRequired === true,
   };
 };

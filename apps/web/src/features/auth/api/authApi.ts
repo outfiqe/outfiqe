@@ -29,6 +29,11 @@ export type RegisterResponse = z.infer<typeof registerResponseSchema>;
 export type LoginResponse = { accessToken: string; user: UserSession };
 export type SessionResponse = { accessToken: string; user: UserSession };
 export type { BrandInviteInfo };
+export type AccountSetupInput = {
+  name: string;
+  handle: string;
+  acceptedPolicyVersionIds: string[];
+};
 export type MessageResponse = { message: string };
 
 type LoginApiResponse = z.infer<typeof loginResponseSchema>;
@@ -73,6 +78,12 @@ export const authApi = {
   async getCurrentUser(): Promise<UserSession> {
     const res = await apiClient.get<CurrentUser>("/auth/me");
     return toUserSession(currentUserSchema.parse(res.data));
+  },
+
+  async completeAccountSetup(input: AccountSetupInput): Promise<SessionResponse> {
+    const res = await apiClient.post<unknown>("/auth/account-setup", input);
+    const { accessToken, user } = sessionResponseSchema.parse(res.data);
+    return { accessToken, user: toUserSession(user) };
   },
 
   async forgotPassword(input: ForgotPasswordInput): Promise<MessageResponse> {

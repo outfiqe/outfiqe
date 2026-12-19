@@ -65,6 +65,27 @@ describe("toUserSession", () => {
     expect(toUserSession(user).phone).toBe("9828282824");
   });
 
+  it("carries accountSetupRequired through for a customer and defaults it to false", () => {
+    const customer = {
+      id: "user-1",
+      name: "Sita Rai",
+      handle: "sita_rai",
+      email: "sita@outfiqe.test",
+      phone: null,
+      avatarUrl: null,
+      role: UserRole.CUSTOMER,
+      isCreator: false,
+      creatorStatus: "NONE",
+      hasPassword: false,
+    };
+
+    expect(
+      toUserSession(customerUserSchema.parse({ ...customer, accountSetupRequired: true }))
+        .accountSetupRequired,
+    ).toBe(true);
+    expect(toUserSession(customerUserSchema.parse(customer)).accountSetupRequired).toBe(false);
+  });
+
   it("carries hasCrmAccess through for a brand user who has a CRM membership", () => {
     const user = brandUserSchema.parse({
       id: "brand-user-1",

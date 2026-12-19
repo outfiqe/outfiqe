@@ -20,7 +20,7 @@ const PATHS_WITHOUT_PROMPT = ["/legal", "/auth"];
 export const AgreementPrompt = () => {
   const pathname = usePathname();
   const checkboxId = useId();
-  const { isAuthenticated, isBrandOwner } = useAuth();
+  const { isAuthenticated, isBrandOwner, state } = useAuth();
   const { data: status } = useAgreementStatus();
   const acceptPolicies = useAcceptPolicies();
   const [gatedDocuments, setGatedDocuments] = useState<PendingPolicyDocument[]>([]);
@@ -41,6 +41,7 @@ export const AgreementPrompt = () => {
   const isOnComplianceBrandStep = pathname === COMPLIANCE_PATH && ownDocuments.length === 0;
   const isOpen =
     isAuthenticated &&
+    state.user?.accountSetupRequired !== true &&
     !isDismissed &&
     pendingDocuments.length > 0 &&
     !isOnComplianceBrandStep &&

@@ -92,6 +92,8 @@ Files:
 
 ## Funnel
 
+A Google/Facebook sign-up lands on `/welcome` (`features/account-setup`) before anything else: `getDefaultRouteForUser` returns it while `user.accountSetupRequired` is set.
+
 **User-facing:** a visitor logs in, registers, or (via a brand invite link) registers as a brand;
 a returning visitor can request a password reset or resend a verification email. A signed-in
 visitor can change their password from Account Settings → Security (`ChangePasswordCard`) — this

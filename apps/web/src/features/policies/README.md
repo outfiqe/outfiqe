@@ -38,6 +38,8 @@ agreement handler → `useAcceptPolicies` → `POST /api/policies/me/acceptances
 
 ## Non-obvious rationale
 
+- `AgreementPrompt` stays closed while `accountSetupRequired` is set: the `/welcome` setup step (`features/account-setup`) collects the same acceptance, and the soft prompt would stack on top of it.
+
 - A version `body` is rendered as headings, bullet lists and paragraphs of plain text. No HTML from
   the body is ever interpreted.
 - The current-version read returns `current`, `none` (the API says nothing is published, so the

@@ -23,6 +23,9 @@ export enum AuthErrorCode {
   ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED",
   ACCOUNT_CLOSED = "ACCOUNT_CLOSED",
   AGREEMENT_REQUIRED = "AGREEMENT_REQUIRED",
+  ACCOUNT_SETUP_REQUIRED = "ACCOUNT_SETUP_REQUIRED",
+  ACCOUNT_SETUP_ALREADY_COMPLETE = "ACCOUNT_SETUP_ALREADY_COMPLETE",
+  HANDLE_TAKEN = "HANDLE_TAKEN",
 }
 
 const MESSAGES: Record<AuthErrorCode, string> = {
@@ -58,6 +61,9 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   [AuthErrorCode.ACCOUNT_CLOSED]:
     "This account has been closed. If you closed it recently, use the reopen button in the email we sent you.",
   [AuthErrorCode.AGREEMENT_REQUIRED]: "Please accept the latest agreements to continue.",
+  [AuthErrorCode.ACCOUNT_SETUP_REQUIRED]: "Please finish setting up your account to continue.",
+  [AuthErrorCode.ACCOUNT_SETUP_ALREADY_COMPLETE]: "Your account is already set up.",
+  [AuthErrorCode.HANDLE_TAKEN]: "That username is already taken.",
 };
 
 const isKnownAuthErrorCode = (code: string): code is AuthErrorCode => {
