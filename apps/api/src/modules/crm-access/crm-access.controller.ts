@@ -151,13 +151,19 @@ export const crmAccessController = {
   async getOrganization(_req: Request, res: Response) {
     const organization = getResolvedOrganization(res);
     const membership = getCrmMembership(res);
-    const [pendingOwnershipTransfer, advancedFeaturesEnabled, features, activeImpersonation] =
-      await Promise.all([
-        crmAccessService.getPendingOwnershipTransfer(organization.id),
-        crmBillingService.resolveAdvancedFeaturesForOrganization(organization),
-        platformFeaturesService.featureMap(organization.id),
-        platformImpersonationService.findActiveForOrganization(organization.id),
-      ]);
+    const [
+      pendingOwnershipTransfer,
+      advancedFeaturesEnabled,
+      features,
+      activeImpersonation,
+      awaitingBrandOwner,
+    ] = await Promise.all([
+      crmAccessService.getPendingOwnershipTransfer(organization.id),
+      crmBillingService.resolveAdvancedFeaturesForOrganization(organization),
+      platformFeaturesService.featureMap(organization.id),
+      platformImpersonationService.findActiveForOrganization(organization.id),
+      crmAccessService.isOrganizationAwaitingBrandOwner(organization),
+    ]);
     sendSuccess(
       res,
       toOrganizationWithViewerContext(
@@ -168,6 +174,7 @@ export const crmAccessController = {
         features,
         activeImpersonation,
         requireAuthPrincipal(res).impersonation !== undefined,
+        awaitingBrandOwner,
       ),
       "CRM organization.",
     );

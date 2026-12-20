@@ -19,6 +19,7 @@ import {
   deriveOwnerHandoff,
   extractSubdomain,
   findUnselectablePermissionKeys,
+  isAwaitingBrandOwner,
   resolveSeatLimit,
   resolveTenantHostname,
   toInviteSummary,
@@ -297,6 +298,7 @@ describe("toOrganizationWithViewerContext", () => {
       { advancedReports: true },
       null,
       false,
+      false,
     );
 
     expect(result.viewerIsSuperAdmin).toBe(true);
@@ -307,6 +309,7 @@ describe("toOrganizationWithViewerContext", () => {
     expect(result.pendingOwnershipTransfer).toBeNull();
     expect(result.activeImpersonation).toBeNull();
     expect(result.viewerIsImpersonating).toBe(false);
+    expect(result.isAwaitingBrandOwner).toBe(false);
   });
 
   it("does not mark a non-owning membership as super admin and carries impersonation context", () => {
@@ -318,6 +321,7 @@ describe("toOrganizationWithViewerContext", () => {
       false,
       {},
       { byName: "Staff Member", since, targetUserName: "Tenant Person" },
+      false,
       false,
     );
 
@@ -339,6 +343,7 @@ describe("toOrganizationWithViewerContext", () => {
       {},
       { byName: "Staff Member", since, targetUserName: "Tenant Person" },
       true,
+      false,
     );
 
     expect(result.viewerIsImpersonating).toBe(true);
@@ -538,5 +543,27 @@ describe("deriveOwnerHandoff", () => {
       expiresAt: null,
       ownerName: "Brand Owner",
     });
+  });
+});
+
+describe("isAwaitingBrandOwner", () => {
+  it("is true for a brand-linked workspace headed by a platform admin account", () => {
+    expect(isAwaitingBrandOwner({ linkedBrandId: "brand-1", headUserRole: UserRole.ADMIN })).toBe(
+      true,
+    );
+  });
+
+  it("is false once the head is the brand owner", () => {
+    expect(
+      isAwaitingBrandOwner({ linkedBrandId: "brand-1", headUserRole: UserRole.BRAND_OWNER }),
+    ).toBe(false);
+  });
+
+  it("is false for a workspace that is not linked to a brand", () => {
+    expect(isAwaitingBrandOwner({ linkedBrandId: null, headUserRole: UserRole.ADMIN })).toBe(false);
+  });
+
+  it("is false when the workspace has no head yet", () => {
+    expect(isAwaitingBrandOwner({ linkedBrandId: "brand-1", headUserRole: null })).toBe(false);
   });
 });

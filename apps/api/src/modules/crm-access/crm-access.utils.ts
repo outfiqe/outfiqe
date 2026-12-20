@@ -45,6 +45,14 @@ export const resolveSeatLimit = (
   return BRAND_WORKSPACE_FREE_SEAT_LIMIT;
 };
 
+export const isAwaitingBrandOwner = ({
+  linkedBrandId,
+  headUserRole,
+}: {
+  linkedBrandId: string | null;
+  headUserRole: UserRole | null;
+}): boolean => linkedBrandId !== null && headUserRole === UserRole.ADMIN;
+
 export const toOrganizationWithViewerContext = (
   organization: OrganizationRecord,
   viewerMembership: MembershipWithRole,
@@ -53,6 +61,7 @@ export const toOrganizationWithViewerContext = (
   features: Record<string, boolean>,
   activeImpersonation: { byName: string | null; since: Date; targetUserName: string | null } | null,
   viewerIsImpersonating: boolean,
+  awaitingBrandOwner: boolean,
 ): OrganizationWithViewerContext => ({
   ...organization,
   viewerIsSuperAdmin: organization.superAdminMembershipId === viewerMembership.id,
@@ -63,6 +72,7 @@ export const toOrganizationWithViewerContext = (
   features,
   activeImpersonation,
   viewerIsImpersonating,
+  isAwaitingBrandOwner: awaitingBrandOwner,
 });
 
 export const toPendingOwnershipTransferSummary = (
@@ -189,7 +199,7 @@ export const deriveOwnerHandoff = ({
   latestTransfer: LatestOwnershipTransferState | null;
   now: Date;
 }): OwnerHandoff | null => {
-  if (!linkedBrandId || headUserRole !== UserRole.ADMIN) return null;
+  if (!isAwaitingBrandOwner({ linkedBrandId, headUserRole })) return null;
   if (!latestTransfer) {
     return { status: OWNER_HANDOFF_STATUS.NO_OWNER_INVITED, expiresAt: null, ownerName: null };
   }
