@@ -456,6 +456,7 @@ export default defineConfig({
         "src/features/brand-compliance/schemas/verification.schema.ts",
         "src/features/brand-compliance/utils/needsComplianceAttention.ts",
         "src/features/brand-compliance/components/BrandComplianceView.tsx",
+        "src/features/brand-compliance/components/SellingStatusSection.tsx",
         "src/features/brand-dashboard/products/schemas/productDisclosure.schema.ts",
         "src/features/product-detail/components/ProductInformation.tsx",
         "src/features/orders/components/OrderReceiptView.tsx",

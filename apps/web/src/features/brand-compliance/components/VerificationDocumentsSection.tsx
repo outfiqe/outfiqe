@@ -71,7 +71,10 @@ export const VerificationDocumentsSection = ({
   };
 
   return (
-    <ComplianceSection title="Supporting documents">
+    <ComplianceSection
+      title="Supporting documents"
+      description={`Registration and tax papers that back up your details. PDF or image, up to ${DOCUMENT_MAX_SIZE_MB} MB each.`}
+    >
       {errorMessage && <FormBanner>{errorMessage}</FormBanner>}
       {documents.length === 0 ? (
         <p className="text-sm text-muted-foreground">No documents uploaded yet.</p>
@@ -123,28 +126,30 @@ export const VerificationDocumentsSection = ({
         </p>
       )}
       {canUpload && (
-        <div className="mt-4">
-          <Label htmlFor={kindId}>Document type</Label>
-          <Select id={kindId} value={kind} onChange={selectDocumentKind}>
-            {DOCUMENT_KINDS.map((documentKind) => (
-              <option key={documentKind} value={documentKind}>
-                {DOCUMENT_KIND_LABELS[documentKind]}
-              </option>
-            ))}
-          </Select>
-          <Label htmlFor={fileId} className="mt-3 block">
-            File (PDF or image, up to {DOCUMENT_MAX_SIZE_MB} MB)
-          </Label>
-          <input
-            id={fileId}
-            type="file"
-            accept={DOCUMENT_ACCEPT_ATTRIBUTE}
-            disabled={uploadDocument.isPending}
-            onChange={uploadSelectedFile}
-            className="mt-1.5 block w-full text-sm text-muted-foreground"
-          />
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor={kindId}>Document type</Label>
+            <Select id={kindId} value={kind} onChange={selectDocumentKind}>
+              {DOCUMENT_KINDS.map((documentKind) => (
+                <option key={documentKind} value={documentKind}>
+                  {DOCUMENT_KIND_LABELS[documentKind]}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor={fileId}>File</Label>
+            <input
+              id={fileId}
+              type="file"
+              accept={DOCUMENT_ACCEPT_ATTRIBUTE}
+              disabled={uploadDocument.isPending}
+              onChange={uploadSelectedFile}
+              className="mt-1.5 block w-full text-sm text-muted-foreground file:mr-3 file:rounded-full file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted/80"
+            />
+          </div>
           {uploadDocument.isPending && (
-            <p role="status" className="mt-1.5 text-xs text-muted-foreground">
+            <p role="status" className="text-xs text-muted-foreground sm:col-span-2">
               Uploading…
             </p>
           )}

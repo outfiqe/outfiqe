@@ -13,7 +13,7 @@ const DashboardCompliancePage = async () => {
   if (user.role !== UserRole.BRAND_OWNER) redirect("/profile");
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-3xl">
       <h1 className="font-display text-2xl font-bold text-foreground">Compliance</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">
         Your business details, agreement and selling status.

@@ -15,13 +15,19 @@ the seller agreement, and commission and settlement terms.
 
 ## Funnel
 
-**User-facing:** the owner reads the selling status, sends business details, uploads documents and
-accepts the seller agreement with their name and role.
+**User-facing:** the owner reads the selling status card, which lists the steps still open; each step
+links down to the section that finishes it. They send business details (grouped into business,
+representative and customer-facing fields), upload documents and accept the seller agreement with
+their name and role.
 
 **Technical:** page → `BrandComplianceView` → hooks → API client → `/api/brand-compliance/me`; the
 seller agreement is accepted through `/api/policies/me/acceptances`.
 
 ## Non-obvious rationale
+
+- Selling status is read-only: Outfiqe derives it from the account and the open steps, so the card
+  says there is nothing to switch on. While selling requirements are off (`selling.isEnforced`), open
+  steps are shown as not required yet instead of as blockers.
 
 - Verified details and documents are locked by the API; the form reflects that and keeps the
   contact, complaint and return term fields editable.

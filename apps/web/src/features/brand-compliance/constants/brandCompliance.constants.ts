@@ -7,6 +7,14 @@ import type {
 } from "@outfiqe/types";
 
 export const COMPLIANCE_PATH = "/compliance";
+
+export const COMPLIANCE_SECTION_ANCHOR = {
+  BUSINESS_DETAILS: "business-details",
+  SELLER_AGREEMENT: "seller-agreement",
+} as const;
+
+type ComplianceSectionAnchor =
+  (typeof COMPLIANCE_SECTION_ANCHOR)[keyof typeof COMPLIANCE_SECTION_ANCHOR];
 export const BRAND_COMPLIANCE_QUERY_ROOT = "brand-compliance";
 
 export const BUSINESS_TYPE_LABELS: Record<BrandBusinessType, string> = {
@@ -36,6 +44,25 @@ export const REQUIREMENT_LABELS: Record<BrandOutstandingRequirement, string> = {
   VERIFICATION_AWAITING_REVIEW: "Your business details are awaiting review",
   VERIFICATION_REJECTED: "Update your business details and send them again",
   SELLER_AGREEMENT_NOT_ACCEPTED: "Accept the seller agreement",
+};
+
+export const REQUIREMENT_SECTION_ANCHORS: Record<
+  BrandOutstandingRequirement,
+  ComplianceSectionAnchor
+> = {
+  VERIFICATION_NOT_SUBMITTED: COMPLIANCE_SECTION_ANCHOR.BUSINESS_DETAILS,
+  VERIFICATION_AWAITING_REVIEW: COMPLIANCE_SECTION_ANCHOR.BUSINESS_DETAILS,
+  VERIFICATION_REJECTED: COMPLIANCE_SECTION_ANCHOR.BUSINESS_DETAILS,
+  SELLER_AGREEMENT_NOT_ACCEPTED: COMPLIANCE_SECTION_ANCHOR.SELLER_AGREEMENT,
+};
+
+export const VERIFICATION_STATUS_BADGE_TONES: Record<
+  BrandVerificationStatus,
+  "neutral" | "success" | "negative"
+> = {
+  SUBMITTED: "neutral",
+  VERIFIED: "success",
+  REJECTED: "negative",
 };
 
 export const SELLING_BLOCKER_LABELS: Record<BrandSellingBlocker, string> = {
