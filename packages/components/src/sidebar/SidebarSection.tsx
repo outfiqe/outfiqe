@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 
 import { cx } from "./cx";
 import { SidebarNavItemView } from "./SidebarNavItemView";
-import { cardClass, navListClass, sectionHeadingClass, sidebarScrollClass } from "./styles";
+import { cardClass, navListClass, sectionHeadingClass } from "./styles";
 import type { SidebarNavigationAdapter, SidebarNavSection } from "./types";
 import type { ExpandedGroups } from "./useExpandedGroups";
 
@@ -22,20 +22,13 @@ export const SidebarSection = ({
   const headingId = label ? `${id}-heading` : undefined;
 
   return (
-    <div className={cx(cardClass, "flex min-h-0 flex-1 flex-col gap-1")}>
+    <div className={cx(cardClass, "flex shrink-0 flex-col gap-1")}>
       {label && !collapsed && (
         <h3 id={headingId} className={cx(sectionHeadingClass, "shrink-0")}>
           {label}
         </h3>
       )}
-      <ul
-        aria-labelledby={headingId}
-        className={cx(
-          navListClass,
-          "min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-1.5",
-          sidebarScrollClass,
-        )}
-      >
+      <ul aria-labelledby={headingId} className={navListClass}>
         {items.map((navItem) => (
           <SidebarNavItemView
             key={navItem.id}
