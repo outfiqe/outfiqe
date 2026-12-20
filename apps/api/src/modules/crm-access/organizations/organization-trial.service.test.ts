@@ -75,6 +75,7 @@ const organizationListItem: OrganizationListItem = {
   ownerName: "Owner",
   subscriptionStatus: null,
   lastCrmActivityAt: null,
+  ownerHandoff: null,
 };
 
 beforeEach(() => {

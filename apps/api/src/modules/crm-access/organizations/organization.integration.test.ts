@@ -147,6 +147,62 @@ describe("POST /api/crm/organizations", () => {
     expect(response.status).toBe(403);
   });
 
+  it("refuses a brand's workspace created without the brand owner and creates nothing", async () => {
+    const staff = await createPlatformStaffUser("Ownerless Onboarder");
+    const brand = await createBrand("Ownerless Request Co");
+    await createBrandOwner(brand.id);
+    const subdomain = `ownerless-${randomUUID().slice(0, 8)}`;
+
+    const response = await request(testApp)
+      .post("/api/crm/organizations")
+      .set("Authorization", authHeaderFor(staff.id))
+      .send({ name: brand.name, subdomain, linkedBrandId: brand.id });
+
+    expect(response.status).toBe(422);
+    expect(await prisma.organization.findUnique({ where: { subdomain } })).toBeNull();
+  });
+
+  it("refuses the creating staff member as the owner of a brand's workspace", async () => {
+    const staff = await createPlatformStaffUser("Self Owner Onboarder");
+    const brand = await createBrand("Self Owner Co");
+    await createBrandOwner(brand.id);
+    const subdomain = `selfowner-${randomUUID().slice(0, 8)}`;
+
+    const response = await request(testApp)
+      .post("/api/crm/organizations")
+      .set("Authorization", authHeaderFor(staff.id))
+      .send({
+        name: brand.name,
+        subdomain,
+        linkedBrandId: brand.id,
+        targetOwnerUserId: staff.id,
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe("TARGET_OWNER_NOT_ELIGIBLE");
+    expect(await prisma.organization.findUnique({ where: { subdomain } })).toBeNull();
+  });
+
+  it("refuses a brand with no owner account", async () => {
+    const staff = await createPlatformStaffUser("Orphan Brand Onboarder");
+    const brand = await createBrand("Orphan Brand Co");
+    const otherOwner = await createBrandOwner((await createBrand("Someone Else Co")).id);
+    const subdomain = `orphan-${randomUUID().slice(0, 8)}`;
+
+    const response = await request(testApp)
+      .post("/api/crm/organizations")
+      .set("Authorization", authHeaderFor(staff.id))
+      .send({
+        name: brand.name,
+        subdomain,
+        linkedBrandId: brand.id,
+        targetOwnerUserId: otherOwner.id,
+      });
+
+    expect(response.status).toBe(422);
+    expect(await prisma.organization.findUnique({ where: { subdomain } })).toBeNull();
+  });
+
   it("hands off ownership to the target owner instead of the creating staff member", async () => {
     const staff = await createPlatformStaffUser("Concierge Onboarder");
     const brand = await createBrand("Kastha Apparel");

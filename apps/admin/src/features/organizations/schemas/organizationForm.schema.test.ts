@@ -20,6 +20,10 @@ describe("organizationFormSchema", () => {
     );
   });
 
+  it("requires a business even when the subdomain is valid", () => {
+    expect(messagesFor({ brand: null, subdomain: "acme-nepal" })).toEqual(["Choose a business."]);
+  });
+
   it("rejects uppercase letters, spaces and edge hyphens", () => {
     const expected =
       "Use lowercase letters, numbers and hyphens, without a hyphen at the start or end.";

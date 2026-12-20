@@ -45,6 +45,10 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   plus the owner emails), `organization-trial.repository.ts` (the conditional updates and the seat
   trim transaction), `organization-trial.jobs.ts` (`runCrmTrialExpirySweep`) and
   `organization-trial.errors.ts`.
+- `organizations/organization-handoff.*` — sending a workspace that is still headed by Outfiqe
+  staff to its brand's owner: `organization-handoff.service.ts` (`sendWorkspaceToBrandOwner`) and
+  `organization-handoff.repository.ts` (the Admin role lookup, and one transaction that activates
+  the owner's Admin membership and revokes live transfer requests).
 - `roles/` — `role.service.ts` (custom roles: create/update/delete and the permission catalog) and
   `role.repository.ts`. `GET /crm/permissions` lists only `SELECTABLE_ROLE_PERMISSION_KEYS`, filtered
   in the query: the `permissions` table also holds the platform catalog (`seed-crm.ts` writes both),
@@ -180,6 +184,28 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   `.ended`, old and new values in the metadata). They are not written to the brand activity log,
   whose insert requires the actor to hold a brand membership and an Outfiqe admin does not.
   Only brand workspaces (`linkedBrandId` set, not the platform organization) can be given a trial.
+- **A brand's workspace is always created for the brand's owner.** `createOrganization` refuses a
+  `linkedBrandId` without a `targetOwnerUserId` (`createOrganizationSchema` rejects it with a 422,
+  the service re-checks and answers `BRAND_OWNER_REQUIRED`, or `BRAND_HAS_NO_OWNER` when the brand
+  has no owner account) and always checks the target is that brand's owner, so an Outfiqe admin can
+  no longer end up as the permanent head of a brand's workspace by creating it for themselves.
+- **Stuck hand-offs are visible and resendable.** Every item of `GET /crm/organizations` carries
+  `ownerHandoff`: `null` unless the workspace is brand-linked and its head membership belongs to an
+  `ADMIN` account; otherwise `NO_OWNER_INVITED` (no transfer request ever), `AWAITING_OWNER` (the
+  latest request is live; carries `expiresAt` and the recipient's name) or `HANDOFF_EXPIRED` (the
+  latest request expired, was declined or was revoked). `deriveOwnerHandoff` in `crm-access.utils.ts`
+  is the one rule; the repository reads only each workspace's latest request in the list query
+  (indexed on `organization_id`), so there are no per-row queries. Only the latest request matters
+  because a new one can't be created while another is live. The status values live in
+  `OWNER_HANDOFF_STATUS` in `@outfiqe/utils` so `apps/admin` shares them.
+  `POST /crm/organizations/:organizationId/owner-handoff` (`platform:organizations:manage`, rate
+  limited, audited as `workspace-owner-handoff.sent`) resends it: 409 `OWNER_HANDOFF_NOT_NEEDED` when
+  the workspace isn't in that state, 409 `BRAND_HAS_NO_OWNER` when the brand has no owner. It
+  activates (or creates, or reactivates) the owner's Admin membership and revokes any live request in
+  one transaction, then calls `createOwnershipTransfer` (which emails the owner). Those two steps are
+  not one transaction because the transfer service reads through its own client; if the second fails
+  the workspace is left with no live request, which shows as `HANDOFF_EXPIRED` and can simply be
+  resent.
 - **One trial per workspace, enforced by a conditional update rather than a read then a write.**
   The grant is `updateMany where trialEndsAt IS NULL AND no subscription`, so two admins clicking at
   once cannot both win: one gets 200, the other a 409 (`TRIAL_ALREADY_GIVEN`, or

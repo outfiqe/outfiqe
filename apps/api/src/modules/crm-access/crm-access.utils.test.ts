@@ -1,8 +1,10 @@
+import { OWNER_HANDOFF_STATUS } from "@outfiqe/utils";
 import { describe, expect, it } from "vitest";
 
 import { MembershipStatus, UserRole } from "#generated/prisma/enums.js";
 
 import type {
+  LatestOwnershipTransferState,
   MembershipJoinRow,
   MembershipWithRole,
   MyWorkspaceJoinRow,
@@ -14,6 +16,7 @@ import {
   buildOrganizationAdminUrl,
   canAccountRoleJoinByInvite,
   canDeleteRole,
+  deriveOwnerHandoff,
   extractSubdomain,
   findUnselectablePermissionKeys,
   resolveSeatLimit,
@@ -473,5 +476,67 @@ describe("resolveSeatLimit", () => {
     expect(
       resolveSeatLimit({ ...platformStaffOrganization, ...runningTrial, trialStaffSeats: 5 }, null),
     ).toBeNull();
+  });
+});
+
+describe("deriveOwnerHandoff", () => {
+  const now = new Date("2026-12-19T00:00:00Z");
+  const liveTransfer: LatestOwnershipTransferState = {
+    acceptedAt: null,
+    declinedAt: null,
+    revokedAt: null,
+    expiresAt: new Date(now.getTime() + AN_HOUR_MS),
+    recipientName: "Brand Owner",
+  };
+  const stuckBrandWorkspace = {
+    linkedBrandId: "brand-1",
+    headUserRole: UserRole.ADMIN,
+    latestTransfer: null,
+    now,
+  };
+
+  it("needs no hand-off when the workspace is not linked to a brand", () => {
+    expect(deriveOwnerHandoff({ ...stuckBrandWorkspace, linkedBrandId: null })).toBeNull();
+  });
+
+  it.each([UserRole.BRAND_OWNER, UserRole.TENANT_STAFF, UserRole.CUSTOMER, null])(
+    "needs no hand-off when the workspace head is %s",
+    (headUserRole) => {
+      expect(deriveOwnerHandoff({ ...stuckBrandWorkspace, headUserRole })).toBeNull();
+    },
+  );
+
+  it("reports no owner invited when no transfer was ever sent", () => {
+    expect(deriveOwnerHandoff(stuckBrandWorkspace)).toEqual({
+      status: OWNER_HANDOFF_STATUS.NO_OWNER_INVITED,
+      expiresAt: null,
+      ownerName: null,
+    });
+  });
+
+  it("reports awaiting owner for a live transfer", () => {
+    expect(deriveOwnerHandoff({ ...stuckBrandWorkspace, latestTransfer: liveTransfer })).toEqual({
+      status: OWNER_HANDOFF_STATUS.AWAITING_OWNER,
+      expiresAt: liveTransfer.expiresAt,
+      ownerName: "Brand Owner",
+    });
+  });
+
+  it.each([
+    ["expired", { expiresAt: new Date(now.getTime() - 1) }],
+    ["expiring right now", { expiresAt: now }],
+    ["declined", { declinedAt: now }],
+    ["revoked", { revokedAt: now }],
+  ])("reports hand-off expired for a transfer that is %s", (_label, change) => {
+    expect(
+      deriveOwnerHandoff({
+        ...stuckBrandWorkspace,
+        latestTransfer: { ...liveTransfer, ...change },
+      }),
+    ).toEqual({
+      status: OWNER_HANDOFF_STATUS.HANDOFF_EXPIRED,
+      expiresAt: null,
+      ownerName: "Brand Owner",
+    });
   });
 });

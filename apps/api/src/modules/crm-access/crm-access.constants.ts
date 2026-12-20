@@ -243,6 +243,9 @@ export const CRM_ROLE_RATE_LIMIT_MAX_REQUESTS = 40;
 export const CRM_TRIAL_RATE_LIMIT_WINDOW_MS = millisecondsInHour;
 export const CRM_TRIAL_RATE_LIMIT_MAX_REQUESTS = 30;
 
+export const CRM_OWNER_HANDOFF_RATE_LIMIT_WINDOW_MS = millisecondsInHour;
+export const CRM_OWNER_HANDOFF_RATE_LIMIT_MAX_REQUESTS = 30;
+
 export const TRIAL_EXPIRY_SWEEP_INTERVAL_MS = millisecondsInHour;
 export const TRIAL_EXPIRY_SWEEP_BATCH_SIZE = 50;
 

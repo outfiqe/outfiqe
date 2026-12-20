@@ -226,6 +226,7 @@ describe("TenantMetricsDetailPage", () => {
       ownerName: "Sita Rai",
       subscriptionStatus: null,
       lastCrmActivityAt: null,
+      ownerHandoff: null,
     };
 
     const serveTenant = (overrides: Record<string, unknown>) =>

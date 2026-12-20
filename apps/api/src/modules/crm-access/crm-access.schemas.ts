@@ -24,16 +24,21 @@ export const listOrganizationsQuerySchema = z.object({
     .default(DEFAULT_ORGANIZATION_PAGE_SIZE),
 });
 
-export const createOrganizationSchema = z.object({
-  name: z.string().min(2).max(100),
-  subdomain: z
-    .string()
-    .min(1)
-    .max(63)
-    .regex(SUBDOMAIN_REGEX, "Subdomain must be lowercase letters, numbers, and hyphens only."),
-  targetOwnerUserId: z.uuid().optional(),
-  linkedBrandId: z.uuid().optional(),
-});
+export const createOrganizationSchema = z
+  .object({
+    name: z.string().min(2).max(100),
+    subdomain: z
+      .string()
+      .min(1)
+      .max(63)
+      .regex(SUBDOMAIN_REGEX, "Subdomain must be lowercase letters, numbers, and hyphens only."),
+    targetOwnerUserId: z.uuid().optional(),
+    linkedBrandId: z.uuid().optional(),
+  })
+  .refine((body) => body.linkedBrandId === undefined || body.targetOwnerUserId !== undefined, {
+    message: "A brand's workspace needs the brand owner as its owner.",
+    path: ["targetOwnerUserId"],
+  });
 
 export const organizationIdParamsSchema = z.object({
   organizationId: z.uuid(),

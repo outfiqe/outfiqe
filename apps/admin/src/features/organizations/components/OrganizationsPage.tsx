@@ -17,12 +17,17 @@ import { useForm } from "react-hook-form";
 
 import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
+import { ApiClientError } from "@/lib/apiClient";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 
 import { organizationsApi } from "../api/organizationsApi";
+import {
+  BRAND_HAS_NO_OWNER_ERROR_CODE,
+  ORGANIZATIONS_QUERY_KEY,
+} from "../constants/organizations.constants";
 import {
   EMPTY_ORGANIZATION_FORM,
   organizationFormSchema,
@@ -31,7 +36,10 @@ import {
 import { BusinessOwnerField } from "./BusinessOwnerField";
 import { OrganizationCard } from "./OrganizationCard";
 
-const ORGANIZATIONS_QUERY_KEY = ["organizations"];
+const toSuggestionErrorMessage = (error: unknown): string =>
+  error instanceof ApiClientError && error.code === BRAND_HAS_NO_OWNER_ERROR_CODE
+    ? "This business has no owner account yet, so its organization can't be created. Ask the business to finish setting up their account first."
+    : getErrorMessage(error);
 
 export const OrganizationsPage = () => {
   const { canUse } = usePlatformPermissions();
@@ -53,7 +61,11 @@ export const OrganizationsPage = () => {
   const pickedBrand = form.watch("brand");
   const pickedBrandId = pickedBrand?.id ?? null;
 
-  const { data: suggestion, isFetching: isSuggesting } = useQuery({
+  const {
+    data: suggestion,
+    isFetching: isSuggesting,
+    error: suggestionError,
+  } = useQuery({
     queryKey: ["organization-suggestion", pickedBrandId],
     queryFn: () => organizationsApi.suggestFromBrand(pickedBrandId ?? ""),
     enabled: pickedBrandId !== null,
@@ -137,7 +149,7 @@ export const OrganizationsPage = () => {
             />
             <Button
               type="submit"
-              disabled={isSuggesting}
+              disabled={isSuggesting || (pickedBrandId !== null && !suggestion)}
               isLoading={create.isPending}
               className="mt-[22px]"
             >
@@ -145,6 +157,10 @@ export const OrganizationsPage = () => {
             </Button>
           </form>
         </Form>
+      )}
+
+      {pickedBrandId && suggestionError && (
+        <FormBanner className="mt-3">{toSuggestionErrorMessage(suggestionError)}</FormBanner>
       )}
 
       {suggestion && suggestion.existingOrganizationForBrand && (

@@ -1,7 +1,11 @@
 import { WORKSPACE_TRIAL_LIMITS } from "@outfiqe/utils";
 import { describe, expect, it } from "vitest";
 
-import { grantOrganizationTrialSchema, organizationIdParamsSchema } from "./crm-access.schemas.js";
+import {
+  createOrganizationSchema,
+  grantOrganizationTrialSchema,
+  organizationIdParamsSchema,
+} from "./crm-access.schemas.js";
 
 describe("grantOrganizationTrialSchema", () => {
   it("accepts a trial length and a seat count within bounds", () => {
@@ -68,5 +72,32 @@ describe("organizationIdParamsSchema", () => {
     expect(
       organizationIdParamsSchema.safeParse({ organizationId: crypto.randomUUID() }).success,
     ).toBe(true);
+  });
+});
+
+describe("createOrganizationSchema", () => {
+  const BRAND_ID = "0b5b6a36-3f1f-4f6e-9f3e-3a8c2c1d7a10";
+  const OWNER_ID = "7d0f1b64-5c8e-4b8f-8f55-2f5c1c9a4e21";
+  const workspace = { name: "Aamo Studio", subdomain: "aamo" };
+
+  it("accepts a workspace that is not linked to a brand and has no owner", () => {
+    expect(createOrganizationSchema.safeParse(workspace).success).toBe(true);
+  });
+
+  it("accepts a brand's workspace with the brand owner", () => {
+    expect(
+      createOrganizationSchema.safeParse({
+        ...workspace,
+        linkedBrandId: BRAND_ID,
+        targetOwnerUserId: OWNER_ID,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a brand's workspace without an owner", () => {
+    const result = createOrganizationSchema.safeParse({ ...workspace, linkedBrandId: BRAND_ID });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(["targetOwnerUserId"]);
   });
 });
