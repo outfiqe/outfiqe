@@ -35,7 +35,9 @@ to any one app.
   - The alphabet leaves out I, L, O and U. When typing, I and L are read as 1 and O as 0, so a
     misread code still matches.
 - `tenant/` — `extractTenantSubdomain(host, baseDomain)` / `isTenantHost(host, baseDomain)` plus
-  `TENANT_SUBDOMAIN_REGEX`/`RESERVED_TENANT_SUBDOMAINS`, the one definition of "what counts as a
+  `TENANT_SUBDOMAIN_REGEX`/`RESERVED_TENANT_SUBDOMAINS`, `buildTenantOrigin` (the address of a
+  tenant subdomain on the current protocol and port, used by web and admin to link into a
+  workspace) and `TENANT_ADMIN_PATH`, the one definition of "what counts as a
   tenant subdomain". `apps/api`'s `crm-access` module re-exports these as `extractSubdomain`/
   `SUBDOMAIN_REGEX`/`RESERVED_SUBDOMAINS` for its `resolveTenant` middleware; `apps/web`
   (`useTenantHost`) and `apps/admin` (`isOnTenantHost`) use them to only show the storefront ⇄ CRM
