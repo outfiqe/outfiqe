@@ -1,19 +1,14 @@
 import {
-  BrandRole,
   BrandTagReviewPolicy,
   TagRejectionReason,
   TagReportReason,
   TagReportSource,
   TagReportStatus,
   TagReviewStatus,
-  UserRole,
 } from "../src/generated/prisma/enums.js";
 import { prisma } from "../src/shared/db/prisma.js";
-import { slugifyHandle } from "../src/shared/utils/handle.utils.js";
-import { hashPassword } from "../src/shared/utils/password.utils.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const OWNER_PASSWORD = "demo-password-123";
 
 const POLICY_BY_INDEX: BrandTagReviewPolicy[] = [
   BrandTagReviewPolicy.OPEN,
@@ -31,30 +26,6 @@ const REJECTIONS: { reason: TagRejectionReason; note: string | null }[] = [
   { reason: TagRejectionReason.COUNTERFEIT_SUSPECTED, note: null },
   { reason: TagRejectionReason.POLICY_VIOLATION, note: "Please tag the current-season SKU." },
 ];
-
-const seedBrandOwners = async (brands: { id: string; name: string }[]) => {
-  for (const brand of brands.slice(0, 2)) {
-    const handle = slugifyHandle(`${brand.name} Owner`);
-    const email = `owner-${handle}@example.com`;
-    const owner = await prisma.user.upsert({
-      where: { email },
-      update: { role: UserRole.BRAND_OWNER },
-      create: {
-        email,
-        name: `${brand.name} Owner`,
-        handle,
-        phone: `+97798${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
-        passwordHash: await hashPassword(OWNER_PASSWORD),
-        role: UserRole.BRAND_OWNER,
-      },
-    });
-    await prisma.brandMembership.upsert({
-      where: { userId_brandId: { userId: owner.id, brandId: brand.id } },
-      update: {},
-      create: { userId: owner.id, brandId: brand.id, role: BrandRole.OWNER },
-    });
-  }
-};
 
 export async function seedTagReview() {
   const alreadyMixed = await prisma.creatorLookProduct.count({
@@ -79,8 +50,6 @@ export async function seedTagReview() {
       }),
     ),
   );
-
-  await seedBrandOwners(brands);
 
   const creators = await prisma.user.findMany({ where: { isCreator: true }, select: { id: true } });
   if (creators.length >= 2) {
