@@ -13,13 +13,32 @@ see it.
 
 ## 1. Accounts and setup
 
-| Thing you need               | How to get it                                                                                                                                                                                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A staff account              | Seeded via `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` in `apps/api/.env`, or `POST /api/auth/register/admin` if that path is open in your build. Needed for every funnel — CRM access always sits on an existing admin login.                 |
-| The seeded owner             | `pnpm --filter @outfiqe/api db:seed` grants the first `UserRole.ADMIN` account it finds the owner (SUPERADMIN) membership of the seeded platform organization. Re-run it if you bootstrapped your admin account after the first seed — it's idempotent. |
-| A second staff account       | Any other `UserRole.ADMIN` account. This is the "invitee" for the invite funnels — it must already exist, since there is no CRM signup.                                                                                                                 |
-| A seeded tenant organization | The seed also creates two demo tenant organizations (Meridian Apparel Co., Norday Studio), each linked to a demo brand, each with their own staff account. Use these for brand-scoped data (partners, customers) and for tenant-isolation checks.       |
-| The platform organization    | The seeded Outfiqe organization has **no linked brand** — use it to check the "not linked to a brand" empty states.                                                                                                                                     |
+| Thing you need               | How to get it                                                                                                                                                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A staff account              | Seeded via `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` in `apps/api/.env`, or `POST /api/auth/register/admin` if that path is open in your build. Needed for every funnel — CRM access always sits on an existing admin login.                                 |
+| The seeded owner             | `pnpm --filter @outfiqe/api db:seed` grants the first `UserRole.ADMIN` account it finds the owner (SUPERADMIN) membership of the seeded platform organization. Re-run it if you bootstrapped your admin account after the first seed — it's idempotent.                 |
+| A second staff account       | Any other `UserRole.ADMIN` account. This is the "invitee" for the invite funnels — it must already exist, since there is no CRM signup.                                                                                                                                 |
+| A seeded tenant organization | The seed creates two demo brand workspaces, Meridian Apparel Co. (linked to Kastha Studio, paid 8-seat plan) and Norday Studio (linked to Nepa Threads, free tier). Each is headed by its brand owner, and its staff are shopper accounts. See **Demo accounts** below. |
+| The platform organization    | The seeded Outfiqe organization has **no linked brand** — use it to check the "not linked to a brand" empty states.                                                                                                                                                     |
+
+### Demo accounts
+
+Every account below uses the password `demo-password-123` and exists only in local seeds (`prisma/seed.ts` refuses to run in production).
+
+| Scenario                                 | Email                                  | Account type                 | Workspaces                          |
+| ---------------------------------------- | -------------------------------------- | ---------------------------- | ----------------------------------- |
+| Outfiqe admin with full platform access  | `ops.admin@outfiqe.test`               | Outfiqe admin                | Outfiqe (Admin)                     |
+| Outfiqe admin who helps a brand          | `brand.support@outfiqe.test`           | Outfiqe admin                | Outfiqe (Member), Meridian (Viewer) |
+| Brand owner                              | `aasha.maharjan@meridianapparel.test`  | Brand owner of Kastha Studio | Meridian (head)                     |
+| Brand owner on the free tier             | `bikash.shakya@nordaystudio.test`      | Brand owner of Nepa Threads  | Norday (head)                       |
+| Brand staff, full brand access           | `bipin.karki@meridianapparel.test`     | Shopper                      | Meridian (Manager)                  |
+| Brand staff, orders only                 | `sunita.adhikari@meridianapparel.test` | Shopper                      | Meridian (Order handler)            |
+| Brand staff who is also a muse           | `nischal.rana@meridianapparel.test`    | Shopper, approved muse       | Meridian (Catalogue editor)         |
+| Staff of two brands (workspace switcher) | `prapti.basnet@nordaystudio.test`      | Shopper                      | Norday (Manager), Meridian (Viewer) |
+| Former staff (membership deactivated)    | `suraj.thapamagar@nordaystudio.test`   | Shopper                      | Norday (deactivated)                |
+| Shopper with no workspace                | `asmita.gurung@shopper.test`           | Shopper                      | none                                |
+
+A brand owner who hasn't set up a workspace yet is covered by the tag-review seed's owners (`owner-aamoowner@example.com`, `owner-boudhabasicsowner@example.com`).
 
 **Before any funnel:** run migrations and seed against your target database —
 

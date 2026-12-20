@@ -199,7 +199,7 @@ describe("AccountMenu", () => {
     expect(screen.getByRole("link", { name: "Become a muse" })).toHaveAttribute("href", "/profile");
   });
 
-  it("offers a CRM link to a tenant user who has CRM access", () => {
+  it("offers a Workspace link to a tenant user who belongs to a workspace", () => {
     const brandOwner = buildUser({ role: UserRole.BRAND_OWNER, hasCrmAccess: true });
     mockAuth({
       state: { status: AuthStatus.AUTHENTICATED, user: brandOwner, accessToken: "token" },
@@ -210,10 +210,10 @@ describe("AccountMenu", () => {
 
     render(<AccountMenu />);
 
-    expect(screen.getByRole("link", { name: "CRM" })).toHaveAttribute("href", `${ADMIN_URL}/crm`);
+    expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute("href", ADMIN_URL);
   });
 
-  it("hides the CRM link from a user without CRM access", () => {
+  it("hides the Workspace link from a user without a workspace", () => {
     const brandOwner = buildUser({ role: UserRole.BRAND_OWNER });
     mockAuth({
       state: { status: AuthStatus.AUTHENTICATED, user: brandOwner, accessToken: "token" },
@@ -223,10 +223,10 @@ describe("AccountMenu", () => {
 
     render(<AccountMenu />);
 
-    expect(screen.queryByRole("link", { name: "CRM" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Workspace" })).not.toBeInTheDocument();
   });
 
-  it("hides the CRM link when the storefront is not on a tenant host", () => {
+  it("hides the Workspace link when the storefront is not on a tenant host", () => {
     vi.mocked(useTenantHost).mockReturnValue(false);
     const brandOwner = buildUser({ role: UserRole.BRAND_OWNER, hasCrmAccess: true });
     mockAuth({
@@ -238,7 +238,7 @@ describe("AccountMenu", () => {
 
     render(<AccountMenu />);
 
-    expect(screen.queryByRole("link", { name: "CRM" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Workspace" })).not.toBeInTheDocument();
   });
 
   it("sends an admin straight to the admin app instead of the creator/business dashboard", () => {

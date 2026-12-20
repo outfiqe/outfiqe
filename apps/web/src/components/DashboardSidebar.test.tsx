@@ -145,7 +145,7 @@ describe("DashboardSidebar", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("shows a CRM entry pointing at the admin app for a brand owner with CRM access", () => {
+  it("shows a Workspace entry pointing at the admin app for a workspace member", () => {
     mockAuth({
       state: {
         status: AuthStatus.AUTHENTICATED,
@@ -157,18 +157,18 @@ describe("DashboardSidebar", () => {
 
     render(<DashboardSidebar />);
 
-    expect(screen.getByRole("link", { name: "CRM" })).toHaveAttribute("href", "/admin/crm");
+    expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute("href", "/admin");
   });
 
-  it("hides the CRM entry from a brand owner without CRM access", () => {
+  it("hides the Workspace entry from a user without a workspace", () => {
     mockAuth({ hasCrmAccess: false });
 
     render(<DashboardSidebar />);
 
-    expect(screen.queryByRole("link", { name: "CRM" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Workspace" })).not.toBeInTheDocument();
   });
 
-  it("hides the CRM entry when the storefront is not on a tenant host", () => {
+  it("hides the Workspace entry when the storefront is not on a tenant host", () => {
     vi.mocked(useTenantHost).mockReturnValue(false);
     mockAuth({
       state: {
@@ -181,7 +181,7 @@ describe("DashboardSidebar", () => {
 
     render(<DashboardSidebar />);
 
-    expect(screen.queryByRole("link", { name: "CRM" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Workspace" })).not.toBeInTheDocument();
   });
 
   it("shows Overview as the first item for a brand owner", () => {

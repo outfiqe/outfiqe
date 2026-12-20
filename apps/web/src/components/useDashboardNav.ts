@@ -164,10 +164,10 @@ const NAV_ITEMS_BUILDS_FOLLOW: ReadonlySet<SidebarNavItem> = new Set([
   ADMIN_PANEL_NAV_ITEM,
 ]);
 
-const CRM_NAV_ITEM: SidebarNavItem = {
-  id: "crm",
-  href: "/admin/crm",
-  label: "CRM",
+const WORKSPACE_NAV_ITEM: SidebarNavItem = {
+  id: "workspace",
+  href: "/admin",
+  label: "Workspace",
   icon: LayoutGrid,
 };
 
@@ -242,8 +242,8 @@ export const useDashboardNav = (): DashboardNav => {
         NAV_ITEMS_BUILDS_FOLLOW.has(navItem) ? [navItem, ...outfitBuildNavItems] : [navItem],
       )
     : roleNavItems;
-  const showCrmLink = hasCrmAccess && isOnTenantHost;
-  const navItems = showCrmLink ? [...baseNavItems, CRM_NAV_ITEM] : baseNavItems;
+  const showWorkspaceLink = hasCrmAccess && isOnTenantHost;
+  const navItems = showWorkspaceLink ? [...baseNavItems, WORKSPACE_NAV_ITEM] : baseNavItems;
 
   return {
     navItems,
