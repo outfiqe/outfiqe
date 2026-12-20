@@ -159,6 +159,29 @@ describe("resolveNotificationMessage", () => {
     expect(message).toContain("Your brand is set up.");
   });
 
+  it("tells an applicant the team has a question about their muse application", () => {
+    const message = resolveNotificationMessage(
+      buildNotification({ type: "MUSE_APPLICATION_MORE_INFO_REQUESTED" }),
+    );
+    expect(message).toBe("We have a question about your muse application. Open it to reply");
+  });
+
+  it("invites a member to apply as a muse", () => {
+    const message = resolveNotificationMessage(
+      buildNotification({ type: "MUSE_APPLICATION_INVITED" }),
+    );
+    expect(message).toBe("You're invited to apply as a muse. Open the application to get started");
+  });
+
+  it("tells a member they can now apply as a muse", () => {
+    const message = resolveNotificationMessage(
+      buildNotification({ type: "MUSE_ELIGIBILITY_REACHED" }),
+    );
+    expect(message).toBe(
+      "You can now apply to become a muse. Tag the pieces you wear and earn when people buy them",
+    );
+  });
+
   it("names the coupon awaiting approval", () => {
     const message = resolveNotificationMessage(
       buildNotification({ type: "COUPON_APPROVAL_REQUESTED", metadata: { couponCode: "SAVE10" } }),

@@ -112,7 +112,7 @@ const museFaqs = [
   {
     question: "What is a muse?",
     answer:
-      "A real person who shares outfit photos, tags the pieces and earns a commission when a look leads to a sale. Create an account, then apply from your dashboard.",
+      "A real person who shares outfit photos, tags the pieces and earns a commission when a look leads to a sale. Create an account and start posting, then apply once you reach the requirements or when we invite you.",
   },
   {
     question: "When can I withdraw my commission?",

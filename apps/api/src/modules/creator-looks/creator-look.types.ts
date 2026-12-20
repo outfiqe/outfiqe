@@ -1,9 +1,13 @@
 import type { ResponsiveImage } from "@outfiqe/types";
 
 import type {
+  BrandMemberTagAccess,
   BrandTagReviewPolicy,
+  LookCategory,
+  LookDiscoveryStatus,
   PostLayout,
   TagApprovalSource,
+  TagAuthorKind,
   TagRejectionReason,
   TagReviewStatus,
 } from "#generated/prisma/enums.js";
@@ -19,6 +23,8 @@ export type CreatorLookRecord = {
   creatorId: string;
   imageUrl: string;
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   createdAt: Date;
 };
@@ -35,6 +41,7 @@ export type TaggedProductInput = {
 export type ResolvedTagReview = {
   reviewStatus: TagReviewStatus;
   approvalSource: TagApprovalSource | null;
+  taggedAs: TagAuthorKind;
 };
 
 export type TaggedProductCreateInput = TaggedProductInput & ResolvedTagReview;
@@ -48,16 +55,34 @@ export type CreateCreatorLookInput = {
   imageAssetIds?: (string | null)[];
   caption?: string;
   layout?: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
+  discoveryHeldAt: Date | null;
+  duplicateOfLookId: string | null;
   taggedProducts: TaggedProductCreateInput[];
   hashtags: string[];
+};
+
+export type LookAuthorStanding = {
+  accountCreatedAt: Date;
+  postingRestrictedUntil: Date | null;
+  isApprovedMuse: boolean;
+};
+
+export type FindDuplicateLookInput = {
+  creatorId: string;
+  imageAssetIds: string[];
+  since: Date;
 };
 
 export type UpdateCreatorLookInput = {
   imageUrls: [string, ...string[]];
   imageAssetIds?: (string | null)[];
   caption?: string;
+  category?: LookCategory;
   taggedProducts: TaggedProductInput[];
   newTagStatuses: Map<string, ResolvedTagReview>;
+  duplicateOfLookId: string | null;
   hashtags: string[];
 };
 
@@ -72,6 +97,7 @@ export type BrandTagPolicy = {
   id: string;
   tagReviewPolicy: BrandTagReviewPolicy;
   autoApproveVerifiedBuyers: boolean;
+  memberTagAccess: BrandMemberTagAccess;
 };
 
 export type CreatorLookEditTaggedProduct = TaggedProductInput & {
@@ -92,6 +118,8 @@ export type CreatorLookEditDetail = {
   id: string;
   imageUrls: string[];
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   taggedProducts: CreatorLookEditTaggedProduct[];
 };
@@ -126,6 +154,8 @@ export type CreatorLookFeedPost = {
   image: ResponsiveImage;
   photos: ResponsiveImage[];
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus | null;
   caption: string | null;
   likeCount: number;
   commentCount: number;
@@ -216,6 +246,8 @@ export type AdminLookSummary = {
   id: string;
   imageUrl: string;
   layout: PostLayout;
+  category: LookCategory;
+  discoveryStatus: LookDiscoveryStatus;
   caption: string | null;
   creator: AdminLookCreator;
   likeCount: number;

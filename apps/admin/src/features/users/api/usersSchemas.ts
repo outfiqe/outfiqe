@@ -24,6 +24,7 @@ export const adminUserSchema = z.object({
   suspendedBy: z.string().nullable(),
   suspensionReason: z.string().nullable(),
   suspensionExpiresAt: z.string().nullable(),
+  postingRestrictedUntil: z.string().nullable().default(null),
   createdAt: z.string(),
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mswServer } from "@test/integration/msw/server";
+import { grantOnlyPlatformPermissions } from "@test/platformPermissionsMock";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -20,6 +21,8 @@ const aLook = (overrides: Partial<AdminLook> = {}): AdminLook => ({
   imageUrl: "https://cdn.test/look-1.jpg",
   layout: "PORTRAIT",
   caption: "Denim jacket fit",
+  category: "OUTFIT",
+  discoveryStatus: "ELIGIBLE",
   creator: { id: "creator-1", name: "Asha Rai", handle: "asharai", contentFlagCount: 2 },
   likeCount: 12,
   commentCount: 1,
@@ -222,5 +225,98 @@ describe("ContentBrowserPage", () => {
     await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(deletedReplyId).toBe("reply-2"));
+  });
+
+  it("filters drops by Explore visibility", async () => {
+    stubLooks([aLook()]);
+    renderPage();
+    await screen.findByText("@asharai");
+
+    let requestedStatus: string | null = null;
+    mswServer.use(
+      http.get(`${API_BASE}/creator-looks/admin`, ({ request }) => {
+        requestedStatus = new URL(request.url).searchParams.get("discoveryStatus");
+        return HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: { items: [], nextCursor: null },
+        });
+      }),
+    );
+
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Filter by Explore visibility" }),
+      "HELD_REVIEW",
+    );
+
+    await waitFor(() => expect(requestedStatus).toBe("HELD_REVIEW"));
+    expect(await screen.findByText("No drops with this visibility.")).toBeInTheDocument();
+  });
+
+  it("shows a held drop's category and status badges on the card and in its detail", async () => {
+    const heldLook = aLook({ category: "REVIEW", discoveryStatus: "HELD_REVIEW" });
+    stubLooks([heldLook]);
+    renderPage();
+
+    expect(await screen.findByText("Held: under review")).toBeInTheDocument();
+    const dialog = await openDetail(heldLook);
+    expect(within(dialog).getByText("Review")).toBeInTheDocument();
+    expect(within(dialog).getByText("Held: under review")).toBeInTheDocument();
+  });
+
+  it("hides a drop from Explore after confirming", async () => {
+    stubLooks([aLook()]);
+    let requestedBody: unknown = null;
+    mswServer.use(
+      http.patch(`${API_BASE}/creator-looks/look-1/discovery`, async ({ request }) => {
+        requestedBody = await request.json();
+        return HttpResponse.json({ success: true, message: "ok", data: null });
+      }),
+    );
+    renderPage();
+
+    const dialog = await openDetail(aLook());
+    expect(
+      within(dialog).queryByRole("button", { name: "Show in Explore" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Hide from Explore" }));
+
+    const confirm = await topmostConfirmDialog();
+    await userEvent.click(within(confirm).getByRole("button", { name: "Hide" }));
+
+    await waitFor(() => expect(requestedBody).toEqual({ discoveryStatus: "SUPPRESSED" }));
+  });
+
+  it("restores a suppressed drop to Explore after confirming", async () => {
+    const suppressedLook = aLook({ discoveryStatus: "SUPPRESSED" });
+    stubLooks([suppressedLook]);
+    let requestedBody: unknown = null;
+    mswServer.use(
+      http.patch(`${API_BASE}/creator-looks/look-1/discovery`, async ({ request }) => {
+        requestedBody = await request.json();
+        return HttpResponse.json({ success: true, message: "ok", data: null });
+      }),
+    );
+    renderPage();
+
+    const dialog = await openDetail(suppressedLook);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Show in Explore" }));
+
+    const confirm = await topmostConfirmDialog();
+    await userEvent.click(within(confirm).getByRole("button", { name: "Show" }));
+
+    await waitFor(() => expect(requestedBody).toEqual({ discoveryStatus: "ELIGIBLE" }));
+  });
+
+  it("hides the discovery actions from staff without the moderate permission", async () => {
+    grantOnlyPlatformPermissions("platform:users:manage");
+    stubLooks([aLook()]);
+    renderPage();
+
+    const dialog = await openDetail(aLook());
+
+    expect(
+      within(dialog).queryByRole("button", { name: "Hide from Explore" }),
+    ).not.toBeInTheDocument();
   });
 });

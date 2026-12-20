@@ -1,4 +1,10 @@
+import { Badge } from "@outfiqe/design-system";
 import { POST_LAYOUT_ASPECT } from "@outfiqe/utils";
+
+import {
+  LOOK_DISCOVERY_STATUS_LABEL,
+  LOOK_DISCOVERY_STATUS_TONE,
+} from "@/lib/lookDiscovery.constants";
 
 import type { AdminLook } from "../api/contentBrowserSchemas";
 
@@ -8,7 +14,7 @@ type PostGridCardProps = {
 };
 
 export const PostGridCard = ({ look, onClick }: PostGridCardProps) => {
-  const { imageUrl, layout, caption, creator } = look;
+  const { imageUrl, layout, caption, discoveryStatus, creator } = look;
 
   return (
     <div>
@@ -30,6 +36,11 @@ export const PostGridCard = ({ look, onClick }: PostGridCardProps) => {
       </button>
 
       <p className="mt-2 truncate text-xs font-medium text-foreground">@{creator.handle}</p>
+      {discoveryStatus !== "ELIGIBLE" && (
+        <Badge showDot={false} tone={LOOK_DISCOVERY_STATUS_TONE[discoveryStatus]} className="mt-1">
+          {LOOK_DISCOVERY_STATUS_LABEL[discoveryStatus]}
+        </Badge>
+      )}
       <p className="line-clamp-2 min-h-[2.25rem] text-[12.5px] leading-snug text-muted-foreground">
         {caption}
       </p>

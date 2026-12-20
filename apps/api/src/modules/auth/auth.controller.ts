@@ -10,10 +10,12 @@ import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 import { AUDIT_TARGET_TYPE } from "#modules/crm-audit/crm-audit.constants.js";
 import { crmAudit } from "#modules/crm-audit/crm-audit.service.js";
+import { policyErrors } from "#modules/policies/policy.errors.js";
 import type { AccountCreationAcceptance } from "#modules/policies/policy.types.js";
 import { toAcceptanceRequestContext } from "#modules/policies/policy.utils.js";
 
 import type {
+  AccountSetupBody,
   AdminInviteQuery,
   BrandInviteQuery,
   ChangePasswordBody,
@@ -125,6 +127,22 @@ export const authController = {
 
     clearRefreshCookie(res);
     sendSuccess(res, null, "Password updated. Please sign in with your new password.");
+  },
+
+  async completeAccountSetup(req: Request, res: Response) {
+    const principal = requireAuthPrincipal(res);
+    if (principal.impersonation) throw policyErrors.impersonationForbidden();
+
+    const { name, handle, acceptedPolicyVersionIds } = validated.body<AccountSetupBody>(res);
+    const { accessToken, user } = await authService.completeAccountSetup({
+      userId: principal.userId,
+      name,
+      handle,
+      acceptedPolicyVersionIds,
+      requestContext: toAcceptanceRequestContext(req),
+    });
+
+    sendSuccess(res, { accessToken, user }, "Your account is set up.");
   },
 
   async changePassword(req: Request, res: Response) {

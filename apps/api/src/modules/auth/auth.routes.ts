@@ -6,6 +6,8 @@ import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
 import { validate, validated } from "#middlewares/validate.js";
 
 import {
+  ACCOUNT_SETUP_RATE_LIMIT_MAX_REQUESTS,
+  ACCOUNT_SETUP_RATE_LIMIT_WINDOW_MS,
   CHANGE_PASSWORD_RATE_LIMIT_MAX_REQUESTS,
   CHANGE_PASSWORD_RATE_LIMIT_WINDOW_MS,
   FORGOT_PASSWORD_MAX_REQUESTS,
@@ -28,6 +30,7 @@ import {
 import { authController } from "./auth.controller.js";
 import type { ForgotPasswordBody, LoginBody, ResendVerificationBody } from "./auth.schemas.js";
 import {
+  accountSetupSchema,
   adminInviteQuerySchema,
   brandInviteQuerySchema,
   changePasswordSchema,
@@ -118,6 +121,14 @@ const changePasswordRateLimit = rateLimit({
   message: "Too many password change attempts. Please try again in 15 minutes.",
 });
 
+const accountSetupRateLimit = rateLimit({
+  namespace: "account-setup",
+  windowMs: ACCOUNT_SETUP_RATE_LIMIT_WINDOW_MS,
+  max: ACCOUNT_SETUP_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+  message: "Too many attempts. Please try again in 15 minutes.",
+});
+
 export const authRoutes = Router();
 
 authRoutes.post(
@@ -153,6 +164,13 @@ authRoutes.post(
   resetPasswordIpRateLimit,
   validate({ body: resetPasswordSchema }),
   authController.resetPassword,
+);
+authRoutes.post(
+  "/account-setup",
+  requireAuth,
+  accountSetupRateLimit,
+  validate({ body: accountSetupSchema }),
+  authController.completeAccountSetup,
 );
 authRoutes.post(
   "/change-password",

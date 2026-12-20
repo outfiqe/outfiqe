@@ -256,10 +256,7 @@ write when they're the same user (liking/commenting/following your own content, 
 today, but guarded anyway — a brand owner "following" their own brand). Matches the same
 self-exclusion `xp/xp.events.ts` already applies to `LOOK_LIKE_RECEIVED`/`LOOK_COMMENT_RECEIVED`.
 
-**`NEW_FOLLOWER` only fires when the followed user is an approved creator**, mirroring
-`xp/xp.events.ts`'s own `isApprovedCreator` check on the same `USER_FOLLOWED` event — duplicated
-here rather than shared, matching that module's own precedent for why this predicate stays
-module-local (see `xp/README.md`).
+**`NEW_FOLLOWER` fires when the followed user is a shopper account**, muse or member, because every shopper account now has a public profile and can post. The follower's notification links to their `/creator/:handle` profile unless they belong to a brand. `xp/xp.events.ts` keeps its own approved-creator check on the same event, since follower XP is a muse reward.
 
 **Group keys don't need to be scoped to the recipient inside the string.** The partial unique
 index is `(recipient_id, group_key) WHERE is_read = false`, so `NOTIFICATION_GROUP_KEYS.newFollower()`
@@ -367,10 +364,10 @@ organization memberships with role permissions.
 
 | Who                                                       | Types                                                                            |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Approved creators                                         | likes and comments on looks, new followers, commissions, tag results             |
+| Approved creators                                         | commissions, tag results                                                         |
 | Brand members (business accounts)                         | new orders, brand followers, product reviews, tags to review                     |
 | Approved creators and brand members                       | withdrawal updates                                                               |
-| Shoppers (creators included)                              | order updates, review requests                                                   |
+| Shoppers (creators included)                              | order updates, review requests, likes and comments on looks, new followers       |
 | Any storefront account                                    | replies to your comments, badges, level-ups, "your support request was resolved" |
 | Platform staff whose role holds the permission            | brand applications, support requests, coupon alerts                              |
 | Staff in any organization whose role holds the permission | CRM tickets, members, billing; assignments need `tasks:read` or `tickets:read`   |

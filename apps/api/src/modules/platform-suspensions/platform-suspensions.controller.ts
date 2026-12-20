@@ -52,6 +52,17 @@ export const platformSuspensionsController = {
     sendSuccess(res, null, "Ban lifted.");
   },
 
+  async clearPostingRestriction(_req: Request, res: Response) {
+    const { userId } = validated.params<TargetUserIdParam>(res);
+    const { actorUserId } = getPlatformPrincipal(res);
+
+    await platformSuspensionsService.clearPostingRestriction({
+      targetUserId: userId,
+      actorUserId,
+    });
+    sendSuccess(res, null, "Posting restriction cleared.");
+  },
+
   async suspendBrand(_req: Request, res: Response) {
     const { brandId } = validated.params<TargetBrandIdParam>(res);
     const { reason, durationHours } = validated.body<SuspendUserBody>(res);

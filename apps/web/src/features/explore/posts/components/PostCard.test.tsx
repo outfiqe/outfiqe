@@ -60,6 +60,7 @@ const aPost = (overrides: Partial<FeedPost> = {}): FeedPost =>
     imageUrl: "",
     images: [],
     layout: "PORTRAIT",
+    category: "OUTFIT",
     caption: null,
     likeCount: 0,
     commentCount: 0,

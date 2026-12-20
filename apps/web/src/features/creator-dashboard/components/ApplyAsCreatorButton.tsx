@@ -1,30 +1,20 @@
-"use client";
+import { Button, type ButtonProps } from "@outfiqe/design-system";
+import Link from "next/link";
 
-import { Button } from "@outfiqe/design-system";
+import { MUSE_APPLY_PATH } from "@/features/muse-application/constants/museApplication.constants";
 
-import { getErrorMessage } from "@/shared/lib/errorMessages";
-
-import { useApplyAsCreator } from "../hooks/useApplyAsCreator";
-
-export const ApplyAsCreatorButton = () => {
-  const apply = useApplyAsCreator();
-
-  if (apply.isSuccess) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Application submitted — we&apos;ll email you once it&apos;s reviewed.
-      </p>
-    );
-  }
-
-  return (
-    <div>
-      <Button onClick={() => apply.mutate()} isLoading={apply.isPending} disabled={apply.isPending}>
-        Apply to become a muse
-      </Button>
-      {apply.isError && (
-        <p className="mt-2 text-sm text-destructive">{getErrorMessage(apply.error)}</p>
-      )}
-    </div>
-  );
+type ApplyAsCreatorButtonProps = {
+  label?: string;
+  variant?: ButtonProps["variant"];
 };
+
+const DEFAULT_LABEL = "Apply to become a muse";
+
+export const ApplyAsCreatorButton = ({
+  label = DEFAULT_LABEL,
+  variant,
+}: ApplyAsCreatorButtonProps) => (
+  <Button asChild variant={variant}>
+    <Link href={MUSE_APPLY_PATH}>{label}</Link>
+  </Button>
+);

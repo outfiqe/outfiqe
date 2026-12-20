@@ -15,6 +15,9 @@ export const CreatorStatusGate = ({ creatorStatus, pitch }: CreatorStatusGatePro
         <p className="mt-2 text-sm text-muted-foreground">
           We&apos;re looking at your muse application. We&apos;ll email you once it&apos;s reviewed.
         </p>
+        <div className="mt-4">
+          <ApplyAsCreatorButton label="View application" variant="outline" />
+        </div>
       </div>
     );
   }
@@ -29,7 +32,11 @@ export const CreatorStatusGate = ({ creatorStatus, pitch }: CreatorStatusGatePro
         </p>
       )}
       <div className="mt-4">
-        <ApplyAsCreatorButton />
+        {creatorStatus === CreatorStatus.REJECTED ? (
+          <ApplyAsCreatorButton label="See details" variant="outline" />
+        ) : (
+          <ApplyAsCreatorButton />
+        )}
       </div>
     </div>
   );

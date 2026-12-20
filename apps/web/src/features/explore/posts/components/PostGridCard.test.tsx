@@ -26,6 +26,7 @@ const buildPost = (overrides: Partial<FeedPost> = {}): FeedPost => ({
   imageUrl: "https://cdn.test/post-1.jpg",
   images: ["https://cdn.test/post-1.jpg"],
   layout: "PORTRAIT",
+  category: "OUTFIT",
   caption: "Winter layers done right",
   likeCount: 0,
   commentCount: 0,

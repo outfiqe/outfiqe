@@ -6,7 +6,9 @@ import { CreatorStatus } from "@/features/auth/types";
 import { CreatorStatusGate } from "./CreatorStatusGate";
 
 vi.mock("./ApplyAsCreatorButton", () => ({
-  ApplyAsCreatorButton: () => <button type="button">Apply to become a muse</button>,
+  ApplyAsCreatorButton: ({ label = "Apply to become a muse" }: { label?: string }) => (
+    <button type="button">{label}</button>
+  ),
 }));
 
 describe("CreatorStatusGate", () => {
@@ -14,6 +16,7 @@ describe("CreatorStatusGate", () => {
     render(<CreatorStatusGate creatorStatus={CreatorStatus.PENDING} pitch="Earn commission." />);
 
     expect(screen.getByText("Application under review")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View application" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Apply to become a muse" }),
     ).not.toBeInTheDocument();
@@ -31,6 +34,6 @@ describe("CreatorStatusGate", () => {
     render(<CreatorStatusGate creatorStatus={CreatorStatus.REJECTED} pitch="Earn commission." />);
 
     expect(screen.getByText(/wasn't a fit/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Apply to become a muse" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See details" })).toBeInTheDocument();
   });
 });

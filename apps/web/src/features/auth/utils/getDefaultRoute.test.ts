@@ -23,4 +23,10 @@ describe("getDefaultRouteForUser", () => {
   it("sends a shopper to the overview dashboard", () => {
     expect(getDefaultRouteForUser({ role: UserRole.CUSTOMER })).toBe("/overview");
   });
+
+  it("sends a customer who still has to finish account setup to the setup page", () => {
+    expect(getDefaultRouteForUser({ role: UserRole.CUSTOMER, accountSetupRequired: true })).toBe(
+      "/welcome",
+    );
+  });
 });

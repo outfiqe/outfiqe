@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { BrandTagReviewPolicy } from "#generated/prisma/enums.js";
+import { BrandMemberTagAccess, BrandTagReviewPolicy } from "#generated/prisma/enums.js";
 import { phoneSchema } from "#lib/phone.utils.js";
 
 const CONTACT_NAME_MIN = 2;
@@ -30,6 +30,7 @@ export const updateBrandProfileSchema = z
     bannerImageAssetId: z.uuid().nullable(),
     tagReviewPolicy: z.enum(BrandTagReviewPolicy),
     autoApproveVerifiedBuyers: z.boolean(),
+    memberTagAccess: z.enum(BrandMemberTagAccess),
   })
   .partial();
 

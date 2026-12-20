@@ -13,6 +13,7 @@ export const creatorProfileSchema = z.object({
   showHeight: z.boolean(),
   hideFromLeaderboards: z.boolean(),
   creatorStatus: z.string(),
+  isMuse: z.boolean(),
   postsCount: z.number(),
   followerCount: z.number(),
   followingCount: z.number(),

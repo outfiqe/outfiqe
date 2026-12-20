@@ -280,3 +280,9 @@ The comment button opens `PostDetailModal` in every card view. The modal sizes i
 ## There is no loading.tsx here
 
 Next.js prepares `loading.tsx` before it knows the URL's query, so it could never tell `layout=list` from grid, and a refresh in list view flashed the grid skeleton. `app/explore/page.tsx` reads `layout` itself and passes it to `ExploreFeedLoading` as its own `Suspense` fallback, around the part that waits for data.
+
+## Every member can post, discovery is earned
+
+`AddPostButton` opens the composer (`PostModal`) for any signed-in shopper account, not only approved muses. Brand owners, staff, riders and admins don't see it, and a signed-out visitor is sent to sign in. The composer, its category picker and the guidelines step live in `creator-dashboard/looks` and `policies`.
+
+`PostDetailModal` shows the post's category. When the viewer is the author, it also shows a `DiscoveryStatusNote` if the API says the post is held (`HELD_NEW_ACCOUNT`, `HELD_REVIEW`) or suppressed. The feed only sends `discoveryStatus` to the author, so other viewers never see a note. `ReportContentModal` offers "Not fashion-related" for drops only.

@@ -16,11 +16,6 @@ export type CreatorProfile = {
   creatorStatus: CreatorStatus;
 };
 
-export type CreatorProfilePage = {
-  creators: CreatorProfile[];
-  nextCursor: string | null;
-};
-
 export type PublicCreatorProfile = {
   userId: string;
   name: string;
@@ -31,6 +26,7 @@ export type PublicCreatorProfile = {
   showHeight: boolean;
   hideFromLeaderboards: boolean;
   creatorStatus: CreatorStatus;
+  isMuse: boolean;
   postsCount: number;
   followerCount: number;
   followingCount: number;

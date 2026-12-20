@@ -4,12 +4,10 @@ import { isPast } from "date-fns/isPast";
 
 import { env } from "#config/env.config.js";
 import type { TokenPurpose } from "#constants/enums/auth.enum.js";
-import { TokenTypeEnum } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AccountStatus, UserRole } from "#generated/prisma/enums.js";
 import { isClosedAccountStatus } from "#lib/account-status.utils.js";
 import { parseDurationMs } from "#lib/duration.utils.js";
-import { generateToken } from "#lib/generate-token.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
 import { hashPassword, needsRehash, verifyPassword } from "#lib/password.utils.js";
 import logger from "#lib/winston.utils.js";
@@ -35,7 +33,13 @@ import {
 } from "../auth.lockout.utils.js";
 import { resolvePlatformFields } from "../auth.platform-fields.js";
 import { authRepository } from "../auth.repository.js";
-import { assertAccountNotClosed, issueTokens, verifyPurposeTokenOrThrow } from "../auth.tokens.js";
+import {
+  assertAccountNotClosed,
+  isAccountSetupRequired,
+  issueTokens,
+  signAccessToken,
+  verifyPurposeTokenOrThrow,
+} from "../auth.tokens.js";
 import type { AuthSession, AuthUser, BrandAuthUser, IssuedTokens } from "../auth.types.js";
 import { toAuthUser } from "../auth.utils.js";
 
@@ -230,6 +234,7 @@ export const authSessionService = {
       ...tokens,
       user: {
         ...toAuthUser(user),
+        accountSetupRequired: await isAccountSetupRequired(user),
         ...(await resolvePlatformFields(id, user.role)),
         hasCrmAccess: await crmAccessService.resolveHasCrmAccess(id),
       },
@@ -254,7 +259,7 @@ export const authSessionService = {
       expiresAt: addMilliseconds(new Date(), refreshTokenTtlMs),
     });
 
-    const accessToken = generateToken({ sub: user.id, role: user.role }, TokenTypeEnum.ACCESS);
+    const accessToken = await signAccessToken(user);
 
     auditLog("success", "Refresh succeeded", {
       event: "refresh.success",
@@ -294,7 +299,7 @@ export const authSessionService = {
     const user = await authSessionService.getCurrentUser(stored.userId);
 
     return {
-      accessToken: generateToken({ sub: user.id, role: user.role }, TokenTypeEnum.ACCESS),
+      accessToken: await signAccessToken(user),
       user,
     };
   },
@@ -342,7 +347,11 @@ export const authSessionService = {
       logger.warn(`Brand owner ${id} has no brand membership — returning degraded profile.`);
     }
 
-    const authUser = { ...toAuthUser(user), hasCrmAccess };
+    const authUser = {
+      ...toAuthUser(user),
+      hasCrmAccess,
+      accountSetupRequired: await isAccountSetupRequired(user),
+    };
     if (!isStaffUserRole(role)) return authUser;
 
     return {

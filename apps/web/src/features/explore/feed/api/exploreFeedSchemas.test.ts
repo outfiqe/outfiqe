@@ -8,6 +8,7 @@ const buildRawPost = (overrides: Record<string, unknown> = {}) => ({
   imageUrl: "https://cdn.test/look.jpg",
   images: ["https://cdn.test/look.jpg"],
   layout: "LANDSCAPE",
+  category: "OUTFIT",
   caption: null,
   likeCount: 0,
   commentCount: 0,
@@ -56,5 +57,26 @@ describe("feedPostSchema photos", () => {
 
     expect(parsed.layout).toBe("LANDSCAPE");
     expect(parsed.photos[0]?.width).toBeUndefined();
+  });
+});
+
+describe("feedPostSchema category and discovery status", () => {
+  it("keeps the category and an author-only discovery status", () => {
+    const parsed = feedPostSchema.parse(
+      buildRawPost({ category: "REVIEW", discoveryStatus: "HELD_REVIEW" }),
+    );
+
+    expect(parsed.category).toBe("REVIEW");
+    expect(parsed.discoveryStatus).toBe("HELD_REVIEW");
+  });
+
+  it("accepts a post whose discovery status is hidden from the viewer", () => {
+    expect(
+      feedPostSchema.parse(buildRawPost({ discoveryStatus: null })).discoveryStatus,
+    ).toBeNull();
+  });
+
+  it("rejects a post with an unknown category", () => {
+    expect(feedPostSchema.safeParse(buildRawPost({ category: "MEME" })).success).toBe(false);
   });
 });

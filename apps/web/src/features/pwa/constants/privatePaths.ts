@@ -23,6 +23,7 @@ export const PRIVATE_PATH_PREFIXES = [
   "/compliance",
   "/withdraw",
   "/earnings",
+  "/muse",
   "/payments",
   "/messages",
   "/badges",

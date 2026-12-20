@@ -14,6 +14,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   ProductStatus,
+  TagAuthorKind,
   UserRole,
 } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
@@ -132,6 +133,23 @@ const seedPendingTag = async () => {
   return { brand, owner, creator, product, look, tag };
 };
 
+const seedMemberTag = async (brandId: string) => {
+  const member = await prisma.user.create({
+    data: {
+      email: `${randomUUID()}@member.outfiqe.test`,
+      name: "Member",
+      handle: `mb-${randomUUID().slice(0, 8)}`,
+      phone: uniquePhone(),
+      passwordHash: "not-used-in-tests",
+    },
+  });
+  const { tag } = await createTag(member.id, (await createProduct(brandId)).id);
+  return prisma.creatorLookProduct.update({
+    where: { id: tag.id },
+    data: { taggedAs: TagAuthorKind.MEMBER },
+  });
+};
+
 const recordSettledPurchase = async (buyerId: string, productId: string) => {
   const size = await prisma.productSize.create({
     data: { productId, label: "M", stock: 5 },
@@ -169,6 +187,35 @@ describe("GET /api/tag-reviews", () => {
     const ids = response.body.data.items.map((item: { id: string }) => item.id);
     expect(ids).toContain(mine.tag.id);
     expect(ids).not.toContain(theirs.tag.id);
+  });
+
+  it("filters the queue to member tags or muse tags and shows who tagged", async () => {
+    const { brand, owner, tag: museTag } = await seedPendingTag();
+    const memberTag = await seedMemberTag(brand.id);
+    const list = async (query: string) => {
+      const response = await request(testApp)
+        .get(`/api/tag-reviews${query}`)
+        .set("Authorization", brandOwnerHeader(owner.id));
+      return response.body.data.items as { id: string; taggedAs: string }[];
+    };
+
+    const everyone = await list("");
+    const members = await list("?taggedAs=MEMBER");
+    const muses = await list("?taggedAs=MUSE");
+
+    expect(everyone.map(({ id }) => id).sort()).toEqual([memberTag.id, museTag.id].sort());
+    expect(members).toEqual([expect.objectContaining({ id: memberTag.id, taggedAs: "MEMBER" })]);
+    expect(muses).toEqual([expect.objectContaining({ id: museTag.id, taggedAs: "MUSE" })]);
+  });
+
+  it("rejects a taggedAs value it does not know", async () => {
+    const { owner } = await seedPendingTag();
+
+    const response = await request(testApp)
+      .get("/api/tag-reviews?taggedAs=BOT")
+      .set("Authorization", brandOwnerHeader(owner.id));
+
+    expect(response.status).toBe(422);
   });
 
   it("403s a non-brand-owner", async () => {
@@ -218,6 +265,34 @@ describe("GET /api/tag-reviews/pending-count", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.pendingCount).toBe(2);
+  });
+
+  it("splits the pending count by member and muse tags", async () => {
+    const mine = await seedPendingTag();
+    await seedMemberTag(mine.brand.id);
+    await seedMemberTag(mine.brand.id);
+
+    const response = await request(testApp)
+      .get("/api/tag-reviews/pending-count")
+      .set("Authorization", brandOwnerHeader(mine.owner.id));
+
+    expect(response.body.data).toEqual({
+      pendingCount: 3,
+      pendingByTaggedAs: { MEMBER: 2, MUSE: 1 },
+    });
+  });
+
+  it("returns zeros for a brand with nothing waiting", async () => {
+    const { owner } = await createBrandWithOwner();
+
+    const response = await request(testApp)
+      .get("/api/tag-reviews/pending-count")
+      .set("Authorization", brandOwnerHeader(owner.id));
+
+    expect(response.body.data).toEqual({
+      pendingCount: 0,
+      pendingByTaggedAs: { MEMBER: 0, MUSE: 0 },
+    });
   });
 });
 
@@ -386,6 +461,30 @@ describe("PATCH /api/brands/me tag review policy", () => {
     expect(
       (await prisma.creatorLookProduct.findUniqueOrThrow({ where: { id: tag.id } })).reviewStatus,
     ).toBe("PENDING");
+  });
+});
+
+describe("PATCH /api/brands/me member tag access", () => {
+  it("persists the setting, logs the change and rejects unknown values", async () => {
+    const { brand, owner } = await createBrandWithOwner();
+    const patch = (body: Record<string, unknown>) =>
+      request(testApp)
+        .patch("/api/brands/me")
+        .set("Authorization", brandOwnerHeader(owner.id))
+        .send(body);
+
+    const response = await patch({ memberTagAccess: "SAME_AS_MUSES" });
+    const invalid = await patch({ memberTagAccess: "MUSES_ONLY" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.brand.memberTagAccess).toBe("SAME_AS_MUSES");
+    expect(invalid.status).toBe(422);
+    const [entry] = await prisma.brandActivityLog.findMany({
+      where: { brandId: brand.id, action: BrandActivityAction.BRAND_PROFILE_UPDATED },
+    });
+    expect(entry?.changes).toMatchObject({
+      memberTagAccess: { from: "APPROVAL_REQUIRED", to: "SAME_AS_MUSES" },
+    });
   });
 });
 

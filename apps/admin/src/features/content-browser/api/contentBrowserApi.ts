@@ -7,12 +7,18 @@ import {
   lookCommentPageSchema,
   type LookCommentReplyPage,
   lookCommentReplyPageSchema,
+  type LookDiscoveryStatusValue,
 } from "./contentBrowserSchemas";
 
 export const contentBrowserApi = {
-  async listLooks(q: string, cursor?: string): Promise<AdminLookPage> {
+  async listLooks(
+    q: string,
+    discoveryStatus: LookDiscoveryStatusValue | undefined,
+    cursor?: string,
+  ): Promise<AdminLookPage> {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
+    if (discoveryStatus) params.set("discoveryStatus", discoveryStatus);
     if (cursor) params.set("cursor", cursor);
     const query = params.toString();
     const res = await apiClient.get<AdminLookPage>(
@@ -43,6 +49,13 @@ export const contentBrowserApi = {
       `/creator-looks/${lookId}/comments/${commentId}/replies${query ? `?${query}` : ""}`,
     );
     return lookCommentReplyPageSchema.parse(res.data);
+  },
+
+  async setDiscoveryStatus(
+    lookId: string,
+    discoveryStatus: Extract<LookDiscoveryStatusValue, "ELIGIBLE" | "SUPPRESSED">,
+  ): Promise<void> {
+    await apiClient.patch(`/creator-looks/${lookId}/discovery`, { discoveryStatus });
   },
 
   async deleteLook(lookId: string): Promise<void> {

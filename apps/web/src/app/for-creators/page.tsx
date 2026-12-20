@@ -28,8 +28,8 @@ export const metadata: Metadata = buildPageMetadata({
 
 const steps = [
   {
-    title: "Apply and get approved",
-    body: "Create a shopper account, then apply to become a muse from your dashboard. Our team reviews every application, and we'll email you once you're approved.",
+    title: "Post, grow, then apply",
+    body: "Anyone can post looks on Outfiqe. Once you've built a growing audience on Outfiqe and posted regularly, you can apply to become a muse, or we may invite you to. Our team reviews every application, and we'll email you once you're approved.",
   },
   {
     title: "Post looks and tag the pieces",
@@ -84,7 +84,7 @@ const faqs = [
   {
     question: "Is a muse different from a shopper?",
     answer:
-      "A muse is a shopper whose application has been approved. You keep your account and can still shop as normal.",
+      "A muse is a shopper who has reached the requirements and whose application has been approved. You keep your account and can still shop as normal.",
   },
   {
     question: "Can I tag any clothes?",
@@ -174,10 +174,17 @@ const ForCreatorsPage = () => (
 
     <MarketingCta
       title="Apply to become a muse"
-      body="Create an account, then apply from your dashboard. We'll email you as soon as you're approved."
+      body="Create an account and start posting. You can apply once you reach the requirements, or when we invite you."
       primary={{ href: "/register", label: "Create an account" }}
       secondary={{ href: "/explore", label: "See muse looks" }}
     />
+    <p className="mt-8 text-sm text-muted-foreground">
+      New to Outfiqe?{" "}
+      <Link href="/earn" className="font-medium text-foreground underline underline-offset-2">
+        See how you can earn while you dress
+      </Link>
+      .
+    </p>
   </MarketingShell>
 );
 

@@ -3,13 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { CreatorStatus } from "@/features/auth/types";
-import { ApplyAsCreatorButton } from "@/features/creator-dashboard/components/ApplyAsCreatorButton";
+import { UserRole } from "@/features/auth/types";
 import { PostModal } from "@/features/creator-dashboard/looks/components/PostModal";
 import { useSharedPhoto } from "@/features/pwa";
 
 type ShareTargetComposerProps = {
-  creatorStatus: CreatorStatus;
+  role: UserRole;
 };
 
 const InfoMessage = ({ title, description }: { title: string; description: string }) => (
@@ -19,7 +18,7 @@ const InfoMessage = ({ title, description }: { title: string; description: strin
   </div>
 );
 
-export const ShareTargetComposer = ({ creatorStatus }: ShareTargetComposerProps) => {
+export const ShareTargetComposer = ({ role }: ShareTargetComposerProps) => {
   const router = useRouter();
   const { data: sharedPhoto, isLoading } = useSharedPhoto();
   const [isOpen, setIsOpen] = useState(true);
@@ -31,27 +30,12 @@ export const ShareTargetComposer = ({ creatorStatus }: ShareTargetComposerProps)
 
   if (isLoading) return null;
 
-  if (creatorStatus === CreatorStatus.PENDING) {
+  if (role !== UserRole.CUSTOMER) {
     return (
       <InfoMessage
-        title="Application under review"
-        description="We're looking at your muse application. We'll email you once it's reviewed."
+        title="Posting is for shopper accounts"
+        description="Sign in with your shopper account to share a look from another app."
       />
-    );
-  }
-
-  if (creatorStatus !== CreatorStatus.APPROVED) {
-    return (
-      <div className="mx-auto max-w-md px-4 py-10 text-center">
-        <h1 className="font-display text-lg font-bold text-foreground">Become a muse to drop</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Apply to drop your fits, tag the pieces you&apos;re wearing, and get credit when someone
-          buys through your drop.
-        </p>
-        <div className="mt-4 flex justify-center">
-          <ApplyAsCreatorButton />
-        </div>
-      </div>
     );
   }
 

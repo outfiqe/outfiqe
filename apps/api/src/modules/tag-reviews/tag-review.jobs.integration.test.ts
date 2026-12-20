@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "#db/prisma.js";
 import { DomainEvents, eventBus } from "#events/event-bus.js";
-import { BrandTagReviewPolicy, CreatorStatus, ProductStatus } from "#generated/prisma/enums.js";
+import {
+  BrandMemberTagAccess,
+  BrandTagReviewPolicy,
+  CreatorStatus,
+  ProductStatus,
+  TagAuthorKind,
+} from "#generated/prisma/enums.js";
 import { redis } from "#redis/redis.client.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
@@ -132,6 +138,28 @@ describe("runTagReviewSlaSweep", () => {
       (await prisma.creatorLookProduct.findUniqueOrThrow({ where: { id: tag.id } })).reviewStatus,
     ).toBe("PENDING");
   });
+
+  it.each([
+    [BrandMemberTagAccess.APPROVAL_REQUIRED, "PENDING"],
+    [BrandMemberTagAccess.SAME_AS_MUSES, "APPROVED"],
+  ] as const)(
+    "treats a stale member tag under %s as %s after the sweep",
+    async (memberTagAccess, expectedStatus) => {
+      const { brand, tag } = await seedPendingTag(BrandTagReviewPolicy.OPEN, {
+        submittedDaysAgo: 30,
+      });
+      await prisma.brand.update({ where: { id: brand.id }, data: { memberTagAccess } });
+      await prisma.creatorLookProduct.update({
+        where: { id: tag.id },
+        data: { taggedAs: TagAuthorKind.MEMBER },
+      });
+
+      await runTagReviewSlaSweep();
+
+      const stored = await prisma.creatorLookProduct.findUniqueOrThrow({ where: { id: tag.id } });
+      expect(stored.reviewStatus).toBe(expectedStatus);
+    },
+  );
 
   it("leaves a fresh pending tag alone", async () => {
     const { tag } = await seedPendingTag(BrandTagReviewPolicy.TRUSTED_ONLY, {

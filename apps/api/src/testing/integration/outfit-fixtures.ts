@@ -38,6 +38,7 @@ export const createOutfitUser = async (
       phone: uniquePhone(),
       passwordHash: "not-used-in-tests",
       role,
+      emailVerified: true,
     },
   });
   const { accessToken } = generateTokenpair({ sub: user.id, role });

@@ -38,9 +38,7 @@ checkout transaction. Reads go route → controller → service (earner guard) �
 
 `/me` and `/me/summary` use `requireCommissionEarner` (`#lib/creator-guard.utils.js`): a shopper
 account that is an approved creator, or that has at least one commission row, or that has been
-released Offer money (`outfit-offers` module). Build commission goes to everyone on a build,
-creators or not, so a shopper who helped make a build that sold must be able to see and withdraw
-it. Anyone else gets `403 NOT_A_CREATOR`.
+released Offer money (`outfit-offers` module). Anyone else gets `403 NOT_A_CREATOR`.
 
 `/me/summary` also counts Offers: posted offers waiting out their hold add to `pending`, and
 released offer money adds to `available` (or `paid` once withdrawn). The `/me` row list stays
@@ -68,8 +66,10 @@ to `PlatformAuditLog` with the tier before and after, tagged with the scope in `
 A sale from a build earns the Build tier amount once per order item, split equally among
 everyone on the build when that version was locked (`OutfitSnapshot.contributorIds`). Leftover
 rupees go one each to the first contributors, so the shares always add up. A contributor buying
-from their own build gets nothing on that sale, and the others' shares do not grow. A person's
-share is a row with `creatorId`; a brand owner's share is a row with `recipientBrandId`, paid
+from their own build gets nothing on that sale, and the others' shares do not grow. Only approved muses with an
+active account earn a person's share, checked at order time: a member on a build never earns,
+their share is dropped (not redistributed), and a member approved later earns only on orders placed
+after approval. A person's share is a row with `creatorId`; a brand owner's share is a row with `recipientBrandId`, paid
 into the brand's balance. A CHECK constraint makes every row have exactly one recipient, and
 partial unique indexes stop the same recipient being paid twice for one order item. Accounts
 that are not active are left out of the split.

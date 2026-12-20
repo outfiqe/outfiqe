@@ -7,6 +7,7 @@ import {
   DEFAULT_POLICY_PAGE_SIZE,
   EMAIL_FILTER_MAX_LENGTH,
   MAX_POLICY_PAGE_SIZE,
+  POLICY_AUDIENCE,
   POLICY_BODY_MAX_LENGTH,
   POLICY_CHANGE_SUMMARY_MAX_LENGTH,
   POLICY_TITLE_MAX_LENGTH,
@@ -45,6 +46,10 @@ export const versionIdParamSchema = z.object({ versionId: z.uuid() });
 export const versionHistoryQuerySchema = z.object({
   cursor: versionNumberSchema.optional(),
   limit: pageLimitSchema,
+});
+
+export const ownStatusQuerySchema = z.object({
+  audience: z.enum(POLICY_AUDIENCE).optional(),
 });
 
 export const ownAcceptancesQuerySchema = z.object({
@@ -86,6 +91,7 @@ export const adminAcceptancesQuerySchema = z.object({
   limit: pageLimitSchema,
 });
 
+export type OwnStatusQuery = z.infer<typeof ownStatusQuerySchema>;
 export type DocumentTypeParam = z.infer<typeof documentTypeParamSchema>;
 export type PublicVersionParam = z.infer<typeof publicVersionParamSchema>;
 export type VersionIdParam = z.infer<typeof versionIdParamSchema>;

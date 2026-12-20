@@ -1,10 +1,19 @@
+import { subDays } from "date-fns/subDays";
+
 import { DomainEvents, eventBus } from "#events/event-bus.js";
 import type { UserRole } from "#generated/prisma/enums.js";
-import { PostLayout, TagReviewStatus } from "#generated/prisma/enums.js";
+import {
+  LookDiscoveryStatus,
+  PostLayout,
+  TagAuthorKind,
+  TagReviewStatus,
+} from "#generated/prisma/enums.js";
 import type { AfterCommitEffect } from "#lib/after-commit.utils.js";
 import { assertContentAllowed } from "#lib/content-check.utils.js";
-import { requireApprovedCreator } from "#lib/creator-guard.utils.js";
+import { isApprovedCreator } from "#lib/creator-guard.utils.js";
 import { extractHashtags } from "#lib/hashtags.utils.js";
+import { requireCanPublish } from "#lib/publish-guard.utils.js";
+import logger from "#lib/winston.utils.js";
 import type { AssetShapeRow } from "#modules/image-processing/image-processing.repository.js";
 import { imageProcessingService } from "#modules/image-processing/image-processing.service.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
@@ -13,13 +22,24 @@ import { platformSettingsService } from "#modules/platform-settings/platform-set
 import { productRepository } from "#modules/products/product.repository.js";
 import { productService } from "#modules/products/product.service.js";
 import type { ProductRecord } from "#modules/products/product.types.js";
+import { userRepository } from "#modules/users/user.repository.js";
+import { describeError } from "#redis/redis.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { creatorLookCommentService } from "./comments/comment.service.js";
+import {
+  DUPLICATE_IMAGE_LOOKBACK_DAYS,
+  POSTING_QUOTA_WINDOW_MS,
+} from "./creator-look.constants.js";
 import { creatorLookErrors } from "./creator-look.errors.js";
 import { isPlatformModerator } from "./creator-look.guards.js";
 import { creatorLookRepository } from "./creator-look.repository.js";
-import type { AdminListLooksQuery, CreateCreatorLookBody } from "./creator-look.schemas.js";
+import type {
+  AdminListLooksQuery,
+  CreateCreatorLookBody,
+  SetLookDiscoveryBody,
+  UpdateCreatorLookBody,
+} from "./creator-look.schemas.js";
 import type {
   AdminLookPage,
   CreatorLookEditDetail,
@@ -27,14 +47,18 @@ import type {
   LookOutfitSource,
   ResolvedTagReview,
 } from "./creator-look.types.js";
-import { isPhotoShapeMatchingLayout, listNewPhotos } from "./creator-look.utils.js";
+import {
+  isPhotoShapeMatchingLayout,
+  listNewPhotos,
+  resolveInitialDiscoveryStatus,
+  resolvePostsPerWindowQuota,
+} from "./creator-look.utils.js";
 import { creatorLookEngagementService } from "./engagement/engagement.service.js";
 import { creatorLookFeedService } from "./feed/feed.service.js";
 import { resolveTagReviewForProducts } from "./tag-review/tag-review.service.js";
 import { creatorLookTrendingService } from "./trending/trending.service.js";
 
 const MAX_TAGGED_PRODUCTS_SETTING = "outfit.maxItemsPerBoard";
-const APPROVED_CREATOR_REQUIRED_MESSAGE = "Only approved muses can drop looks.";
 const NO_CAPTION = "";
 const CREATOR_LOOK_AUDIT_TARGET = "CreatorLook";
 
@@ -51,6 +75,40 @@ const assertWithinTagLimit = async (taggedProductCount: number): Promise<void> =
   const maxTaggedProducts = await readMaxTaggedProducts();
   if (taggedProductCount > maxTaggedProducts) {
     throw creatorLookErrors.tooManyTaggedProducts(maxTaggedProducts);
+  }
+};
+
+const assertWithinPostingQuota = async ({
+  userId,
+  isApprovedMuse,
+  accountCreatedAt,
+  now,
+}: {
+  userId: string;
+  isApprovedMuse: boolean;
+  accountCreatedAt: Date;
+  now: Date;
+}): Promise<void> => {
+  const windowStart = new Date(now.getTime() - POSTING_QUOTA_WINDOW_MS);
+  const postsInWindow = await creatorLookRepository.countPostedSince(userId, windowStart);
+  const quota = resolvePostsPerWindowQuota({ isApprovedMuse, accountCreatedAt, now });
+  if (postsInWindow >= quota) throw creatorLookErrors.postingQuotaReached();
+};
+
+const findDuplicateLookIdOrNull = async (
+  creatorId: string,
+  imageAssetIds: (string | null)[] | undefined,
+  now: Date,
+): Promise<string | null> => {
+  try {
+    return await creatorLookRepository.findLookWithDuplicateImage({
+      creatorId,
+      imageAssetIds: (imageAssetIds ?? []).filter((assetId): assetId is string => assetId !== null),
+      since: subDays(now, DUPLICATE_IMAGE_LOOKBACK_DAYS),
+    });
+  } catch (duplicateCheckError) {
+    logger.error(`Duplicate image check failed: ${describeError(duplicateCheckError)}`);
+    return null;
   }
 };
 
@@ -99,7 +157,12 @@ const assertNewPhotosMatchShape = async ({
 
 const validateLookBody = async (
   userId: string,
-  { taggedProducts, imageUrls, imageAssetIds, caption }: CreateCreatorLookBody,
+  {
+    taggedProducts,
+    imageUrls,
+    imageAssetIds,
+    caption,
+  }: CreateCreatorLookBody | UpdateCreatorLookBody,
   photoRules: { layout: PostLayout; existingImageUrls: ReadonlySet<string> },
 ) => {
   await assertWithinTagLimit(taggedProducts.length);
@@ -115,9 +178,18 @@ const validateLookBody = async (
   return { productIds, productsById, nonEmptyImageUrls };
 };
 
-const toResolvedTagReview = (resolved: ResolvedTagReview | undefined): ResolvedTagReview => ({
+const resolveTagAuthorKind = async (userId: string): Promise<TagAuthorKind> => {
+  const user = await userRepository.findById(userId);
+  return user && isApprovedCreator(user) ? TagAuthorKind.MUSE : TagAuthorKind.MEMBER;
+};
+
+const toResolvedTagReview = (
+  resolved: Omit<ResolvedTagReview, "taggedAs"> | undefined,
+  taggedAs: TagAuthorKind,
+): ResolvedTagReview => ({
   reviewStatus: resolved?.reviewStatus ?? TagReviewStatus.PENDING,
   approvalSource: resolved?.approvalSource ?? null,
+  taggedAs,
 });
 
 const publishTagEvents = async ({
@@ -158,14 +230,37 @@ export const creatorLookService = {
     body: CreateCreatorLookBody,
     outfitSource?: LookOutfitSource,
   ): Promise<CreatorLookSummary> {
-    const { taggedProducts, imageAssetIds, caption, layout } = body;
-    await requireApprovedCreator(userId, APPROVED_CREATOR_REQUIRED_MESSAGE);
+    const { taggedProducts, imageAssetIds, caption, layout, category } = body;
+    const now = new Date();
+    const { user, isApprovedMuse } = await requireCanPublish(userId, now);
+    await assertWithinPostingQuota({
+      userId,
+      isApprovedMuse,
+      accountCreatedAt: user.createdAt,
+      now,
+    });
     const { productIds, productsById, nonEmptyImageUrls } = await validateLookBody(userId, body, {
       layout: layout ?? DEFAULT_POST_LAYOUT,
       existingImageUrls: new Set(),
     });
 
-    const resolvedTags = await resolveTagReviewForProducts(userId, productIds, productsById);
+    const taggedAs = isApprovedMuse ? TagAuthorKind.MUSE : TagAuthorKind.MEMBER;
+    const resolvedTags = await resolveTagReviewForProducts(
+      userId,
+      taggedAs,
+      productIds,
+      productsById,
+    );
+
+    const duplicateOfLookId = await findDuplicateLookIdOrNull(userId, imageAssetIds, now);
+    const discoveryStatus = duplicateOfLookId
+      ? LookDiscoveryStatus.HELD_REVIEW
+      : resolveInitialDiscoveryStatus({
+          isApprovedMuse,
+          accountCreatedAt: user.createdAt,
+          postingRestrictedUntil: user.postingRestrictedUntil,
+          now,
+        });
 
     const look = await creatorLookRepository.create({
       creatorId: userId,
@@ -174,9 +269,13 @@ export const creatorLookService = {
       imageAssetIds,
       caption,
       layout,
+      category,
+      discoveryStatus,
+      discoveryHeldAt: discoveryStatus === LookDiscoveryStatus.ELIGIBLE ? null : now,
+      duplicateOfLookId,
       taggedProducts: taggedProducts.map((tag) => ({
         ...tag,
-        ...toResolvedTagReview(resolvedTags.get(tag.productId)),
+        ...toResolvedTagReview(resolvedTags.get(tag.productId), taggedAs),
       })),
       hashtags: extractHashtags(caption ?? NO_CAPTION),
     });
@@ -215,9 +314,9 @@ export const creatorLookService = {
   async update(
     lookId: string,
     userId: string,
-    body: CreateCreatorLookBody,
+    body: UpdateCreatorLookBody,
   ): Promise<CreatorLookSummary> {
-    const { taggedProducts, imageAssetIds, caption } = body;
+    const { taggedProducts, imageAssetIds, caption, category } = body;
     const existing = await requireOwnedLook(lookId, userId);
     const {
       productIds: incomingProductIds,
@@ -228,19 +327,30 @@ export const creatorLookService = {
       existingImageUrls: new Set(existing.imageUrls),
     });
 
+    const existingImageUrls = new Set(existing.imageUrls);
+    const duplicateOfLookId = await findDuplicateLookIdOrNull(
+      userId,
+      listNewPhotos(body.imageUrls, imageAssetIds, existingImageUrls).map(
+        ({ imageAssetId }) => imageAssetId,
+      ),
+      new Date(),
+    );
+
     const previousProductIds = new Set(existing.taggedProducts.map((tag) => tag.productId));
     const addedProductIds = incomingProductIds.filter(
       (productId) => !previousProductIds.has(productId),
     );
+    const taggedAs = await resolveTagAuthorKind(userId);
     const resolvedAddedTags = await resolveTagReviewForProducts(
       userId,
+      taggedAs,
       addedProductIds,
       productsById,
     );
     const newTagStatuses = new Map<string, ResolvedTagReview>(
       addedProductIds.map((productId) => [
         productId,
-        toResolvedTagReview(resolvedAddedTags.get(productId)),
+        toResolvedTagReview(resolvedAddedTags.get(productId), taggedAs),
       ]),
     );
 
@@ -249,8 +359,10 @@ export const creatorLookService = {
         imageUrls: nonEmptyImageUrls,
         imageAssetIds,
         caption,
+        category,
         taggedProducts,
         newTagStatuses,
+        duplicateOfLookId,
         hashtags: extractHashtags(caption ?? NO_CAPTION),
       });
 
@@ -319,6 +431,31 @@ export const creatorLookService = {
         targetId: lookId,
       });
     };
+  },
+
+  async setDiscoveryStatus(
+    lookId: string,
+    discoveryStatus: SetLookDiscoveryBody["discoveryStatus"],
+    moderatorId: string,
+  ): Promise<SetLookDiscoveryBody> {
+    const discoveryHeldAt = discoveryStatus === LookDiscoveryStatus.SUPPRESSED ? new Date() : null;
+    const updated = await creatorLookRepository.setDiscoveryStatus(
+      lookId,
+      discoveryStatus,
+      discoveryHeldAt,
+    );
+    if (!updated) throw creatorLookErrors.dropNotFound();
+
+    await platformAudit.record({
+      actorUserId: moderatorId,
+      action: PLATFORM_AUDIT_ACTION.CREATOR_LOOK_DISCOVERY_SET_BY_ADMIN,
+      summary: `Set a drop by ${updated.creatorId} from ${updated.previousDiscoveryStatus} to ${discoveryStatus}`,
+      onBehalfOfUserId: updated.creatorId,
+      targetType: CREATOR_LOOK_AUDIT_TARGET,
+      targetId: lookId,
+    });
+
+    return { discoveryStatus };
   },
 
   async adminListLooks(query: AdminListLooksQuery): Promise<AdminLookPage> {

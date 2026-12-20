@@ -158,21 +158,26 @@ const receivableTypesFor = (audience: NotificationRecipientAudience): Notificati
   Object.values(NotificationType).filter((type) => canReceiveNotificationType(type, audience));
 
 describe("canReceiveNotificationType", () => {
-  it("gives a shopper their orders, replies, badges, support and messages, nothing creator or business", () => {
+  it("gives a shopper their orders, replies, badges, support, messages and post activity, nothing creator or business", () => {
     const types = receivableTypesFor(shopper);
 
     expect(types).toContain(NotificationType.ORDER_STATUS_CHANGED);
+    expect(types).toContain(NotificationType.LOOK_LIKED);
+    expect(types).toContain(NotificationType.LOOK_COMMENTED);
+    expect(types).toContain(NotificationType.NEW_FOLLOWER);
     expect(types).toContain(NotificationType.REVIEW_REQUESTED);
     expect(types).toContain(NotificationType.COMMENT_REPLIED);
     expect(types).toContain(NotificationType.SUPPORT_TICKET_RESOLVED);
+    expect(types).toContain(NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED);
+    expect(types).toContain(NotificationType.MUSE_APPLICATION_INVITED);
+    expect(types).toContain(NotificationType.MUSE_ELIGIBILITY_REACHED);
     expect(types).not.toContain(NotificationType.COMMISSION_EARNED);
-    expect(types).not.toContain(NotificationType.LOOK_LIKED);
     expect(types).not.toContain(NotificationType.NEW_ORDER);
     expect(types).not.toContain(NotificationType.WITHDRAW_REQUEST_PAID);
     expect(types).not.toContain(NotificationType.ACCOUNT_APPROVED);
   });
 
-  it("adds looks, followers, commissions, tag results and withdrawals for an approved creator", () => {
+  it("adds commissions, tag results and withdrawals for an approved creator on top of post activity, tag results and withdrawals for an approved creator", () => {
     const types = receivableTypesFor(creator);
 
     for (const creatorType of [

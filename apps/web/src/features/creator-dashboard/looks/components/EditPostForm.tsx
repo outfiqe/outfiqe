@@ -9,7 +9,6 @@ import { useForm } from "react-hook-form";
 
 import type { PublicProduct } from "@/features/products/api/productSchemas";
 import { uploadsApi } from "@/shared/api/uploadsApi";
-import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import type { CreatorLookEditDetail } from "../api/creatorLooksSchemas";
 import {
@@ -18,15 +17,19 @@ import {
   SEARCH_DEBOUNCE_MS,
 } from "../constants/postModal.constants";
 import { useEditLookPhotos } from "../hooks/useEditLookPhotos";
+import { useIsApprovedMuse } from "../hooks/useIsApprovedMuse";
 import { useMaxTaggedProducts } from "../hooks/useMaxTaggedProducts";
 import { useTaggableProducts } from "../hooks/useTaggableProducts";
 import { useUpdateLook } from "../hooks/useUpdateLook";
 import { type EditLookFormInput, editLookFormSchema } from "../schemas/lookForm.schema";
+import { describePublishError } from "../utils/describePublishError";
 import {
   collectTaggedProductSizeErrors,
   summarizeTaggedProductErrors,
 } from "../utils/taggedProductSizeErrors";
+import { CategoryPicker } from "./CategoryPicker";
 import { EditPostPhotoStrip } from "./EditPostPhotoStrip";
+import { MemberTaggingNote } from "./MemberTaggingNote";
 import { ProductTagPicker } from "./ProductTagPicker";
 import { StagingPhotoCropper } from "./StagingPhotoCropper";
 
@@ -39,6 +42,7 @@ type EditPostFormProps = {
 export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => {
   const maxTaggedProducts = useMaxTaggedProducts();
   const update = useUpdateLook();
+  const isApprovedMuse = useIsApprovedMuse();
   const photoAspect = POST_LAYOUT_ASPECT[detail.layout];
   const cropBoxStyle = cropBoxStyleForAspect(photoAspect);
 
@@ -71,6 +75,7 @@ export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => 
     resolver: zodResolver(editLookFormSchema),
     defaultValues: {
       caption: detail.caption ?? "",
+      category: detail.category,
       taggedProducts: detail.taggedProducts.map(({ productId, sizeWorn }) => ({
         productId,
         sizeWorn,
@@ -188,7 +193,7 @@ export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => 
       toast.success("Drop updated");
       close();
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.error(describePublishError(error));
     } finally {
       setIsProcessingPhotos(false);
     }
@@ -198,7 +203,7 @@ export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => 
 
   return (
     <>
-      {update.isError && <FormBanner>{getErrorMessage(update.error)}</FormBanner>}
+      {update.isError && <FormBanner>{describePublishError(update.error)}</FormBanner>}
 
       <div className="space-y-5">
         <EditPostPhotoStrip
@@ -235,6 +240,12 @@ export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => 
           {...form.register("caption")}
         />
 
+        <CategoryPicker
+          selected={form.watch("category")}
+          onSelect={(category) => form.setValue("category", category, { shouldValidate: true })}
+          error={form.formState.errors.category?.message}
+        />
+
         {hasUnresolvedTag && (
           <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
             Your drop is live. Tags marked <span className="font-medium">In review</span> or{" "}
@@ -263,6 +274,7 @@ export const EditPostForm = ({ lookId, detail, onClose }: EditPostFormProps) => 
           searchResults={taggableProducts.data?.products ?? []}
           error={summarizeTaggedProductErrors(taggedProductErrors, sizeErrors)}
         />
+        {!isApprovedMuse && <MemberTaggingNote />}
       </div>
 
       <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">

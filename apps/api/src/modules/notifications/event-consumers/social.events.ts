@@ -1,19 +1,15 @@
 import { subscribeToDomainEvent } from "#events/event-bus.consumer.js";
 import { DomainEvents } from "#events/event-bus.js";
-import {
-  CreatorStatus,
-  NotificationEntityType,
-  NotificationType,
-} from "#generated/prisma/enums.js";
+import { NotificationEntityType, NotificationType, UserRole } from "#generated/prisma/enums.js";
 import { userRepository } from "#modules/users/user.repository.js";
 
 import { NOTIFICATION_CONSUMER_GROUP, NOTIFICATION_GROUP_KEYS } from "../notification.constants.js";
 import { notificationRepository } from "../notification.repository.js";
 import { notificationService } from "../notification.service.js";
 
-const isApprovedCreator = async (userId: string): Promise<boolean> => {
+const isShopperAccount = async (userId: string): Promise<boolean> => {
   const user = await userRepository.findById(userId);
-  return Boolean(user?.isCreator) && user?.creatorStatus === CreatorStatus.APPROVED;
+  return user?.role === UserRole.CUSTOMER;
 };
 
 const subscribeToLookLiked = (): void => {
@@ -134,7 +130,7 @@ const subscribeToUserFollowed = (): void => {
     groupName: NOTIFICATION_CONSUMER_GROUP,
     handler: async ({ followerId, followingId }): Promise<void> => {
       if (followerId === followingId) return;
-      if (!(await isApprovedCreator(followingId))) return;
+      if (!(await isShopperAccount(followingId))) return;
 
       const actor = await notificationRepository.findActorSnapshot(followerId);
       if (!actor) return;

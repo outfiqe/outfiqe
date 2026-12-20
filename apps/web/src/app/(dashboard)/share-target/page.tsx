@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "New drop" };
 const ShareTargetPage = async () => {
   const { user } = await requireDashboardSession("/share-target");
 
-  return <ShareTargetComposer creatorStatus={user.creatorStatus} />;
+  return <ShareTargetComposer role={user.role} />;
 };
 
 export default ShareTargetPage;

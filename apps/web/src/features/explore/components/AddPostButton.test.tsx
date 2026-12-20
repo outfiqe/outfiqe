@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
@@ -17,22 +17,12 @@ vi.mock("../hooks/useExploreAuthGate", () => ({
 vi.mock("@/features/creator-dashboard/looks/components/PostModal", () => ({
   PostModal: ({ open }: { open: boolean }) => (open ? <div>post-modal</div> : null),
 }));
-vi.mock("@/features/creator-dashboard/components/ApplyAsCreatorButton", () => ({
-  ApplyAsCreatorButton: () => <button type="button">apply</button>,
-}));
-vi.mock("@outfiqe/design-system", () => ({
-  Modal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
 
-const WORK_ACCOUNT_ROLES: readonly UserRole[] = [
-  UserRole.ADMIN,
-  UserRole.TENANT_STAFF,
-  UserRole.RIDER,
-];
+const goToSignIn = vi.fn();
 
 const mockAuth = (role: UserRole, creatorStatus: CreatorStatus) => {
   vi.mocked(useAuth).mockReturnValue({
-    isWorkAccount: WORK_ACCOUNT_ROLES.includes(role),
+    isShopper: role === UserRole.CUSTOMER,
     state: {
       status: AuthStatus.AUTHENTICATED,
       user: { id: "u1", role, creatorStatus },
@@ -41,49 +31,73 @@ const mockAuth = (role: UserRole, creatorStatus: CreatorStatus) => {
   } as ReturnType<typeof useAuth>);
 };
 
-beforeEach(() => {
+const mockAuthGate = (isAuthenticated: boolean) => {
   vi.mocked(useExploreAuthGate).mockReturnValue({
-    isAuthenticated: true,
+    isAuthenticated,
     isAuthResolved: true,
     viewerId: null,
-    goToSignIn: vi.fn(),
+    goToSignIn,
     gated: vi.fn(),
   } as ReturnType<typeof useExploreAuthGate>);
+};
+
+beforeEach(() => {
+  goToSignIn.mockClear();
+  mockAuthGate(true);
 });
 
 describe("AddPostButton", () => {
-  it("renders nothing for a brand owner", () => {
-    mockAuth(UserRole.BRAND_OWNER, CreatorStatus.NONE);
+  it.each([UserRole.BRAND_OWNER, UserRole.ADMIN, UserRole.TENANT_STAFF, UserRole.RIDER])(
+    "renders nothing for a %s account",
+    (role) => {
+      mockAuth(role, CreatorStatus.NONE);
 
-    const { container } = render(<AddPostButton />);
+      const { container } = render(<AddPostButton />);
 
-    expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByRole("button", { name: "Add a drop" })).not.toBeInTheDocument();
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
+  it("opens the composer for a member who is not a muse", async () => {
+    mockAuth(UserRole.CUSTOMER, CreatorStatus.NONE);
+
+    render(<AddPostButton />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add a drop" }));
+
+    expect(screen.getByText("post-modal")).toBeInTheDocument();
+    expect(screen.queryByText("Become a muse")).not.toBeInTheDocument();
   });
 
-  it("renders nothing for a platform admin", () => {
-    mockAuth(UserRole.ADMIN, CreatorStatus.NONE);
+  it("opens the composer for a member with a pending muse application", async () => {
+    mockAuth(UserRole.CUSTOMER, CreatorStatus.PENDING);
 
-    const { container } = render(<AddPostButton />);
+    render(<AddPostButton />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add a drop" }));
 
-    expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByRole("button", { name: "Add a drop" })).not.toBeInTheDocument();
+    expect(screen.getByText("post-modal")).toBeInTheDocument();
   });
 
-  it("renders nothing for a rider", () => {
-    mockAuth(UserRole.RIDER, CreatorStatus.NONE);
-
-    const { container } = render(<AddPostButton />);
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("shows the drop button for an approved muse", () => {
+  it("opens the composer for an approved muse", async () => {
     mockAuth(UserRole.CUSTOMER, CreatorStatus.APPROVED);
 
     render(<AddPostButton />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add a drop" }));
 
-    expect(screen.getByRole("button", { name: "Add a drop" })).toBeInTheDocument();
+    expect(screen.getByText("post-modal")).toBeInTheDocument();
+  });
+
+  it("sends a signed-out visitor to sign in instead of opening the composer", async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      isShopper: false,
+      state: { status: AuthStatus.UNAUTHENTICATED, user: null, accessToken: null },
+    } as ReturnType<typeof useAuth>);
+    mockAuthGate(false);
+
+    render(<AddPostButton />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add a drop" }));
+
+    expect(goToSignIn).toHaveBeenCalledOnce();
+    expect(screen.queryByText("post-modal")).not.toBeInTheDocument();
   });
 
   const LIFTED_FAB_CLASS = "bottom-[calc(9rem+env(safe-area-inset-bottom))]";
@@ -98,14 +112,11 @@ describe("AddPostButton", () => {
   });
 
   it("keeps the default FAB position when there is no session (no chat launcher on screen)", () => {
-    mockAuth(UserRole.CUSTOMER, CreatorStatus.APPROVED);
-    vi.mocked(useExploreAuthGate).mockReturnValue({
-      isAuthenticated: false,
-      isAuthResolved: true,
-      viewerId: null,
-      goToSignIn: vi.fn(),
-      gated: vi.fn(),
-    } as ReturnType<typeof useExploreAuthGate>);
+    vi.mocked(useAuth).mockReturnValue({
+      isShopper: false,
+      state: { status: AuthStatus.UNAUTHENTICATED, user: null, accessToken: null },
+    } as ReturnType<typeof useAuth>);
+    mockAuthGate(false);
 
     render(<AddPostButton />);
 

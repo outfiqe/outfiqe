@@ -98,7 +98,7 @@ export type PolicyDocumentType =
   | "COOKIE_POLICY"
   | "COMMUNITY_GUIDELINES";
 
-export type PolicyAudience = "USER" | "BRAND" | "CREATOR";
+export type PolicyAudience = "USER" | "BRAND" | "CREATOR" | "COMMUNITY";
 
 export type PolicyAcceptanceSource =
   "REGISTRATION" | "SOCIAL_SIGN_IN" | "INVITE" | "PROMPT" | "SETTINGS" | "BRAND_APPLICATION";

@@ -2,6 +2,7 @@ import type { PlatformSettingDefinition } from "./platform-settings.types.js";
 
 const OUTFIT_BUILD_GROUP = "Outfit Build";
 const CHAT_GROUP = "Chat";
+const MUSE_ELIGIBILITY_GROUP = "Muse Eligibility";
 
 export const PLATFORM_SETTING_REGISTRY = {
   "outfit.maxItemsPerBoard": {
@@ -108,6 +109,65 @@ export const PLATFORM_SETTING_REGISTRY = {
     minimum: 3,
     maximum: 256,
   },
+  "muse.eligibility.minFollowers": {
+    label: "Followers to apply",
+    description:
+      "Followers a member needs to apply as a muse. Reaching this or the views target is enough.",
+    group: MUSE_ELIGIBILITY_GROUP,
+    defaultValue: 500,
+    minimum: 1,
+    maximum: 1_000_000,
+  },
+  "muse.eligibility.minQualifiedViews": {
+    label: "Qualified views to apply",
+    description:
+      "Distinct signed-in viewers per look, other than the author, needed in the views window. Reaching this or the followers target is enough.",
+    group: MUSE_ELIGIBILITY_GROUP,
+    defaultValue: 10_000,
+    minimum: 1,
+    maximum: 10_000_000,
+  },
+  "muse.eligibility.qualifiedViewsWindowDays": {
+    label: "Days counted for views",
+    description: "How many recent days of views count towards the qualified views target.",
+    group: MUSE_ELIGIBILITY_GROUP,
+    defaultValue: 30,
+    minimum: 1,
+    maximum: 365,
+  },
+  "muse.eligibility.minAccountAgeDays": {
+    label: "Account age to apply (days)",
+    description: "How old an account must be before its owner can apply as a muse.",
+    group: MUSE_ELIGIBILITY_GROUP,
+    defaultValue: 30,
+    minimum: 0,
+    maximum: 365,
+  },
+  "muse.eligibility.minActiveWeeks": {
+    label: "Active weeks to apply",
+    description: "In how many different weeks a member must have posted a look.",
+    group: MUSE_ELIGIBILITY_GROUP,
+    defaultValue: 4,
+    minimum: 1,
+    maximum: 52,
+  },
+  "muse.eligibility.activeWeeksWindow": {
+    label: "Weeks counted for activity",
+    description: "How many recent weeks are looked at when counting active weeks.",
+    group: MUSE_ELIGIBILITY_GROUP,
+    defaultValue: 8,
+    minimum: 1,
+    maximum: 52,
+  },
+  "muse.eligibility.cleanRecordDays": {
+    label: "Clean record period (days)",
+    description:
+      "A member with an upheld content violation inside this period can't apply as a muse.",
+    group: MUSE_ELIGIBILITY_GROUP,
+    defaultValue: 90,
+    minimum: 1,
+    maximum: 365,
+  },
 } as const satisfies Record<string, PlatformSettingDefinition>;
 
 export type PlatformSettingKey = keyof typeof PLATFORM_SETTING_REGISTRY;
@@ -150,5 +210,11 @@ export const PLATFORM_SETTING_RULES: {
     isSatisfiedBy: (values) =>
       readSettingValue(values, "outfit.offerMinAmount") <=
       readSettingValue(values, "outfit.offerMaxAmount"),
+  },
+  {
+    message: "Active weeks to apply can't be more than the weeks counted for activity.",
+    isSatisfiedBy: (values) =>
+      readSettingValue(values, "muse.eligibility.minActiveWeeks") <=
+      readSettingValue(values, "muse.eligibility.activeWeeksWindow"),
   },
 ];

@@ -17,6 +17,11 @@ called directly.
 - `hooks/useAccountModeration.ts` — the suspend, ban, unsuspend and unban mutations, which account a modal is open for, and the per-row error message.
 - `hooks/useInfiniteUsers.ts` — wraps `usersApi.list` in the shared `useInfiniteCursorPage`,
   keyed by the (debounced) search term.
+- Posting restrictions: a row shows "Posting restricted until <date>" while `postingRestrictedUntil` is
+  in the future (`utils/postingRestriction.utils.ts`), with a "Lift posting restriction" action behind a
+  confirmation modal, permission-gated like suspension
+  (`POST /platform/users/:id/clear-posting-restriction`). A 409 `NOT_POSTING_RESTRICTED` (already lifted)
+  closes the modal, refreshes the list and shows the server message inline.
 - `api/usersSchemas.ts` — the `AdminUser`/`AccountStatus` Zod shapes returned by `GET /users`.
 - `components/SuspendAccountModal.tsx` — reason (required) + duration (24h/7d/30d/indefinite).
 - `components/BanAccountModal.tsx` — reason only; bans are always indefinite and, per the API,

@@ -47,4 +47,5 @@ export const toBrandProfileActivityState = (
   bannerUrl: brand.bannerUrl,
   tagReviewPolicy: brand.tagReviewPolicy,
   autoApproveVerifiedBuyers: brand.autoApproveVerifiedBuyers,
+  memberTagAccess: brand.memberTagAccess,
 });

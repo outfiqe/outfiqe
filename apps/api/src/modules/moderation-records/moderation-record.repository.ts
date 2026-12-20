@@ -1,11 +1,13 @@
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
+import { ContentReportTarget, ModerationDecision } from "#generated/prisma/enums.js";
 import {
   buildCursorPage,
   decodeCursor,
   encodeCursor,
   NEXT_PAGE_PROBE_ROWS,
 } from "#lib/pagination.utils.js";
+import type { DbClient } from "#types/db.types.js";
 
 import type {
   CreateModerationRecordData,
@@ -13,6 +15,8 @@ import type {
   ModerationRecordPage,
   ModerationRecordView,
 } from "./moderation-record.types.js";
+
+const NO_VIOLATIONS = 0;
 
 type ModerationRecordCursor = { d: string; i: string };
 
@@ -68,6 +72,77 @@ const buildListConditions = ({
 export const moderationRecordRepository = {
   create(tx: Prisma.TransactionClient, data: CreateModerationRecordData): Promise<{ id: string }> {
     return tx.moderationRecord.create({ data, select: { id: true } });
+  },
+
+  async countUpheldViolationsByAuthor(
+    authorId: string,
+    since: Date,
+    tx: DbClient,
+  ): Promise<number> {
+    const [countRow] = await tx.$queryRaw<{ violationCount: number }[]>`
+      SELECT (
+        SELECT COUNT(*)
+        FROM moderation_records record
+        JOIN creator_looks look ON look.id = record.target_id
+        WHERE record.target_type = ${ContentReportTarget.CREATOR_LOOK}::"ContentReportTarget"
+          AND record.decision = ${ModerationDecision.REMOVE_CONTENT}::"ModerationDecision"
+          AND record.decided_at >= ${since}
+          AND look.creator_id = ${authorId}::uuid
+      ) + (
+        SELECT COUNT(*)
+        FROM moderation_records record
+        JOIN creator_look_comments comment ON comment.id = record.target_id
+        WHERE record.target_type = ${ContentReportTarget.CREATOR_LOOK_COMMENT}::"ContentReportTarget"
+          AND record.decision = ${ModerationDecision.REMOVE_CONTENT}::"ModerationDecision"
+          AND record.decided_at >= ${since}
+          AND comment.user_id = ${authorId}::uuid
+      ) AS "violationCount"
+    `;
+    return Number(countRow?.violationCount ?? NO_VIOLATIONS);
+  },
+
+  async findLatestUpheldViolationAtByAuthor(
+    authorId: string,
+    since: Date,
+    tx: DbClient,
+  ): Promise<Date | null> {
+    const [latestRow] = await tx.$queryRaw<{ latestViolationAt: Date | null }[]>`
+      SELECT GREATEST(
+        (
+          SELECT MAX(record.decided_at)
+          FROM moderation_records record
+          JOIN creator_looks look ON look.id = record.target_id
+          WHERE record.target_type = ${ContentReportTarget.CREATOR_LOOK}::"ContentReportTarget"
+            AND record.decision = ${ModerationDecision.REMOVE_CONTENT}::"ModerationDecision"
+            AND record.decided_at >= ${since}
+            AND look.creator_id = ${authorId}::uuid
+        ),
+        (
+          SELECT MAX(record.decided_at)
+          FROM moderation_records record
+          JOIN creator_look_comments comment ON comment.id = record.target_id
+          WHERE record.target_type = ${ContentReportTarget.CREATOR_LOOK_COMMENT}::"ContentReportTarget"
+            AND record.decision = ${ModerationDecision.REMOVE_CONTENT}::"ModerationDecision"
+            AND record.decided_at >= ${since}
+            AND comment.user_id = ${authorId}::uuid
+        )
+      ) AS "latestViolationAt"
+    `;
+    return latestRow?.latestViolationAt ?? null;
+  },
+
+  async extendPostingRestriction(
+    authorId: string,
+    restrictedUntil: Date,
+    tx: DbClient,
+  ): Promise<void> {
+    await tx.user.updateMany({
+      where: {
+        id: authorId,
+        OR: [{ postingRestrictedUntil: null }, { postingRestrictedUntil: { lt: restrictedUntil } }],
+      },
+      data: { postingRestrictedUntil: restrictedUntil },
+    });
   },
 
   async list(filters: ModerationRecordListFilters): Promise<ModerationRecordPage> {

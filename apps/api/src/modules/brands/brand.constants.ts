@@ -8,6 +8,7 @@ export const BRAND_PROFILE_ACTIVITY_FIELDS = [
   "bannerUrl",
   "tagReviewPolicy",
   "autoApproveVerifiedBuyers",
+  "memberTagAccess",
 ] as const;
 
 export const BRAND_WORKSPACE_CREATE_RATE_LIMIT_WINDOW_MS = millisecondsInHour;

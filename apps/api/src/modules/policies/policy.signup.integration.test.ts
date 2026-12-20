@@ -5,8 +5,15 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
-import { MakesOwnPieces, PolicyAcceptanceSource } from "#generated/prisma/enums.js";
+import {
+  MakesOwnPieces,
+  PolicyAcceptanceSource,
+  PolicyDocumentType,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
+import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
+import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
 import {
   createAdminInvite,
   createCrmInvite,
@@ -14,7 +21,7 @@ import {
   registerBody,
 } from "#test/integration/auth-fixtures.js";
 import { createAdminSession } from "#test/integration/auth-helpers.js";
-import { publishUserAgreements } from "#test/integration/policy-fixtures.js";
+import { publishPolicyVersion, publishUserAgreements } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
 import { uniquePhone } from "#test/integration/unique-values.js";
 
@@ -120,6 +127,69 @@ describe("registration with published agreements", () => {
     expect(
       await prisma.policyAcceptance.count({ where: { source: PolicyAcceptanceSource.INVITE } }),
     ).toBe(invites.length * acceptedPolicyVersionIds.length);
+  });
+});
+
+describe("registration with published community guidelines", () => {
+  const publishShopperAgreements = async (): Promise<string[]> => {
+    const userVersionIds = await publishUserAgreements();
+    const guidelines = await publishPolicyVersion(PolicyDocumentType.COMMUNITY_GUIDELINES);
+    return [...userVersionIds, guidelines.id];
+  };
+
+  it("refuses to create an account without the guidelines", async () => {
+    const [termsVersionId, privacyVersionId] = await publishShopperAgreements();
+    const body = registerBody();
+
+    const response = await request(testApp)
+      .post("/api/auth/register")
+      .send({ ...body, acceptedPolicyVersionIds: [termsVersionId, privacyVersionId] });
+
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("AGREEMENT_REQUIRED");
+    expect(
+      response.body.details.pendingDocuments.map(
+        ({ documentType }: { documentType: string }) => documentType,
+      ),
+    ).toEqual([PolicyDocumentType.COMMUNITY_GUIDELINES]);
+    expect(await prisma.user.count({ where: { email: body.email } })).toBe(0);
+  });
+
+  it("records the terms, privacy policy and guidelines together and never asks for the guidelines again", async () => {
+    const acceptedPolicyVersionIds = await publishShopperAgreements();
+    const body = registerBody();
+
+    const response = await request(testApp)
+      .post("/api/auth/register")
+      .send({ ...body, acceptedPolicyVersionIds });
+
+    expect(response.status).toBe(201);
+    const acceptances = await findAcceptancesByEmail(body.email);
+    expect(acceptances.map(({ policyVersionId }) => policyVersionId).sort()).toEqual(
+      [...acceptedPolicyVersionIds].sort(),
+    );
+    expect(acceptances.every(({ source }) => source === PolicyAcceptanceSource.REGISTRATION)).toBe(
+      true,
+    );
+
+    const { id: userId } = await prisma.user.findUniqueOrThrow({ where: { email: body.email } });
+    const communityStatus = await policyAcceptanceService.getStatus(
+      { userId, role: UserRole.CUSTOMER },
+      POLICY_AUDIENCE.COMMUNITY,
+    );
+    expect(communityStatus.pendingDocuments).toEqual([]);
+  });
+
+  it("does not ask staff, brand or CRM invites for the guidelines", async () => {
+    const acceptedPolicyVersionIds = await publishUserAgreements();
+    await publishPolicyVersion(PolicyDocumentType.COMMUNITY_GUIDELINES);
+    const adminInviteToken = await createAdminInvite();
+
+    const created = await request(testApp)
+      .post("/api/auth/register/admin")
+      .send({ inviteToken: adminInviteToken, ...credentials(), acceptedPolicyVersionIds });
+
+    expect(created.status).toBe(201);
   });
 });
 

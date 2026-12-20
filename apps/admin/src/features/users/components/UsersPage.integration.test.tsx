@@ -26,6 +26,7 @@ const activeUser = {
   suspendedBy: null,
   suspensionReason: null,
   suspensionExpiresAt: null,
+  postingRestrictedUntil: null,
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
@@ -152,5 +153,93 @@ describe("UsersPage", () => {
     await screen.findByText("Site Admin");
     expect(screen.queryByRole("button", { name: "Suspend" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ban" })).not.toBeInTheDocument();
+  });
+
+  describe("posting restriction", () => {
+    const restrictedUser = {
+      ...activeUser,
+      postingRestrictedUntil: "2999-01-01T00:00:00.000Z",
+    };
+
+    it("shows when posting is restricted until and lifts it after confirming", async () => {
+      const user = userEvent.setup();
+      mockUsersList([restrictedUser]);
+      let liftCalled = false;
+      mswServer.use(
+        http.post(`${API_BASE}/platform/users/user-1/clear-posting-restriction`, () => {
+          liftCalled = true;
+          return HttpResponse.json({ success: true, message: "ok", data: null });
+        }),
+      );
+
+      renderPage();
+      expect(await screen.findByText(/Posting restricted until/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Lift posting restriction" }));
+      await user.click(
+        await screen.findByRole(
+          "button",
+          { name: "Lift restriction" },
+          {
+            timeout: MODAL_OPEN_TIMEOUT_MS,
+          },
+        ),
+      );
+
+      await waitFor(() => expect(liftCalled).toBe(true));
+      expect(
+        await screen.findByText("Posting restriction lifted.", undefined, {
+          timeout: MODAL_OPEN_TIMEOUT_MS,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the server message inline when the restriction was already lifted", async () => {
+      const user = userEvent.setup();
+      mockUsersList([restrictedUser]);
+      mswServer.use(
+        http.post(`${API_BASE}/platform/users/user-1/clear-posting-restriction`, () =>
+          HttpResponse.json(
+            {
+              success: false,
+              message: "This account is not posting-restricted.",
+              code: "NOT_POSTING_RESTRICTED",
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+
+      renderPage();
+      await screen.findByText(/Posting restricted until/);
+      await user.click(screen.getByRole("button", { name: "Lift posting restriction" }));
+      await user.click(
+        await screen.findByRole(
+          "button",
+          { name: "Lift restriction" },
+          {
+            timeout: MODAL_OPEN_TIMEOUT_MS,
+          },
+        ),
+      );
+
+      expect(
+        await screen.findByText("This account is not posting-restricted.", undefined, {
+          timeout: MODAL_OPEN_TIMEOUT_MS,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("does not show a restriction that has already expired", async () => {
+      mockUsersList([{ ...activeUser, postingRestrictedUntil: "2020-01-01T00:00:00.000Z" }]);
+
+      renderPage();
+
+      await screen.findByText("Ava Martinez");
+      expect(screen.queryByText(/Posting restricted until/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Lift posting restriction" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

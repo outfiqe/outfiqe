@@ -37,3 +37,8 @@ export type AccountSuspensionState = {
   suspensionReason: string | null;
   suspensionExpiresAt: Date | null;
 };
+
+export type ClearPostingRestrictionInput = {
+  targetUserId: string;
+  actorUserId: string;
+};

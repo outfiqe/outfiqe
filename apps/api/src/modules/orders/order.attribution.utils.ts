@@ -186,7 +186,10 @@ const findActiveContributorRecipients = async (
     where: {
       id: { in: contributorIds },
       accountStatus: AccountStatus.ACTIVE,
-      role: { in: [UserRole.CUSTOMER, UserRole.BRAND_OWNER] },
+      OR: [
+        { role: UserRole.CUSTOMER, creatorStatus: CreatorStatus.APPROVED },
+        { role: UserRole.BRAND_OWNER },
+      ],
     },
     select: {
       id: true,

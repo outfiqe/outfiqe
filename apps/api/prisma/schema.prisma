@@ -20,39 +20,47 @@ datasource db {
 }
 
 model User {
-  id                      String        @id @default(uuid()) @db.Uuid
-  email                   String        @unique
-  name                    String
-  handle                  String        @unique
-  phone                   String?       @unique
-  avatarUrl               String?       @map("avatar_url")
-  passwordHash            String?       @map("password_hash")
-  role                    UserRole      @default(CUSTOMER)
-  isCreator               Boolean       @default(false) @map("is_creator")
-  creatorStatus           CreatorStatus @default(NONE) @map("creator_status")
-  creatorApprovedAt       DateTime?     @map("creator_approved_at")
-  heightCm                Int?          @map("height_cm")
-  showHeight              Boolean       @default(false) @map("show_height")
-  emailVerified           Boolean       @default(false) @map("email_verified")
-  followerCount           Int           @default(0) @map("follower_count")
-  followingCount          Int           @default(0) @map("following_count")
-  tagCounterfeitFlagCount Int           @default(0) @map("tag_counterfeit_flag_count")
-  contentFlagCount        Int           @default(0) @map("content_flag_count")
-  hideFromLeaderboards    Boolean       @default(false) @map("hide_from_leaderboards")
-  handleChangedAt         DateTime?     @map("handle_changed_at")
-  lastSeenAt              DateTime?     @map("last_seen_at")
-  accountStatus           AccountStatus @default(ACTIVE) @map("account_status")
-  suspendedAt             DateTime?     @map("suspended_at")
-  suspendedBy             String?       @map("suspended_by") @db.Uuid
-  suspensionReason        String?       @map("suspension_reason")
-  suspensionExpiresAt     DateTime?     @map("suspension_expires_at")
-  createdAt               DateTime      @default(now()) @map("created_at")
-  updatedAt               DateTime      @updatedAt @map("updated_at")
+  id                        String        @id @default(uuid()) @db.Uuid
+  email                     String        @unique
+  name                      String
+  handle                    String        @unique
+  phone                     String?       @unique
+  avatarUrl                 String?       @map("avatar_url")
+  passwordHash              String?       @map("password_hash")
+  role                      UserRole      @default(CUSTOMER)
+  isCreator                 Boolean       @default(false) @map("is_creator")
+  creatorStatus             CreatorStatus @default(NONE) @map("creator_status")
+  creatorApprovedAt         DateTime?     @map("creator_approved_at")
+  heightCm                  Int?          @map("height_cm")
+  showHeight                Boolean       @default(false) @map("show_height")
+  emailVerified             Boolean       @default(false) @map("email_verified")
+  followerCount             Int           @default(0) @map("follower_count")
+  followingCount            Int           @default(0) @map("following_count")
+  tagCounterfeitFlagCount   Int           @default(0) @map("tag_counterfeit_flag_count")
+  contentFlagCount          Int           @default(0) @map("content_flag_count")
+  hideFromLeaderboards      Boolean       @default(false) @map("hide_from_leaderboards")
+  handleChangedAt           DateTime?     @map("handle_changed_at")
+  lastSeenAt                DateTime?     @map("last_seen_at")
+  accountStatus             AccountStatus @default(ACTIVE) @map("account_status")
+  suspendedAt               DateTime?     @map("suspended_at")
+  suspendedBy               String?       @map("suspended_by") @db.Uuid
+  suspensionReason          String?       @map("suspension_reason")
+  suspensionExpiresAt       DateTime?     @map("suspension_expires_at")
+  postingRestrictedUntil    DateTime?     @map("posting_restricted_until")
+  museEligibilityNotifiedAt DateTime?     @map("muse_eligibility_notified_at")
+  createdAt                 DateTime      @default(now()) @map("created_at")
+  updatedAt                 DateTime      @updatedAt @map("updated_at")
 
   memberships                              BrandMembership[]
   brandActivityEntries                     BrandActivityLog[]          @relation("BrandActivityActor")
   refreshTokens                            RefreshToken[]
   reviewedApplications                     BrandApplication[]          @relation("BrandApplicationReviewer")
+  museApplications                         MuseApplication[]           @relation("MuseApplicant")
+  decidedMuseApplications                  MuseApplication[]           @relation("MuseApplicationDecider")
+  museApplicationEvents                    MuseApplicationEvent[]      @relation("MuseApplicationEventActor")
+  museApplicationNotes                     MuseApplicationNote[]       @relation("MuseApplicationNoteAuthor")
+  museApplicationInvites                   MuseApplicationInvite[]     @relation("MuseInvitee")
+  museApplicationInvitesSent               MuseApplicationInvite[]     @relation("MuseInviter")
   approvedInvites                          BrandInvite[]               @relation("BrandInviteApprover")
   sentAdminInvites                         AdminInvite[]               @relation("AdminInviteSender")
   riderProfile                             Rider?
@@ -337,6 +345,7 @@ model Brand {
 
   tagReviewPolicy           BrandTagReviewPolicy @default(TRUSTED_ONLY) @map("tag_review_policy")
   autoApproveVerifiedBuyers Boolean              @default(true) @map("auto_approve_verified_buyers")
+  memberTagAccess           BrandMemberTagAccess @default(APPROVAL_REQUIRED) @map("member_tag_access")
 
   accountStatus       AccountStatus @default(ACTIVE) @map("account_status")
   suspendedAt         DateTime?     @map("suspended_at")
@@ -841,22 +850,25 @@ model UserFitProfile {
 }
 
 model CreatorLook {
-  id                  String     @id @default(uuid()) @db.Uuid
-  creatorId           String     @map("creator_id") @db.Uuid
-  creator             User       @relation("CreatorLooks", fields: [creatorId], references: [id], onDelete: Cascade)
-  sourceOutfitId      String?    @map("source_outfit_id") @db.Uuid
-  sourceOutfit        Outfit?    @relation(fields: [sourceOutfitId], references: [id], onDelete: SetNull)
-  sourceOutfitVersion Int?       @map("source_outfit_version")
-  imageUrl            String     @map("image_url")
-  layout              PostLayout @default(PORTRAIT)
+  id                  String              @id @default(uuid()) @db.Uuid
+  creatorId           String              @map("creator_id") @db.Uuid
+  creator             User                @relation("CreatorLooks", fields: [creatorId], references: [id], onDelete: Cascade)
+  sourceOutfitId      String?             @map("source_outfit_id") @db.Uuid
+  sourceOutfit        Outfit?             @relation(fields: [sourceOutfitId], references: [id], onDelete: SetNull)
+  sourceOutfitVersion Int?                @map("source_outfit_version")
+  imageUrl            String              @map("image_url")
+  layout              PostLayout          @default(PORTRAIT)
+  category            LookCategory        @default(OUTFIT)
+  discoveryStatus     LookDiscoveryStatus @default(ELIGIBLE) @map("discovery_status")
+  discoveryHeldAt     DateTime?           @map("discovery_held_at")
   caption             String?
-  likeCount           Int        @default(0) @map("like_count")
-  commentCount        Int        @default(0) @map("comment_count")
-  saveCount           Int        @default(0) @map("save_count")
-  viewCount           Int        @default(0) @map("view_count")
-  deletedAt           DateTime?  @map("deleted_at")
-  erasedAt            DateTime?  @map("erased_at")
-  createdAt           DateTime   @default(now()) @map("created_at")
+  likeCount           Int                 @default(0) @map("like_count")
+  commentCount        Int                 @default(0) @map("comment_count")
+  saveCount           Int                 @default(0) @map("save_count")
+  viewCount           Int                 @default(0) @map("view_count")
+  deletedAt           DateTime?           @map("deleted_at")
+  erasedAt            DateTime?           @map("erased_at")
+  createdAt           DateTime            @default(now()) @map("created_at")
 
   taggedProducts       CreatorLookProduct[]
   likes                CreatorLookLike[]
@@ -874,6 +886,8 @@ model CreatorLook {
   @@index([sourceOutfitId])
   @@index([deletedAt])
   @@index([createdAt])
+  @@index([creatorId, createdAt])
+  @@index([discoveryStatus, createdAt])
   @@index([caption(ops: raw("gin_trgm_ops"))], type: Gin, map: "creator_looks_caption_trgm_idx")
   @@map("creator_looks")
 }
@@ -928,6 +942,7 @@ model CreatorLookProduct {
   rejectionReason TagRejectionReason? @map("rejection_reason")
   rejectionNote   String?             @map("rejection_note")
   reRequestCount  Int                 @default(0) @map("re_request_count")
+  taggedAs        TagAuthorKind       @default(MUSE) @map("tagged_as")
 
   createdAt DateTime          @default(now()) @map("created_at")
   reports   TagReviewReport[]
@@ -935,6 +950,7 @@ model CreatorLookProduct {
   @@unique([creatorLookId, productId])
   @@index([productId, reviewStatus])
   @@index([reviewStatus, submittedAt])
+  @@index([taggedAs, reviewStatus, submittedAt])
   @@map("creator_look_products")
 }
 
@@ -965,6 +981,16 @@ enum BrandTagReviewPolicy {
   OPEN
   TRUSTED_ONLY
   APPROVAL_REQUIRED
+}
+
+enum BrandMemberTagAccess {
+  APPROVAL_REQUIRED
+  SAME_AS_MUSES
+}
+
+enum TagAuthorKind {
+  MEMBER
+  MUSE
 }
 
 enum TagReportSource {
@@ -1083,12 +1109,18 @@ enum ContentReportReason {
   INTELLECTUAL_PROPERTY
   OTHER
   COUNTERFEIT
+  NOT_FASHION
 }
 
 enum ContentReportStatus {
   OPEN
   ACTIONED
   DISMISSED
+}
+
+enum ContentReportSource {
+  USER
+  SYSTEM_DUPLICATE_IMAGE
 }
 
 model ContentReport {
@@ -1100,6 +1132,7 @@ model ContentReport {
   reportedById   String?             @map("reported_by_id") @db.Uuid
   reportedBy     User?               @relation("ContentReportReporter", fields: [reportedById], references: [id], onDelete: SetNull)
   reporterIpHash String?             @map("reporter_ip_hash")
+  source         ContentReportSource @default(USER)
   status         ContentReportStatus @default(OPEN)
   resolvedById   String?             @map("resolved_by_id") @db.Uuid
   resolvedBy     User?               @relation("ContentReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
@@ -1204,6 +1237,7 @@ model CreatorLookView {
 
   @@unique([creatorLookId, sessionId])
   @@index([createdAt])
+  @@index([creatorLookId, createdAt])
   @@map("creator_look_views")
 }
 
@@ -1246,6 +1280,21 @@ enum ThriftCondition {
   LIKE_NEW
   GOOD
   FAIR
+}
+
+enum LookCategory {
+  OUTFIT
+  STYLING_IDEA
+  PRODUCT_FIND
+  REVIEW
+  TREND_TALK
+}
+
+enum LookDiscoveryStatus {
+  ELIGIBLE
+  HELD_NEW_ACCOUNT
+  HELD_REVIEW
+  SUPPRESSED
 }
 
 enum PostLayout {
@@ -2722,6 +2771,9 @@ enum NotificationType {
   ORDER_DELIVERY_LATE
   BRAND_STAFF_CHANGED
   BRAND_STAFF_PRICE_DROP
+  MUSE_APPLICATION_MORE_INFO_REQUESTED
+  MUSE_APPLICATION_INVITED
+  MUSE_ELIGIBILITY_REACHED
 }
 
 enum NotificationEntityType {
@@ -4324,6 +4376,7 @@ model ImageProcessingAsset {
   lqip                 String?
   width                Int?
   height               Int?
+  perceptualHash       BigInt?                     @map("perceptual_hash")
   sourceUrl            String?                     @map("source_url")
   optimizeCompletedAt  DateTime?                   @map("optimize_completed_at")
   thumbnailCompletedAt DateTime?                   @map("thumbnail_completed_at")
@@ -4331,18 +4384,20 @@ model ImageProcessingAsset {
   createdAt            DateTime                    @default(now()) @map("created_at")
   updatedAt            DateTime                    @updatedAt @map("updated_at")
 
-  productImages       ProductImage[]
-  creatorLookImages   CreatorLookImage[]
-  heroSlides          HeroSlide[]
-  outfitPhoto         OutfitPhoto?
-  collections         Collection[]
-  bannerForBrands     Brand[]              @relation("BrandBannerImage")
-  avatarForBrands     Brand[]              @relation("BrandAvatarImage")
-  avatarForUsers      User[]               @relation("UserAvatarImage")
-  productReviewImages ProductReviewImage[]
+  productImages         ProductImage[]
+  creatorLookImages     CreatorLookImage[]
+  heroSlides            HeroSlide[]
+  outfitPhoto           OutfitPhoto?
+  collections           Collection[]
+  bannerForBrands       Brand[]                @relation("BrandBannerImage")
+  avatarForBrands       Brand[]                @relation("BrandAvatarImage")
+  avatarForUsers        User[]                 @relation("UserAvatarImage")
+  productReviewImages   ProductReviewImage[]
+  museApplicationImages MuseApplicationImage[]
 
   @@unique([ownerId, checksum])
   @@index([status])
+  @@index([perceptualHash])
   @@map("image_processing_assets")
 }
 
@@ -5391,4 +5446,129 @@ model LegalHold {
   @@index([targetType, targetId, status])
   @@index([status, reviewDueAt])
   @@map("legal_holds")
+}
+
+enum MuseApplicationMethod {
+  SOCIAL_PROFILE
+  OUTFIT_PHOTOS
+  ON_PLATFORM
+}
+
+enum MuseApplicationStatus {
+  PENDING_REVIEW
+  UNDER_REVIEW
+  MORE_INFO_REQUIRED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum MuseSocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  YOUTUBE
+  TIKTOK
+  OTHER
+}
+
+model MuseApplication {
+  id                        String                @id @default(uuid()) @db.Uuid
+  userId                    String                @map("user_id") @db.Uuid
+  user                      User                  @relation("MuseApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  method                    MuseApplicationMethod
+  status                    MuseApplicationStatus @default(PENDING_REVIEW)
+  socialPlatform            MuseSocialPlatform?   @map("social_platform")
+  socialHandle              String?               @map("social_handle")
+  socialProfileUrl          String?               @map("social_profile_url")
+  introduction              String
+  whyMuse                   String                @map("why_muse")
+  styleInterests            String[]              @map("style_interests")
+  contentExperience         String?               @map("content_experience")
+  preferredChannel          String?               @map("preferred_channel")
+  termsVersion              String                @map("terms_version")
+  termsAcceptedAt           DateTime              @map("terms_accepted_at")
+  consentAccuracyAt         DateTime              @map("consent_accuracy_at")
+  consentContentRightsAt    DateTime              @map("consent_content_rights_at")
+  consentReviewProcessingAt DateTime              @map("consent_review_processing_at")
+  marketingOptIn            Boolean               @default(false) @map("marketing_opt_in")
+  marketingOptInAt          DateTime?             @map("marketing_opt_in_at")
+  submittedAt               DateTime              @map("submitted_at")
+  decidedAt                 DateTime?             @map("decided_at")
+  decidedById               String?               @map("decided_by_id") @db.Uuid
+  decidedBy                 User?                 @relation("MuseApplicationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decisionReason            String?               @map("decision_reason")
+  moreInfoRequest           String?               @map("more_info_request")
+  reapplyAllowedAt          DateTime?             @map("reapply_allowed_at")
+  eligibilitySnapshot       Json?                 @map("eligibility_snapshot")
+  createdAt                 DateTime              @default(now()) @map("created_at")
+  updatedAt                 DateTime              @updatedAt @map("updated_at")
+
+  images MuseApplicationImage[]
+  events MuseApplicationEvent[]
+  notes  MuseApplicationNote[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, submittedAt])
+  @@map("muse_applications")
+}
+
+model MuseApplicationImage {
+  id            String                @id @default(uuid()) @db.Uuid
+  applicationId String                @map("application_id") @db.Uuid
+  application   MuseApplication       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  imageAssetId  String?               @map("image_asset_id") @db.Uuid
+  imageAsset    ImageProcessingAsset? @relation(fields: [imageAssetId], references: [id], onDelete: SetNull)
+  url           String
+  checksum      String
+  sortOrder     Int                   @default(0) @map("sort_order")
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  @@unique([applicationId, imageAssetId])
+  @@index([checksum])
+  @@map("muse_application_images")
+}
+
+model MuseApplicationEvent {
+  id            String                 @id @default(uuid()) @db.Uuid
+  applicationId String                 @map("application_id") @db.Uuid
+  application   MuseApplication        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actorId       String?                @map("actor_id") @db.Uuid
+  actor         User?                  @relation("MuseApplicationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  fromStatus    MuseApplicationStatus? @map("from_status")
+  toStatus      MuseApplicationStatus  @map("to_status")
+  note          String?
+  createdAt     DateTime               @default(now()) @map("created_at")
+
+  @@index([applicationId, createdAt])
+  @@map("muse_application_events")
+}
+
+model MuseApplicationNote {
+  id            String          @id @default(uuid()) @db.Uuid
+  applicationId String          @map("application_id") @db.Uuid
+  application   MuseApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  authorId      String          @map("author_id") @db.Uuid
+  author        User            @relation("MuseApplicationNoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  body          String
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  @@index([applicationId, createdAt])
+  @@map("muse_application_notes")
+}
+
+model MuseApplicationInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation("MuseInvitee", fields: [userId], references: [id], onDelete: Cascade)
+  invitedById String?   @map("invited_by_id") @db.Uuid
+  invitedBy   User?     @relation("MuseInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  note        String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  expiresAt   DateTime  @map("expires_at")
+  usedAt      DateTime? @map("used_at")
+  revokedAt   DateTime? @map("revoked_at")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("muse_application_invites")
 }

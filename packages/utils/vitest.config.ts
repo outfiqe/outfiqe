@@ -14,6 +14,7 @@ export default defineConfig({
         "src/notifications/isExternalNotificationPath.ts",
         "src/notifications/brandStaffAlertCopy.ts",
         "src/post-layout/index.ts",
+        "src/look-category/index.ts",
         "src/platform-access/index.ts",
         "src/user-role/index.ts",
         "src/outfit-slots/index.ts",
@@ -26,6 +27,7 @@ export default defineConfig({
         "src/platform-commission/index.ts",
         "src/policy-documents/index.ts",
         "src/policy-markup/index.ts",
+        "src/muse-application/index.ts",
       ],
       thresholds: {
         lines: COVERAGE_THRESHOLD,

@@ -1,10 +1,22 @@
 import { randomUUID } from "node:crypto";
 
+import { addDays } from "date-fns/addDays";
+import { subDays } from "date-fns/subDays";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
-import { CreatorStatus, TagReviewStatus, UserRole } from "#generated/prisma/enums.js";
+import {
+  BrandMemberTagAccess,
+  BrandTagReviewPolicy,
+  CreatorStatus,
+  LookCategory,
+  LookDiscoveryStatus,
+  PolicyDocumentType,
+  TagAuthorKind,
+  TagReviewStatus,
+  UserRole,
+} from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import { redis } from "#redis/redis.client.js";
@@ -23,7 +35,33 @@ import {
   tagProduct,
 } from "#test/integration/creator-look-fixtures.js";
 import { overrideOutfitSetting } from "#test/integration/outfit-fixtures.js";
+import { publishPolicyVersion } from "#test/integration/policy-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
+
+import { NEW_ACCOUNT_AGE_DAYS, NEW_ACCOUNT_POSTS_PER_WINDOW } from "./creator-look.constants.js";
+
+const ESTABLISHED_ACCOUNT_AGE_DAYS = NEW_ACCOUNT_AGE_DAYS + 1;
+
+const postLook = async (
+  userId: string,
+  overrides: Record<string, unknown> = {},
+  role: UserRole = UserRole.CUSTOMER,
+) =>
+  request(testApp)
+    .post("/api/creator-looks")
+    .set("Authorization", authHeaderFor(userId, role))
+    .send({
+      category: LookCategory.OUTFIT,
+      ...(await buildUploadedPhotoFields(userId)),
+      taggedProducts: [],
+      ...overrides,
+    });
+
+const ageAccount = (userId: string, ageInDays: number) =>
+  prisma.user.update({
+    where: { id: userId },
+    data: { createdAt: subDays(new Date(), ageInDays) },
+  });
 
 beforeEach(async () => {
   await redis.flushdb();
@@ -41,6 +79,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         ...photos,
         caption: "Loving this #winter #layering fit",
         taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
@@ -72,7 +111,11 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ ...(await buildUploadedPhotoFields(creator.id)), taggedProducts: [] });
+      .send({
+        category: LookCategory.OUTFIT,
+        ...(await buildUploadedPhotoFields(creator.id)),
+        taggedProducts: [],
+      });
 
     expect(response.status).toBe(201);
     expect(response.body.data.caption).toBeNull();
@@ -89,7 +132,11 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ ...(await buildUploadedPhotoFields(creator.id)), taggedProducts: [] });
+      .send({
+        category: LookCategory.OUTFIT,
+        ...(await buildUploadedPhotoFields(creator.id)),
+        taggedProducts: [],
+      });
 
     expect(response.status).toBe(201);
     expect(response.body.data.layout).toBe("PORTRAIT");
@@ -104,6 +151,7 @@ describe("POST /api/creator-looks", () => {
         .post("/api/creator-looks")
         .set("Authorization", authHeaderFor(creator.id))
         .send({
+          category: LookCategory.OUTFIT,
           ...(await buildUploadedPhotoFields(creator.id, { layout })),
           taggedProducts: [],
           layout,
@@ -126,6 +174,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: ["https://cdn.outfiqe.test/invalid-layout.jpg"],
         taggedProducts: [],
         layout: "PANORAMA",
@@ -141,7 +190,7 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ ...photos, taggedProducts: [] });
+      .send({ category: LookCategory.OUTFIT, ...photos, taggedProducts: [] });
 
     expect(response.status).toBe(201);
     const images = await prisma.creatorLookImage.findMany({
@@ -159,7 +208,7 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ ...strangersPhotos, taggedProducts: [] });
+      .send({ category: LookCategory.OUTFIT, ...strangersPhotos, taggedProducts: [] });
 
     expect(response.status).toBe(404);
     expect(response.body.code).toBe("IMAGE_ASSET_NOT_FOUND");
@@ -171,7 +220,11 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ imageUrls: ["https://cdn.outfiqe.test/raw.jpg"], taggedProducts: [] });
+      .send({
+        category: LookCategory.OUTFIT,
+        imageUrls: ["https://cdn.outfiqe.test/raw.jpg"],
+        taggedProducts: [],
+      });
 
     expect(response.status).toBe(422);
     expect(response.body.code).toBe("PHOTO_ASSET_REQUIRED");
@@ -184,7 +237,12 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ ...squarePhotos, taggedProducts: [], layout: "PORTRAIT" });
+      .send({
+        category: LookCategory.OUTFIT,
+        ...squarePhotos,
+        taggedProducts: [],
+        layout: "PORTRAIT",
+      });
 
     expect(response.status).toBe(422);
     expect(response.body.code).toBe("PHOTO_SHAPE_MISMATCH");
@@ -200,6 +258,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: [...portraitPhotos.imageUrls, ...squarePhotos.imageUrls],
         imageAssetIds: [...portraitPhotos.imageAssetIds, ...squarePhotos.imageAssetIds],
         taggedProducts: [],
@@ -221,6 +280,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: ["https://cdn.outfiqe.test/sizeless.jpg"],
         imageAssetIds: [sizelessAsset.id],
         taggedProducts: [],
@@ -238,6 +298,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: ["https://elsewhere.example.com/arbitrary.jpg"],
         imageAssetIds,
         taggedProducts: [],
@@ -259,6 +320,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: ["https://cdn.outfiqe.test/near-portrait.jpg"],
         imageAssetIds: [nearPortraitAsset.id],
         taggedProducts: [],
@@ -274,6 +336,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: ["https://cdn.outfiqe.test/cover.jpg", "https://cdn.outfiqe.test/second.jpg"],
         imageAssetIds: [randomUUID()],
         taggedProducts: [],
@@ -282,18 +345,141 @@ describe("POST /api/creator-looks", () => {
     expect(response.status).toBe(422);
   });
 
-  it("rejects a non-approved muse", async () => {
-    const plainUser = await createPlainUser("Not A Muse", "post-not-a-creator");
+  it("lets a member post a look without tags and holds it from discovery while the account is new", async () => {
+    const member = await createPlainUser("New Member", "new-member");
 
-    const response = await request(testApp)
-      .post("/api/creator-looks")
-      .set("Authorization", authHeaderFor(plainUser.id))
-      .send({
-        imageUrls: ["https://cdn.outfiqe.test/a.jpg"],
-        taggedProducts: [],
-      });
+    const response = await postLook(member.id, { category: LookCategory.STYLING_IDEA });
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({
+      category: LookCategory.STYLING_IDEA,
+      discoveryStatus: LookDiscoveryStatus.HELD_NEW_ACCOUNT,
+      taggedProducts: [],
+    });
+    const stored = await prisma.creatorLook.findUniqueOrThrow({
+      where: { id: response.body.data.id },
+    });
+    expect(stored.discoveryHeldAt).not.toBeNull();
+  });
+
+  it("makes a member's look eligible for discovery once the account is a week old", async () => {
+    const member = await createPlainUser("Settled Member", "settled-member");
+    await ageAccount(member.id, ESTABLISHED_ACCOUNT_AGE_DAYS);
+
+    const response = await postLook(member.id);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.discoveryStatus).toBe(LookDiscoveryStatus.ELIGIBLE);
+    const stored = await prisma.creatorLook.findUniqueOrThrow({
+      where: { id: response.body.data.id },
+    });
+    expect(stored.discoveryHeldAt).toBeNull();
+  });
+
+  it("makes an approved muse's look eligible for discovery immediately", async () => {
+    const creator = await createCreator("Fresh Muse", "fresh-muse");
+
+    const response = await postLook(creator.id);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.discoveryStatus).toBe(LookDiscoveryStatus.ELIGIBLE);
+  });
+
+  it("holds a member's tag for the brand's review and records it as a member tag", async () => {
+    const member = await createPlainUser("Tagging Member", "tagging-member");
+    const product = await createApprovedProduct("Member Tagged Jacket");
+
+    const response = await postLook(member.id, {
+      taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
+    });
+
+    expect(response.status).toBe(201);
+    const stored = await prisma.creatorLookProduct.findFirstOrThrow({
+      where: { creatorLookId: response.body.data.id },
+    });
+    expect(stored).toMatchObject({
+      reviewStatus: TagReviewStatus.PENDING,
+      approvalSource: null,
+      taggedAs: TagAuthorKind.MEMBER,
+    });
+  });
+
+  it("resolves a member's tag like a muse's when the brand says same as muses", async () => {
+    const member = await createPlainUser("Open Door Member", "open-door-member");
+    const product = await createApprovedProduct("Open Door Jacket");
+    await prisma.brand.update({
+      where: { id: product.brandId },
+      data: {
+        tagReviewPolicy: BrandTagReviewPolicy.OPEN,
+        memberTagAccess: BrandMemberTagAccess.SAME_AS_MUSES,
+      },
+    });
+
+    const response = await postLook(member.id, {
+      taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
+    });
+
+    expect(response.status).toBe(201);
+    const stored = await prisma.creatorLookProduct.findFirstOrThrow({
+      where: { creatorLookId: response.body.data.id },
+    });
+    expect(stored).toMatchObject({
+      reviewStatus: TagReviewStatus.APPROVED,
+      taggedAs: TagAuthorKind.MEMBER,
+    });
+  });
+
+  it("records a muse's tag as a muse tag", async () => {
+    const creator = await createCreator("Tagging Muse", "tagging-muse");
+    const product = await createApprovedProduct("Muse Tagged Jacket");
+
+    const response = await postLook(creator.id, {
+      taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
+    });
+
+    expect(response.status).toBe(201);
+    const stored = await prisma.creatorLookProduct.findFirstOrThrow({
+      where: { creatorLookId: response.body.data.id },
+    });
+    expect(stored.taggedAs).toBe(TagAuthorKind.MUSE);
+  });
+
+  it("accepts a member's tag on a brand that requires approval and leaves it pending", async () => {
+    const member = await createPlainUser("Pending Member", "pending-member");
+    const product = await createApprovedProduct("Approval Required Jacket");
+    await prisma.brand.update({
+      where: { id: product.brandId },
+      data: { memberTagAccess: BrandMemberTagAccess.APPROVAL_REQUIRED },
+    });
+
+    const response = await postLook(member.id, {
+      taggedProducts: [{ productId: product.id, sizeWorn: "M" }],
+    });
+
+    expect(response.status).toBe(201);
+    const stored = await prisma.creatorLookProduct.findFirstOrThrow({
+      where: { creatorLookId: response.body.data.id },
+    });
+    expect(stored).toMatchObject({
+      reviewStatus: TagReviewStatus.PENDING,
+      taggedAs: TagAuthorKind.MEMBER,
+    });
+  });
+
+  it("requires a category", async () => {
+    const member = await createPlainUser("Uncategorised Member", "uncategorised-member");
+
+    const response = await postLook(member.id, { category: undefined });
+
+    expect(response.status).toBe(422);
+  });
+
+  it("rejects a category outside the closed set", async () => {
+    const member = await createPlainUser("Odd Category Member", "odd-category-member");
+
+    const response = await postLook(member.id, { category: "MEME" });
+
+    expect(response.status).toBe(422);
   });
 
   it("rejects a platform admin even if their row is already flagged as an approved muse", async () => {
@@ -304,16 +490,129 @@ describe("POST /api/creator-looks", () => {
       { isCreator: true, creatorStatus: CreatorStatus.APPROVED },
     );
 
-    const response = await request(testApp)
-      .post("/api/creator-looks")
-      .set("Authorization", authHeaderFor(corruptedAdmin.id, UserRole.ADMIN))
-      .send({
-        imageUrls: ["https://cdn.outfiqe.test/staff-post.jpg"],
-        taggedProducts: [],
-      });
+    const response = await postLook(corruptedAdmin.id, {}, UserRole.ADMIN);
 
     expect(response.status).toBe(403);
-    expect(response.body.code).toBe("STAFF_CANNOT_BE_CREATOR");
+    expect(response.body.code).toBe("ONLY_SHOPPERS_CAN_POST");
+  });
+
+  it("rejects a brand owner account", async () => {
+    const brandOwner = await createUserWithRole(
+      "Brand Owner",
+      "brand-owner-poster",
+      UserRole.BRAND_OWNER,
+    );
+
+    const response = await postLook(brandOwner.id, {}, UserRole.BRAND_OWNER);
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("ONLY_SHOPPERS_CAN_POST");
+  });
+
+  it("rejects a member whose email is not verified", async () => {
+    const member = await createPlainUser("Unverified Member", "unverified-member");
+    await prisma.user.update({ where: { id: member.id }, data: { emailVerified: false } });
+
+    const response = await postLook(member.id);
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("EMAIL_NOT_VERIFIED");
+  });
+
+  it("rejects a member whose posting is restricted, and allows them again once it lapses", async () => {
+    const member = await createPlainUser("Restricted Member", "restricted-member");
+    await prisma.user.update({
+      where: { id: member.id },
+      data: { postingRestrictedUntil: addDays(new Date(), 1) },
+    });
+
+    const blocked = await postLook(member.id);
+    await prisma.user.update({
+      where: { id: member.id },
+      data: { postingRestrictedUntil: subDays(new Date(), 1) },
+    });
+    const allowed = await postLook(member.id);
+
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe("POSTING_RESTRICTED");
+    expect(allowed.status).toBe(201);
+  });
+
+  it("asks for the community guidelines before the first post and accepts once they are agreed", async () => {
+    const guidelines = await publishPolicyVersion(PolicyDocumentType.COMMUNITY_GUIDELINES);
+    const member = await createPlainUser("Unacquainted Member", "unacquainted-member");
+
+    const blocked = await postLook(member.id);
+    await request(testApp)
+      .post("/api/policies/me/acceptances")
+      .set("Authorization", authHeaderFor(member.id))
+      .send({ versionIds: [guidelines.id] });
+    const allowed = await postLook(member.id);
+
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe("AGREEMENT_REQUIRED");
+    expect(blocked.body.details.pendingDocuments).toMatchObject([
+      { documentType: PolicyDocumentType.COMMUNITY_GUIDELINES },
+    ]);
+    expect(allowed.status).toBe(201);
+  });
+
+  it("also asks a muse for the creator terms", async () => {
+    const creatorTerms = await publishPolicyVersion(PolicyDocumentType.CREATOR_TERMS);
+    const creator = await createCreator("Terms Muse", "terms-muse");
+
+    const blocked = await postLook(creator.id);
+    await request(testApp)
+      .post("/api/policies/me/acceptances")
+      .set("Authorization", authHeaderFor(creator.id))
+      .send({ versionIds: [creatorTerms.id] });
+    const allowed = await postLook(creator.id);
+
+    expect(blocked.body.code).toBe("AGREEMENT_REQUIRED");
+    expect(allowed.status).toBe(201);
+  });
+
+  it("stops a new account at its daily limit and counts deleted looks toward it", async () => {
+    const member = await createPlainUser("Eager Member", "eager-member");
+    const firstLook = await postLook(member.id);
+    for (let postNumber = 1; postNumber < NEW_ACCOUNT_POSTS_PER_WINDOW; postNumber++) {
+      await postLook(member.id);
+    }
+    await request(testApp)
+      .delete(`/api/creator-looks/${firstLook.body.data.id}`)
+      .set("Authorization", authHeaderFor(member.id));
+
+    const overLimit = await postLook(member.id);
+
+    expect(overLimit.status).toBe(429);
+    expect(overLimit.body.code).toBe("POSTING_QUOTA_REACHED");
+  });
+
+  it("gives an established member a higher daily limit than a new account", async () => {
+    const member = await createPlainUser("Regular Member", "regular-member");
+    await ageAccount(member.id, ESTABLISHED_ACCOUNT_AGE_DAYS);
+    for (let postNumber = 0; postNumber < NEW_ACCOUNT_POSTS_PER_WINDOW; postNumber++) {
+      await postLook(member.id);
+    }
+
+    const beyondNewAccountLimit = await postLook(member.id);
+
+    expect(beyondNewAccountLimit.status).toBe(201);
+  });
+
+  it("only counts looks from the last day toward the daily limit", async () => {
+    const member = await createPlainUser("Returning Member", "returning-member");
+    await prisma.creatorLook.createMany({
+      data: Array.from({ length: NEW_ACCOUNT_POSTS_PER_WINDOW }, () => ({
+        creatorId: member.id,
+        imageUrl: `https://cdn.outfiqe.test/${randomUUID()}.jpg`,
+        createdAt: subDays(new Date(), 2),
+      })),
+    });
+
+    const response = await postLook(member.id);
+
+    expect(response.status).toBe(201);
   });
 
   it("rejects tagging a product that isn't approved", async () => {
@@ -324,6 +623,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: ["https://cdn.outfiqe.test/a.jpg"],
         taggedProducts: [{ productId: pendingProduct.id, sizeWorn: "M" }],
       });
@@ -338,6 +638,7 @@ describe("POST /api/creator-looks", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: ["https://cdn.outfiqe.test/a.jpg"],
         taggedProducts: [{ productId: randomUUID(), sizeWorn: "M" }],
       });
@@ -348,7 +649,11 @@ describe("POST /api/creator-looks", () => {
   it("requires authentication", async () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
-      .send({ imageUrls: ["https://cdn.outfiqe.test/a.jpg"], taggedProducts: [] });
+      .send({
+        category: LookCategory.OUTFIT,
+        imageUrls: ["https://cdn.outfiqe.test/a.jpg"],
+        taggedProducts: [],
+      });
 
     expect(response.status).toBe(401);
   });
@@ -363,6 +668,7 @@ describe("POST /api/creator-looks", () => {
         .post("/api/creator-looks")
         .set("Authorization", authHeaderFor(creator.id))
         .send({
+          category: LookCategory.OUTFIT,
           ...(await buildUploadedPhotoFields(creator.id)),
           taggedProducts: products
             .slice(0, taggedProductCount)
@@ -386,7 +692,7 @@ describe("POST /api/creator-looks", () => {
     const response = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
-      .send({ imageUrls: [], taggedProducts: [] });
+      .send({ category: LookCategory.OUTFIT, imageUrls: [], taggedProducts: [] });
 
     expect(response.status).toBe(422);
   });
@@ -505,6 +811,63 @@ describe("PATCH /api/creator-looks/:lookId", () => {
     expect(hashtags.map((row) => row.tag)).toEqual(["refresh"]);
   });
 
+  it("lets a member edit a look's caption and category", async () => {
+    const member = await createPlainUser("Editing Member", "editing-member");
+    const look = await createLook(member.id, "Before edit");
+    const photos = await buildUploadedPhotoFields(member.id);
+
+    const response = await request(testApp)
+      .patch(`/api/creator-looks/${look.id}`)
+      .set("Authorization", authHeaderFor(member.id))
+      .send({
+        ...photos,
+        caption: "After edit",
+        category: LookCategory.REVIEW,
+        taggedProducts: [],
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      category: LookCategory.REVIEW,
+      caption: "After edit",
+    });
+  });
+
+  it("keeps a look's category when an edit leaves it out", async () => {
+    const member = await createPlainUser("Quiet Editor", "quiet-editor");
+    const created = await postLook(member.id, { category: LookCategory.TREND_TALK });
+    const photos = await buildUploadedPhotoFields(member.id);
+
+    const response = await request(testApp)
+      .patch(`/api/creator-looks/${created.body.data.id}`)
+      .set("Authorization", authHeaderFor(member.id))
+      .send({ ...photos, caption: "Edited", taggedProducts: [] });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.category).toBe(LookCategory.TREND_TALK);
+  });
+
+  it("lets a member add a tag while editing and holds it for the brand's review", async () => {
+    const member = await createPlainUser("Late Tagger", "late-tagger");
+    const look = await createLook(member.id, "No tags yet");
+    const product = await createApprovedProduct("Late Tag Jacket");
+    const photos = await buildUploadedPhotoFields(member.id);
+
+    const response = await request(testApp)
+      .patch(`/api/creator-looks/${look.id}`)
+      .set("Authorization", authHeaderFor(member.id))
+      .send({ ...photos, taggedProducts: [{ productId: product.id, sizeWorn: "M" }] });
+
+    expect(response.status).toBe(200);
+    const stored = await prisma.creatorLookProduct.findFirstOrThrow({
+      where: { creatorLookId: look.id },
+    });
+    expect(stored).toMatchObject({
+      reviewStatus: TagReviewStatus.PENDING,
+      taggedAs: TagAuthorKind.MEMBER,
+    });
+  });
+
   it("keeps existing photos without asset ids and links the asset of a newly added one", async () => {
     const creator = await createCreator("Keep Photos Muse", "keep-photos-creator");
     const keptPhoto = await createUploadedPhoto(creator.id);
@@ -512,6 +875,7 @@ describe("PATCH /api/creator-looks/:lookId", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: [keptPhoto.url],
         imageAssetIds: [keptPhoto.imageAssetId],
         taggedProducts: [],
@@ -545,6 +909,7 @@ describe("PATCH /api/creator-looks/:lookId", () => {
       .post("/api/creator-looks")
       .set("Authorization", authHeaderFor(creator.id))
       .send({
+        category: LookCategory.OUTFIT,
         imageUrls: [keptPhoto.url],
         imageAssetIds: [keptPhoto.imageAssetId],
         taggedProducts: [],

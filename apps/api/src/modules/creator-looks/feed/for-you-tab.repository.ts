@@ -28,6 +28,7 @@ import {
   FOR_YOU_MAX_PER_CREATOR,
   TRENDING_HYBRID_MIN_SCORED_POOL_SIZE,
 } from "../creator-look.constants.js";
+import { discoverableLookSql } from "../creator-look.discovery.js";
 import type {
   CandidateAffinityMeta,
   FeedCandidateSnapshot,
@@ -68,6 +69,7 @@ const listRecentFollowedLookIds = async (
       FROM creator_looks
       WHERE creator_id IN (${Prisma.join(followedCreatorIds)})
         AND deleted_at IS NULL
+        AND ${discoverableLookSql("creator_looks")}
         AND created_at >= ${since}
         AND EXISTS (
           SELECT 1 FROM users u

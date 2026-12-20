@@ -15,5 +15,8 @@ export const toPublicUser = (user: UserRecord): PublicUser => ({
   suspendedBy: user.suspendedBy,
   suspensionReason: user.suspensionReason,
   suspensionExpiresAt: user.suspensionExpiresAt ? user.suspensionExpiresAt.toISOString() : null,
+  postingRestrictedUntil: user.postingRestrictedUntil
+    ? user.postingRestrictedUntil.toISOString()
+    : null,
   createdAt: user.createdAt.toISOString(),
 });

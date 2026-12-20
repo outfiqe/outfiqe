@@ -110,6 +110,7 @@ const buildPost = (id: string) => ({
   imageUrl: `https://cdn.test/${id}.jpg`,
   images: [`https://cdn.test/${id}.jpg`],
   layout: "PORTRAIT",
+  category: "OUTFIT",
   caption: `Caption ${id}`,
   likeCount: 0,
   commentCount: 0,
@@ -133,6 +134,7 @@ const buildCreator = (overrides: Partial<CreatorProfileType> = {}): CreatorProfi
   showHeight: false,
   hideFromLeaderboards: false,
   creatorStatus: "APPROVED",
+  isMuse: true,
   postsCount: 2,
   followerCount: 10,
   followingCount: 3,
@@ -274,8 +276,42 @@ describe("CreatorProfile loading and drop states", () => {
   });
 
   it("hides the approved badge for a non-approved muse", () => {
-    renderProfile(buildCreator({ creatorStatus: "PENDING" }));
+    renderProfile(buildCreator({ creatorStatus: "PENDING", isMuse: false }));
     expect(screen.queryByRole("img", { name: "Approved muse" })).not.toBeInTheDocument();
+  });
+});
+
+describe("CreatorProfile for a member who is not a muse", () => {
+  const buildMember = (overrides: Partial<CreatorProfileType> = {}) =>
+    buildCreator({ creatorStatus: "NONE", isMuse: false, taggedPiecesCount: 0, ...overrides });
+
+  it("shows the member's drops without the muse badge or the tagged pieces count", () => {
+    renderProfile(buildMember());
+
+    expect(screen.getByText("Caption p1")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Approved muse" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Tagged pieces")).not.toBeInTheDocument();
+  });
+
+  it("invites a member with no drops to share their first look on their own profile", () => {
+    mockAuth("creator-9");
+    mockLooks({ data: { pages: [{ posts: [], nextCursor: null }], pageParams: [undefined] } });
+    renderProfile(buildMember({ postsCount: 0 }));
+
+    expect(screen.getByText(/You haven't dropped a look yet/)).toBeInTheDocument();
+  });
+
+  it("keeps a plain empty message for a visitor of a member with no drops", () => {
+    mockLooks({ data: { pages: [{ posts: [], nextCursor: null }], pageParams: [undefined] } });
+    renderProfile(buildMember({ postsCount: 0 }));
+
+    expect(screen.getByText("No drops yet.")).toBeInTheDocument();
+  });
+
+  it("shows the tagged pieces count on a muse profile", () => {
+    renderProfile(buildCreator());
+
+    expect(screen.getByText("Tagged pieces")).toBeInTheDocument();
   });
 });
 

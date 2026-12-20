@@ -8,6 +8,8 @@ const base = {
   autoApproveVerifiedBuyers: true,
   isVerifiedBuyer: false,
   isTrustedCreator: false,
+  authorKind: "MUSE",
+  memberTagAccess: "APPROVAL_REQUIRED",
 } as const;
 
 describe("resolveTagReviewStatus", () => {
@@ -68,5 +70,36 @@ describe("resolveTagReviewStatus", () => {
         isTrustedCreator: true,
       }),
     ).toEqual({ reviewStatus: "PENDING", approvalSource: null });
+  });
+
+  describe("a member's tag", () => {
+    const member = { ...base, authorKind: "MEMBER" } as const;
+    const pending = { reviewStatus: "PENDING", approvalSource: null };
+
+    it("never auto-approves under APPROVAL_REQUIRED, even for a trusted verified buyer or an open brand", () => {
+      expect(
+        resolveTagReviewStatus({
+          ...member,
+          brandPolicy: "OPEN",
+          isTrustedCreator: true,
+          isVerifiedBuyer: true,
+        }),
+      ).toEqual(pending);
+      expect(resolveTagReviewStatus({ ...member, featureEnabled: false })).toEqual(pending);
+    });
+
+    it("resolves exactly like a muse's tag under SAME_AS_MUSES", () => {
+      const sameAsMuses = { ...member, memberTagAccess: "SAME_AS_MUSES" } as const;
+
+      expect(resolveTagReviewStatus({ ...sameAsMuses, brandPolicy: "OPEN" })).toEqual({
+        reviewStatus: "APPROVED",
+        approvalSource: "POLICY_OPEN",
+      });
+      expect(resolveTagReviewStatus({ ...sameAsMuses, isVerifiedBuyer: true })).toEqual({
+        reviewStatus: "APPROVED",
+        approvalSource: "VERIFIED_BUYER",
+      });
+      expect(resolveTagReviewStatus(sameAsMuses)).toEqual(pending);
+    });
   });
 });

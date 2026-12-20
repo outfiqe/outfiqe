@@ -37,6 +37,7 @@ export * from "./radio-group";
 export * from "./rating";
 export * from "./scroll-row";
 export * from "./search-input";
+export * from "./segmented-control";
 export * from "./select";
 export * from "./skeleton";
 export * from "./stat-card";

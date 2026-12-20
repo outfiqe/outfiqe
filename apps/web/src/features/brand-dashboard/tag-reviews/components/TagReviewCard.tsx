@@ -58,22 +58,23 @@ export const TagReviewCard = ({ item, isBusy, onApprove, onReject }: TagReviewCa
           {sizeWorn ? ` · size ${sizeWorn}` : ""}
         </p>
 
-        {(item.isVerifiedBuyer || item.isTrustedCreator) && (
-          <div className="flex flex-wrap gap-1.5">
-            {item.isVerifiedBuyer && (
-              <Badge showDot={false} className="gap-1 bg-green-100 text-green-800">
-                <BadgeCheck className="size-3" />
-                Bought this on Outfiqe
-              </Badge>
-            )}
-            {item.isTrustedCreator && (
-              <Badge showDot={false} variant="outline" className="gap-1">
-                <ShieldCheck className="size-3" />
-                Trusted muse
-              </Badge>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap gap-1.5">
+          <Badge showDot={false} variant="outline">
+            {item.taggedAs === "MEMBER" ? "Member" : "Muse"}
+          </Badge>
+          {item.isVerifiedBuyer && (
+            <Badge showDot={false} className="gap-1 bg-green-100 text-green-800">
+              <BadgeCheck className="size-3" />
+              Bought this on Outfiqe
+            </Badge>
+          )}
+          {item.isTrustedCreator && (
+            <Badge showDot={false} variant="outline" className="gap-1">
+              <ShieldCheck className="size-3" />
+              Trusted muse
+            </Badge>
+          )}
+        </div>
 
         {reviewStatus === "REJECTED" && item.rejectionNote && (
           <p className="text-xs text-muted-foreground">

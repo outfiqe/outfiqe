@@ -8,6 +8,7 @@ export const {
   setUnauthorizedHandler,
   setSuspendedHandler,
   setAgreementRequiredHandler,
+  setAccountSetupRequiredHandler,
   waitForSession,
 } = client;
 export const apiClient = client;

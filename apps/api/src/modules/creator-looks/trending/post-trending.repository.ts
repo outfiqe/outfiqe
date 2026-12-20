@@ -1,8 +1,8 @@
 import { millisecondsInDay } from "date-fns/constants";
 
+import { VISIBLE_PERSON_WHERE } from "#constants/person-visibility.constants.js";
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { CreatorStatus } from "#generated/prisma/enums.js";
 import { visiblePersonSql } from "#lib/person-visibility.utils.js";
 import { ageHoursOf } from "#lib/trend-scoring.utils.js";
 import logger from "#lib/winston.utils.js";
@@ -18,6 +18,7 @@ import {
   TREND_RECENT_METRICS_WINDOW_HOURS,
   TRENDING_SCORE_RECOMPUTE_LOCK_TTL_MS,
 } from "../creator-look.constants.js";
+import { DISCOVERABLE_LOOK_WHERE, discoverableLookSql } from "../creator-look.discovery.js";
 import type {
   CreatorMomentumEntry,
   PostMetricBucket,
@@ -87,7 +88,7 @@ const upsertPostMetricsForHour = (bucketStart: Date): Promise<unknown> => {
 const EXPLORE_TRENDING_SCORE_CACHE_KEY = redisKeys.cache("explore-trending-score", "global");
 const TRENDING_SCORE_RECOMPUTE_LOCK_KEY = redisKeys.lock("explore-trending-score-recompute");
 
-const listNewestApprovedLookIdsCreatedBefore = async (
+const listNewestDiscoverableLookIdsCreatedBefore = async (
   before: Date,
   limit: number,
 ): Promise<string[]> => {
@@ -96,7 +97,7 @@ const listNewestApprovedLookIdsCreatedBefore = async (
     FROM creator_looks cl
     JOIN users u ON u.id = cl.creator_id
     WHERE cl.deleted_at IS NULL
-      AND u.creator_status = 'APPROVED'
+      AND ${discoverableLookSql("cl")}
       AND ${visiblePersonSql("u")}
       AND cl.created_at < ${before}
     ORDER BY cl.created_at DESC, cl.id DESC
@@ -112,7 +113,7 @@ export const buildLegacyTrendingSnapshot = async (): Promise<string[]> => {
     FROM creator_looks cl
     JOIN users u ON u.id = cl.creator_id
     WHERE cl.deleted_at IS NULL
-      AND u.creator_status = 'APPROVED'
+      AND ${discoverableLookSql("cl")}
       AND ${visiblePersonSql("u")}
       AND cl.created_at >= ${since}
     ORDER BY (cl.like_count * 2 + cl.comment_count + cl.save_count) DESC, cl.created_at DESC, cl.id DESC
@@ -120,7 +121,7 @@ export const buildLegacyTrendingSnapshot = async (): Promise<string[]> => {
   const recentLookIds = rows.map((row) => row.id);
   if (recentLookIds.length >= RECENT_LOOKS_MIN_POOL_SIZE) return recentLookIds;
 
-  const olderLookIds = await listNewestApprovedLookIdsCreatedBefore(
+  const olderLookIds = await listNewestDiscoverableLookIdsCreatedBefore(
     since,
     OLDER_LOOKS_FALLBACK_LIMIT,
   );
@@ -158,7 +159,8 @@ const listActivePostMeta = (lookIds: string[]): Promise<PostTrendMeta[]> =>
         where: {
           id: { in: lookIds },
           deletedAt: null,
-          creator: { creatorStatus: CreatorStatus.APPROVED },
+          creator: VISIBLE_PERSON_WHERE,
+          ...DISCOVERABLE_LOOK_WHERE,
         },
         select: { id: true, creatorId: true, createdAt: true },
       });

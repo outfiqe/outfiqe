@@ -1,6 +1,14 @@
 "use client";
 
-import { Button, Skeleton, Tabs, TabsList, TabsTrigger, toast } from "@outfiqe/design-system";
+import {
+  Button,
+  SegmentedControl,
+  Skeleton,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  toast,
+} from "@outfiqe/design-system";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -9,7 +17,13 @@ import { getErrorMessage } from "@/shared/lib/errorMessages";
 import { replaceUrlSearchParams } from "@/shared/lib/replaceUrlSearchParams";
 
 import type { RejectTagInput, TagReviewQueueItem } from "../api/tagReviewSchemas";
-import { TAG_REVIEW_QUERY_PARAM, TAG_REVIEW_QUEUE_TABS } from "../constants/tagReview.constants";
+import {
+  TAG_AUTHOR_FILTER_ALL,
+  TAG_AUTHOR_FILTERS,
+  TAG_REVIEW_QUERY_PARAM,
+  TAG_REVIEW_QUEUE_TABS,
+  type TagAuthorFilterValue,
+} from "../constants/tagReview.constants";
 import {
   usePrefetchOtherTagReviewQueues,
   usePrefetchTagReviewQueue,
@@ -21,9 +35,22 @@ import { RejectTagModal } from "./RejectTagModal";
 import { TagReviewCard } from "./TagReviewCard";
 
 const EMPTY_COPY: Record<string, string> = {
-  PENDING: "No tags waiting for review. New muse tags on your products will show up here.",
-  APPROVED: "No approved muse tags yet.",
-  REJECTED: "You haven't declined any muse tags.",
+  PENDING: "No tags waiting for review. New tags on your products will show up here.",
+  APPROVED: "No approved tags yet.",
+  REJECTED: "You haven't declined any tags.",
+};
+
+const EMPTY_COPY_BY_AUTHOR: Record<string, Record<string, string>> = {
+  MEMBER: {
+    PENDING: "No member tags waiting for review.",
+    APPROVED: "No approved member tags yet.",
+    REJECTED: "You haven't declined any member tags.",
+  },
+  MUSE: {
+    PENDING: "No muse tags waiting for review.",
+    APPROVED: "No approved muse tags yet.",
+    REJECTED: "You haven't declined any muse tags.",
+  },
 };
 
 const DEFAULT_TAB = TAG_REVIEW_QUEUE_TABS[0]!.status;
@@ -50,14 +77,35 @@ export const TagReviewsSection = () => {
     replaceUrlSearchParams((params) => params.set(TAG_REVIEW_QUERY_PARAM.STATUS, nextTab));
   };
 
+  const initialAuthorFilter =
+    TAG_AUTHOR_FILTERS.find(
+      ({ value }) => value === searchParams.get(TAG_REVIEW_QUERY_PARAM.TAGGED_AS),
+    )?.value ?? TAG_AUTHOR_FILTER_ALL;
+  const [authorFilter, setAuthorFilter] = useState<TagAuthorFilterValue>(initialAuthorFilter);
+  const selectAuthorFilter = (nextFilter: TagAuthorFilterValue) => {
+    setAuthorFilter(nextFilter);
+    replaceUrlSearchParams((params) => {
+      if (nextFilter === TAG_AUTHOR_FILTER_ALL) params.delete(TAG_REVIEW_QUERY_PARAM.TAGGED_AS);
+      else params.set(TAG_REVIEW_QUERY_PARAM.TAGGED_AS, nextFilter);
+    });
+  };
+  const taggedAs = authorFilter === TAG_AUTHOR_FILTER_ALL ? undefined : authorFilter;
+
   const [rejectingItem, setRejectingItem] = useState<TagReviewQueueItem | null>(null);
 
   const pendingCount = useTagReviewPendingCount();
-  const queue = useTagReviewQueue(tab);
+  const queue = useTagReviewQueue(tab, taggedAs);
   const prefetchQueue = usePrefetchTagReviewQueue();
-  usePrefetchOtherTagReviewQueues(tab, queue.isSuccess);
+  usePrefetchOtherTagReviewQueues(tab, taggedAs, queue.isSuccess);
   const isRefreshingCachedTab = queue.isFetching && !queue.isPending && !queue.isFetchingNextPage;
   const { approve, reject } = useReviewTagActions();
+
+  const pendingTotal = pendingCount.data?.pendingCount ?? 0;
+  const pendingByAuthor = pendingCount.data?.pendingByTaggedAs;
+  const authorFilterOptions = TAG_AUTHOR_FILTERS.map(({ value, label }) => {
+    const count = value === TAG_AUTHOR_FILTER_ALL ? pendingTotal : (pendingByAuthor?.[value] ?? 0);
+    return { value, label: tab === "PENDING" ? `${label} (${count})` : label };
+  });
 
   const tagReviews = queue.data?.pages.flatMap((page) => page.items) ?? [];
   const busyTagId = approve.isPending
@@ -99,8 +147,8 @@ export const TagReviewsSection = () => {
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Tag reviews</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Muses can tag your products in their looks. A tag only goes live once you approve it —
-          {pendingCount.data ? ` ${pendingCount.data} waiting now.` : " nothing waiting right now."}
+          Muses and members can tag your products in their looks. Tags can wait for your approval —
+          {pendingTotal ? ` ${pendingTotal} waiting now.` : " nothing waiting right now."}
         </p>
       </div>
 
@@ -114,12 +162,20 @@ export const TagReviewsSection = () => {
               onFocus={() => prefetchQueue(status)}
             >
               {label}
-              {status === "PENDING" && pendingCount.data ? ` (${pendingCount.data})` : ""}
+              {status === "PENDING" && pendingTotal ? ` (${pendingTotal})` : ""}
               {status === tab && <TabRefreshHint isRefreshing={isRefreshingCachedTab} />}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
+
+      <SegmentedControl
+        legend="Tagged by"
+        className="mt-4"
+        options={authorFilterOptions}
+        value={authorFilter}
+        onChange={selectAuthorFilter}
+      />
 
       {queue.isPending && (
         <div className="mt-5 space-y-3" role="status" aria-label="Loading tags">
@@ -142,7 +198,10 @@ export const TagReviewsSection = () => {
 
       {!queue.isPending && !queue.isError && tagReviews.length === 0 && (
         <div className="mt-5 rounded-2xl border border-dashed border-border p-10 text-center">
-          <p className="text-sm text-muted-foreground">{EMPTY_COPY[tab]}</p>
+          <p className="text-sm text-muted-foreground">
+            {(taggedAs ? EMPTY_COPY_BY_AUTHOR[taggedAs]?.[tab] : EMPTY_COPY[tab]) ??
+              EMPTY_COPY[tab]}
+          </p>
         </div>
       )}
 

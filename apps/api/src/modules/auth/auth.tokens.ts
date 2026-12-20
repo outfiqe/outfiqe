@@ -10,12 +10,15 @@ import type { TokenPurpose } from "#constants/enums/auth.enum.js";
 import { TokenTypeEnum } from "#constants/enums/auth.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
+import { PolicyDocumentType, UserRole } from "#generated/prisma/enums.js";
 import { isClosedAccountStatus } from "#lib/account-status.utils.js";
 import { parseDurationMs } from "#lib/duration.utils.js";
 import { generateToken } from "#lib/generate-token.utils.js";
 import { generateOpaqueToken, hashToken } from "#lib/opaque-token.utils.js";
 import { verifyPurposeToken } from "#lib/purpose-token.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
+import { acceptanceRepository } from "#modules/policies/acceptance.repository.js";
+import { policyRepository } from "#modules/policies/policy.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 import type { DbClient } from "#types/db.types.js";
 import type { PurposeTokenPayload } from "#types/token.types.js";
@@ -92,13 +95,36 @@ export const assertAccountNotClosed = ({
   if (isClosedAccountStatus(accountStatus)) throw authErrors.accountClosed();
 };
 
+export const isAccountSetupRequired = async ({
+  id,
+  role,
+}: Pick<UserRecord, "id" | "role">): Promise<boolean> => {
+  if (role !== UserRole.CUSTOMER) return false;
+  const publishedTerms = await policyRepository.listPublishedSummaries([
+    PolicyDocumentType.TERMS_OF_SERVICE,
+  ]);
+  if (publishedTerms.length === 0) return false;
+  return !(await acceptanceRepository.hasAcceptedAnyVersionOf(
+    id,
+    PolicyDocumentType.TERMS_OF_SERVICE,
+  ));
+};
+
+export const signAccessToken = async (user: Pick<UserRecord, "id" | "role">): Promise<string> => {
+  const accountSetupRequired = await isAccountSetupRequired(user);
+  return generateToken(
+    { sub: user.id, role: user.role, ...(accountSetupRequired ? { accountSetupRequired } : {}) },
+    TokenTypeEnum.ACCESS,
+  );
+};
+
 export const issueTokens = async (
   user: Pick<UserRecord, "id" | "role" | "accountStatus">,
   familyId: string = randomUUID(),
 ): Promise<IssuedTokens> => {
   assertAccountNotClosed(user);
-  const { id, role } = user;
-  const accessToken = generateToken({ sub: id, role }, TokenTypeEnum.ACCESS);
+  const { id } = user;
+  const accessToken = await signAccessToken(user);
 
   const rawRefreshToken = generateOpaqueToken();
   const refreshTokenTtlMs = parseDurationMs(env.JWT_REFRESH_TTL);
