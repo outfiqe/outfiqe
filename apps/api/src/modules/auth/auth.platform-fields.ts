@@ -19,12 +19,11 @@ export const resolvePlatformFields = async (
   userId: string,
   role: UserRole,
 ): Promise<PlatformNavAccessFields> => {
-  if (!isStaffUserRole(role)) return NO_PLATFORM_SESSION_FIELDS;
-
   const tenantHome = async (): Promise<PlatformNavAccessFields> => ({
     ...NO_PLATFORM_SESSION_FIELDS,
     crmHomeSubdomain: await crmAccessService.findHomeTenantSubdomain(userId),
   });
+  if (!isStaffUserRole(role)) return tenantHome();
   if (role !== UserRole.ADMIN) return tenantHome();
 
   const platformAccess = await platformAccessService.resolveAccess(userId);
