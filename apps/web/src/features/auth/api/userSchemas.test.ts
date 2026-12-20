@@ -101,6 +101,24 @@ describe("toUserSession", () => {
     expect(toUserSession(user).hasCrmAccess).toBe(true);
   });
 
+  it("carries the workspace address through and defaults it to none", () => {
+    const owner = {
+      id: "brand-user-1",
+      name: "Brand Owner",
+      email: "owner@brand.com",
+      phone: null,
+      avatarUrl: null,
+      role: UserRole.BRAND_OWNER,
+      brandId: "brand-1",
+    };
+
+    expect(
+      toUserSession(brandUserSchema.parse({ ...owner, crmHomeSubdomain: "kastha" }))
+        .crmHomeSubdomain,
+    ).toBe("kastha");
+    expect(toUserSession(brandUserSchema.parse(owner)).crmHomeSubdomain).toBeNull();
+  });
+
   it("defaults hasCrmAccess to false when the API response omits it", () => {
     const user = customerUserSchema.parse({
       id: "user-1",
