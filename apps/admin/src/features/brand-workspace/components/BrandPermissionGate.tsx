@@ -13,11 +13,15 @@ type BrandPermissionGateProps = {
 };
 
 export const BrandPermissionGate = ({ permission, children }: BrandPermissionGateProps) => {
-  const { isBrandWorkspace, isLoading, isError, can } = useBrandWorkspaceAccess();
+  const { isBrandWorkspace, isAwaitingBrandOwner, isLoading, isError, can } =
+    useBrandWorkspaceAccess();
 
   if (isLoading) return <PagePendingSkeleton />;
   if (isError) {
     return <FormBanner>We couldn&apos;t check your access right now. Please try again.</FormBanner>;
+  }
+  if (isAwaitingBrandOwner) {
+    return <BrandSectionNoAccess isBrandWorkspace isAwaitingBrandOwner />;
   }
   if (!can(permission)) return <BrandSectionNoAccess isBrandWorkspace={isBrandWorkspace} />;
 

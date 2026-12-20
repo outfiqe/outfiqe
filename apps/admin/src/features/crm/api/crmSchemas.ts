@@ -44,6 +44,7 @@ export const organizationSchema = z.object({
   superAdminMembershipId: z.string().nullable(),
   viewerIsSuperAdmin: z.boolean(),
   viewerRoleName: z.string().optional(),
+  isAwaitingBrandOwner: z.boolean().optional(),
   viewerPermissionKeys: z.array(z.string()),
   pendingOwnershipTransfer: pendingOwnershipTransferSchema.nullable(),
   advancedFeaturesEnabled: z.boolean(),

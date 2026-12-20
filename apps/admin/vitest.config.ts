@@ -131,6 +131,7 @@ export default defineConfig({
         "src/features/announcements/**/*.{ts,tsx}",
         "src/components/ImpersonationLinkExpired.tsx",
         "src/lib/tenantHost.ts",
+        "src/lib/mainSiteUrl.ts",
         "src/lib/impersonationHandoff.ts",
         "src/features/compliance/**/*.{ts,tsx}",
       ],

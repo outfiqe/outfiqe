@@ -52,6 +52,18 @@ describe("BrandPermissionGate", () => {
     expect(screen.queryByText("Products page")).not.toBeInTheDocument();
   });
 
+  it("says the brand owner hasn't taken over yet instead of showing permission errors", async () => {
+    mockBrandWorkspace({ isSuperAdmin: true, isAwaitingBrandOwner: true });
+    renderGate();
+
+    expect(
+      await screen.findByText(
+        "This workspace doesn't have its brand owner yet. Brand pages open once the owner accepts the hand-off.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Products page")).not.toBeInTheDocument();
+  });
+
   it("shows a loading state while the access is being checked", async () => {
     mswServer.use(http.get("http://localhost:3000/api/crm/organization", () => delay("infinite")));
     renderGate();

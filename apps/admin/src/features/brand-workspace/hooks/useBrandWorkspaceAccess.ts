@@ -10,8 +10,17 @@ export const useBrandWorkspaceAccess = () => {
   const can = (permissionKey: BrandPermissionKey): boolean =>
     isBrandWorkspace && hasPermission(permissionKey);
 
+  const isAwaitingBrandOwner = isBrandWorkspace && organization?.isAwaitingBrandOwner === true;
   const isWorkspaceOwner = isBrandWorkspace && Boolean(organization?.viewerIsSuperAdmin);
   const canReadStaff = isBrandWorkspace && hasPermission(MEMBERS_READ_PERMISSION_KEY);
 
-  return { isBrandWorkspace, isWorkspaceOwner, canReadStaff, isLoading, isError, can };
+  return {
+    isBrandWorkspace,
+    isAwaitingBrandOwner,
+    isWorkspaceOwner,
+    canReadStaff,
+    isLoading,
+    isError,
+    can,
+  };
 };

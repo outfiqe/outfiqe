@@ -14,6 +14,7 @@ import { CRM_ORGANIZATION_STALE_TIME_MS } from "@/features/crm/constants/crmOrga
 import { buildAdminNavSections } from "./adminNavSections";
 import {
   isAdminNavReady,
+  isBrandWorkspaceOwner,
   resolveAccountLabel,
   shouldRefetchCrmOrganizationOnFocus,
 } from "./AdminSidebar.utils";
@@ -53,6 +54,7 @@ export const AdminSidebar = () => {
   const accountLabel = resolveAccountLabel({
     hasPlatformAccess: user?.hasPlatformAccess ?? false,
     crmRoleName: crmOrganization?.viewerRoleName,
+    isBrandWorkspaceOwner: isBrandWorkspaceOwner(crmOrganization),
   });
 
   return (

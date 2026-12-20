@@ -113,25 +113,29 @@ describe("CrmPage", () => {
     expect(screen.getByText("Invite a staff member")).toBeInTheDocument();
   });
 
-  it("calls the members Staff and the invite form Invite staff in a brand workspace", async () => {
+  it("points a brand workspace owner to Brand, Staff instead of managing staff here", async () => {
     mockOrganizationEndpoint({ viewerIsSuperAdmin: true });
     mockEmptyMemberLists();
 
     render(<CrmPage />, { wrapper });
 
-    expect(await screen.findByText("Staff")).toBeInTheDocument();
-    expect(screen.getByText("Invite staff")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Brand → Staff" })).toBeInTheDocument();
+    expect(screen.queryByText("Staff")).not.toBeInTheDocument();
+    expect(screen.queryByText("Invite staff")).not.toBeInTheDocument();
     expect(screen.queryByText("Members")).not.toBeInTheDocument();
   });
 
-  it("keeps the invite form from a brand staff role that holds the invite permission", async () => {
+  it("shows brand staff a clear note instead of staff management or the empty-role text", async () => {
     mockOrganizationEndpoint({ viewerPermissionKeys: ["members:read", "members:invite"] });
     mockEmptyMemberLists();
 
     render(<CrmPage />, { wrapper });
 
-    expect(await screen.findByText("Staff")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Your work in this workspace lives under Brand/),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Invite staff")).not.toBeInTheDocument();
+    expect(screen.queryByText("There's nothing here for your role yet.")).not.toBeInTheDocument();
   });
 
   it("still offers the invite form to a non-brand role that holds the invite permission", async () => {
@@ -168,7 +172,10 @@ describe("CrmPage", () => {
   });
 
   it("hides members and invite sections for a role without those permissions", async () => {
-    mockOrganizationEndpoint({ viewerPermissionKeys: ["org:read", "deals:read"] });
+    mockOrganizationEndpoint({
+      linkedBrandId: null,
+      viewerPermissionKeys: ["org:read", "deals:read"],
+    });
 
     render(<CrmPage />, { wrapper });
 

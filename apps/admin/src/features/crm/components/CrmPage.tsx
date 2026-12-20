@@ -32,13 +32,19 @@ const NO_ORGANIZATION_ACCESS_MESSAGE =
 const isNoOrganizationAccessError = (error: unknown): boolean =>
   error instanceof ApiClientError && error.code === FORBIDDEN_ERROR_CODE;
 
+const BRAND_STAFF_NO_CRM_MESSAGE =
+  "Your work in this workspace lives under Brand in the sidebar. This CRM overview has nothing for your role.";
+
+const isBrandWorkspace = (organization: Organization) => organization.linkedBrandId !== null;
+
 const canViewMembers = (organization: Organization) =>
-  organization.viewerIsSuperAdmin ||
-  organization.viewerPermissionKeys.includes(MEMBERS_READ_PERMISSION_KEY);
+  !isBrandWorkspace(organization) &&
+  (organization.viewerIsSuperAdmin ||
+    organization.viewerPermissionKeys.includes(MEMBERS_READ_PERMISSION_KEY));
 
 const canInviteMembers = (organization: Organization) =>
-  organization.viewerIsSuperAdmin ||
-  (organization.linkedBrandId === null &&
+  !isBrandWorkspace(organization) &&
+  (organization.viewerIsSuperAdmin ||
     organization.viewerPermissionKeys.includes(MEMBERS_INVITE_PERMISSION_KEY));
 
 const canViewReports = (organization: Organization) =>
@@ -49,6 +55,19 @@ const isWaitingForViewerToAccept = (
   { pendingOwnershipTransfer }: Organization,
   viewerUserId?: string,
 ) => Boolean(pendingOwnershipTransfer) && pendingOwnershipTransfer?.toUserId === viewerUserId;
+
+const BrandWorkspaceStaffNote = ({ isOwner }: { isOwner: boolean }) =>
+  isOwner ? (
+    <p className="text-sm text-muted-foreground">
+      Manage your staff in{" "}
+      <Link to="/brand/staff" className="font-medium text-foreground underline underline-offset-4">
+        Brand → Staff
+      </Link>
+      .
+    </p>
+  ) : (
+    <p className="text-sm text-muted-foreground">{BRAND_STAFF_NO_CRM_MESSAGE}</p>
+  );
 
 export const CrmPage = () => {
   const { state } = useAuth();
@@ -109,17 +128,17 @@ export const CrmPage = () => {
                   viewerIsSuperAdmin={organization.viewerIsSuperAdmin}
                   viewerPermissionKeys={organization.viewerPermissionKeys}
                   hasPendingOwnershipTransfer={organization.pendingOwnershipTransfer !== null}
-                  isBrandWorkspace={organization.linkedBrandId !== null}
                 />
               )}
               {canInviteMembers(organization) && (
                 <InviteSection
                   viewerIsSuperAdmin={organization.viewerIsSuperAdmin}
                   viewerPermissionKeys={organization.viewerPermissionKeys}
-                  isBrandWorkspace={organization.linkedBrandId !== null}
                 />
               )}
             </div>
+          ) : isBrandWorkspace(organization) ? (
+            <BrandWorkspaceStaffNote isOwner={organization.viewerIsSuperAdmin} />
           ) : (
             <p className="text-sm text-muted-foreground">
               There&apos;s nothing here for your role yet.
