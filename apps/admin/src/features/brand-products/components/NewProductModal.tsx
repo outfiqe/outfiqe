@@ -1,37 +1,32 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Button,
-  Form,
-  FormBanner,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
-  Modal,
-  MultiSelect,
-  Select,
-  Skeleton,
-  Textarea,
-} from "@outfiqe/design-system";
+import { Button, Form, FormBanner, Modal, Skeleton } from "@outfiqe/design-system";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { useSizeStandards } from "@/features/brand-size-standards/hooks/useSizeStandards";
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
+import { ApiClientError } from "@/lib/apiClient";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
 import type { ProductImage } from "../api/brandProductsSchemas";
-import { DISCLOSURE_FIELDS, DISCLOSURE_MAX_LENGTH } from "../constants/brandProducts.constants";
+import {
+  MISSING_PRODUCT_DETAILS_CODE,
+  REQUIRED_DISCLOSURE_FIELDS,
+} from "../constants/brandProducts.constants";
 import { useAssignableProductTypes, useProductCategories } from "../hooks/useProductFormOptions";
 import { useCreateProduct } from "../hooks/useProductMutations";
-import { newProductFormSchema, type NewProductFormValues } from "../schemas/newProductForm.schema";
-import { buildProductCreate, toNewProductFormValues, toSizeRows } from "../utils/newProduct.utils";
-import { NewProductSizesField } from "./NewProductSizesField";
+import { buildProductFormSchema, type ProductFormValues } from "../schemas/productForm.schema";
+import { buildProductCreate, toNewProductFormValues } from "../utils/newProduct.utils";
+import { clearFitRanges, toFitTypeSlugs } from "../utils/productSizes.utils";
+import { ProductBasicsFields } from "./ProductBasicsFields";
+import { ProductCategoriesField } from "./ProductCategoriesField";
+import { ProductDisclosureFields } from "./ProductDisclosureFields";
 import { ProductImagesField } from "./ProductImagesField";
+import { ProductSizesSection } from "./ProductSizesSection";
+import { ProductTypeField } from "./ProductTypeField";
+import { ThriftListingFields } from "./ThriftListingFields";
 
 type NewProductModalProps = {
   onClose: () => void;
@@ -44,23 +39,38 @@ export const NewProductModal = ({ onClose }: NewProductModalProps) => {
   const productTypes = useAssignableProductTypes();
   const categories = useProductCategories();
   const sizeStandards = useSizeStandards();
-  const form = useForm<NewProductFormValues>({
-    resolver: zodResolver(newProductFormSchema),
+  const fitTypeSlugs = toFitTypeSlugs(productTypes.data);
+  const form = useForm<ProductFormValues>({
+    resolver: zodResolver(buildProductFormSchema({ savedType: null, fitTypeSlugs })),
     mode: FORM_VALIDATION_MODE,
     defaultValues: toNewProductFormValues(),
   });
-  const { fields: sizeFields, replace: replaceSizes } = useFieldArray({
-    control: form.control,
-    name: "sizes",
-  });
+  const type = useWatch({ control: form.control, name: "type" });
+  const supportsFitRanges = fitTypeSlugs.has(type);
 
   const optionsError = productTypes.error ?? categories.error ?? sizeStandards.error;
   const areOptionsLoading =
     productTypes.isLoading || categories.isLoading || sizeStandards.isLoading;
   const hasNoSizeStandards = sizeStandards.data?.length === 0;
 
+  const dropFitDataThatNoLongerApplies = (nextType: string) => {
+    if (fitTypeSlugs.has(nextType)) return;
+    form.setValue("isStretchable", null);
+    form.setValue("sizes", clearFitRanges(form.getValues("sizes")));
+  };
+
+  const pointOutMissingDetails = (error: unknown, values: ProductFormValues) => {
+    if (!(error instanceof ApiClientError) || error.code !== MISSING_PRODUCT_DETAILS_CODE) return;
+    REQUIRED_DISCLOSURE_FIELDS.filter((name) => !values[name]).forEach((name, position) =>
+      form.setError(name, { message: error.message }, { shouldFocus: position === 0 }),
+    );
+  };
+
   const submitNewProduct = form.handleSubmit((values) =>
-    createProduct.mutate(buildProductCreate({ values, images }), { onSuccess: onClose }),
+    createProduct.mutate(buildProductCreate({ values, images, supportsFitRanges }), {
+      onSuccess: onClose,
+      onError: (error) => pointOutMissingDetails(error, values),
+    }),
   );
 
   return (
@@ -109,132 +119,15 @@ export const NewProductModal = ({ onClose }: NewProductModalProps) => {
             {createProduct.isError && (
               <FormBanner>{getBrandActionErrorMessage(createProduct.error)}</FormBanner>
             )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="mt-0 space-y-1.5">
-                    <FormLabel>Name</FormLabel>
-                    <FormControl>
-                      <Input autoComplete="off" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="price"
-                render={({ field }) => (
-                  <FormItem className="mt-0 space-y-1.5">
-                    <FormLabel>Price (Rs.)</FormLabel>
-                    <FormControl>
-                      <Input inputMode="numeric" autoComplete="off" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="type"
-              render={({ field }) => (
-                <FormItem className="mt-0 space-y-1.5">
-                  <FormLabel>Product type</FormLabel>
-                  <FormControl>
-                    <Select {...field}>
-                      <option value="">Choose a type</option>
-                      {productTypes.data?.map(({ slug, label }) => (
-                        <option key={slug} value={slug}>
-                          {label}
-                        </option>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+            <ProductBasicsFields />
+            <ProductTypeField
+              productTypes={productTypes.data ?? []}
+              onTypeChange={dropFitDataThatNoLongerApplies}
             />
-
-            <FormField
-              control={form.control}
-              name="categories"
-              render={({ field }) => (
-                <FormItem className="mt-0 space-y-1.5">
-                  <FormLabel>Categories</FormLabel>
-                  <FormControl>
-                    <MultiSelect
-                      options={(categories.data ?? []).map(({ slug, name }) => ({
-                        value: slug,
-                        label: name,
-                      }))}
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder="Add a category…"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="sizeStandardId"
-              render={({ field }) => (
-                <FormItem className="mt-0 space-y-1.5">
-                  <FormLabel>Size standard</FormLabel>
-                  <FormControl>
-                    <Select
-                      {...field}
-                      onChange={(event) => {
-                        field.onChange(event);
-                        replaceSizes(
-                          toSizeRows(
-                            sizeStandards.data?.find(({ id }) => id === event.target.value),
-                          ),
-                        );
-                      }}
-                    >
-                      <option value="">Choose a size standard</option>
-                      {sizeStandards.data?.map(({ id, name }) => (
-                        <option key={id} value={id}>
-                          {name}
-                        </option>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {sizeFields.length > 0 && <NewProductSizesField form={form} sizeFields={sizeFields} />}
-
-            {DISCLOSURE_FIELDS.map(({ name, label, isMultiline }) => (
-              <FormField
-                key={name}
-                control={form.control}
-                name={name}
-                render={({ field }) => {
-                  const Field = isMultiline ? Textarea : Input;
-                  return (
-                    <FormItem className="mt-0 space-y-1.5">
-                      <FormLabel>{label}</FormLabel>
-                      <FormControl>
-                        <Field maxLength={DISCLOSURE_MAX_LENGTH[name]} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  );
-                }}
-              />
-            ))}
-
+            <ProductCategoriesField categories={categories.data ?? []} />
+            <ProductSizesSection supportsFitRanges={supportsFitRanges} />
+            <ProductDisclosureFields />
+            <ThriftListingFields />
             <ProductImagesField images={images} onChange={setImages} />
           </form>
         </Form>

@@ -1,17 +1,20 @@
-import type { SizeStandard } from "@/features/brand-size-standards/api/sizeStandardsSchemas";
-
 import type { ProductCreateInput, ProductImage } from "../api/brandProductsSchemas";
 import { DISCLOSURE_FIELDS } from "../constants/brandProducts.constants";
-import type { NewProductFormValues, NewProductSizeValues } from "../schemas/newProductForm.schema";
+import type { ProductFormValues } from "../schemas/productForm.schema";
+import { toSizeInputs } from "./productSizes.utils";
 
 const EMPTY_TEXT = "";
-const NO_STOCK_YET = "0";
 
-export const toNewProductFormValues = (): NewProductFormValues => ({
+export const toNewProductFormValues = (): ProductFormValues => ({
   name: EMPTY_TEXT,
   price: EMPTY_TEXT,
   type: EMPTY_TEXT,
   categories: [],
+  lowStock: false,
+  isThrift: false,
+  thriftConditionRating: EMPTY_TEXT,
+  thriftConditionNotes: EMPTY_TEXT,
+  isStretchable: null,
   sizeStandardId: EMPTY_TEXT,
   sizes: [],
   description: EMPTY_TEXT,
@@ -22,30 +25,35 @@ export const toNewProductFormValues = (): NewProductFormValues => ({
   manufacturerName: EMPTY_TEXT,
 });
 
-export const toSizeRows = (sizeStandard: SizeStandard | undefined): NewProductSizeValues[] =>
-  (sizeStandard?.labels ?? []).map(({ id, label }) => ({
-    standardLabelId: id,
-    label,
-    isOffered: true,
-    stock: NO_STOCK_YET,
-  }));
-
 type BuildCreateOptions = {
-  values: NewProductFormValues;
+  values: ProductFormValues;
   images: ProductImage[];
+  supportsFitRanges: boolean;
 };
 
-export const buildProductCreate = ({ values, images }: BuildCreateOptions): ProductCreateInput => {
+export const buildProductCreate = ({
+  values,
+  images,
+  supportsFitRanges,
+}: BuildCreateOptions): ProductCreateInput => {
   const creation: ProductCreateInput = {
     name: values.name,
     price: Number(values.price),
     type: values.type,
     categories: values.categories,
     sizeStandardId: values.sizeStandardId,
-    sizes: values.sizes
-      .filter(({ isOffered }) => isOffered)
-      .map(({ standardLabelId, stock }) => ({ standardLabelId, stock: Number(stock) })),
+    sizes: toSizeInputs(values.sizes, supportsFitRanges),
   };
+
+  if (values.lowStock) creation.lowStock = true;
+  if (supportsFitRanges && values.isStretchable !== null) {
+    creation.isStretchable = values.isStretchable;
+  }
+  if (values.isThrift && values.thriftConditionRating !== EMPTY_TEXT) {
+    creation.isThrift = true;
+    creation.thriftConditionRating = values.thriftConditionRating;
+    creation.thriftConditionNotes = values.thriftConditionNotes;
+  }
 
   DISCLOSURE_FIELDS.forEach(({ name }) => {
     if (values[name] !== EMPTY_TEXT) creation[name] = values[name];
