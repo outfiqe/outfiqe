@@ -32,7 +32,7 @@ export const NotificationPanel = ({
   };
 
   return (
-    <div className="flex max-h-[28rem] w-[22rem] flex-col sm:w-96">
+    <div className="flex max-h-[28rem] w-[22rem] max-w-[calc(100vw-1rem)] flex-col sm:w-96">
       <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
         <h2 className="font-display text-sm font-bold text-foreground">Notifications</h2>
         <div className="flex items-center gap-1">

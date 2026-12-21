@@ -4,6 +4,8 @@ export const focusRingClass =
 export const railClass =
   "sticky top-[4.5rem] flex max-h-[calc(100dvh-9rem)] min-h-0 flex-col gap-4 overflow-hidden";
 
+export const fillRailClass = "flex h-full min-h-0 flex-col gap-4 overflow-hidden [&_li_a]:min-h-11";
+
 export const cardClass = "rounded-[28px] border border-border bg-card p-3 shadow-sm";
 
 export const navBadgeClass =
