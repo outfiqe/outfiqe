@@ -1,12 +1,14 @@
 import type { AdminUser } from "@/features/auth/api/authSchemas";
+import type { Organization } from "@/features/crm/api/crmSchemas";
 import { canOpenPlatformOverview, PLATFORM_OVERVIEW_PATH } from "@/lib/platformPermissions";
 
 import {
   findFirstVisiblePlatformHref,
   findPlatformNavItemForPath,
+  isCrmSubItemVisible,
   isPlatformNavItemVisible,
 } from "./AdminSidebar.utils";
-import { PLATFORM_NAV_ITEMS } from "./adminSidebarNavItems";
+import { BRAND_SUB_ITEMS, PLATFORM_NAV_ITEMS } from "./adminSidebarNavItems";
 
 const CRM_HOME_PATH = "/crm";
 
@@ -20,8 +22,20 @@ const toNavViewer = (user: AdminUser) => ({
   hiddenNavKeys: user.hiddenPlatformNavKeys,
 });
 
-export const resolveAdminLanding = (user: AdminUser, isOnTenantHost: boolean): AdminLanding => {
-  if (isOnTenantHost) return { kind: "route", href: CRM_HOME_PATH };
+const resolveTenantHomePath = (crmOrganization: Organization | undefined): string => {
+  if (!crmOrganization || crmOrganization.linkedBrandId === null) return CRM_HOME_PATH;
+  const firstBrandItem = BRAND_SUB_ITEMS.find((brandItem) =>
+    isCrmSubItemVisible(brandItem, crmOrganization),
+  );
+  return firstBrandItem?.href ?? CRM_HOME_PATH;
+};
+
+export const resolveAdminLanding = (
+  user: AdminUser,
+  isOnTenantHost: boolean,
+  crmOrganization?: Organization,
+): AdminLanding => {
+  if (isOnTenantHost) return { kind: "route", href: resolveTenantHomePath(crmOrganization) };
 
   if (user.hasPlatformAccess) {
     if (canOpenPlatformOverview(user)) return { kind: "route", href: PLATFORM_OVERVIEW_PATH };

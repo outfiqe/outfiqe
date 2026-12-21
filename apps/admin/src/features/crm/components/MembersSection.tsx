@@ -84,7 +84,7 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
         )}
       </div>
 
-      {isReadOnly ? (
+      {isBrandWorkspace && member.isSuperAdmin ? null : isReadOnly ? (
         <p className="text-sm text-muted-foreground">{member.roleName}</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">

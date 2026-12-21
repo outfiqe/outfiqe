@@ -624,6 +624,36 @@ describe("GET /api/crm/organization", () => {
     expect(response.body.data.viewerRoleName).toBe(BUILT_IN_ROLE_NAME.ADMIN);
   });
 
+  it("flags a brand workspace still headed by a platform admin as awaiting its owner", async () => {
+    const brand = await createBrand("Awaiting Owner Co");
+    const { organization, adminRole } = await seedOrganization({ linkedBrandId: brand.id });
+    const platformAdmin = await createStaffUser("Setup Admin");
+    const membership = await addMembership(organization.id, platformAdmin.id, adminRole.id);
+    await makeSuperAdmin(organization.id, membership.id);
+
+    const response = await request(testApp)
+      .get("/api/crm/organization")
+      .set("Host", `${organization.subdomain}.localhost`)
+      .set("Authorization", authHeaderFor(platformAdmin.id));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.isAwaitingBrandOwner).toBe(true);
+  });
+
+  it("does not flag a workspace that is not linked to a brand", async () => {
+    const { organization, adminRole } = await seedOrganization();
+    const staff = await createStaffUser("Plain Org Head");
+    const membership = await addMembership(organization.id, staff.id, adminRole.id);
+    await makeSuperAdmin(organization.id, membership.id);
+
+    const response = await request(testApp)
+      .get("/api/crm/organization")
+      .set("Host", `${organization.subdomain}.localhost`)
+      .set("Authorization", authHeaderFor(staff.id));
+
+    expect(response.body.data.isAwaitingBrandOwner).toBe(false);
+  });
+
   it("allows a Member-role holder, since org:read is in the Member permission set", async () => {
     const { organization, memberRole } = await seedOrganization();
     const staff = await createStaffUser("Regular Member");

@@ -49,6 +49,8 @@ export default defineConfig({
         "src/components/FooterAppMenu.tsx",
         "src/components/FooterLinkColumns.tsx",
         "src/components/AccountMenu.tsx",
+        "src/shared/hooks/useWorkspaceHref.ts",
+        "src/shared/lib/workspaceUrl.ts",
         "src/components/DashboardSidebarLink.tsx",
         "src/components/FollowersModal.tsx",
         "src/components/DashboardMobileNavBar.tsx",

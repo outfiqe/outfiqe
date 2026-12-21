@@ -22,7 +22,11 @@ import type {
   MyWorkspaceSummary,
   OrganizationRecord,
 } from "./crm-access.types.js";
-import { toMembershipSummary, toMyWorkspaceSummary } from "./crm-access.utils.js";
+import {
+  isAwaitingBrandOwner,
+  toMembershipSummary,
+  toMyWorkspaceSummary,
+} from "./crm-access.utils.js";
 import { crmInviteService } from "./invites/invite.service.js";
 import { crmOrganizationService } from "./organizations/organization.service.js";
 import { crmOrganizationHandoffService } from "./organizations/organization-handoff.service.js";
@@ -84,6 +88,15 @@ export const crmAccessService = {
   async resolveHasPlatformAccess(userId: string): Promise<boolean> {
     const { hasStaffAccess } = await platformAccessService.resolveAccess(userId);
     return hasStaffAccess;
+  },
+
+  async isOrganizationAwaitingBrandOwner({
+    linkedBrandId,
+    superAdminMembershipId,
+  }: Pick<OrganizationRecord, "linkedBrandId" | "superAdminMembershipId">): Promise<boolean> {
+    if (!linkedBrandId || !superAdminMembershipId) return false;
+    const headUserRole = await crmAccessRepository.findMembershipUserRole(superAdminMembershipId);
+    return isAwaitingBrandOwner({ linkedBrandId, headUserRole });
   },
 
   async findHomeTenantSubdomain(userId: string): Promise<string | null> {

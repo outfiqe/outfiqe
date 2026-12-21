@@ -2,6 +2,7 @@ import { PLATFORM_NAV_KEYS, type PlatformNavKey } from "@outfiqe/utils";
 import { describe, expect, it } from "vitest";
 
 import type { AdminUser } from "@/features/auth/api/authSchemas";
+import type { Organization } from "@/features/crm/api/crmSchemas";
 
 import { resolveAdminLanding, resolvePlatformPathAccess } from "./adminLanding";
 
@@ -87,6 +88,55 @@ describe("resolveAdminLanding", () => {
 
   it("keeps tenant staff who are already on a tenant address in that tenant's CRM", () => {
     expect(resolveAdminLanding(tenantStaff, true)).toEqual({ kind: "route", href: "/crm" });
+  });
+
+  describe("on a brand workspace", () => {
+    const brandWorkspace = (overrides: Partial<Organization>): Organization => ({
+      id: "org-1",
+      name: "Meridian",
+      plan: "trial",
+      trialEndsAt: null,
+      linkedBrandId: "brand-1",
+      superAdminMembershipId: null,
+      viewerIsSuperAdmin: false,
+      viewerPermissionKeys: [],
+      pendingOwnershipTransfer: null,
+      advancedFeaturesEnabled: false,
+      ...overrides,
+    });
+
+    it("lands the owner on the Brand overview", () => {
+      expect(
+        resolveAdminLanding(tenantStaff, true, brandWorkspace({ viewerIsSuperAdmin: true })),
+      ).toEqual({ kind: "route", href: "/brand" });
+    });
+
+    it("lands a member on the first Brand page their role allows", () => {
+      expect(
+        resolveAdminLanding(
+          tenantStaff,
+          true,
+          brandWorkspace({ viewerPermissionKeys: ["orders:view"] }),
+        ),
+      ).toEqual({ kind: "route", href: "/brand/orders" });
+    });
+
+    it("falls back to the CRM when the role allows no Brand page", () => {
+      expect(resolveAdminLanding(tenantStaff, true, brandWorkspace({}))).toEqual({
+        kind: "route",
+        href: "/crm",
+      });
+    });
+
+    it("keeps an organization that is not a brand workspace on the CRM", () => {
+      expect(
+        resolveAdminLanding(
+          tenantStaff,
+          true,
+          brandWorkspace({ linkedBrandId: null, viewerIsSuperAdmin: true }),
+        ),
+      ).toEqual({ kind: "route", href: "/crm" });
+    });
   });
 
   it("keeps platform staff who open a tenant address in that tenant's CRM", () => {

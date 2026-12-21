@@ -2,17 +2,21 @@ import { getAvatarColor, initialsFor } from "@outfiqe/utils";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
+import { useCrmPermissions } from "@/features/crm/hooks/useCrmPermissions";
+import { buildBrandPublicPageUrl } from "@/lib/mainSiteUrl";
 import { isOnTenantHost } from "@/lib/tenantHost";
 
 export const AccountMenu = () => {
   const { state, logout } = useAuth();
   const navigate = useNavigate();
+  const { organization } = useCrmPermissions();
 
   if (state.status !== "signed-in") return null;
 
   const { user } = state;
   const { avatarUrl, id, name } = user;
   const isTenantUser = !user.hasPlatformAccess && isOnTenantHost();
+  const linkedBrandId = organization?.linkedBrandId ?? null;
 
   return (
     <div className="group relative">
@@ -54,7 +58,16 @@ export const AccountMenu = () => {
               href={`${window.location.origin}/profile`}
               className="block rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
             >
-              Storefront profile
+              My Outfiqe profile
+            </a>
+          )}
+
+          {linkedBrandId && (
+            <a
+              href={buildBrandPublicPageUrl(linkedBrandId)}
+              className="block rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
+            >
+              View brand page
             </a>
           )}
 

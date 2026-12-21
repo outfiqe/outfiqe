@@ -3,15 +3,18 @@ import { ThemeToggle } from "@outfiqe/design-system";
 import { useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { useAuth } from "@/features/auth/components/AuthContext";
 import { CrmSearchBox } from "@/features/crm/components/CrmSearchBox";
 import { ImpersonationActivityBanner } from "@/features/crm/components/ImpersonationActivityBanner";
 import { AdminNotificationBell } from "@/features/notifications";
 import { CRM_SEARCH_TOUR_ANCHOR } from "@/features/product-tour";
 import { WorkspaceSwitcher } from "@/features/workspace-switcher/components/WorkspaceSwitcher";
 import { useHideBootLoader } from "@/lib/bootLoader";
+import { isOnTenantHost } from "@/lib/tenantHost";
 
 import { AccountMenu } from "./AccountMenu";
 import { AdminSidebar } from "./AdminSidebar";
+import { resolveShellAreaLabel } from "./AdminSidebar.utils";
 import { Logo } from "./Logo";
 
 const isCrmAreaPath = (pathname: string) =>
@@ -21,13 +24,18 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   useHideBootLoader();
   const pathname = useRouterState({ select: (routerState) => routerState.location.pathname });
   const inCrmArea = isCrmAreaPath(pathname);
+  const { state } = useAuth();
+  const areaLabel = resolveShellAreaLabel({
+    hasPlatformAccess: state.status === "signed-in" && state.user.hasPlatformAccess,
+    isOnTenantHost: isOnTenantHost(),
+  });
 
   return (
     <div className="min-h-dvh">
       <HeaderBar>
         <Logo className="shrink-0" />
         <span className="hidden self-center text-xs font-semibold uppercase tracking-widest text-muted-foreground sm:inline">
-          Admin
+          {areaLabel}
         </span>
 
         {inCrmArea && (

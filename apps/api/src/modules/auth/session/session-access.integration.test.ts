@@ -138,6 +138,20 @@ describe("the signed-in user's tenant home", () => {
     expect(user.crmHomeSubdomain).toBe(organization.subdomain);
   });
 
+  it("points a brand owner to their brand workspace address", async () => {
+    await seedPlatformOrganization();
+    const { organization, memberRole } = await seedTenantOrganization();
+    const { account, authHeader } = await createAccountWithRole(UserRole.BRAND_OWNER);
+    await prisma.membership.create({
+      data: { organizationId: organization.id, userId: account.id, roleId: memberRole.id },
+    });
+
+    const user = await fetchSessionUser(authHeader);
+
+    expect(user.hasPlatformAccess).toBe(false);
+    expect(user.crmHomeSubdomain).toBe(organization.subdomain);
+  });
+
   it("gives shoppers no platform access and no tenant home", async () => {
     await seedPlatformOrganization();
     const { authHeader } = await createAccountWithRole(UserRole.CUSTOMER);

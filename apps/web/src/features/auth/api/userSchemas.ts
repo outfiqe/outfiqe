@@ -14,6 +14,7 @@ export const customerUserSchema = z.object({
   creatorStatus: creatorStatusSchema,
   hasPassword: z.boolean(),
   hasCrmAccess: z.boolean().optional(),
+  crmHomeSubdomain: z.string().nullable().optional(),
   accountSetupRequired: z.boolean().optional(),
 });
 
@@ -26,6 +27,7 @@ export const brandUserSchema = z.object({
   role: userRoleSchema,
   brandId: z.string(),
   hasCrmAccess: z.boolean().optional(),
+  crmHomeSubdomain: z.string().nullable().optional(),
 });
 
 export const currentUserSchema = z.union([customerUserSchema, brandUserSchema]);
@@ -63,6 +65,7 @@ export const toUserSession = (
     brandId: "brandId" in user ? user.brandId : undefined,
     hasPassword: "hasPassword" in user ? user.hasPassword : true,
     hasCrmAccess: user.hasCrmAccess ?? false,
+    crmHomeSubdomain: user.crmHomeSubdomain ?? null,
     accountSetupRequired: "accountSetupRequired" in user && user.accountSetupRequired === true,
   };
 };

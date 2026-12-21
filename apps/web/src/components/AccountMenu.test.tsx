@@ -226,6 +226,27 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("link", { name: "Workspace" })).not.toBeInTheDocument();
   });
 
+  it("links a workspace member who is off their tenant host to their workspace address", () => {
+    vi.mocked(useTenantHost).mockReturnValue(false);
+    const brandOwner = buildUser({
+      role: UserRole.BRAND_OWNER,
+      hasCrmAccess: true,
+      crmHomeSubdomain: "kastha",
+    });
+    mockAuth({
+      state: { status: AuthStatus.AUTHENTICATED, user: brandOwner, accessToken: "token" },
+      isAuthenticated: true,
+      isBrandOwner: true,
+      hasCrmAccess: true,
+    });
+
+    render(<AccountMenu />);
+
+    expect(screen.getByRole("link", { name: "Workspace" }).getAttribute("href")).toMatch(
+      /^https?:\/\/kastha\..+\/admin$/,
+    );
+  });
+
   it("hides the Workspace link when the storefront is not on a tenant host", () => {
     vi.mocked(useTenantHost).mockReturnValue(false);
     const brandOwner = buildUser({ role: UserRole.BRAND_OWNER, hasCrmAccess: true });

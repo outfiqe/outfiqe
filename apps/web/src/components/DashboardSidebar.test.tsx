@@ -184,6 +184,25 @@ describe("DashboardSidebar", () => {
     expect(screen.queryByRole("link", { name: "Workspace" })).not.toBeInTheDocument();
   });
 
+  it("links a workspace member who is off their tenant host to their workspace address", () => {
+    vi.mocked(useTenantHost).mockReturnValue(false);
+    mockAuth({
+      state: {
+        status: AuthStatus.AUTHENTICATED,
+        user: buildUser({ hasCrmAccess: true, crmHomeSubdomain: "kastha" }),
+        accessToken: "token",
+      },
+      hasCrmAccess: true,
+    });
+
+    render(<DashboardSidebar />);
+
+    expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute(
+      "href",
+      `${window.location.protocol}//kastha.${process.env.NEXT_PUBLIC_TENANT_BASE_DOMAIN ?? "localhost"}${window.location.port ? `:${window.location.port}` : ""}/admin`,
+    );
+  });
+
   it("shows Overview as the first item for a brand owner", () => {
     mockAuth({});
 

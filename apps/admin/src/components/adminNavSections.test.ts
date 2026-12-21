@@ -106,4 +106,28 @@ describe("buildAdminNavSections", () => {
       brandItemLabels(organization({ linkedBrandId: null, viewerIsSuperAdmin: true })),
     ).toBeUndefined();
   });
+  describe("CRM section in a brand workspace", () => {
+    const sectionIds = (crmOrganization: Organization) =>
+      buildAdminNavSections(null, crmOrganization).map(({ id }) => id);
+
+    it("hides the CRM section from a member whose role holds no CRM permission", () => {
+      expect(sectionIds(organization({ viewerPermissionKeys: ["products:view"] }))).toEqual([
+        "brand",
+      ]);
+    });
+
+    it("keeps the CRM section for a member whose role holds a CRM permission", () => {
+      expect(sectionIds(organization({ viewerPermissionKeys: ["customers:read"] }))).toEqual([
+        "crm",
+      ]);
+    });
+
+    it("keeps the CRM section for the workspace owner", () => {
+      expect(sectionIds(organization({ viewerIsSuperAdmin: true }))).toEqual(["crm", "brand"]);
+    });
+
+    it("keeps the CRM section in an organization that is not a brand workspace", () => {
+      expect(sectionIds(organization({ linkedBrandId: null }))).toEqual(["crm"]);
+    });
+  });
 });

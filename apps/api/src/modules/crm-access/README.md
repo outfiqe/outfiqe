@@ -92,7 +92,9 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   `#middlewares/`, because they query this module's own repository/service — a shared middleware
   depending on a module would invert this codebase's module → shared dependency direction.
 - `crm-access.controller.ts` / `crm-access.routes.ts` — routes mounted at `/api/crm` in `app.ts`.
-  `GET /organization` also carries `activeImpersonation: { byName, since, targetUserName } | null`
+  `GET /organization` carries `isAwaitingBrandOwner` (brand-linked and still headed by a platform
+  ADMIN account, via `isAwaitingBrandOwner` in utils) so brand pages can say the owner hasn't taken
+  over yet, and also `activeImpersonation: { byName, since, targetUserName } | null`
   (from `platform-impersonation`'s `findActiveForOrganization`) and `viewerIsImpersonating`
   (`getAuthPrincipal(res)?.impersonation !== undefined` — is the _current_ request itself riding
   an impersonation token, as opposed to an ordinary tenant member merely seeing that one is

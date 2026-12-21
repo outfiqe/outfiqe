@@ -8,6 +8,7 @@ import {
   groupPlatformNavItems,
   isCrmSubItemVisible,
   shouldShowCrmSection,
+  shouldShowCrmSectionToMember,
   shouldShowPlatformSection,
 } from "./AdminSidebar.utils";
 import {
@@ -32,16 +33,20 @@ export const buildAdminNavSections = (
   user: AdminUser | null,
   crmOrganization: Organization | undefined,
 ): SidebarNavSection[] => {
-  const visibleCrmItems = CRM_SUB_ITEMS.filter((crmItem) =>
+  const visibleCrmSubItems = CRM_SUB_ITEMS.filter((crmItem) =>
     isCrmSubItemVisible(crmItem, crmOrganization),
-  ).map(toNavItem);
+  );
+  const visibleCrmItems = visibleCrmSubItems.map(toNavItem);
+  const canSeeCrmSection =
+    user?.hasPlatformAccess === true ||
+    shouldShowCrmSectionToMember(crmOrganization, visibleCrmSubItems);
 
   const visibleBrandItems = BRAND_SUB_ITEMS.filter((brandItem) =>
     isCrmSubItemVisible(brandItem, crmOrganization),
   ).map(toNavItem);
 
   return [
-    ...(shouldShowCrmSection(crmOrganization)
+    ...(shouldShowCrmSection(crmOrganization) && canSeeCrmSection
       ? [{ id: "crm", label: "CRM", items: visibleCrmItems }]
       : []),
     ...(shouldShowCrmSection(crmOrganization) && visibleBrandItems.length > 0

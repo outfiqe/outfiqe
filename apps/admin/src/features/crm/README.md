@@ -29,7 +29,7 @@ support reports, and review the organization's audit log — against the `/api/c
 - `api/crmApi.ts` — `crmApi`, thin `apiClient` calls + schema `.parse()`, one function per
   `/api/crm/*` endpoint this UI uses.
 - `components/CrmPage.tsx` — the page shell: organization banner + `MembersSection` + `InviteSection`, each
-  shown only if the viewer's own CRM role actually carries `members:read`/`members:invite`
+  hidden entirely in a brand workspace (staff live at Brand, Staff; the owner gets a link there), and otherwise shown only if the viewer's own CRM role actually carries `members:read`/`members:invite`
   (`organization.viewerIsSuperAdmin`/`viewerPermissionKeys` from `GET /api/crm/organization` —
   see "Non-obvious rationale"). A role with neither (e.g. the built-in Member role) sees an
   explicit "nothing here for your role yet" message instead of a blank page. Once the organization

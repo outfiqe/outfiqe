@@ -1,4 +1,3 @@
-import { isStaffUserRole } from "@outfiqe/utils";
 import { addMilliseconds } from "date-fns/addMilliseconds";
 import { isPast } from "date-fns/isPast";
 
@@ -352,8 +351,6 @@ export const authSessionService = {
       hasCrmAccess,
       accountSetupRequired: await isAccountSetupRequired(user),
     };
-    if (!isStaffUserRole(role)) return authUser;
-
     return {
       ...authUser,
       ...(await resolvePlatformFields(id, role)),

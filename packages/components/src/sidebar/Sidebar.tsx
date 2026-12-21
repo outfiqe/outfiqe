@@ -5,7 +5,13 @@ import type { ReactElement, ReactNode } from "react";
 import { cx } from "./cx";
 import { PanelToggleIcon } from "./PanelToggleIcon";
 import { SidebarSection } from "./SidebarSection";
-import { cardClass, footerListClass, railClass, toggleButtonClass } from "./styles";
+import {
+  cardClass,
+  footerListClass,
+  railClass,
+  sectionsScrollClass,
+  toggleButtonClass,
+} from "./styles";
 import type { SidebarNavigationAdapter, SidebarNavSection } from "./types";
 import { useExpandedGroups } from "./useExpandedGroups";
 
@@ -59,7 +65,7 @@ export const Sidebar = ({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className={sectionsScrollClass}>
         {sections.map((section) => (
           <SidebarSection
             key={section.id}

@@ -4,11 +4,14 @@ import { describe, expect, it } from "vitest";
 import {
   groupPlatformNavItems,
   isAdminNavReady,
+  isBrandWorkspaceOwner,
   isCrmSubItemVisible,
   type PlatformNavItem,
   resolveAccountLabel,
+  resolveShellAreaLabel,
   shouldRefetchCrmOrganizationOnFocus,
   shouldShowCrmSection,
+  shouldShowCrmSectionToMember,
   shouldShowPlatformSection,
 } from "./AdminSidebar.utils";
 
@@ -133,6 +136,16 @@ describe("resolveAccountLabel", () => {
     expect(resolveAccountLabel({ hasPlatformAccess: false, crmRoleName: "Admin" })).toBe("Admin");
   });
 
+  it("labels the owner of a brand workspace Owner instead of their CRM role", () => {
+    expect(
+      resolveAccountLabel({
+        hasPlatformAccess: false,
+        crmRoleName: "Admin",
+        isBrandWorkspaceOwner: true,
+      }),
+    ).toBe("Owner");
+  });
+
   it("falls back to the generic label when the CRM role has not resolved yet", () => {
     expect(resolveAccountLabel({ hasPlatformAccess: false, crmRoleName: undefined })).toBe(
       "Admin account",
@@ -230,5 +243,60 @@ describe("groupPlatformNavItems", () => {
     );
 
     expect(result).toEqual([]);
+  });
+});
+
+describe("isBrandWorkspaceOwner", () => {
+  it("is true for the super admin of a brand-linked organization", () => {
+    expect(isBrandWorkspaceOwner({ viewerIsSuperAdmin: true, linkedBrandId: "brand-1" })).toBe(
+      true,
+    );
+  });
+
+  it("is false for a member, for a plain organization and before the organization loads", () => {
+    expect(isBrandWorkspaceOwner({ viewerIsSuperAdmin: false, linkedBrandId: "brand-1" })).toBe(
+      false,
+    );
+    expect(isBrandWorkspaceOwner(brandlessOrg)).toBe(false);
+    expect(isBrandWorkspaceOwner(undefined)).toBe(false);
+  });
+});
+
+describe("shouldShowCrmSectionToMember", () => {
+  const withPermission = [{ permissionKey: "customers:read" }];
+  const overviewOnly = [{ permissionKey: null }];
+
+  it("always shows the section outside a brand workspace", () => {
+    expect(shouldShowCrmSectionToMember(brandlessOrg, overviewOnly)).toBe(true);
+    expect(shouldShowCrmSectionToMember(undefined, [])).toBe(true);
+  });
+
+  it("shows the owner the section", () => {
+    expect(
+      shouldShowCrmSectionToMember(
+        { viewerIsSuperAdmin: true, viewerPermissionKeys: [], linkedBrandId: "brand-1" },
+        overviewOnly,
+      ),
+    ).toBe(true);
+  });
+
+  it("shows a brand member the section only when a permissioned CRM page is open to them", () => {
+    expect(shouldShowCrmSectionToMember(brandLinkedOrg, withPermission)).toBe(true);
+    expect(shouldShowCrmSectionToMember(brandLinkedOrg, overviewOnly)).toBe(false);
+  });
+});
+
+describe("resolveShellAreaLabel", () => {
+  it("calls a workspace member's area Workspace", () => {
+    expect(resolveShellAreaLabel({ hasPlatformAccess: false, isOnTenantHost: true })).toBe(
+      "Workspace",
+    );
+  });
+
+  it("keeps Admin for platform staff and off tenant hosts", () => {
+    expect(resolveShellAreaLabel({ hasPlatformAccess: true, isOnTenantHost: true })).toBe("Admin");
+    expect(resolveShellAreaLabel({ hasPlatformAccess: false, isOnTenantHost: false })).toBe(
+      "Admin",
+    );
   });
 });
