@@ -33,6 +33,11 @@ import { StockModal } from "./StockModal";
 const SEARCH_DEBOUNCE_MS = 300;
 const SINGLE_PRODUCT_COUNT = 1;
 
+const describeListedCount = (loadedCount: number, hasMoreProducts: boolean): string => {
+  if (hasMoreProducts) return `Showing the first ${loadedCount} products`;
+  return `${loadedCount} product${loadedCount === SINGLE_PRODUCT_COUNT ? "" : "s"} listed`;
+};
+
 const STATUS_LABEL: Record<BrandProduct["status"], string> = {
   [PRODUCT_STATUS.PENDING]: "In review",
   [PRODUCT_STATUS.APPROVED]: "Live",
@@ -192,7 +197,7 @@ const BrandProductsPageContent = () => {
         )}
         {data && !error && (
           <p className="mb-3 text-sm text-muted-foreground">
-            {products.length} product{products.length === SINGLE_PRODUCT_COUNT ? "" : "s"} listed
+            {describeListedCount(products.length, hasNextPage)}
           </p>
         )}
         {!error && (

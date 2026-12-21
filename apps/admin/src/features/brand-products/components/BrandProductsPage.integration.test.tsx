@@ -118,10 +118,13 @@ describe("BrandProductsPage", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
+    expect(await screen.findByText("Showing the first 1 products")).toBeInTheDocument();
+
     await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
 
     expect(await screen.findByText("Wool scarf")).toBeInTheDocument();
     expect(screen.getByText("Linen shirt")).toBeInTheDocument();
+    expect(screen.getByText("2 products listed")).toBeInTheDocument();
   });
 
   it("offers no row actions at all to a view-only role", async () => {

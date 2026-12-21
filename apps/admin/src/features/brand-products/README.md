@@ -44,8 +44,4 @@ Technical flow: component -> hook -> `brandProductsApi` -> API -> product servic
 - The business details page is not part of the workspace yet, so the warning links to the main site's `/compliance`.
 - Closing a form while its photos upload creates or changes nothing.
 - The size standard dialog is rendered beside the product dialog, not inside its form, and the product dialog ignores close requests while it is open, so Escape closes only the top one.
-- Saved photos are sent with a `null` asset id when the photo list changes, because the API does not return the ids of saved photos.
-
-## Follow-ups
-
-- Keeping a saved photo's processed versions after other photos change needs the API to return or preserve its asset id. The main site's edit form behaves the same way.
+- Saved photos are sent with a `null` asset id when the photo list changes, because the API does not return the ids of saved photos. The API keeps the asset it already has for that URL.
