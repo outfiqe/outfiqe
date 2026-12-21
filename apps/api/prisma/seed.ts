@@ -25,7 +25,8 @@ import {
   XpActivityType,
 } from "../src/generated/prisma/enums.js";
 import { prisma } from "../src/shared/db/prisma.js";
-import { seedCrmAccess } from "./seed-crm.js";
+import { seedBrandOwners } from "./seed-brand-owners.js";
+import { DEMO_WORKSPACE_BRAND_NAMES, seedCrmAccess } from "./seed-crm.js";
 import { unsplashPostPhotoUrl } from "./seed-post-photo-crop.js";
 import { seedTagReview } from "./seed-tag-review.js";
 
@@ -1968,6 +1969,7 @@ async function main() {
   await seedCategories();
   const productTypeIdBySlug = await seedProductTypes();
   const brands = await seedBrands();
+  await seedBrandOwners(brands, DEMO_WORKSPACE_BRAND_NAMES);
   await seedProducts(brands, productTypeIdBySlug);
   await seedDemoUser();
   const creators = await seedCreators();
