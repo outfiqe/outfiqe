@@ -5,12 +5,15 @@ import { canOpenPlatformOverview, PLATFORM_OVERVIEW_PATH } from "@/lib/platformP
 import {
   findFirstVisiblePlatformHref,
   findPlatformNavItemForPath,
+  isBrandCrmLocked,
   isCrmSubItemVisible,
   isPlatformNavItemVisible,
 } from "./AdminSidebar.utils";
-import { BRAND_SUB_ITEMS, PLATFORM_NAV_ITEMS } from "./adminSidebarNavItems";
+import { BRAND_SUB_ITEMS, CRM_UPGRADE_PATH, PLATFORM_NAV_ITEMS } from "./adminSidebarNavItems";
 
 const CRM_HOME_PATH = "/crm";
+const CRM_PATH_PREFIX = "/crm";
+const CRM_PATHS_OPEN_WHILE_LOCKED = ["/crm/billing", "/crm/invites/accept", CRM_UPGRADE_PATH];
 
 export type AdminLanding =
   { kind: "route"; href: string } | { kind: "tenant"; subdomain: string } | { kind: "no-sections" };
@@ -60,4 +63,32 @@ export const resolvePlatformPathAccess = (
 
   const isAllowed = user.hasPlatformAccess && isPlatformNavItemVisible(navItem, toNavViewer(user));
   return isAllowed ? "allowed" : "denied";
+};
+
+const isPathWithin = (pathname: string, basePath: string): boolean =>
+  pathname === basePath || pathname.startsWith(`${basePath}/`);
+
+const isCrmPath = (pathname: string): boolean => isPathWithin(pathname, CRM_PATH_PREFIX);
+
+const isCrmPathOpenWhileLocked = (pathname: string): boolean =>
+  CRM_PATHS_OPEN_WHILE_LOCKED.some((openPath) => isPathWithin(pathname, openPath));
+
+export const resolveCrmLockRedirect = (
+  user: AdminUser,
+  pathname: string,
+  crmOrganization: Organization | undefined,
+): string | null => {
+  if (!crmOrganization || !isCrmPath(pathname)) return null;
+
+  const isLocked = isBrandCrmLocked(crmOrganization, user.hasPlatformAccess);
+  const isUpgradePath = isPathWithin(pathname, CRM_UPGRADE_PATH);
+  if (!isLocked) return isUpgradePath ? CRM_HOME_PATH : null;
+
+  if (crmOrganization.viewerIsSuperAdmin) {
+    return isCrmPathOpenWhileLocked(pathname) ? null : CRM_UPGRADE_PATH;
+  }
+
+  if (isCrmPathOpenWhileLocked(pathname) && !isUpgradePath) return null;
+  const brandHomePath = resolveTenantHomePath(crmOrganization);
+  return isCrmPath(brandHomePath) ? null : brandHomePath;
 };

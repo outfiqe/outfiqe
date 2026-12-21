@@ -158,6 +158,16 @@ export const CRM_SUB_ITEMS: CrmSubItem[] = [
   },
 ];
 
+export const CRM_UPGRADE_PATH = "/crm/upgrade";
+
+export const CRM_UPGRADE_NAV_ITEM: SidebarNavItem = {
+  id: "crm-upgrade",
+  href: CRM_UPGRADE_PATH,
+  label: "CRM",
+  icon: Briefcase,
+  badge: "Pro",
+};
+
 export const BRAND_SUB_ITEMS: CrmSubItem[] = [
   {
     id: "brand-overview",

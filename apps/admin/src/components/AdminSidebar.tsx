@@ -5,19 +5,13 @@ import {
   useSidebarCollapse,
 } from "@outfiqe/components";
 import { cn } from "@outfiqe/design-system";
-import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
-import { crmApi } from "@/features/crm/api/crmApi";
-import { CRM_ORGANIZATION_STALE_TIME_MS } from "@/features/crm/constants/crmOrganizationQuery";
+import { useCrmOrganizationQuery } from "@/features/crm/hooks/useCrmOrganizationQuery";
 
+import { AdminModuleSearch } from "./AdminModuleSearch";
 import { buildAdminNavSections } from "./adminNavSections";
-import {
-  isAdminNavReady,
-  isBrandWorkspaceOwner,
-  resolveAccountLabel,
-  shouldRefetchCrmOrganizationOnFocus,
-} from "./AdminSidebar.utils";
+import { isAdminNavReady, isBrandWorkspaceOwner, resolveAccountLabel } from "./AdminSidebar.utils";
 import { AdminSidebarAccount } from "./AdminSidebarAccount";
 import { useTanStackSidebarNavigation } from "./useTanStackSidebarNavigation";
 
@@ -30,13 +24,8 @@ export const AdminSidebar = () => {
   const navigation = useTanStackSidebarNavigation();
   const { collapsed, toggle } = useSidebarCollapse(SIDEBAR_COLLAPSE_STORAGE_KEY);
 
-  const { data: crmOrganization, isFetched: hasCrmOrganizationAnswered } = useQuery({
-    queryKey: ["crm-organization"],
-    queryFn: crmApi.getOrganization,
-    retry: false,
-    staleTime: CRM_ORGANIZATION_STALE_TIME_MS,
-    refetchOnWindowFocus: shouldRefetchCrmOrganizationOnFocus,
-  });
+  const { data: crmOrganization, isFetched: hasCrmOrganizationAnswered } =
+    useCrmOrganizationQuery();
 
   if (!isAdminNavReady(state.status !== "loading", hasCrmOrganizationAnswered)) {
     return (
@@ -66,14 +55,10 @@ export const AdminSidebar = () => {
       onToggleCollapse={toggle}
       header={
         user && (
-          <AdminSidebarAccount
-            user={user}
-            accountLabel={accountLabel}
-            collapsed={collapsed}
-            navSections={navSections}
-          />
+          <AdminSidebarAccount user={user} accountLabel={accountLabel} collapsed={collapsed} />
         )
       }
+      toolbar={user && <AdminModuleSearch sections={navSections} />}
       className={`shrink-0 ${sidebarWidthClass(collapsed)}`}
     />
   );

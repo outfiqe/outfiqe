@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { AdminUser } from "@/features/auth/api/authSchemas";
 import type { Organization } from "@/features/crm/api/crmSchemas";
 
 import { buildAdminNavSections } from "./adminNavSections";
@@ -17,6 +18,19 @@ const organization = (overrides: Partial<Organization>): Organization => ({
   advancedFeaturesEnabled: false,
   ...overrides,
 });
+
+const platformStaff: AdminUser = {
+  id: "user-1",
+  name: "Staff Member",
+  email: "staff@outfiqe.test",
+  avatarUrl: null,
+  role: "ADMIN",
+  hasPlatformAccess: true,
+  isCoFounder: false,
+  hiddenPlatformNavKeys: [],
+  platformPermissionKeys: [],
+  crmHomeSubdomain: null,
+};
 
 const brandItemLabels = (crmOrganization: Organization): string[] | undefined =>
   buildAdminNavSections(null, crmOrganization)
@@ -117,17 +131,64 @@ describe("buildAdminNavSections", () => {
     });
 
     it("keeps the CRM section for a member whose role holds a CRM permission", () => {
-      expect(sectionIds(organization({ viewerPermissionKeys: ["customers:read"] }))).toEqual([
-        "crm",
-      ]);
+      expect(
+        sectionIds(
+          organization({ viewerPermissionKeys: ["customers:read"], advancedFeaturesEnabled: true }),
+        ),
+      ).toEqual(["crm"]);
     });
 
-    it("keeps the CRM section for the workspace owner", () => {
-      expect(sectionIds(organization({ viewerIsSuperAdmin: true }))).toEqual(["crm", "brand"]);
+    it("lists Brand before CRM for the workspace owner", () => {
+      expect(
+        sectionIds(organization({ viewerIsSuperAdmin: true, advancedFeaturesEnabled: true })),
+      ).toEqual(["brand", "crm"]);
     });
 
     it("keeps the CRM section in an organization that is not a brand workspace", () => {
       expect(sectionIds(organization({ linkedBrandId: null }))).toEqual(["crm"]);
     });
+  });
+});
+
+describe("CRM section when the CRM add-on is not active", () => {
+  const crmItems = (crmOrganization: Organization, hasPlatformAccess = false) =>
+    buildAdminNavSections(hasPlatformAccess ? platformStaff : null, crmOrganization).find(
+      ({ id }) => id === "crm",
+    )?.items;
+
+  it("reduces the owner's CRM section to a single Pro upgrade item", () => {
+    expect(crmItems(organization({ viewerIsSuperAdmin: true }))).toEqual([
+      expect.objectContaining({ href: "/crm/upgrade", label: "CRM", badge: "Pro" }),
+    ]);
+  });
+
+  it("shows staff no CRM item at all", () => {
+    expect(crmItems(organization({ viewerPermissionKeys: ["customers:read"] }))).toBeUndefined();
+  });
+
+  it("shows the full CRM section once the add-on is active", () => {
+    const items = crmItems(
+      organization({ viewerIsSuperAdmin: true, advancedFeaturesEnabled: true }),
+    );
+    expect(items?.map(({ label }) => label)).toContain("Sales board");
+    expect(items?.some(({ badge }) => badge !== undefined)).toBe(false);
+  });
+
+  it("keeps the full CRM section first for platform staff in a brand workspace", () => {
+    const sections = buildAdminNavSections(
+      platformStaff,
+      organization({ viewerIsSuperAdmin: true }),
+    );
+    expect(sections.map(({ id }) => id)).toEqual(["crm", "brand", "platform"]);
+    expect(sections[0]?.items.map(({ label }) => label)).toContain("Sales board");
+  });
+
+  it("keeps the old order and items in a workspace that is not linked to a brand", () => {
+    const sections = buildAdminNavSections(
+      null,
+      organization({ linkedBrandId: null, viewerIsSuperAdmin: true }),
+    );
+    expect(sections.map(({ id }) => id)).toEqual(["crm"]);
+    expect(sections[0]?.items.map(({ label }) => label)).toContain("Sales board");
   });
 });

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { CrmSearchBox } from "@/features/crm/components/CrmSearchBox";
 import { ImpersonationActivityBanner } from "@/features/crm/components/ImpersonationActivityBanner";
+import { useCrmOrganizationQuery } from "@/features/crm/hooks/useCrmOrganizationQuery";
 import { AdminNotificationBell } from "@/features/notifications";
 import { CRM_SEARCH_TOUR_ANCHOR } from "@/features/product-tour";
 import { WorkspaceSwitcher } from "@/features/workspace-switcher/components/WorkspaceSwitcher";
@@ -14,20 +15,27 @@ import { isOnTenantHost } from "@/lib/tenantHost";
 
 import { AccountMenu } from "./AccountMenu";
 import { AdminSidebar } from "./AdminSidebar";
-import { resolveShellAreaLabel } from "./AdminSidebar.utils";
+import { resolveShellAreaLabel, resolveWorkspaceBrandName } from "./AdminSidebar.utils";
+import { CRM_UPGRADE_PATH } from "./adminSidebarNavItems";
 import { Logo } from "./Logo";
 
+const CRM_PATHS_WITHOUT_CRM_CHROME = ["/crm/invites/accept", CRM_UPGRADE_PATH];
+
 const isCrmAreaPath = (pathname: string) =>
-  pathname.startsWith("/crm") && !pathname.startsWith("/crm/invites/accept");
+  pathname.startsWith("/crm") &&
+  !CRM_PATHS_WITHOUT_CRM_CHROME.some((excludedPath) => pathname.startsWith(excludedPath));
 
 export const AppShell = ({ children }: { children: ReactNode }) => {
   useHideBootLoader();
   const pathname = useRouterState({ select: (routerState) => routerState.location.pathname });
   const inCrmArea = isCrmAreaPath(pathname);
   const { state } = useAuth();
+  const onTenantHost = isOnTenantHost();
+  const { data: crmOrganization } = useCrmOrganizationQuery({ enabled: onTenantHost });
   const areaLabel = resolveShellAreaLabel({
     hasPlatformAccess: state.status === "signed-in" && state.user.hasPlatformAccess,
-    isOnTenantHost: isOnTenantHost(),
+    isOnTenantHost: onTenantHost,
+    brandName: resolveWorkspaceBrandName(crmOrganization),
   });
 
   return (

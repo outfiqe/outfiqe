@@ -67,6 +67,17 @@ support reports, and review the organization's audit log — against the `/api/c
   session server-side. On success it `setAccessToken`s and does a hard `window.location.assign("/crm")`
   so `AuthProvider` re-initialises signed-in. Its route (`routes/crm.invites.register.tsx`) sits
   **outside** the `_authenticated` layout — a brand-new user has no session yet.
+- `upgrade/` — the paid add-on's storefront for a brand workspace whose CRM is not active
+  (`advancedFeaturesEnabled` false on `GET /api/crm/organization`). `components/CrmUpgradePage.tsx`
+  (`/crm/upgrade`, owner only) explains the CRM in four plain-language cards, lists the plan
+  catalog (`billing/components/PlanComparison.tsx`) and opens the existing `PlanCheckoutModal`
+  from one primary button; a link goes on to `/crm/billing`. `components/CrmUpgradePromoCard.tsx`
+  is the dismissable card on Brand > Overview (owner of a lapsed brand workspace only);
+  `hooks/useCrmPromoDismissal.ts` remembers the dismissal per organization id in `localStorage`
+  (`utils/promoDismissal.utils.ts` swallows storage errors, so a blocked store just means the card
+  reappears).
+- `hooks/useCrmOrganizationQuery.ts` — the one `["crm-organization"]` query (no retry, 5-minute
+  stale time) shared by the sidebar, the app shell header, the home redirect and `CrmLockGuard`.
 - `billing/api/billingApi.ts` / `billing/api/billingSchemas.ts` — `crmBillingApi` (`getOverview`/`listInvoices`/`checkout`/
   `payInvoice`/`verifyInvoice`/`cancel`) + Zod mirrors of `/api/crm/billing/*` responses.
 - `billing/components/BillingPage.tsx` / `billing/components/BillingSection.tsx` — plan + seat + status card, invoice history table,
@@ -232,6 +243,19 @@ is the action that grants the permission. Sidebar entry lives in `AdminSidebar.t
 `CRM_NAV_SECTIONS` — the one section always shown regardless of `hasPlatformAccess`, since CRM is
 exactly what tenant-org-only staff are meant to reach (see `crm-access`'s README for the
 `requirePlatformAccess`/`hasPlatformAccess` gating the rest of the sidebar goes through).
+
+## Lapsed CRM in a brand workspace
+
+Brand tools are free; the CRM is a paid add-on. In a brand-linked workspace (platform staff
+excepted) with `advancedFeaturesEnabled` false: the sidebar lists Brand first, and the owner's CRM
+section is a single "CRM" item with a "Pro" badge linking to `/crm/upgrade`, while staff see no CRM
+item (`components/adminNavSections.ts`, `isBrandCrmLocked` in `AdminSidebar.utils.ts`).
+`components/CrmLockGuard.tsx` (in the `_authenticated` layout) sends the owner from any CRM page
+except billing, invite acceptance and the upgrade page to `/crm/upgrade`, and sends staff to their
+first Brand page (`resolveCrmLockRedirect` in `adminLanding.ts`). Once the add-on is active,
+`/crm/upgrade` redirects to `/crm`. No Brand API route is gated on the CRM add-on; only the
+`crm-*` feature routes use `requireAdvancedCrmFeatures`. The header label shows the brand's name
+instead of "Workspace" for brand workspaces.
 
 ## Funnel
 
