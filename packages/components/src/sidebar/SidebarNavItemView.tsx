@@ -4,6 +4,7 @@ import { ChevronIcon } from "./ChevronIcon";
 import { cx } from "./cx";
 import { isNavItemActive } from "./isNavItemActive";
 import {
+  navBadgeClass,
   navLinkActiveClass,
   navLinkAncestorActiveClass,
   navLinkBaseClass,
@@ -38,7 +39,7 @@ export type SidebarNavItemViewProps = {
 };
 
 export const SidebarNavItemView = ({
-  item: { href, items, icon: Icon, label, id },
+  item: { href, items, icon: Icon, label, id, badge },
   depth,
   navigation,
   expandedGroups,
@@ -64,6 +65,7 @@ export const SidebarNavItemView = ({
     <>
       {Icon && <Icon className="size-[18px] shrink-0" />}
       <span className={cx("truncate", collapsed && "sr-only")}>{label}</span>
+      {badge && !collapsed && <span className={navBadgeClass}>{badge}</span>}
     </>
   );
 
