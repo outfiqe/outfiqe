@@ -6,6 +6,7 @@ import type { Organization } from "@/features/crm/api/crmSchemas";
 const useAuthMock = vi.fn();
 const useCrmOrganizationQueryMock = vi.fn();
 const pathnameMock = vi.fn();
+const navigateMock = vi.fn();
 
 vi.mock("@/features/auth/components/AuthContext", () => ({
   useAuth: () => useAuthMock(),
@@ -18,7 +19,7 @@ vi.mock("@/features/crm/hooks/useCrmOrganizationQuery", () => ({
 vi.mock("@tanstack/react-router", () => ({
   useRouterState: ({ select }: { select: (routerState: unknown) => unknown }) =>
     select({ location: { pathname: pathnameMock() } }),
-  Navigate: ({ href }: { href: string }) => <p>Redirected to {href}</p>,
+  useNavigate: () => navigateMock,
 }));
 
 import { CrmLockGuard } from "./CrmLockGuard";
@@ -52,6 +53,7 @@ const renderGuard = () =>
 
 describe("CrmLockGuard", () => {
   beforeEach(() => {
+    navigateMock.mockReset();
     useAuthMock.mockReturnValue(brandOwner);
     useCrmOrganizationQueryMock.mockReturnValue({
       data: lapsedOrganization,
@@ -63,7 +65,7 @@ describe("CrmLockGuard", () => {
   it("sends the owner of a lapsed brand workspace from a CRM page to the upgrade page", () => {
     renderGuard();
 
-    expect(screen.getByText("Redirected to /crm/upgrade")).toBeInTheDocument();
+    expect(navigateMock).toHaveBeenCalledWith({ href: "/crm/upgrade", replace: true });
     expect(screen.queryByText("Page content")).not.toBeInTheDocument();
   });
 
@@ -91,6 +93,7 @@ describe("CrmLockGuard", () => {
 
     expect(screen.getByText("Page content")).toBeInTheDocument();
     expect(useCrmOrganizationQueryMock).toHaveBeenCalledWith({ enabled: false });
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 
   it("shows the page when nobody is signed in", () => {
