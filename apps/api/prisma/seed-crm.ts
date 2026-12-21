@@ -167,6 +167,10 @@ const DEMO_BRAND_WORKSPACES: DemoBrandWorkspaceSeed[] = [
   },
 ];
 
+export const DEMO_WORKSPACE_BRAND_NAMES: ReadonlySet<string> = new Set(
+  DEMO_BRAND_WORKSPACES.map(({ linkedBrandName }) => linkedBrandName),
+);
+
 async function seedPermissionCatalog() {
   for (const permission of [...PERMISSION_CATALOG, ...PLATFORM_PERMISSION_CATALOG]) {
     await prisma.permission.upsert({
