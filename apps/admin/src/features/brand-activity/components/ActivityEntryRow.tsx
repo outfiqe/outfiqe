@@ -29,7 +29,7 @@ export const ActivityEntryRow = ({ entry }: { entry: BrandActivityEntry }) => {
         onClick={() => setIsExpanded((wasExpanded) => !wasExpanded)}
         className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="min-w-0">
+        <span className="min-w-0 break-words">
           <span className="block text-sm font-medium text-foreground">
             {actorName}{" "}
             <span className="font-normal text-muted-foreground">
@@ -68,7 +68,7 @@ export const ActivityEntryRow = ({ entry }: { entry: BrandActivityEntry }) => {
               {changedFields.map(([fieldName, { from, to }]) => (
                 <div key={fieldName} className="flex flex-wrap gap-x-2">
                   <dt className="font-medium text-foreground">{toChangeFieldLabel(fieldName)}</dt>
-                  <dd className="text-muted-foreground">
+                  <dd className="min-w-0 break-words text-muted-foreground">
                     {formatChangeValue(from)} → {formatChangeValue(to)}
                   </dd>
                 </div>

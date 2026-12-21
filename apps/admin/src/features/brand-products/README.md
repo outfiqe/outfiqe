@@ -18,6 +18,8 @@ Lets brand members list, add, edit and delete products, keep their size charts a
   - fields shared by the new and edit forms: `ProductBasicsFields`, `ProductTypeField`, `ProductCategoriesField`, `ProductSizesSection` (with `ProductSizesField`), `ProductDisclosureFields`, `ThriftListingFields`, `ProductImagesField`;
   - size chart pieces: `FitRangeInputs`, `FabricStretchField`, `SizeChartWarnings`.
 
+On a phone the product list shows one card per product, with Edit and the more-actions menu at the bottom (`Table`'s `stackOnMobile`).
+
 ## Funnel
 
 User-facing flow: Brand > Products, search, then:

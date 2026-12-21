@@ -70,14 +70,14 @@ const BrandActivityPageContent = () => {
           max={dateTo}
           value={dateFrom}
           onChange={(event) => setDateFrom(event.target.value)}
-          className="w-40"
+          className="w-40 max-sm:w-full"
         />
         <DateInput
           aria-label="To date"
           min={dateFrom}
           value={dateTo}
           onChange={(event) => setDateTo(event.target.value)}
-          className="w-40"
+          className="w-40 max-sm:w-full"
         />
       </div>
 

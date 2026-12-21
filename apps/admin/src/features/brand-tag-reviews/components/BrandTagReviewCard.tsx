@@ -29,9 +29,9 @@ export const BrandTagReviewCard = ({
         src={lookImageUrl}
         alt={`Look by ${creator.name}`}
         loading="lazy"
-        className="size-24 shrink-0 rounded-xl bg-muted object-cover"
+        className="size-24 shrink-0 rounded-xl bg-muted object-cover max-sm:size-20"
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 break-words">
         <h2 className="text-sm font-semibold text-foreground">
           {creator.name}{" "}
           <span className="font-normal text-muted-foreground">

@@ -14,7 +14,7 @@ Lets brand members with `prices:manage` put products on sale, change a running s
 
 ## Funnel
 
-User-facing flow: Brand > Discounts lists products with their sale, if any. A member starts a sale (percent or fixed amount, optional end date, live preview of the shopper price), edits it, or removes it after confirming.
+User-facing flow: Brand > Discounts lists products with their sale, if any. A member starts a sale (percent or fixed amount, optional end date, live preview of the shopper price), edits it, or removes it after confirming. On a phone each product is a card with its actions at the bottom (`Table`'s `stackOnMobile`).
 
 Technical flow: component -> hook -> `discountsApi` -> API -> product discount service. Every write requires `prices:manage`; the list is `GET /products/mine`, which requires `products:view`.
 

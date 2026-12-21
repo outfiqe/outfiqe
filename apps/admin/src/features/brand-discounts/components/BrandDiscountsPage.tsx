@@ -54,7 +54,7 @@ const BrandDiscountsPageContent = () => {
       header: "Sale",
       render: ({ activeDiscount, effectivePrice }) =>
         activeDiscount ? (
-          <span className="flex flex-col">
+          <span className="flex flex-col max-sm:items-end">
             <span className="flex items-center gap-2">
               {formatRupees(effectivePrice)}
               <Badge tone="positive" showDot={false}>
@@ -75,6 +75,7 @@ const BrandDiscountsPageContent = () => {
       key: "actions",
       header: <span className="sr-only">Actions</span>,
       align: "right",
+      cardRole: "actions",
       render: (product) => (
         <span className="flex justify-end gap-2">
           <Button
@@ -129,6 +130,7 @@ const BrandDiscountsPageContent = () => {
                 columns={columns}
                 rows={products}
                 rowKey={({ id }) => id}
+                stackOnMobile
                 isLoading={isLoading}
                 emptyState={
                   <p className="p-6 text-sm text-muted-foreground">
