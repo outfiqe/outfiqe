@@ -9,10 +9,11 @@ import {
   Select,
   Skeleton,
 } from "@outfiqe/design-system";
-import { Link } from "@tanstack/react-router";
 import { useFieldArray, useFormContext } from "react-hook-form";
 
 import { useSizeStandards } from "@/features/brand-size-standards/hooks/useSizeStandards";
+import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
+import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import type { ProductFormValues } from "../schemas/productForm.schema";
@@ -22,9 +23,19 @@ import { ProductSizesField } from "./ProductSizesField";
 
 type ProductSizesSectionProps = {
   supportsFitRanges: boolean;
+  onCreateSizeStandard: () => void;
 };
 
-export const ProductSizesSection = ({ supportsFitRanges }: ProductSizesSectionProps) => {
+const ASK_TO_CREATE_FIRST_MESSAGE = "Ask someone who can edit products to create one.";
+const ASK_TO_CREATE_ANOTHER_MESSAGE =
+  "Need another size standard? Ask someone who can edit products.";
+
+export const ProductSizesSection = ({
+  supportsFitRanges,
+  onCreateSizeStandard,
+}: ProductSizesSectionProps) => {
+  const { can } = useBrandWorkspaceAccess();
+  const canCreateSizeStandards = can(BRAND_PERMISSION.PRODUCTS_EDIT);
   const { control } = useFormContext<ProductFormValues>();
   const { data: sizeStandards, isLoading, error, refetch } = useSizeStandards();
   const { fields: sizeFields, replace: replaceSizes } = useFieldArray({ control, name: "sizes" });
@@ -46,9 +57,19 @@ export const ProductSizesSection = ({ supportsFitRanges }: ProductSizesSectionPr
     return (
       <FormBanner>
         You need a size standard first.{" "}
-        <Link to="/brand/size-standards" className="font-medium underline underline-offset-4">
-          Create one
-        </Link>
+        {canCreateSizeStandards ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2"
+            onClick={onCreateSizeStandard}
+          >
+            Create size standard
+          </Button>
+        ) : (
+          ASK_TO_CREATE_FIRST_MESSAGE
+        )}
       </FormBanner>
     );
   }
@@ -83,6 +104,14 @@ export const ProductSizesSection = ({ supportsFitRanges }: ProductSizesSectionPr
           </FormItem>
         )}
       />
+
+      {canCreateSizeStandards ? (
+        <Button type="button" variant="outline" size="sm" onClick={onCreateSizeStandard}>
+          New size standard
+        </Button>
+      ) : (
+        <p className="text-xs text-muted-foreground">{ASK_TO_CREATE_ANOTHER_MESSAGE}</p>
+      )}
 
       {sizeFields.length > 0 && (
         <ProductSizesField sizeFields={sizeFields} supportsFitRanges={supportsFitRanges} />

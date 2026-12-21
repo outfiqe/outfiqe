@@ -6,16 +6,19 @@ Lets brand members list, add, edit and delete products, keep their size charts a
 
 ## Structure
 
-- `api/`: schemas and client for `/products/mine`, `POST /products`, `PATCH` and `DELETE /products/:id`, `PUT /products/:id/size-chart`, `PATCH /products/:id/stock`, `/product-types/assignable` and `/categories`.
+- `api/`: schemas and client for `/products/mine`, `POST /products`, `PATCH` and `DELETE /products/:id`, `PUT /products/:id/size-chart`, `PATCH /products/:id/stock`, `/product-types/assignable` and `/categories`; `businessDetailsApi` reads the owner's `/brand-compliance/me`.
 - `schemas/productForm.schema.ts`: one schema for the new and edit forms, built from the product's saved type and the types that take a size chart.
 - `utils/newProduct.utils.ts`: starting form values and the create body.
 - `utils/productEdit.utils.ts`: edit form values and the update body, sending only changed fields, price only with `prices:manage`, type and sizes only with `stock:manage`, and asset ids only for newly uploaded photos.
 - `utils/productSizes.utils.ts`: size rows for a chosen standard, the sizes sent to the API, and size chart warnings. The range parsing and warning rules live in `@outfiqe/utils`, shared with the web app.
-- `hooks/`: list (search + cursor pagination), mutations, and the product type and category options.
+- `hooks/`: list (search + cursor pagination), mutations, the product type and category options, and:
+  - `useProductPhotos`: the chosen photos, and their upload when the form is submitted;
+  - `useInlineSizeStandard`: creating a size standard from inside a product form and selecting it;
+  - `useProductUploadReadiness`: whether something known will make the server refuse a new product.
 - `components/`:
-  - page and row actions: `BrandProductsPage`, `ProductRowActions`;
+  - page and row actions: `BrandProductsPage`, `ProductRowActions`, `ProductUploadNotices`;
   - dialogs: `NewProductModal`, `EditProductModal`, `SizeChartModal`, `StockModal`, `DeleteProductModal`;
-  - fields shared by the new and edit forms: `ProductBasicsFields`, `ProductTypeField`, `ProductCategoriesField`, `ProductSizesSection` (with `ProductSizesField`), `ProductDisclosureFields`, `ThriftListingFields`, `ProductImagesField`;
+  - fields shared by the new and edit forms: `ProductBasicsFields`, `ProductTypeField`, `ProductCategoriesField`, `ProductSizesSection` (with `ProductSizesField`), `ProductDisclosureFields`, `ThriftListingFields`, `ProductPhotosField`;
   - size chart pieces: `FitRangeInputs`, `FabricStretchField`, `SizeChartWarnings`.
 
 On a phone the product list shows one card per product, with Edit and the more-actions menu at the bottom (`Table`'s `stackOnMobile`).
@@ -24,11 +27,12 @@ On a phone the product list shows one card per product, with Edit and the more-a
 
 User-facing flow: Brand > Products, search, then:
 
-- New product (`products:create`): name, price, type, categories, a size standard with the sizes offered and their opening stock, optional size chart, details, secondhand condition and photos, then submit for review.
+- New product (`products:create`): name, price, type, categories, a size standard with the sizes offered and their opening stock, optional size chart, details, secondhand condition and photos, then submit for review. Each photo is cropped square; HEIC photos are converted. A brand with no size standard, or one that needs another, creates it in a second dialog without leaving the form (`products:edit`; others are told whom to ask).
+- Before adding: the page warns, and disables New product, when the brand has no main pickup location in a pickup area or the owner has not sent business details.
 - Edit (`products:edit`): the same details. Changing the type asks for a size standard and new sizes with stock.
 - More actions: Adjust stock (`stock:manage`), Size chart (`products:edit`, only for types that take one) and Delete (`products:edit`, confirmed by product name).
 
-Technical flow: component -> hook -> `brandProductsApi` -> API -> product service. Photos go through the same upload pipeline as the owner's site. Stock edits are sent as deltas from the level the member saw.
+Technical flow: component -> hook -> `brandProductsApi` -> API -> product service. Photos are cropped and uploaded on submit, through the same pieces (`@outfiqe/components`) and upload pipeline as the main site. Stock edits are sent as deltas from the level the member saw.
 
 ## Non-obvious rationale
 
@@ -36,3 +40,12 @@ Technical flow: component -> hook -> `brandProductsApi` -> API -> product servic
 - A type change replaces the product's sizes, so the form drops the sizes picked so far, and the API refuses it (`SIZES_IN_USE`) once a current size has orders.
 - Fit ranges and fabric stretch are sent only for types that take a size chart; the API rejects them for any other type.
 - Creating a product can be refused for reasons outside the form (no pickup address, missing business details, pending agreements). The server's message is shown in the form. `PRODUCT_DETAILS_REQUIRED` also marks the empty material and country of origin fields.
+- The warnings only repeat rules the server enforces. Pickup locations are read only with `pickup_locations:manage` or `orders:view`, and business details only by the workspace owner, because the server refuses everyone else. A check that fails or isn't allowed shows nothing and leaves New product enabled.
+- The business details page is not part of the workspace yet, so the warning links to the main site's `/compliance`.
+- Closing a form while its photos upload creates or changes nothing.
+- The size standard dialog is rendered beside the product dialog, not inside its form, and the product dialog ignores close requests while it is open, so Escape closes only the top one.
+- Saved photos are sent with a `null` asset id when the photo list changes, because the API does not return the ids of saved photos.
+
+## Follow-ups
+
+- Keeping a saved photo's processed versions after other photos change needs the API to return or preserve its asset id. The main site's edit form behaves the same way.

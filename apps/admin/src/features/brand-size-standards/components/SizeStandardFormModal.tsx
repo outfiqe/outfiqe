@@ -1,6 +1,6 @@
 import { Button, FormBanner, Input, Label, Modal } from "@outfiqe/design-system";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 
@@ -20,11 +20,17 @@ const LAST_POSITION_OFFSET = 1;
 
 type SizeStandardFormModalProps = {
   sizeStandard?: SizeStandard;
+  onSaved?: (sizeStandard: SizeStandard) => void;
   onClose: () => void;
 };
 
-export const SizeStandardFormModal = ({ sizeStandard, onClose }: SizeStandardFormModalProps) => {
+export const SizeStandardFormModal = ({
+  sizeStandard,
+  onSaved,
+  onClose,
+}: SizeStandardFormModalProps) => {
   const nameInputId = useId();
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const newSizeInputId = useId();
   const saveSizeStandard = useSaveSizeStandard(sizeStandard?.id ?? null);
   const [name, setName] = useState(sizeStandard?.name ?? "");
@@ -34,6 +40,10 @@ export const SizeStandardFormModal = ({ sizeStandard, onClose }: SizeStandardFor
   const [newLabel, setNewLabel] = useState("");
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const hasReachedSizeLimit = labels.length >= MAX_SIZES_PER_STANDARD;
+
+  useEffect(() => {
+    nameInputRef.current?.focus();
+  }, []);
 
   const addNewLabel = () => {
     const parsedLabel = sizeLabelSchema.safeParse(newLabel);
@@ -69,7 +79,12 @@ export const SizeStandardFormModal = ({ sizeStandard, onClose }: SizeStandardFor
       return;
     }
     setValidationMessage(null);
-    saveSizeStandard.mutate(parsedForm.data, { onSuccess: onClose });
+    saveSizeStandard.mutate(parsedForm.data, {
+      onSuccess: (savedSizeStandard) => {
+        onSaved?.(savedSizeStandard);
+        onClose();
+      },
+    });
   };
 
   return (
@@ -97,6 +112,7 @@ export const SizeStandardFormModal = ({ sizeStandard, onClose }: SizeStandardFor
         <div>
           <Label htmlFor={nameInputId}>Name</Label>
           <Input
+            ref={nameInputRef}
             id={nameInputId}
             placeholder="Tops, letter sizes"
             maxLength={SIZE_STANDARD_NAME_MAX_LENGTH}

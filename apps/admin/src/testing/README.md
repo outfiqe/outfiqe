@@ -13,6 +13,10 @@ component/hook/util, so they live here instead of being duplicated across test f
   MSW server before the suite, resets its handlers after each test, closes it after the suite.
 - `integration/msw/server.ts` — the shared `setupServer()` instance (`mswServer`) that integration
   tests register per-test request handlers against via `mswServer.use(...)`.
+- `brandWorkspaceMock.ts`, `brandProductMocks.ts` — request handlers for a brand workspace and its
+  product pages.
+- `productPhotoMocks.ts`, `CropSurfaceStub.tsx` — choose a photo in a test and finish its crop,
+  which jsdom cannot do by itself.
 
 Reached from anywhere in `src/` via the `@test/*` path alias (`vitest.config.ts`'s `resolve.alias`,
 `tsconfig.test.json`'s `paths`), e.g. `import { mswServer } from "@test/integration/msw/server"`.

@@ -1,4 +1,5 @@
 import type { ProductDisclosureFields } from "@outfiqe/types";
+import type { CSSProperties } from "react";
 
 export const PRODUCT_NAME_MIN_LENGTH = 2;
 export const PRODUCT_NAME_MAX_LENGTH = 150;
@@ -40,3 +41,11 @@ export const DISCLOSURE_FIELDS: {
   { name: "warrantyTerms", label: "Warranty terms", isMultiline: true },
   { name: "manufacturerName", label: "Manufacturer", isMultiline: false },
 ];
+
+export const MISSING_BUSINESS_DETAILS_CODE = "BUSINESS_DETAILS_REQUIRED";
+
+export const PRODUCT_CROP_AREA_STYLE: CSSProperties = {
+  width: "100%",
+  height: "auto",
+  aspectRatio: "1 / 1",
+};

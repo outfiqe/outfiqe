@@ -15,7 +15,7 @@ The brand's own size scales (for example "Tops, letter sizes"). Every product ta
 
 ## Funnel
 
-User-facing flow: Brand > Size standards lists each standard with its sizes in order. A member with `products:edit` creates one (optionally from a template), reorders or renames its sizes, or archives it after confirming. Members who can only view products see the list without buttons.
+User-facing flow: Brand > Size standards lists each standard with its sizes in order. A member with `products:edit` creates one (optionally from a template), reorders or renames its sizes, or archives it after confirming. Members who can only view products see the list without buttons. The product forms in `brand-products` open the same `SizeStandardFormModal` to create a standard and select it (`onSaved`).
 
 Technical flow: component -> hook -> `sizeStandardsApi` -> API. Reading needs `products:view`; create, update and archive need `products:edit`.
 

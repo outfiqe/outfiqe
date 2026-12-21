@@ -6,6 +6,7 @@ import {
   respondWithError,
 } from "@test/brandWorkspaceMock";
 import { mswServer } from "@test/integration/msw/server";
+import { chooseAndCropPhoto } from "@test/productPhotoMocks";
 import { renderWithRouter } from "@test/renderWithRouter";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,6 +19,12 @@ const uploadWithPipelineMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/uploadsApi", () => ({
   uploadsApi: { uploadWithPipeline: uploadWithPipelineMock },
+}));
+
+vi.mock("@outfiqe/design-system", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  CropSurface: (await import("@test/CropSurfaceStub")).CropSurfaceStub,
+  getCroppedImageFile: async () => new File(["cropped"], "cropped.jpg", { type: "image/jpeg" }),
 }));
 
 const PRODUCTS_URL = `${API_BASE}/products/mine`;
@@ -190,11 +197,7 @@ describe("BrandProductsPage", () => {
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
-    await userEvent.upload(
-      screen.getByLabelText("Choose a product photo"),
-      new File(["x"], "new.jpg", { type: "image/jpeg" }),
-    );
-    expect(await screen.findByRole("img", { name: "Product photo 2" })).toBeInTheDocument();
+    await chooseAndCropPhoto("new.jpg");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
@@ -224,7 +227,9 @@ describe("BrandProductsPage", () => {
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
-    await userEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Remove photo" })[0] as HTMLElement,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
