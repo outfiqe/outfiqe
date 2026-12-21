@@ -42,11 +42,11 @@ export const WorkspaceSwitcher = () => {
     <Popover>
       <PopoverTrigger
         aria-label="Switch workspace"
-        className="flex h-9 max-w-48 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-9 max-w-48 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring max-sm:size-11 max-sm:justify-center max-sm:px-0"
       >
         <Building2 className="size-4 shrink-0" aria-hidden />
         <span className="hidden truncate sm:inline">{currentWorkspace?.name ?? "Workspaces"}</span>
-        <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+        <ChevronDown className="size-3.5 shrink-0 max-sm:hidden" aria-hidden />
       </PopoverTrigger>
       <PopoverContent className="w-64 p-2">
         <nav aria-label="Your workspaces">
