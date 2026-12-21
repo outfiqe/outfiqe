@@ -166,7 +166,6 @@ export default defineConfig({
         "src/features/brand-dashboard/products/components/FitRangeInputs.tsx",
         "src/features/brand-dashboard/products/components/FabricStretchField.tsx",
         "src/features/brand-dashboard/products/schemas/sizeChart.schema.ts",
-        "src/features/brand-dashboard/products/utils/sizeChartWarnings.ts",
         "src/features/size-fit/components/*.tsx",
         "src/features/size-fit/utils/*.ts",
         "src/features/brand-profile/hooks/useInfiniteBrandProducts.ts",

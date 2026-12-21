@@ -1,17 +1,17 @@
 "use client";
 
 import { Checkbox, Input } from "@outfiqe/design-system";
+import {
+  EMPTY_FIT_RANGE_DRAFT,
+  findFitRangeDraftProblem,
+  findSizeChartWarnings,
+  type FitRangeDraft,
+  toFitRange,
+} from "@outfiqe/utils";
 import { useId } from "react";
 
 import type { SizeStandard } from "../api/sizeStandardSchemas";
 import type { ProductSizeFormRow } from "../schemas/productForm.schema";
-import {
-  EMPTY_FIT_RANGE_DRAFT,
-  findFitRangeDraftProblem,
-  type FitRangeDraft,
-  toFitRange,
-} from "../schemas/sizeChart.schema";
-import { findSizeChartWarnings } from "../utils/sizeChartWarnings";
 import { FitRangeInputs } from "./FitRangeInputs";
 
 const NO_STOCK = 0;

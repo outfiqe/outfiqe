@@ -1,4 +1,4 @@
-import type { FitRange } from "@outfiqe/utils";
+import type { FitRange } from "./fitBounds";
 
 export type ChartedSizeRow = {
   label: string;
