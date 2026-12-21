@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
-import { crmApi } from "@/features/crm/api/crmApi";
-import { CRM_ORGANIZATION_STALE_TIME_MS } from "@/features/crm/constants/crmOrganizationQuery";
+import { useCrmOrganizationQuery } from "@/features/crm/hooks/useCrmOrganizationQuery";
 import { buildTenantWorkspaceUrl, isOnTenantHost } from "@/lib/tenantHost";
 
 import { resolveAdminLanding } from "./adminLanding";
@@ -14,11 +12,7 @@ export const AdminHomeRedirect = () => {
   const { state } = useAuth();
   const navigate = useNavigate();
   const onTenantHost = isOnTenantHost();
-  const { data: crmOrganization, isLoading: isCrmOrganizationLoading } = useQuery({
-    queryKey: ["crm-organization"],
-    queryFn: crmApi.getOrganization,
-    retry: false,
-    staleTime: CRM_ORGANIZATION_STALE_TIME_MS,
+  const { data: crmOrganization, isLoading: isCrmOrganizationLoading } = useCrmOrganizationQuery({
     enabled: onTenantHost && state.status === "signed-in",
   });
   const isWaitingForOrganization = onTenantHost && isCrmOrganizationLoading;

@@ -6,6 +6,9 @@ export const railClass =
 
 export const cardClass = "rounded-[28px] border border-border bg-card p-3 shadow-sm";
 
+export const navBadgeClass =
+  "ml-auto shrink-0 rounded-full bg-secondary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-secondary";
+
 export const navListClass = "flex flex-col gap-1.5";
 
 export const sidebarScrollClass =

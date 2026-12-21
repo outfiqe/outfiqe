@@ -106,6 +106,7 @@ export default defineConfig({
         "src/components/adminNavSections.ts",
         "src/lib/useOptimisticReorder.ts",
         "src/components/adminLanding.ts",
+        "src/components/CrmLockGuard.tsx",
         "src/lib/platformPermissions.ts",
         "src/components/AdminModuleSearch.tsx",
         "src/components/AdminModuleSearch.utils.ts",

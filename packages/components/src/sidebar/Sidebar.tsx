@@ -23,6 +23,7 @@ export type SidebarProps = {
   readonly collapsed?: boolean;
   readonly onToggleCollapse?: () => void;
   readonly header?: ReactNode;
+  readonly toolbar?: ReactNode;
   readonly footer?: ReactNode;
 };
 
@@ -34,6 +35,7 @@ export const Sidebar = ({
   collapsed = false,
   onToggleCollapse,
   header,
+  toolbar,
   footer,
 }: SidebarProps): ReactElement => {
   const expandedGroups = useExpandedGroups(sections, navigation.pathname, navigation.isActive);
@@ -42,26 +44,28 @@ export const Sidebar = ({
   return (
     <nav aria-label={ariaLabel} className={cx(railClass, className)}>
       {hasTopRow && (
-        <div
-          className={cx(
-            cardClass,
-            "flex shrink-0 items-center gap-2",
-            collapsed ? "flex-col justify-center" : header ? "justify-between" : "justify-end",
-          )}
-        >
-          {header}
-          {onToggleCollapse && (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-expanded={!collapsed}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className={cx(toggleButtonClass, "shrink-0")}
-            >
-              <PanelToggleIcon collapsed={collapsed} />
-              <span className="sr-only">{collapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
-            </button>
-          )}
+        <div className={cx(cardClass, "flex shrink-0 flex-col gap-3", collapsed && "items-center")}>
+          <div
+            className={cx(
+              "flex items-center gap-2",
+              collapsed ? "flex-col justify-center" : header ? "justify-between" : "justify-end",
+            )}
+          >
+            {header}
+            {onToggleCollapse && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-expanded={!collapsed}
+                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className={cx(toggleButtonClass, "shrink-0")}
+              >
+                <PanelToggleIcon collapsed={collapsed} />
+                <span className="sr-only">{collapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
+              </button>
+            )}
+          </div>
+          {toolbar && !collapsed && <div className="min-w-0">{toolbar}</div>}
         </div>
       )}
 

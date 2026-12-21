@@ -13,6 +13,7 @@ export default defineConfig({
         "src/header/useHeaderHeightVar.ts",
         "src/notifications/NotificationBell.tsx",
         "src/kanban/KanbanBoard.tsx",
+        "src/sidebar/Sidebar.tsx",
         "src/sidebar/useExpandedGroups.ts",
         "src/sidebar/SidebarNavItemView.tsx",
         "src/size-chart/*.{ts,tsx}",

@@ -8,6 +8,7 @@ type BrandWorkspaceMockOptions = {
   isSuperAdmin?: boolean;
   linkedBrandId?: string | null;
   isAwaitingBrandOwner?: boolean;
+  advancedFeaturesEnabled?: boolean;
 };
 
 export const mockBrandWorkspace = ({
@@ -15,6 +16,7 @@ export const mockBrandWorkspace = ({
   isSuperAdmin = false,
   linkedBrandId = "brand-1",
   isAwaitingBrandOwner = false,
+  advancedFeaturesEnabled = false,
 }: BrandWorkspaceMockOptions = {}) =>
   mswServer.use(
     http.get(`${API_BASE}/crm/organization`, () =>
@@ -30,7 +32,7 @@ export const mockBrandWorkspace = ({
           viewerIsSuperAdmin: isSuperAdmin,
           viewerPermissionKeys: permissionKeys,
           pendingOwnershipTransfer: null,
-          advancedFeaturesEnabled: false,
+          advancedFeaturesEnabled,
           isAwaitingBrandOwner,
         },
       }),

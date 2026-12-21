@@ -1,6 +1,11 @@
 export const RECORD_SECTIONS_GRID_CLASS_NAME = "grid items-start gap-4 lg:grid-cols-2";
 
 export const CRM_PAGE_TEXT = {
+  upgrade: {
+    title: "Add the CRM to your workspace",
+    description:
+      "Your products, orders and earnings stay free. The CRM is an add-on for brands that want to know their customers and follow up on sales.",
+  },
   contacts: {
     title: "Contacts",
     description:

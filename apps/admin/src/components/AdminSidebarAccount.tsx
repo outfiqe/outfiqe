@@ -1,16 +1,12 @@
-import type { SidebarNavSection } from "@outfiqe/components";
 import { Badge, cn } from "@outfiqe/design-system";
 import { getAvatarColor, initialsFor } from "@outfiqe/utils";
 
 import type { AdminUser } from "@/features/auth/api/authSchemas";
 
-import { AdminModuleSearch } from "./AdminModuleSearch";
-
 type AdminSidebarAccountProps = {
   user: AdminUser;
   accountLabel: string;
   collapsed: boolean;
-  navSections: SidebarNavSection[];
 };
 
 const AccountAvatar = ({ user }: { user: AdminUser }) => (
@@ -36,28 +32,24 @@ export const AdminSidebarAccount = ({
   user,
   accountLabel,
   collapsed,
-  navSections,
 }: AdminSidebarAccountProps) => (
-  <div className={cn("flex min-w-0 flex-1 flex-col gap-3", collapsed && "items-center")}>
-    <div className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
-      <AccountAvatar user={user} />
-      {!collapsed && (
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground" title={user.name}>
-            {user.name}
+  <div className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
+    <AccountAvatar user={user} />
+    {!collapsed && (
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-foreground" title={user.name}>
+          {user.name}
+        </p>
+        {user.isCoFounder ? (
+          <Badge tone="positive" showDot={false} className="mt-1 px-2 py-0.5 text-[10px]">
+            Co-founder
+          </Badge>
+        ) : (
+          <p className="truncate text-[11px] text-muted-foreground" title={accountLabel}>
+            {accountLabel}
           </p>
-          {user.isCoFounder ? (
-            <Badge tone="positive" showDot={false} className="mt-1 px-2 py-0.5 text-[10px]">
-              Co-founder
-            </Badge>
-          ) : (
-            <p className="truncate text-[11px] text-muted-foreground" title={accountLabel}>
-              {accountLabel}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-    {!collapsed && <AdminModuleSearch sections={navSections} />}
+        )}
+      </div>
+    )}
   </div>
 );

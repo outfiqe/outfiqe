@@ -10,6 +10,7 @@ The Brand overview page of a brand workspace: revenue, orders, stock and payout 
 - `hooks/useBrandOverview.ts`: react-query hook keyed by period.
 - `constants/overviewPeriod.constants.ts`: selectable periods.
 - `components/BrandOverviewPage.tsx`: period chips (URL `?range=`), KPIs and charts.
+- `components/BrandOverviewPage.tsx` also mounts `features/crm/upgrade`'s `CrmUpgradePromoCard`, which renders only for the owner of a brand workspace whose CRM add-on is not active.
 - `components/BrandOverviewDetails.tsx`, `components/RecentOrders.tsx`: payout cards and recent orders, shown only with `earnings:view` / `orders:view`.
 
 ## Funnel

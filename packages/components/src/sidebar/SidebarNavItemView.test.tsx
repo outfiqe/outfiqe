@@ -58,6 +58,16 @@ const renderNavItem = ({
 };
 
 describe("SidebarNavItemView", () => {
+  it("shows an item's badge while expanded and hides it while collapsed", () => {
+    const badgedItem: SidebarNavItem = { ...PRODUCTS_ITEM, badge: "Pro" };
+    const { unmount } = renderNavItem({ item: badgedItem });
+    expect(screen.getByText("Pro")).toBeInTheDocument();
+    unmount();
+
+    renderNavItem({ item: badgedItem, collapsed: true });
+    expect(screen.queryByText("Pro")).not.toBeInTheDocument();
+  });
+
   describe("anchor marker", () => {
     it("marks a plain nav row with its item id so other UI can point at it", () => {
       const { container } = renderNavItem();

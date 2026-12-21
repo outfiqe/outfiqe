@@ -640,6 +640,22 @@ describe("GET /api/crm/organization", () => {
     expect(response.body.data.isAwaitingBrandOwner).toBe(true);
   });
 
+  it("reports the CRM as not available to a brand workspace with no trial or subscription", async () => {
+    const brand = await createBrand("Lapsed Crm Co");
+    const { organization, adminRole } = await seedOrganization({ linkedBrandId: brand.id });
+    const owner = await createStaffUser("Lapsed Crm Owner");
+    const membership = await addMembership(organization.id, owner.id, adminRole.id);
+    await makeSuperAdmin(organization.id, membership.id);
+
+    const response = await request(testApp)
+      .get("/api/crm/organization")
+      .set("Host", `${organization.subdomain}.localhost`)
+      .set("Authorization", authHeaderFor(owner.id));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.advancedFeaturesEnabled).toBe(false);
+  });
+
   it("does not flag a workspace that is not linked to a brand", async () => {
     const { organization, adminRole } = await seedOrganization();
     const staff = await createStaffUser("Plain Org Head");
