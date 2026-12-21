@@ -48,6 +48,17 @@ const ACTIVITY_SCALAR_SELECT = {
   thriftConditionNotes: true,
 } as const;
 
+const findSavedImageAssetIds = async (
+  client: DbClient,
+  productId: string,
+): Promise<Map<string, string | null>> => {
+  const savedImages = await client.productImage.findMany({
+    where: { productId },
+    select: { url: true, imageAssetId: true },
+  });
+  return new Map(savedImages.map(({ url, imageAssetId }) => [url, imageAssetId]));
+};
+
 export const productRepository = {
   async create(
     client: DbClient,
@@ -89,6 +100,7 @@ export const productRepository = {
     input: UpdateProductInput,
   ): Promise<ProductWithStockSizesAndImages> {
     const { imageUrls, imageAssetIds, categoryIds, sizes, ...rest } = input;
+    const savedImageAssetIds = imageUrls ? await findSavedImageAssetIds(client, id) : undefined;
     const product = await client.product.update({
       where: { id },
       data: {
@@ -102,7 +114,7 @@ export const productRepository = {
                 create: imageUrls.map((url, sortOrder) => ({
                   url,
                   sortOrder,
-                  imageAssetId: imageAssetIds?.[sortOrder] ?? null,
+                  imageAssetId: imageAssetIds?.[sortOrder] ?? savedImageAssetIds?.get(url) ?? null,
                 })),
               },
             }
