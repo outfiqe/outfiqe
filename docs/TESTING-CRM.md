@@ -38,7 +38,7 @@ Every account below uses the password `demo-password-123` and exists only in loc
 | Former staff (membership deactivated)    | `suraj.thapamagar@nordaystudio.test`   | Shopper                      | Norday (deactivated)                |
 | Shopper with no workspace                | `asmita.gurung@shopper.test`           | Shopper                      | none                                |
 
-A brand owner who hasn't set up a workspace yet is covered by the tag-review seed's owners (`owner-aamoowner@example.com`, `owner-boudhabasicsowner@example.com`).
+Every other seeded brand has its own owner account, named after the brand: `owner-<brand handle>owner@example.com` (for example `owner-aamoowner@example.com` for Aamo), with the same demo password. These owners haven't set up a workspace yet. Seeded brands have products, and on the live site only an owner can add them, so the seed never leaves a brand without one.
 
 **Before any funnel:** run migrations and seed against your target database —
 
