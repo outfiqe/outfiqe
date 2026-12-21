@@ -60,7 +60,7 @@ export const ProductBasicsFields = ({ canChangePrice = true }: ProductBasicsFiel
         control={control}
         name="lowStock"
         render={({ field }) => (
-          <FormItem className="mt-2 flex min-h-11 items-center gap-2">
+          <FormItem className="mt-0 flex min-h-11 items-center gap-2 pt-2">
             <FormControl>
               <Checkbox
                 checked={field.value}
