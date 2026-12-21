@@ -7,6 +7,27 @@ export const PRODUCT_TYPES_URL = `${API_BASE}/product-types/assignable`;
 export const CATEGORIES_URL = `${API_BASE}/categories`;
 export const SIZE_STANDARDS_URL = `${API_BASE}/size-standards`;
 
+export const PICKUP_LOCATIONS_URL = `${API_BASE}/logistics/brand/pickup-locations`;
+export const BUSINESS_DETAILS_URL = `${API_BASE}/brand-compliance/me`;
+
+export const buildPickupLocationResponse = (overrides: Record<string, unknown> = {}) => ({
+  id: "pl-1",
+  label: "Studio",
+  contactName: "Studio Manager",
+  contactPhone: "+9779812345678",
+  address: "Jhamsikhel Road",
+  landmark: null,
+  locationId: "location-1",
+  city: "Lalitpur",
+  countryCode: "NP",
+  latitude: null,
+  longitude: null,
+  openingNote: null,
+  isDefault: true,
+  isCoveredByOutfiqePickup: true,
+  ...overrides,
+});
+
 export const TOPS_STANDARD = {
   id: "ss-1",
   name: "Tops",
@@ -34,6 +55,10 @@ export const serveProductOptions = ({
       ]),
     ),
     http.get(SIZE_STANDARDS_URL, () => respondWithData(standards)),
+    http.get(PICKUP_LOCATIONS_URL, () =>
+      respondWithData({ pickupLocations: [buildPickupLocationResponse()] }),
+    ),
+    http.get(BUSINESS_DETAILS_URL, () => respondWithData({ verification: { status: "VERIFIED" } })),
   );
 
 export const buildBrandProductResponse = (overrides: Record<string, unknown> = {}) => ({

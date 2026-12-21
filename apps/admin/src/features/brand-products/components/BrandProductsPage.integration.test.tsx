@@ -85,6 +85,13 @@ describe("BrandProductsPage", () => {
 
     expect(await screen.findByText("Products are down.")).toBeInTheDocument();
     expect(screen.queryByText(/No products yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/listed$/)).not.toBeInTheDocument();
+
+    serveProducts([buildBrandProductResponse()]);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Linen shirt")).toBeInTheDocument();
+    expect(screen.getByText("1 product listed")).toBeInTheDocument();
   });
 
   it("loads the next page on request", async () => {

@@ -19,16 +19,19 @@ import { getErrorMessage } from "@/lib/errorMessages";
 import { type BrandProduct, PRODUCT_STATUS } from "../api/brandProductsSchemas";
 import { useBrandProducts } from "../hooks/useBrandProducts";
 import { useAssignableProductTypes } from "../hooks/useProductFormOptions";
+import { useProductUploadReadiness } from "../hooks/useProductUploadReadiness";
 import { countTotalStock } from "../utils/productEdit.utils";
 import { toFitTypeSlugs } from "../utils/productSizes.utils";
 import { DeleteProductModal } from "./DeleteProductModal";
 import { EditProductModal } from "./EditProductModal";
 import { NewProductModal } from "./NewProductModal";
 import { ProductRowActions } from "./ProductRowActions";
+import { ProductUploadNotices } from "./ProductUploadNotices";
 import { SizeChartModal } from "./SizeChartModal";
 import { StockModal } from "./StockModal";
 
 const SEARCH_DEBOUNCE_MS = 300;
+const SINGLE_PRODUCT_COUNT = 1;
 
 const STATUS_LABEL: Record<BrandProduct["status"], string> = {
   [PRODUCT_STATUS.PENDING]: "In review",
@@ -59,7 +62,8 @@ const BrandProductsPageContent = () => {
   const canCreateProducts = can(BRAND_PERMISSION.PRODUCTS_CREATE);
   const canEditProducts = can(BRAND_PERMISSION.PRODUCTS_EDIT);
   const canManageStock = can(BRAND_PERMISSION.STOCK_MANAGE);
-  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const uploadReadiness = useProductUploadReadiness();
+  const { data, isLoading, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useBrandProducts(search);
   const products = data?.pages.flatMap((page) => page.products) ?? [];
   const productTypes = useAssignableProductTypes(canEditProducts);
@@ -158,10 +162,17 @@ const BrandProductsPageContent = () => {
         description="Your catalogue. Add products, edit details and photos, and keep stock up to date."
         actions={
           canCreateProducts ? (
-            <Button onClick={() => setIsAddingProduct(true)}>New product</Button>
+            <Button
+              disabled={uploadReadiness.isUploadBlocked}
+              onClick={() => setIsAddingProduct(true)}
+            >
+              New product
+            </Button>
           ) : undefined
         }
       />
+
+      <ProductUploadNotices {...uploadReadiness} />
 
       <SearchInput
         value={searchText}
@@ -171,7 +182,19 @@ const BrandProductsPageContent = () => {
       />
 
       <div className="mt-6">
-        {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
+        {error && (
+          <div className="space-y-2">
+            <FormBanner>{getErrorMessage(error)}</FormBanner>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          </div>
+        )}
+        {data && !error && (
+          <p className="mb-3 text-sm text-muted-foreground">
+            {products.length} product{products.length === SINGLE_PRODUCT_COUNT ? "" : "s"} listed
+          </p>
+        )}
         {!error && (
           <Table
             caption="Products"

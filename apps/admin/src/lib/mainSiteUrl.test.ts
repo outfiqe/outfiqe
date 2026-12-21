@@ -6,7 +6,7 @@ vi.mock("./tenantHost", () => ({
   isOnTenantHost: () => isOnTenantHostMock(),
 }));
 
-import { buildBrandPublicPageUrl } from "./mainSiteUrl";
+import { buildBrandCompliancePageUrl, buildBrandPublicPageUrl } from "./mainSiteUrl";
 
 describe("buildBrandPublicPageUrl", () => {
   beforeEach(() => {
@@ -31,5 +31,13 @@ describe("buildBrandPublicPageUrl", () => {
     isOnTenantHostMock.mockReturnValue(true);
 
     expect(buildBrandPublicPageUrl("a/b")).toBe(`${window.location.origin}/brand/a%2Fb`);
+  });
+});
+
+describe("buildBrandCompliancePageUrl", () => {
+  it("points at the business details page of the main site", () => {
+    isOnTenantHostMock.mockReturnValue(true);
+
+    expect(buildBrandCompliancePageUrl()).toBe(`${window.location.origin}/compliance`);
   });
 });
