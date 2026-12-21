@@ -1,6 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  PendingPhotoThumbnailRail,
+  PhotoCropPane,
+  resolvePendingPhotoAssets,
+  usePendingPhotos,
+} from "@outfiqe/components";
 import { Button, FormBanner, Modal, toast } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
 import { POST_LAYOUT_ASPECT, type PostLayout } from "@outfiqe/utils";
@@ -10,10 +16,8 @@ import { useForm } from "react-hook-form";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { CommunityGuidelinesGate, useCommunityGuidelinesStatus } from "@/features/policies";
 import type { PublicProduct } from "@/features/products/api/productSchemas";
+import { uploadsApi } from "@/shared/api/uploadsApi";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
-import { PendingPhotoThumbnailRail } from "@/shared/components/PendingPhotoThumbnailRail";
-import { PhotoCropPane } from "@/shared/components/PhotoCropPane";
-import { resolvePendingPhotoAssets, usePendingPhotos } from "@/shared/hooks/usePendingPhotos";
 import { getAvatarColor, initialsFor } from "@/shared/lib/avatarColor";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
@@ -130,7 +134,11 @@ export const PostModal = ({ open, onClose, initialPhotoFile }: PostModalProps) =
 
     let resolved: Awaited<ReturnType<typeof resolvePendingPhotoAssets>>;
     try {
-      resolved = await resolvePendingPhotoAssets(pending.photos, DEFAULT_IMAGE_MIME_TYPE);
+      resolved = await resolvePendingPhotoAssets(
+        pending.photos,
+        DEFAULT_IMAGE_MIME_TYPE,
+        uploadsApi.uploadWithPipeline,
+      );
     } catch (photoUploadError) {
       setPhotoError(getErrorMessage(photoUploadError));
       setIsProcessingPhotos(false);

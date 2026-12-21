@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { act } from "react";
+import { act, StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type PendingPhoto, resolvePendingPhotoAssets, usePendingPhotos } from "./usePendingPhotos";
@@ -7,17 +7,14 @@ import { type PendingPhoto, resolvePendingPhotoAssets, usePendingPhotos } from "
 const uploadWithPipeline = vi.fn();
 const getCroppedImageFile = vi.fn();
 
-vi.mock("@/shared/api/uploadsApi", () => ({
-  uploadsApi: {
-    uploadWithPipeline: (...args: unknown[]) => uploadWithPipeline(...args),
-  },
-}));
-
 vi.mock("@outfiqe/design-system", () => ({
   getCroppedImageFile: (...args: unknown[]) => getCroppedImageFile(...args),
 }));
 
 const DEFAULT_MIME = "image/jpeg";
+
+const resolvePhotos = (photos: PendingPhoto[]) =>
+  resolvePendingPhotoAssets(photos, DEFAULT_MIME, uploadWithPipeline);
 
 const existingPhoto = (url: string): PendingPhoto => ({
   id: url,
@@ -47,10 +44,10 @@ beforeEach(() => {
 
 describe("resolvePendingPhotoAssets", () => {
   it("returns the existing urls with null asset ids and never uploads when nothing is new", async () => {
-    const result = await resolvePendingPhotoAssets(
-      [existingPhoto("https://cdn/one.jpg"), existingPhoto("https://cdn/two.jpg")],
-      DEFAULT_MIME,
-    );
+    const result = await resolvePhotos([
+      existingPhoto("https://cdn/one.jpg"),
+      existingPhoto("https://cdn/two.jpg"),
+    ]);
 
     expect(result).toEqual({
       urls: ["https://cdn/one.jpg", "https://cdn/two.jpg"],
@@ -63,13 +60,10 @@ describe("resolvePendingPhotoAssets", () => {
     getCroppedImageFile.mockResolvedValue(new File(["cropped"], "fresh.jpg"));
     uploadWithPipeline.mockResolvedValue([{ url: "https://cdn/uploaded.jpg", assetId: "asset-1" }]);
 
-    const result = await resolvePendingPhotoAssets(
-      [
-        existingPhoto("https://cdn/kept.jpg"),
-        newPhoto("fresh", { x: 0, y: 0, width: 10, height: 10 }),
-      ],
-      DEFAULT_MIME,
-    );
+    const result = await resolvePhotos([
+      existingPhoto("https://cdn/kept.jpg"),
+      newPhoto("fresh", { x: 0, y: 0, width: 10, height: 10 }),
+    ]);
 
     expect(uploadWithPipeline).toHaveBeenCalledTimes(1);
     expect(result).toEqual({
@@ -79,9 +73,7 @@ describe("resolvePendingPhotoAssets", () => {
   });
 
   it("throws instead of silently uploading the uncropped original when a new photo has no cropped area yet", async () => {
-    await expect(resolvePendingPhotoAssets([newPhoto("uncropped")], DEFAULT_MIME)).rejects.toThrow(
-      /isn't cropped yet/,
-    );
+    await expect(resolvePhotos([newPhoto("uncropped")])).rejects.toThrow(/isn't cropped yet/);
     expect(uploadWithPipeline).not.toHaveBeenCalled();
   });
 
@@ -89,10 +81,7 @@ describe("resolvePendingPhotoAssets", () => {
     getCroppedImageFile.mockResolvedValue(new File(["cropped"], "cropped.jpg"));
     uploadWithPipeline.mockResolvedValue([{ url: "https://cdn/c.jpg", assetId: "asset-2" }]);
 
-    await resolvePendingPhotoAssets(
-      [newPhoto("cropme", { x: 0, y: 0, width: 10, height: 10 })],
-      DEFAULT_MIME,
-    );
+    await resolvePhotos([newPhoto("cropme", { x: 0, y: 0, width: 10, height: 10 })]);
 
     expect(getCroppedImageFile).toHaveBeenCalledOnce();
   });
@@ -103,10 +92,7 @@ describe("resolvePendingPhotoAssets", () => {
 
     const croppedArea = { x: 0, y: 0, width: 10, height: 10 };
     await expect(
-      resolvePendingPhotoAssets(
-        [newPhoto("a", croppedArea), newPhoto("b", croppedArea)],
-        DEFAULT_MIME,
-      ),
+      resolvePhotos([newPhoto("a", croppedArea), newPhoto("b", croppedArea)]),
     ).rejects.toThrow(/fewer results/);
   });
 });
@@ -148,5 +134,43 @@ describe("usePendingPhotos hasUnresolvedCrop", () => {
     });
 
     expect(result.current.hasUnresolvedCrop).toBe(false);
+  });
+});
+
+describe("usePendingPhotos preview addresses", () => {
+  const revokeObjectURL = vi.fn();
+  const photoFile = () => new File(["photo-bytes"], "photo.jpg", { type: "image/jpeg" });
+
+  beforeEach(() => {
+    revokeObjectURL.mockReset();
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:mock"),
+      revokeObjectURL,
+    });
+  });
+
+  it("releases them when the form using them closes", async () => {
+    const { result, unmount } = renderHook(() => usePendingPhotos(6));
+    await act(async () => {
+      await result.current.importFile(photoFile());
+    });
+
+    await act(async () => {
+      unmount();
+    });
+
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:mock");
+  });
+
+  it("keeps them through the double effect run of strict mode", async () => {
+    const { result } = renderHook(() => usePendingPhotos(6), { wrapper: StrictMode });
+
+    await act(async () => {
+      await result.current.importFile(photoFile());
+    });
+
+    expect(result.current.photos).toHaveLength(1);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
   });
 });

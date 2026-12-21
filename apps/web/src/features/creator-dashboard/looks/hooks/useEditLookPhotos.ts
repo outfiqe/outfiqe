@@ -1,10 +1,10 @@
 "use client";
 
+import { isHeicImage, toUploadableImage } from "@outfiqe/components/heic-image";
 import { generateUuid } from "@outfiqe/utils";
 import { useRef, useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { isHeicImage, toUploadableImage } from "@/shared/lib/heicImage";
 
 import { MAX_PHOTOS } from "../constants/postModal.constants";
 import type { NewLookPhoto } from "../types/newLookPhoto";

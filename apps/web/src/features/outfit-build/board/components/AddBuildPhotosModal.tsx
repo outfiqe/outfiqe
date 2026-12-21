@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  PendingPhotoThumbnailRail,
+  PhotoCropPane,
+  resolvePendingPhotoAssets,
+  usePendingPhotos,
+} from "@outfiqe/components";
 import { Button, Modal } from "@outfiqe/design-system";
 import { POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 import { useTranslations } from "next-intl";
@@ -10,10 +16,8 @@ import {
   DEFAULT_IMAGE_MIME_TYPE,
   DEFAULT_POST_LAYOUT,
 } from "@/features/creator-dashboard/looks/constants/postModal.constants";
+import { uploadsApi } from "@/shared/api/uploadsApi";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
-import { PendingPhotoThumbnailRail } from "@/shared/components/PendingPhotoThumbnailRail";
-import { PhotoCropPane } from "@/shared/components/PhotoCropPane";
-import { resolvePendingPhotoAssets, usePendingPhotos } from "@/shared/hooks/usePendingPhotos";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import type { NewOutfitPhoto } from "../../api/outfitApi";
@@ -54,6 +58,7 @@ export const AddBuildPhotosModal = ({
       const { urls, imageAssetIds } = await resolvePendingPhotoAssets(
         pending.photos,
         DEFAULT_IMAGE_MIME_TYPE,
+        uploadsApi.uploadWithPipeline,
       );
       const isAdded = await onAdd(toNewPhotos(urls, imageAssetIds));
       if (isAdded) onClose();

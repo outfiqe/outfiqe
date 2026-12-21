@@ -1,3 +1,5 @@
+import type * as SharedComponents from "@outfiqe/components";
+import { type PendingPhoto, usePendingPhotos } from "@outfiqe/components";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -6,7 +8,6 @@ import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { type PendingPhoto, usePendingPhotos } from "@/shared/hooks/usePendingPhotos";
 import { ApiClientError } from "@/shared/lib/apiClient";
 
 import { PostModal } from "./PostModal";
@@ -21,7 +22,8 @@ const reset = vi.fn();
 const setActiveId = vi.fn();
 const importFile = vi.fn();
 
-vi.mock("@/shared/hooks/usePendingPhotos", () => ({
+vi.mock("@outfiqe/components", async (importOriginal) => ({
+  ...(await importOriginal<typeof SharedComponents>()),
   usePendingPhotos: vi.fn(),
   resolvePendingPhotoAssets: (...args: unknown[]) => resolvePendingPhotoAssets(...args),
 }));

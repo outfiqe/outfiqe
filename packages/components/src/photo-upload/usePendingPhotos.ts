@@ -2,11 +2,11 @@
 
 import { getCroppedImageFile, type PixelCrop } from "@outfiqe/design-system";
 import { generateUuid } from "@outfiqe/utils";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { uploadsApi } from "@/shared/api/uploadsApi";
-import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { isHeicImage, toUploadableImage } from "@/shared/lib/heicImage";
+import { HeicConversionError, isHeicImage, toUploadableImage } from "./heicImage";
+
+const PHOTO_IMPORT_FAILED_MESSAGE = "Something went wrong. Please try again.";
 
 export type PendingPhoto = {
   id: string;
@@ -32,6 +32,24 @@ export const usePendingPhotos = (maxPhotos: number, initialUrls: string[] = []) 
   const [isImportingFile, setIsImportingFile] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const createdUrlsRef = useRef(new Set<string>());
+  const isMountedRef = useRef(true);
+  const hasUnmountedRef = useRef(false);
+
+  useEffect(() => {
+    const createdUrls = createdUrlsRef.current;
+    isMountedRef.current = true;
+    hasUnmountedRef.current = false;
+    return () => {
+      isMountedRef.current = false;
+      queueMicrotask(() => {
+        if (isMountedRef.current) return;
+        hasUnmountedRef.current = true;
+        createdUrls.forEach((url) => URL.revokeObjectURL(url));
+        createdUrls.clear();
+      });
+    };
+  }, []);
 
   const activePhoto = photos.find((photo) => photo.id === activeId) ?? null;
   const hasUnresolvedCrop = photos.some(
@@ -39,10 +57,12 @@ export const usePendingPhotos = (maxPhotos: number, initialUrls: string[] = []) 
   );
 
   const addFile = (file: File) => {
-    if (photos.length >= maxPhotos) return;
+    if (photos.length >= maxPhotos || hasUnmountedRef.current) return;
+    const url = URL.createObjectURL(file);
+    createdUrlsRef.current.add(url);
     const photo: PendingPhoto = {
       id: generateUuid(),
-      url: URL.createObjectURL(file),
+      url,
       file,
       crop: { x: 0, y: 0 },
       zoom: 1,
@@ -64,7 +84,11 @@ export const usePendingPhotos = (maxPhotos: number, initialUrls: string[] = []) 
     try {
       addFile(await toUploadableImage(selectedFile));
     } catch (conversionFailure) {
-      setImportError(getErrorMessage(conversionFailure));
+      setImportError(
+        conversionFailure instanceof HeicConversionError
+          ? conversionFailure.message
+          : PHOTO_IMPORT_FAILED_MESSAGE,
+      );
     } finally {
       setIsImportingFile(false);
     }
@@ -127,9 +151,12 @@ const isNewPhoto = (photo: PendingPhoto): photo is PendingPhoto & { file: File }
 
 export type ResolvedPendingPhotos = { urls: string[]; imageAssetIds: (string | null)[] };
 
+export type UploadPhotos = (files: File[]) => Promise<{ url: string; assetId: string }[]>;
+
 export const resolvePendingPhotoAssets = async (
   photos: PendingPhoto[],
   defaultMimeType: string,
+  uploadPhotos: UploadPhotos,
 ): Promise<ResolvedPendingPhotos> => {
   const newPhotos = photos.filter(isNewPhoto);
   if (newPhotos.length === 0) {
@@ -149,7 +176,7 @@ export const resolvePendingPhotoAssets = async (
       );
     }),
   );
-  const uploadedFiles = await uploadsApi.uploadWithPipeline(files);
+  const uploadedFiles = await uploadPhotos(files);
   const remainingUploadedFiles = [...uploadedFiles];
 
   const urls: string[] = [];

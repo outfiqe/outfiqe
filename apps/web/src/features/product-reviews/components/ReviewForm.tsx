@@ -1,11 +1,11 @@
 "use client";
 
+import { toUploadableImage } from "@outfiqe/components/heic-image";
 import { Button, FormBanner, ImageUploader, Input, Modal, Rating } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { uploadImagesThroughPipeline, uploadsApi } from "@/shared/api/uploadsApi";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { toUploadableImage } from "@/shared/lib/heicImage";
 
 import type { WriteProductReviewInput } from "../api/productReviewsApi";
 import {

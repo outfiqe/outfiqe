@@ -69,7 +69,7 @@ persists the returned `assetId` on its `ProductImage` / `CreatorLookImage` row.
   HTML file is stored and served as a `.png` image, not as a page.
 - **HEIC never reaches this endpoint.** `ALLOWED_IMAGE_MIME_TYPES` is JPEG/PNG/WebP only — `sharp`'s
   prebuilt libvips can't decode HEIC (no HEVC codec). iPhone photos are converted to JPEG in the
-  browser before upload (`apps/web/src/shared/lib/heicImage.ts`), so the server only ever sees a
+  browser before upload (`packages/components/src/photo-upload/heicImage.ts`), so the server only ever sees a
   format it can serve.
 - **`/pipeline` stores the original twice, on purpose.** `storage.upload` writes the permanent
   original that becomes the domain row's `imageUrl` (a stable, immediately-usable URL while

@@ -1,12 +1,12 @@
 "use client";
 
+import { toUploadableImage } from "@outfiqe/components/heic-image";
 import { AvatarUploader, Input } from "@outfiqe/design-system";
 import type { ReactNode } from "react";
 
 import { uploadImagesThroughPipeline, uploadsApi } from "@/shared/api/uploadsApi";
 import { cn } from "@/shared/lib/cn";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { toUploadableImage } from "@/shared/lib/heicImage";
 
 import type { CreatorProfileDraftFields } from "../types/creatorProfileDraft";
 

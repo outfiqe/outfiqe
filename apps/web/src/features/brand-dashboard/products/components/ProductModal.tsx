@@ -1,6 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  DEFAULT_IMAGE_MIME_TYPE,
+  PendingPhotoThumbnailRail,
+  PhotoCropPane,
+  PRODUCT_CROP_BOX_STYLE,
+  PRODUCT_PHOTO_ASPECT,
+  resolvePendingPhotoAssets,
+  usePendingPhotos,
+} from "@outfiqe/components";
 import { Button, FormBanner, Input, Modal, MultiSelect, toast } from "@outfiqe/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -13,17 +22,10 @@ import {
 } from "@/features/brand-compliance/constants/brandCompliance.constants";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useAssignableProductTypes } from "@/features/products/hooks/useProductTypes";
+import { uploadsApi } from "@/shared/api/uploadsApi";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
-import { PendingPhotoThumbnailRail } from "@/shared/components/PendingPhotoThumbnailRail";
-import { PhotoCropPane } from "@/shared/components/PhotoCropPane";
-import { resolvePendingPhotoAssets, usePendingPhotos } from "@/shared/hooks/usePendingPhotos";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import {
-  DEFAULT_IMAGE_MIME_TYPE,
-  PRODUCT_CROP_BOX_STYLE,
-  PRODUCT_PHOTO_ASPECT,
-} from "../constants/productModal.constants";
 import { useCreateProduct } from "../hooks/useCreateProduct";
 import {
   isMissingProductDetails,
@@ -121,7 +123,11 @@ export const ProductModal = ({ open, onClose }: ProductModalProps) => {
     setIsProcessingPhotos(true);
     setPhotoError(null);
     try {
-      const resolved = await resolvePendingPhotoAssets(pending.photos, DEFAULT_IMAGE_MIME_TYPE);
+      const resolved = await resolvePendingPhotoAssets(
+        pending.photos,
+        DEFAULT_IMAGE_MIME_TYPE,
+        uploadsApi.uploadWithPipeline,
+      );
       form.setValue("imageUrls", resolved.urls, { shouldValidate: true });
       form.setValue("imageAssetIds", resolved.imageAssetIds, { shouldValidate: true });
       await submitProduct();

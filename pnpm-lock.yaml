@@ -389,9 +389,6 @@ importers:
       embla-carousel-react:
         specifier: ^8.6.0
         version: 8.6.0(react@19.3.1)
-      heic-to:
-        specifier: ^1.6.7
-        version: 1.6.7
       idb-keyval:
         specifier: ^6.3.0
         version: 6.3.0
@@ -537,6 +534,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.8(@types/react@19.3.4)(react@19.3.1)
+      heic-to:
+        specifier: ^1.6.7
+        version: 1.6.7
       jsqr:
         specifier: 1.4.0
         version: 1.4.0

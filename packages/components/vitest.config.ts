@@ -19,8 +19,9 @@ export default defineConfig({
         "src/size-chart/*.{ts,tsx}",
         "src/qr-code/*.{ts,tsx}",
         "src/qr-scanner/*.{ts,tsx}",
+        "src/photo-upload/*.{ts,tsx}",
       ],
-      exclude: ["src/**/*.test.tsx", "src/testing/**"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/testing/**"],
       thresholds: {
         lines: COVERAGE_THRESHOLD,
         functions: COVERAGE_THRESHOLD,
@@ -33,7 +34,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["src/**/*.test.tsx"],
+          include: ["src/**/*.test.{ts,tsx}"],
           environment: "jsdom",
           setupFiles: ["./src/testing/setup.tsx"],
         },

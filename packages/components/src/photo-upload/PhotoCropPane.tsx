@@ -4,7 +4,7 @@ import { CropSurface, HiddenFileInput } from "@outfiqe/design-system";
 import { ImagePlus, Plus, X } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import type { usePendingPhotos } from "../hooks/usePendingPhotos";
+import type { usePendingPhotos } from "./usePendingPhotos";
 
 type PendingPhotos = ReturnType<typeof usePendingPhotos>;
 
@@ -20,7 +20,7 @@ const PhotoPaneOverlay = ({ pending, activeId, maxPhotos }: PhotoPaneOverlayProp
       type="button"
       onClick={() => pending.removePhoto(activeId)}
       aria-label="Remove photo"
-      className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/70"
+      className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <X className="size-3.5" />
     </button>
@@ -33,7 +33,7 @@ const PhotoPaneOverlay = ({ pending, activeId, maxPhotos }: PhotoPaneOverlayProp
         onClick={() => pending.inputRef.current?.click()}
         disabled={pending.isImportingFile}
         aria-label="Add another photo"
-        className="absolute bottom-2.5 right-2.5 flex size-9 items-center justify-center rounded-full bg-foreground text-background shadow-md transition-transform hover:scale-105 disabled:opacity-60"
+        className="absolute bottom-2.5 right-2.5 flex size-9 items-center justify-center rounded-full bg-foreground text-background shadow-md transition-transform hover:scale-105 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Plus className="size-4.5" />
       </button>
@@ -97,7 +97,7 @@ export const PhotoCropPane = ({
           onClick={() => pending.inputRef.current?.click()}
           disabled={pending.isImportingFile}
           style={{ aspectRatio: cropAreaStyle.aspectRatio }}
-          className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2 bg-muted text-muted-foreground transition-colors hover:text-foreground disabled:hover:text-muted-foreground"
+          className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2 bg-muted text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:hover:text-muted-foreground"
         >
           <ImagePlus className="size-7" />
           <span className="text-sm font-medium">
@@ -112,7 +112,9 @@ export const PhotoCropPane = ({
       <HiddenFileInput inputRef={pending.inputRef} onFilesSelected={pending.handleFileSelect} />
 
       {visibleError && (
-        <p className="px-3 py-2 text-center text-xs text-destructive">{visibleError}</p>
+        <p role="alert" className="px-3 py-2 text-center text-xs text-destructive">
+          {visibleError}
+        </p>
       )}
     </>
   );

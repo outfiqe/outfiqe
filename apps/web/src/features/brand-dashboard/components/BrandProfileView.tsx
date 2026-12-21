@@ -1,5 +1,6 @@
 "use client";
 
+import { toUploadableImage } from "@outfiqe/components/heic-image";
 import {
   AvatarUploader,
   Badge,
@@ -18,7 +19,6 @@ import { AppImage } from "@/shared/components/AppImage";
 import { getAvatarColor, initialsFor } from "@/shared/lib/avatarColor";
 import { cn } from "@/shared/lib/cn";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { toUploadableImage } from "@/shared/lib/heicImage";
 
 import type { BrandProfile } from "../api/brandDashboardSchemas";
 import { useUpdateBrandProfile } from "../hooks/useUpdateBrandProfile";

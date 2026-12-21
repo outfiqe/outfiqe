@@ -1,3 +1,4 @@
+import { HeicConversionError } from "@outfiqe/components/heic-image";
 import type * as DesignSystemModule from "@outfiqe/design-system";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mswServer } from "@test/integration/msw/server";
@@ -7,7 +8,6 @@ import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { HeicConversionError } from "@/shared/lib/heicImage";
 
 import type { CreatorLookEditDetail } from "../api/creatorLooksSchemas";
 import { EditPostForm } from "./EditPostForm";
@@ -25,7 +25,7 @@ const getCroppedImageFile = vi.fn();
 const isHeicImage = vi.fn<(file: File) => boolean>(() => false);
 const toUploadableImage = vi.fn<(file: File) => Promise<File>>();
 
-vi.mock("@/shared/lib/heicImage", async (importOriginal) => {
+vi.mock("@outfiqe/components/heic-image", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,

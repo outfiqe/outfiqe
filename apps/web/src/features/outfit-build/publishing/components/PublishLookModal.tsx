@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  PendingPhotoThumbnailRail,
+  PhotoCropPane,
+  resolvePendingPhotoAssets,
+  usePendingPhotos,
+} from "@outfiqe/components";
 import { Button, FormBanner, Label, Modal, Select, toast } from "@outfiqe/design-system";
 import { POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 import { useTranslations } from "next-intl";
@@ -11,10 +17,8 @@ import {
   DEFAULT_POST_LAYOUT,
   MAX_PHOTOS,
 } from "@/features/creator-dashboard/looks/constants/postModal.constants";
+import { uploadsApi } from "@/shared/api/uploadsApi";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
-import { PendingPhotoThumbnailRail } from "@/shared/components/PendingPhotoThumbnailRail";
-import { PhotoCropPane } from "@/shared/components/PhotoCropPane";
-import { resolvePendingPhotoAssets, usePendingPhotos } from "@/shared/hooks/usePendingPhotos";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import type { OutfitBoard, OutfitProduct } from "../../api/outfitSchemas";
@@ -75,7 +79,11 @@ export const PublishLookModal = ({ board, onPublished, onClose }: PublishLookMod
     setPhotoError(null);
     let resolvedPhotos: Awaited<ReturnType<typeof resolvePendingPhotoAssets>>;
     try {
-      resolvedPhotos = await resolvePendingPhotoAssets(pending.photos, DEFAULT_IMAGE_MIME_TYPE);
+      resolvedPhotos = await resolvePendingPhotoAssets(
+        pending.photos,
+        DEFAULT_IMAGE_MIME_TYPE,
+        uploadsApi.uploadWithPipeline,
+      );
     } catch (uploadError) {
       setPhotoError(getErrorMessage(uploadError));
       return;
