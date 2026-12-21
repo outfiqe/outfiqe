@@ -54,11 +54,10 @@ describe("CrmUpgradePage", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
-  it("shows a loading state while the plans load", () => {
+  it("holds back the subscribe button while the plans load", () => {
     mswServer.use(http.get(`${API_BASE}/crm/billing`, () => delay("infinite")));
     renderWithRouter(<CrmUpgradePage />);
 
-    expect(screen.getAllByRole("generic", { hidden: true }).length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("button", { name: "See plans and subscribe" }),
     ).not.toBeInTheDocument();
