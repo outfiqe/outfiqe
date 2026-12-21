@@ -89,7 +89,7 @@ Photos: both forms hold their photos in `usePendingPhotos` (create seeds it empt
 
 **Adding a product needs business details.** `ProductsSection` reads the brand compliance overview
 (`useBrandComplianceOverview`). With no business details, or details that were sent back
-(`products/utils/businessDetails.ts`), both add buttons are disabled and
+(`findBusinessDetailsGap` in `@outfiqe/utils`), both add buttons are disabled and
 `BusinessDetailsRequiredNotice` says what is missing and links to `/compliance`. If the overview
 cannot be read, the buttons stay enabled and the API decides: `ProductModal` shows the same link
 when the upload returns `BUSINESS_DETAILS_REQUIRED`.
@@ -98,7 +98,7 @@ when the upload returns `BUSINESS_DETAILS_REQUIRED`.
 
 **Add product stays disabled until the main pickup location is in an Outfiqe pickup area.**
 `useCanUploadProducts` (from `pickups/`) reads the pickup locations, and
-`hasCoveredMainPickupLocation` decides. Until then the Products page shows
+`hasCoveredMainPickupLocation` (in `@outfiqe/utils`) decides. Until then the Products page shows
 `PickupAddressRequiredBanner`, which links to `/pickup-locations`. The API refuses the upload
 anyway (`PICKUP_ADDRESS_REQUIRED`). If the pickup locations can't be loaded, the button stays on
 and the server has the final say.

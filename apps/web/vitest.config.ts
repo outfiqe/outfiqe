@@ -130,7 +130,6 @@ export default defineConfig({
         "src/features/checkout/hooks/useDeliveryCoverage.ts",
         "src/features/checkout/utils/describeDeliveryAvailability.ts",
         "src/features/checkout/utils/toCheckoutRequestBody.ts",
-        "src/features/brand-dashboard/pickups/utils/pickupReadiness.utils.ts",
         "src/features/brand-dashboard/pickups/hooks/useCanUploadProducts.ts",
         "src/features/brand-dashboard/pickups/components/PickupAddressRequiredBanner.tsx",
         "src/features/checkout/components/PaymentMethodField.tsx",

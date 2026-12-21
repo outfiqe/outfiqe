@@ -9,6 +9,7 @@ import {
   Skeleton,
   toast,
 } from "@outfiqe/design-system";
+import { findBusinessDetailsGap } from "@outfiqe/utils";
 import { Plus, Ruler } from "lucide-react";
 import { useState } from "react";
 
@@ -26,7 +27,6 @@ import { PickupAddressRequiredBanner } from "../../pickups/components/PickupAddr
 import { useCanUploadProducts } from "../../pickups/hooks/useCanUploadProducts";
 import { useBrandProducts } from "../hooks/useBrandProducts";
 import { useDeleteProduct } from "../hooks/useDeleteProduct";
-import { findBusinessDetailsGap } from "../utils/businessDetails";
 import { BusinessDetailsRequiredNotice } from "./BusinessDetailsRequiredNotice";
 import { DiscountModal } from "./DiscountModal";
 import { EditProductModal } from "./EditProductModal";

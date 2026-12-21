@@ -1,8 +1,7 @@
 "use client";
 
+import { PICKUP_ADDRESS_REQUIRED_MESSAGE } from "@outfiqe/utils";
 import Link from "next/link";
-
-import { PICKUP_ADDRESS_REQUIRED_MESSAGE } from "../constants/pickupLocationMessages";
 
 export const PickupAddressRequiredBanner = () => (
   <div

@@ -19,6 +19,8 @@ export default defineConfig({
         "src/user-role/index.ts",
         "src/outfit-slots/index.ts",
         "src/size-fit/index.ts",
+        "src/brand-verification/index.ts",
+        "src/pickup-readiness/index.ts",
         "src/size-fit/fitRangeDraft.ts",
         "src/size-fit/sizeChartWarnings.ts",
         "src/logistics-codes/index.ts",

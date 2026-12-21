@@ -1,6 +1,7 @@
 "use client";
 
-import { hasCoveredMainPickupLocation } from "../utils/pickupReadiness.utils";
+import { hasCoveredMainPickupLocation } from "@outfiqe/utils";
+
 import { usePickupLocations } from "./usePickupLocations";
 
 export const useCanUploadProducts = () => {
