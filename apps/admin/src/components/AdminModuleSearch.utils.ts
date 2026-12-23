@@ -14,10 +14,14 @@ const flattenNavItems = (
   navItems: readonly SidebarNavItem[],
   sectionLabel: string,
 ): AdminModuleSearchResult[] =>
-  navItems.flatMap((navItem) => [
-    { id: navItem.id, label: navItem.label, href: navItem.href, sectionLabel, icon: navItem.icon },
-    ...(navItem.items ? flattenNavItems(navItem.items, sectionLabel) : []),
-  ]);
+  navItems.flatMap((navItem) => {
+    const { id, label, href, icon, items = [] } = navItem;
+    const isRepeatedByChild = items.some((child) => child.label === label);
+    return [
+      ...(isRepeatedByChild ? [] : [{ id, label, href, sectionLabel, icon }]),
+      ...flattenNavItems(items, sectionLabel),
+    ];
+  });
 
 export const flattenSidebarSections = (
   sections: readonly SidebarNavSection[],

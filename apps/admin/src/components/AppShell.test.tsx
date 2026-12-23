@@ -15,7 +15,9 @@ vi.mock("@/features/auth/components/AuthContext", () => ({
 vi.mock("@/features/crm/hooks/useCrmOrganizationQuery", () => ({
   useCrmOrganizationQuery: () => useCrmOrganizationQueryMock(),
 }));
-vi.mock("@/features/crm/components/CrmSearchBox", () => ({ CrmSearchBox: () => null }));
+vi.mock("@/features/crm/components/CrmSearchBox", () => ({
+  CrmSearchBox: () => <p>CRM search box</p>,
+}));
 vi.mock("@/features/crm/components/ImpersonationActivityBanner", () => ({
   ImpersonationActivityBanner: () => null,
 }));
@@ -72,7 +74,8 @@ const useViewport = (isBelowDesktop: boolean) =>
     })),
   );
 
-const renderShell = () => renderWithRouter(<AppShell>Page body</AppShell>);
+const renderShell = (path = "/", initialEntry = path) =>
+  renderWithRouter(<AppShell>Page body</AppShell>, { path, initialEntry });
 
 const openMenu = async () => {
   const user = userEvent.setup();
@@ -109,7 +112,7 @@ describe("AppShell navigation", () => {
     expect(screen.queryByRole("navigation", { name: "Admin" })).not.toBeInTheDocument();
   });
 
-  it("gives a brand owner their brand pages, account, search and locked CRM item", async () => {
+  it("gives a brand owner their pages, account, search and locked CRM groups", async () => {
     renderShell();
 
     const { menu, menuButton } = await openMenu();
@@ -121,8 +124,11 @@ describe("AppShell navigation", () => {
     expect(
       within(menu).getByRole("combobox", { name: "Search admin modules" }),
     ).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: "Staff" })).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: /CRM\s*Pro/ })).toBeInTheDocument();
+    expect(within(menu).getByRole("link", { name: /^Team/ })).toBeInTheDocument();
+    expect(within(menu).getByRole("link", { name: /Customers.*CRM.*locked/ })).toHaveAttribute(
+      "href",
+      "/crm/customers",
+    );
     expect(
       within(menu).queryByRole("button", { name: "Collapse sidebar" }),
     ).not.toBeInTheDocument();
@@ -146,6 +152,48 @@ describe("AppShell navigation", () => {
     expect(within(menu).queryByRole("link", { name: "Products" })).not.toBeInTheDocument();
     expect(within(menu).queryByRole("link", { name: "Staff" })).not.toBeInTheDocument();
     expect(within(menu).queryByRole("link", { name: /CRM/ })).not.toBeInTheDocument();
+  });
+
+  it("opens the group of the feature the upgrade page is explaining", async () => {
+    useViewport(false);
+
+    renderShell("/crm/upgrade", "/crm/upgrade?feature=contacts");
+
+    const contacts = await screen.findByRole("link", { name: /Contacts.*locked/ });
+    expect(contacts).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Collapse Customers" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expand Sales" })).toBeInTheDocument();
+  });
+
+  it("highlights the same feature in the phone menu", async () => {
+    renderShell("/crm/upgrade", "/crm/upgrade?feature=partners");
+
+    const { menu } = await openMenu();
+
+    expect(within(menu).getByRole("link", { name: /Partners.*locked/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it.each(["/crm/roles", "/crm/audit"])(
+    "leaves the CRM search off %s while the CRM is locked",
+    async (path) => {
+      useViewport(false);
+
+      renderShell(path);
+
+      expect(await screen.findByText("Page body")).toBeInTheDocument();
+      expect(screen.queryByText("CRM search box")).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows the CRM search on CRM pages once the CRM is active", async () => {
+    signInAs(brandUser, organization({ advancedFeaturesEnabled: true }));
+
+    renderShell("/crm/roles");
+
+    expect(await screen.findByText("CRM search box")).toBeInTheDocument();
   });
 
   it("gives a platform admin the platform section", async () => {

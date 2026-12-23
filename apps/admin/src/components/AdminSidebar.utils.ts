@@ -1,6 +1,8 @@
 import type { SidebarIcon, SidebarNavItem } from "@outfiqe/components";
 import type { PlatformNavKey } from "@outfiqe/utils";
 
+import { isPathWithin } from "@/lib/isPathWithin";
+
 type CrmItemVisibilityRules = {
   permissionKey: string | null;
   requiresLinkedBrand?: boolean;
@@ -58,15 +60,12 @@ export const isPlatformNavItemVisible = (
   return !isReservedForCoFounders && (isCoFounder || !hiddenNavKeys.includes(navItem.id));
 };
 
-const pathBelongsToHref = (pathname: string, href: string): boolean =>
-  pathname === href || pathname.startsWith(`${href}/`);
-
 export const findPlatformNavItemForPath = (
   navItems: readonly PlatformNavItem[],
   pathname: string,
 ): PlatformNavItem | undefined =>
   navItems
-    .filter((navItem) => pathBelongsToHref(pathname, navItem.href))
+    .filter((navItem) => isPathWithin(pathname, navItem.href))
     .sort((longer, shorter) => shorter.href.length - longer.href.length)[0];
 
 export const findFirstVisiblePlatformHref = (

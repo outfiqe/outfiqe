@@ -1,5 +1,7 @@
 import type { AdminUser } from "@/features/auth/api/authSchemas";
 import type { Organization } from "@/features/crm/api/crmSchemas";
+import { toCrmUpgradeHref } from "@/features/crm/upgrade/utils/crmFeature.utils";
+import { isPathWithin } from "@/lib/isPathWithin";
 import { canOpenPlatformOverview, PLATFORM_OVERVIEW_PATH } from "@/lib/platformPermissions";
 
 import {
@@ -13,7 +15,13 @@ import { BRAND_SUB_ITEMS, CRM_UPGRADE_PATH, PLATFORM_NAV_ITEMS } from "./adminSi
 
 const CRM_HOME_PATH = "/crm";
 const CRM_PATH_PREFIX = "/crm";
-const CRM_PATHS_OPEN_WHILE_LOCKED = ["/crm/billing", "/crm/invites/accept", CRM_UPGRADE_PATH];
+const CRM_PATHS_OPEN_WHILE_LOCKED = [
+  "/crm/billing",
+  "/crm/roles",
+  "/crm/audit",
+  "/crm/invites/accept",
+  CRM_UPGRADE_PATH,
+];
 
 export type AdminLanding =
   { kind: "route"; href: string } | { kind: "tenant"; subdomain: string } | { kind: "no-sections" };
@@ -65,9 +73,6 @@ export const resolvePlatformPathAccess = (
   return isAllowed ? "allowed" : "denied";
 };
 
-const isPathWithin = (pathname: string, basePath: string): boolean =>
-  pathname === basePath || pathname.startsWith(`${basePath}/`);
-
 const isCrmPath = (pathname: string): boolean => isPathWithin(pathname, CRM_PATH_PREFIX);
 
 const isCrmPathOpenWhileLocked = (pathname: string): boolean =>
@@ -85,7 +90,7 @@ export const resolveCrmLockRedirect = (
   if (!isLocked) return isUpgradePath ? CRM_HOME_PATH : null;
 
   if (crmOrganization.viewerIsSuperAdmin) {
-    return isCrmPathOpenWhileLocked(pathname) ? null : CRM_UPGRADE_PATH;
+    return isCrmPathOpenWhileLocked(pathname) ? null : toCrmUpgradeHref(pathname);
   }
 
   if (isCrmPathOpenWhileLocked(pathname) && !isUpgradePath) return null;

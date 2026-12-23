@@ -2,6 +2,8 @@ import type { SidebarNavigationAdapter } from "@outfiqe/components";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import { resolveSidebarPathname } from "@/features/crm/upgrade/utils/crmFeature.utils";
+
 const EXACT_MATCH_HREFS = new Set(["/crm", "/platform"]);
 
 const isHrefActive = (href: string, pathname: string): boolean => {
@@ -10,7 +12,10 @@ const isHrefActive = (href: string, pathname: string): boolean => {
 };
 
 export const useTanStackSidebarNavigation = (): SidebarNavigationAdapter => {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: ({ location: { pathname: locationPathname, search } }) =>
+      resolveSidebarPathname(locationPathname, "feature" in search ? search.feature : undefined),
+  });
   const navigate = useNavigate();
 
   return useMemo(

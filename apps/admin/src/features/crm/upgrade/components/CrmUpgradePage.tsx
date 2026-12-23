@@ -1,6 +1,6 @@
-import { Button, FormBanner } from "@outfiqe/design-system";
+import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { getErrorMessage } from "@/lib/errorMessages";
@@ -11,8 +11,10 @@ import { PlanComparison } from "../../billing/components/PlanComparison";
 import { BILLING_OVERVIEW_KEY } from "../../billing/constants/billingQueryKeys";
 import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { BillingSkeleton } from "../../components/CrmSkeletons";
-import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
-import { CRM_BENEFITS } from "../constants/crmBenefits";
+import { useCrmOrganizationQuery } from "../../hooks/useCrmOrganizationQuery";
+import { readCrmFeature } from "../utils/crmFeature.utils";
+import { hasHadCrmBefore, toUpgradePageText } from "../utils/upgradePageText.utils";
+import { CrmBenefitList } from "./CrmBenefitList";
 
 const MINIMUM_SEATS = 1;
 
@@ -22,6 +24,14 @@ export const CrmUpgradePage = () => {
     isLoading,
     error,
   } = useQuery({ queryKey: BILLING_OVERVIEW_KEY, queryFn: crmBillingApi.getOverview });
+  const { data: organization, isPending: isOrganizationPending } = useCrmOrganizationQuery();
+  const search = useSearch({ strict: false });
+  const featuredFeature = readCrmFeature("feature" in search ? search.feature : undefined);
+  const isChoosingWording = isLoading || isOrganizationPending;
+  const isRenewal = hasHadCrmBefore({
+    subscriptionStatus: overview?.subscription?.status,
+    trialEndsAt: organization?.trialEndsAt,
+  });
   const [chosenPlanId, setChosenPlanId] = useState<string | null>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
@@ -32,16 +42,16 @@ export const CrmUpgradePage = () => {
 
   return (
     <div>
-      <CrmPageHeader {...CRM_PAGE_TEXT.upgrade} />
+      {isChoosingWording ? (
+        <div className="space-y-2" aria-hidden="true">
+          <Skeleton className="h-8 w-72 max-w-full" />
+          <Skeleton className="h-4 w-full max-w-xl" />
+        </div>
+      ) : (
+        <CrmPageHeader {...toUpgradePageText(featuredFeature, isRenewal)} />
+      )}
 
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2" aria-label="What the CRM includes">
-        {CRM_BENEFITS.map(({ title, description }) => (
-          <li key={title} className="rounded-xl border border-border bg-card p-4">
-            <h2 className="font-semibold text-foreground">{title}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-          </li>
-        ))}
-      </ul>
+      <CrmBenefitList featuredFeature={featuredFeature} />
 
       <div className="mt-6 space-y-6">
         {isLoading && <BillingSkeleton />}

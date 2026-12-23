@@ -75,7 +75,7 @@ import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPerm
 
 import { type PlatformNavGroupKey, type PlatformNavItem } from "./AdminSidebar.utils";
 
-type CrmSubItem = SidebarNavItem & {
+export type CrmSubItem = SidebarNavItem & {
   permissionKey: string | null;
   requiresLinkedBrand?: boolean;
   requiresWorkspaceOwner?: boolean;
@@ -159,14 +159,6 @@ export const CRM_SUB_ITEMS: CrmSubItem[] = [
 ];
 
 export const CRM_UPGRADE_PATH = "/crm/upgrade";
-
-export const CRM_UPGRADE_NAV_ITEM: SidebarNavItem = {
-  id: "crm-upgrade",
-  href: CRM_UPGRADE_PATH,
-  label: "CRM",
-  icon: Briefcase,
-  badge: "Pro",
-};
 
 export const BRAND_SUB_ITEMS: CrmSubItem[] = [
   {

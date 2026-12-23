@@ -103,3 +103,27 @@ describe("searchAdminModules", () => {
     expect(results.map((result) => result.id)).toEqual(["creators"]);
   });
 });
+
+describe("flattenSidebarSections with a group named after one of its pages", () => {
+  it("lists the page once and drops the repeated group entry", () => {
+    const results = flattenSidebarSections([
+      {
+        id: "workspace",
+        label: "Workspace",
+        items: [
+          {
+            id: "group-customers",
+            href: "/crm/customers",
+            label: "Customers",
+            items: [
+              { id: "crm-customers", href: "/crm/customers", label: "Customers" },
+              { id: "crm-contacts", href: "/crm/contacts", label: "Contacts" },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    expect(results.map(({ id }) => id)).toEqual(["crm-customers", "crm-contacts"]);
+  });
+});

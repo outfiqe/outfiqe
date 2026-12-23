@@ -16,7 +16,11 @@ import { isOnTenantHost } from "@/lib/tenantHost";
 import { AccountMenu } from "./AccountMenu";
 import { AdminNavMenu } from "./AdminNavMenu";
 import { AdminSidebar } from "./AdminSidebar";
-import { resolveShellAreaLabel, resolveWorkspaceBrandName } from "./AdminSidebar.utils";
+import {
+  isBrandCrmLocked,
+  resolveShellAreaLabel,
+  resolveWorkspaceBrandName,
+} from "./AdminSidebar.utils";
 import { CRM_UPGRADE_PATH } from "./adminSidebarNavItems";
 import { Logo } from "./Logo";
 
@@ -35,8 +39,10 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const onTenantHost = isOnTenantHost();
   const isBelowDesktop = useMediaQuery(BELOW_DESKTOP_MEDIA_QUERY);
   const { data: crmOrganization } = useCrmOrganizationQuery({ enabled: onTenantHost });
+  const hasPlatformAccess = state.status === "signed-in" && state.user.hasPlatformAccess;
+  const showsCrmSearch = inCrmArea && !isBrandCrmLocked(crmOrganization, hasPlatformAccess);
   const areaLabel = resolveShellAreaLabel({
-    hasPlatformAccess: state.status === "signed-in" && state.user.hasPlatformAccess,
+    hasPlatformAccess,
     isOnTenantHost: onTenantHost,
     brandName: resolveWorkspaceBrandName(crmOrganization),
   });
@@ -50,7 +56,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           {areaLabel}
         </span>
 
-        {inCrmArea && (
+        {showsCrmSearch && (
           <div
             data-tour-anchor={CRM_SEARCH_TOUR_ANCHOR}
             className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-3 max-lg:order-last max-lg:ml-0 max-lg:basis-full max-lg:justify-center sm:ml-0 sm:justify-center max-lg:[&:not(:has(input))]:hidden"
@@ -64,7 +70,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         )}
 
         <div
-          className={`flex items-center gap-3 max-sm:gap-1.5 ${inCrmArea ? "max-lg:ml-auto" : "ml-auto"}`}
+          className={`flex items-center gap-3 max-sm:gap-1.5 ${showsCrmSearch ? "max-lg:ml-auto" : "ml-auto"}`}
         >
           <WorkspaceSwitcher />
           <AdminNotificationBell />
