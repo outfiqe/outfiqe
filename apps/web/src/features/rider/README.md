@@ -3,8 +3,8 @@
 ## Purpose
 
 The phone app for Outfiqe riders. A rider sees the pickup visits hub staff gave them, goes to the
-brand, scans each bag's pickup slip and the sticker they put on it, and finishes or marks the visit
-wasted. Scans made without signal are kept on the phone and sent later.
+brand, scans each bag's pickup slip, and finishes or marks the visit wasted. Hub staff put the bag
+sticker on later. Scans made without signal are kept on the phone and sent later.
 
 ## Structure
 
@@ -36,8 +36,9 @@ wasted. Scans made without signal are kept on the phone and sent later.
     (`direction`); returns not handed over go back to the hub when the visit ends.
   - `ReturnStopsSection` — each return's order, unit count and why it came back, with
     **Handed to the brand** (no scan: the brand checks and confirms the items themselves).
-  - `CollectScanFlow` — step 1 scans the pickup slip, step 2 the bag sticker, using the shared
-    `QrScanner` from `@outfiqe/components` (camera, or typing the code).
+  - `CollectScanFlow` — one scan of the pickup slip, using the shared `QrScanner` from
+    `@outfiqe/components` (camera, or typing the code). A sticker scanned by mistake is refused with a
+    hint.
   - `PendingScansList` — scans not sent yet, with "Try again" and "Remove" for refused ones.
   - `WastedVisitModal` — the reason for a wasted visit.
   - `RiderInviteUnavailable` — the sign-up page's message for a bad invite link.
@@ -60,8 +61,9 @@ wasted. Scans made without signal are kept on the phone and sent later.
 
 1. The rider signs in and lands on `/rider` (see `getDefaultRouteForUser`).
 2. They open a visit, call the shop or get directions, and go there.
-3. For each bag: scan the brand's pickup slip, stick a new bag sticker on, scan the sticker. A toast
-   says "Bag collected", or "No signal. Scan saved" when offline, or the hub's reason when refused.
+3. For each bag: scan the brand's pickup slip. A toast says "Bag collected", or "No signal. Scan
+   saved" when offline, or the hub's reason when refused. Before leaving, the page reminds them that
+   the slip or the written code must be on the bag.
 4. They finish the visit, or mark it wasted if nothing was ready.
 
 **Technical, for a scan:** `CollectScanFlow` → `usePendingScans().queueCollectScan` →
@@ -93,7 +95,7 @@ wasted. Scans made without signal are kept on the phone and sent later.
   visible failed state, and the logout warning.
 - **Each scan gets its id once, when it is first stored**, and every resend uses that id as the
   `Idempotency-Key`. A scan that reached the server but whose answer was lost is therefore never
-  recorded twice. The API also treats a repeat of the same pickup code and sticker as success.
+  recorded twice. The API also treats a repeat of an already collected pickup code as success.
 - **The phone's scan time is sent, not the send time,** so a bag collected offline at 11:05 and
   sent at 13:00 is recorded at 11:05. The API caps it (no future times, nothing older than 24
   hours).
@@ -108,6 +110,8 @@ wasted. Scans made without signal are kept on the phone and sent later.
     be refused. So "Leave without the rest" and "Nothing to collect here" are replaced by a
     "saved on this phone" message until those scans send.
   - Scanning a pickup code that is already waiting on the phone is refused with a hint, so the
-    rider doesn't put a second sticker on the same bag.
+    rider doesn't send the same bag twice.
+- **Scans saved by an older version of the app** still carry a sticker code in IndexedDB. They load
+  and send as normal; the sticker code is left out of the request.
 - **"Leave without the rest" asks first** (`LeaveVisitModal`), because it can't be undone: the
   bags left behind go back on the pickup board.

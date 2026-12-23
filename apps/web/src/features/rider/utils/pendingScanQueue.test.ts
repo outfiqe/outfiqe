@@ -21,7 +21,6 @@ const scanFor = (scanId: string) => ({
   scanId,
   taskId: "task-1",
   pickupCode: "7K2M9QAB",
-  bagTagCode: "ABCDEFGHJK",
   scannedAt: "2026-10-16T08:00:00.000Z",
 });
 
@@ -53,11 +52,11 @@ describe("pendingScanQueue", () => {
 
     const afterFailure = await updatePendingScan(RIDER_ID, "scan-1", {
       state: PENDING_SCAN_STATE.FAILED,
-      errorMessage: "Sticker already used",
+      errorMessage: "Order was cancelled",
     });
     expect(afterFailure[0]).toMatchObject({
       state: PENDING_SCAN_STATE.FAILED,
-      errorMessage: "Sticker already used",
+      errorMessage: "Order was cancelled",
     });
 
     expect(await removePendingScan(RIDER_ID, "scan-1")).toEqual([

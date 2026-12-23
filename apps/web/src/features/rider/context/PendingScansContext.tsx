@@ -41,7 +41,7 @@ export type ScanOutcome =
   | { kind: typeof SCAN_OUTCOME.SAVED_OFFLINE }
   | { kind: typeof SCAN_OUTCOME.REFUSED; message: string };
 
-type NewCollectScan = { taskId: string; pickupCode: string; bagTagCode: string };
+type NewCollectScan = { taskId: string; pickupCode: string };
 
 type PendingScansContextValue = {
   pendingScans: PendingScan[];

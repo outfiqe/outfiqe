@@ -114,7 +114,6 @@ describe("leaving a visit early", () => {
         scanId: "scan-1",
         taskId: "task-1",
         pickupCode: "7K2M9QAB",
-        bagTagCode: "ABCDEFGHJK",
         scannedAt: "2026-10-17T05:20:00.000Z",
         state: PENDING_SCAN_STATE.WAITING,
         errorMessage: null,

@@ -4,6 +4,7 @@ import type { RiderTaskStop } from "../api/riderSchemas";
 import {
   buildMapsLink,
   countCollectedStops,
+  describeCollectState,
   describeItemCount,
   describeScanCount,
   formatShortOrderId,
@@ -45,6 +46,14 @@ describe("riderTask utils", () => {
         ],
       }),
     ).toBe(1);
+  });
+
+  it("shows a collected bag as collected with or without a sticker", () => {
+    expect(describeCollectState({ isCollected: false, bagTagCode: null })).toBe("Waiting");
+    expect(describeCollectState({ isCollected: true, bagTagCode: null })).toBe("Collected");
+    expect(describeCollectState({ isCollected: true, bagTagCode: "ABCDEFGHJK" })).toBe(
+      "Collected · ABCDEFGHJK",
+    );
   });
 
   it("uses the map pin when there is one, otherwise the address", () => {

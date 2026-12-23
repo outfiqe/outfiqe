@@ -1,4 +1,4 @@
-import type { RiderTask } from "../api/riderSchemas";
+import type { RiderTask, RiderTaskStop } from "../api/riderSchemas";
 
 const SHORT_ORDER_ID_LENGTH = 8;
 const SINGLE_SCAN = 1;
@@ -16,6 +16,14 @@ export const formatShortOrderId = (orderId: string): string =>
 
 export const countCollectedStops = (task: Pick<RiderTask, "stops">): number =>
   task.stops.filter((stop) => stop.isCollected).length;
+
+export const describeCollectState = ({
+  isCollected,
+  bagTagCode,
+}: Pick<RiderTaskStop, "isCollected" | "bagTagCode">): string => {
+  if (!isCollected) return "Waiting";
+  return bagTagCode ? `Collected · ${bagTagCode}` : "Collected";
+};
 
 export const buildMapsLink = ({
   latitude,

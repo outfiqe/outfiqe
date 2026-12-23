@@ -50,50 +50,44 @@ beforeEach(() => {
   });
 });
 
+const savedScan = {
+  scanId: "scan-1",
+  taskId: "task-1",
+  pickupCode: "7K2M9QAB",
+  scannedAt: "2026-10-17T05:20:00.000Z",
+  state: PENDING_SCAN_STATE.WAITING,
+  errorMessage: null,
+};
+
 describe("CollectScanFlow", () => {
-  it("asks for the pickup slip, then the sticker, then sends both", async () => {
+  it("sends the bag after a single scan of the pickup slip", async () => {
     render(<CollectScanFlow taskId="task-1" />);
 
     expect(screen.getByText("Or type the pickup code")).toBeInTheDocument();
+    expect(screen.getByText(/the bag itself must carry the slip/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Scan pickup slip" }));
-
-    expect(screen.getByText("Step 2: scan the sticker on the bag")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Scan sticker" }));
 
     await waitFor(() =>
       expect(queueCollectScan).toHaveBeenCalledWith({
         taskId: "task-1",
         pickupCode: "7K2M9QAB",
-        bagTagCode: "ABCDEFGHJK",
       }),
     );
-    await waitFor(() =>
-      expect(screen.getByText("Step 1: scan the pickup slip")).toBeInTheDocument(),
-    );
+    expect(queueCollectScan).toHaveBeenCalledTimes(1);
   });
 
-  it("warns when the sticker is scanned first", () => {
+  it("tells the rider the hub adds the sticker when one is scanned", () => {
     render(<CollectScanFlow taskId="task-1" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Scan sticker" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent("That's a bag sticker.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The hub adds the sticker.");
     expect(queueCollectScan).not.toHaveBeenCalled();
   });
 
-  it("won't tag a bag again while its first scan is still saved on the phone", () => {
+  it("won't send a bag again while its first scan is still saved on the phone", () => {
     vi.mocked(usePendingScans).mockReturnValue({
-      pendingScans: [
-        {
-          scanId: "scan-1",
-          taskId: "task-1",
-          pickupCode: "7K2M9QAB",
-          bagTagCode: "ABCDEFGHJK",
-          scannedAt: "2026-10-17T05:20:00.000Z",
-          state: PENDING_SCAN_STATE.WAITING,
-          errorMessage: null,
-        },
-      ],
+      pendingScans: [savedScan],
       queueCollectScan,
       retryPendingScan: vi.fn(),
       discardPendingScan: vi.fn(),
@@ -103,15 +97,6 @@ describe("CollectScanFlow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Scan pickup slip" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("already saved on this phone");
-    expect(screen.getByText("Step 1: scan the pickup slip")).toBeInTheDocument();
-  });
-
-  it("warns when a pickup slip is scanned as the sticker", () => {
-    render(<CollectScanFlow taskId="task-1" />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Scan pickup slip" }));
-    fireEvent.click(screen.getByRole("button", { name: "Scan pickup slip" }));
-
-    expect(screen.getByRole("alert")).toHaveTextContent("That isn't a bag sticker.");
+    expect(queueCollectScan).not.toHaveBeenCalled();
   });
 });

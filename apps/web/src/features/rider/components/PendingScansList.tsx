@@ -33,9 +33,7 @@ export const PendingScansList = () => {
       <ul className="mt-3 space-y-2">
         {pendingScans.map((pendingScan) => (
           <li key={pendingScan.scanId} className="rounded-xl bg-background p-3 text-sm">
-            <p className="font-mono">
-              {pendingScan.pickupCode} → {pendingScan.bagTagCode}
-            </p>
+            <p className="font-mono">{pendingScan.pickupCode}</p>
             {pendingScan.state === PENDING_SCAN_STATE.FAILED ? (
               <>
                 <p className="mt-1 text-destructive" role="alert">
