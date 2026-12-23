@@ -104,7 +104,8 @@ pickups.
 4. **At the hub**, staff scan the pickup code, stick a **bag tag** (a pre-printed Outfiqe sticker
    with its own QR) on the bag and scan it, confirm the unit count and inspect the items: right
    item, right size, no damage. From that moment the bag tag identifies the bag, at packing and if
-   the customer later sends something back.
+   the customer later sends something back. The screen then gives a numbered shelf spot, so all of
+   an order's bags sit together, and says how many of them are here.
 5. **Packing:** when every pickup in an order is in, staff pack one parcel. They print a 100 × 150
    mm thermal label with our tracking code, and the system books it with the partner.
 6. **Partner collection at 17:30:** staff scan each parcel out, and the partner takes it.
@@ -313,7 +314,8 @@ the carrier and tracking number.
 | Table                      | Key fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BrandPickupLocation`      | `brandId, label, contactName, contactPhoneE164, address, city, deliveryZoneId, countryCode, latitude?, longitude?, openingNote?, isDefault, isActive`. A partial unique index allows one active default per brand. Brands manage it in their dashboard; a change applies to new orders only (groups keep their snapshot).                                                                                                                                                                                                                                                   |
-| `Hub`                      | `id, name, countryCode, address, city, phoneE164, timeZone` (IANA), `workingDays, openTime, closeTime, pickupRoundTimes, readyCutoffMinutes, partnerCollectionTime, isActive`. One row at launch.                                                                                                                                                                                                                                                                                                                                                                           |
+| `Hub`                      | `id, name, countryCode, address, city, phoneE164, timeZone` (IANA), `workingDays, openTime, closeTime, pickupRoundTimes, readyCutoffMinutes, partnerCollectionTime, isActive, shelfSpotCount`. One row at launch.                                                                                                                                                                                                                                                                                                                                                           |
+| `HubShelfSpot`             | `hubId, orderId, spotNumber, assignedAt`. Unique `(hubId, spotNumber)` and `(hubId, orderId)`. Which order sits on which numbered shelf at a hub.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `HubPickupZone`            | `hubId, deliveryZoneId`, unique together. Which areas the hub's riders collect from.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `BagTag`                   | `code` (unique, pre-printed), `batchId, fulfilmentGroupId?, attachedAt?, attachedByRiderId?`. Generated in batches in admin, printed as sticker rolls. One tag is attached once.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `Shipment`                 | `id, orderId, hubId, trackingCode` (unique, customer-facing, e.g. `OFQ-7K2M9Q`), `status, currency, codAmountToCollect, codCollectedAmount?, weightGrams, parcelCount, labelUrl?` (our own label), `deliveryAttemptCount, lastEventAt, deliveredAt?, partnerClaimAmount?, partnerClaimStatus?`. Indexes `(status, lastEventAt)`, `(orderId)`. **No partner IDs live here** — they live on `ShipmentPartnerBooking`.                                                                                                                                                         |
@@ -1406,7 +1408,8 @@ DELIVERED_BY_OUTFIQE`.
 ### 22.4 Hub setup (once, `platform:logistics:manage`)
 
 1. **Hubs.** Logistics → Hubs: address, phone, time zone, working days, hours, round times, the
-   ready-by cut-off and the partner collection time.
+   ready-by cut-off and the partner collection time, and the number of numbered shelf spots (0 to
+   leave them off).
 2. **Pickup areas.** Tick the delivery zones the hub's riders cover.
 3. **Delivery zones.** Set the shortest and longest delivery days for each zone. These drive the
    promise and the late alerts.
@@ -1435,7 +1438,10 @@ DELIVERED_BY_OUTFIQE`.
    - "Cancel visit" works until something is collected.
 2. **Check in bags.** Staff type the unit count, scan the pickup code, then stick a new sticker on
    the bag and scan it (camera, USB scanner or typed). A bag that already carries a sticker can be
-   scanned by that sticker alone. A short count is flagged.
+   scanned by that sticker alone. A short count is flagged. With shelf spots on, the screen names
+   the shelf to put the bag on and how many of the order's bags are here. If every spot is full,
+   check-in still works and staff keep the order's bags together. A spot frees itself once its
+   order has no bag left to pack.
 3. **Inspect and pack.** Staff record failed units per bag. They are refunded straight away
    (`causedBy=BRAND`), counted as an incident, and sent back to the brand.
 4. **Pack parcel.** Unlocks once every bag here is inspected; staff enter the weight and pieces.
