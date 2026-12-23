@@ -36,7 +36,7 @@ Customer orders
       │
       ▼
 Brand packs and marks "Ready for pickup"   ── one pickup per brand per order
-      │  our rider scans the brand's pickup code and tags the bag
+      │  our rider scans the brand's pickup code
       ▼
 Outfiqe hub: check in, inspect, combine    ── all brands' items in one parcel
       │  delivery partner collects the parcel
@@ -165,8 +165,8 @@ AWAITING_BRAND ──► READY_FOR_PICKUP ──► PICKED_UP ──► AT_HUB �
 
 - `AWAITING_BRAND` — order placed, the brand is packing.
 - `READY_FOR_PICKUP` — the brand pressed "Ready for pickup". The pickup is placed in a round.
-- `PICKED_UP` — our rider scanned the brand's pickup code and tagged the bag.
-- `AT_HUB` — hub staff scanned the bag tag and counted the units.
+- `PICKED_UP` — our rider scanned the brand's pickup code.
+- `AT_HUB` — hub staff counted the units and put the bag sticker on (or scanned the one already there).
 - `IN_PARCEL` — packed into a `Shipment`. **From here the pickup has no status of its own; it
   shows its parcel's status** (5.5).
 - `CANCELLED` — every line in the pickup was refunded or cancelled before it reached a parcel.
@@ -1337,7 +1337,7 @@ DELIVERED_BY_OUTFIQE`.
    collects it.
 3. The pickup QR and code appear on screen. "Print pickup slip" (`/print/pickup-slip/[groupId]`)
    is optional.
-4. The rider scans the code and tags the bag. The page then moves through "Collected by Outfiqe"
+4. The rider scans the code. The page then moves through "Collected by Outfiqe"
    and "At Outfiqe hub" to the parcel's stages.
 5. Payouts mature from the partner's "Delivered".
 
