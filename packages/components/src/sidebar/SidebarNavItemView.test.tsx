@@ -229,3 +229,51 @@ describe("SidebarNavItemView", () => {
     });
   });
 });
+
+describe("SidebarNavItemView when the item is locked", () => {
+  const LOCKED_ITEM: SidebarNavItem = { ...PRODUCTS_ITEM, isLocked: true };
+  const lockIcons = (container: HTMLElement) => container.querySelectorAll("svg[aria-hidden]");
+
+  it("keeps a real link that says it is locked and shows a hidden lock icon", () => {
+    const { container } = renderNavItem({ item: LOCKED_ITEM });
+
+    const link = screen.getByRole("link", { name: /^Products.*locked$/ });
+    expect(link).toHaveAttribute("href", "/products");
+    expect(lockIcons(container)).toHaveLength(1);
+  });
+
+  it("shows both the badge and the lock", () => {
+    const { container } = renderNavItem({ item: { ...LOCKED_ITEM, badge: "Pro" } });
+
+    expect(screen.getByRole("link", { name: /Products.*Pro.*locked/ })).toBeInTheDocument();
+    expect(lockIcons(container)).toHaveLength(1);
+  });
+
+  it("says so in the title of the collapsed rail", () => {
+    const { container } = renderNavItem({ item: LOCKED_ITEM, collapsed: true });
+
+    expect(screen.getByRole("link")).toHaveAttribute("title", "Products (locked)");
+    expect(lockIcons(container)).toHaveLength(0);
+  });
+
+  it("leaves the icons to the pages inside a locked group", () => {
+    const { container } = renderNavItem({
+      item: {
+        ...CATALOG_GROUP,
+        isLocked: true,
+        items: [{ ...PRODUCTS_ITEM, isLocked: true }],
+      },
+    });
+
+    expect(screen.getByRole("link", { name: /Catalog.*locked/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Catalog.*locked/ }).querySelector("svg")).toBeNull();
+    expect(container.querySelector("li li a svg")).not.toBeNull();
+  });
+
+  it("adds nothing to an item that is not locked", () => {
+    const { container } = renderNavItem();
+
+    expect(screen.getByRole("link", { name: "Products" })).toBeInTheDocument();
+    expect(lockIcons(container)).toHaveLength(0);
+  });
+});

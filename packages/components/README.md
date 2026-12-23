@@ -28,7 +28,9 @@ and without the flag they were bundled into every page that showed the notificat
   `data-sidebar-item-id` set to the item's `id`, so other UI can point at a specific row without
   depending on its label or href — used by the guided tours in both `apps/web`'s and
   `apps/admin`'s own `features/product-tour`. An item can carry an optional `badge` (a short
-  label such as "Pro", shown only while the sidebar is expanded). The top card lays out as one row
+  label such as "Pro", shown only while the sidebar is expanded). `isLocked` marks a row the viewer
+  cannot use yet: it stays a normal link, gains a lock icon (not on a row with nested items) and says
+  "locked" to screen readers and in the collapsed rail's title. The top card lays out as one row
   (`header` on the left, the collapse toggle on the right) with an optional `toolbar` slot below it
   at the card's full width; the toolbar is hidden while the sidebar is collapsed. By default the rail
   sticks under the page header; `fillContainer` (also on `SidebarSkeleton`) makes it fill a parent of
