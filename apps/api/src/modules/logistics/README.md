@@ -91,6 +91,8 @@ It is safe to run again and refuses to run in production.
     partner collection time fall within opening hours.
   - The hub phone is stored in international form.
   - Pickup areas are location rules in the hub's own country.
+  - `shelfSpotCount` (0 to 500) is how many numbered shelf spots the hub has; 0 turns shelf spots
+    off. A new hub starts at 0, and an update that leaves the field out keeps the stored value.
 - `pickup-locations/` — a brand's pickup addresses.
   - Endpoints: `GET /`, `POST /`, `PUT /:locationId`, `POST /:locationId/default`,
     `DELETE /:locationId`, for `BRAND_OWNER`s only and scoped to their brand. Another brand's
@@ -232,6 +234,21 @@ It is safe to run again and refuses to run in production.
     and parcel, and the packing view (`toOrderToPackView`) while the bag waits to be packed. No
     customer phone or address.
   - `scanned-bag.ts` — turns a scanned code into a bag, and the errors check-in and lookup share.
+  - `shelf-spot.service.ts` / `shelf-spot.repository.ts` — which numbered shelf spot a checked-in
+    bag goes on, so an order's bags stay together until they're packed. It runs inside the
+    check-in transaction, after `AT_HUB` is applied, and again when an already checked-in bag is
+    scanned. The answer is `shelf: { isInUse, spotNumber, bagsAtHub, bagsExpected }`; the two
+    counts cover only this order's bags for this hub. `shelfSpotNumber` also appears on each
+    order in `orders-to-pack` and the bag lookup.
+    - One order holds one spot per hub, the lowest free number, enforced by unique constraints on
+      `hub_shelf_spots`. When none is free `spotNumber` is `null` and check-in still succeeds.
+    - Assignment is serialised per hub with `FOR NO KEY UPDATE` on the hub row. It must not be
+      `FOR UPDATE`: other inserts in the same transaction hold `KEY SHARE` on the hub through
+      their foreign keys, so a stronger lock could deadlock two check-ins.
+    - Nothing releases a spot. Before assigning, rows for orders with no bag left waiting to pack
+      at this hub (packed, refunded, cancelled) are deleted, so a row can outlive its order's
+      stay until the next check-in there.
+    - Lowering the count leaves orders already on higher spots where they are.
   - `inspection.service.ts` — `POST /hub/pickups/:groupId/inspection`: a result for every item.
     Failed units are refunded through `orderService.refundOrderItems` (cause
     `HUB_INSPECTION_FAILED`, one idempotency key per pickup) before the inspection is saved.

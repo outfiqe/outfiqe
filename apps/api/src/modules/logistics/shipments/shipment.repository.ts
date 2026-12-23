@@ -121,6 +121,7 @@ const orderToPackSelect = {
   fullName: true,
   city: true,
   paymentMethod: true,
+  shelfSpots: { select: { hubId: true, spotNumber: true } },
   fulfilmentGroups: {
     where: { pickupStatus: { not: null } },
     orderBy: { createdAt: "asc" },

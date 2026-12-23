@@ -72935,6 +72935,11 @@
                   "isActive": {
                     "default": true,
                     "type": "boolean"
+                  },
+                  "shelfSpotCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500
                   }
                 },
                 "required": [
@@ -73302,6 +73307,11 @@
                   "isActive": {
                     "default": true,
                     "type": "boolean"
+                  },
+                  "shelfSpotCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500
                   }
                 },
                 "required": [

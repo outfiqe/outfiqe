@@ -101,6 +101,30 @@ describe("logistics hub admin endpoints", () => {
     expect(response.body.data).toMatchObject({ pickupRoundTimes: ["10:30"], isActive: false });
   });
 
+  it("keeps the number of shelf spots when an update doesn't send it", async () => {
+    const { authHeader } = await createAdminSessionWithPlatformPermissions(
+      "platform:logistics:manage",
+    );
+    const created = await request(testApp)
+      .post(HUBS_PATH)
+      .set("Authorization", authHeader)
+      .send(hubBody);
+    const hubPath = `${HUBS_PATH}/${created.body.data.id}`;
+
+    const counted = await request(testApp)
+      .put(hubPath)
+      .set("Authorization", authHeader)
+      .send({ ...hubBody, shelfSpotCount: 12 });
+    const updated = await request(testApp)
+      .put(hubPath)
+      .set("Authorization", authHeader)
+      .send(hubBody);
+
+    expect(created.body.data.shelfSpotCount).toBe(0);
+    expect(counted.body.data.shelfSpotCount).toBe(12);
+    expect(updated.body.data.shelfSpotCount).toBe(12);
+  });
+
   it("returns 404 for a hub that doesn't exist", async () => {
     const { authHeader } = await createAdminSessionWithPlatformPermissions(
       "platform:logistics:manage",

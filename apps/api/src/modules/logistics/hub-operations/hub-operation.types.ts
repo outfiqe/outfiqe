@@ -7,6 +7,13 @@ import type {
 
 import type { OrderToPackView } from "../shipments/shipment.types.js";
 
+export type PickupShelfView = {
+  isInUse: boolean;
+  spotNumber: number | null;
+  bagsAtHub: number;
+  bagsExpected: number;
+};
+
 export type PickupCheckInView = {
   fulfilmentGroupId: string;
   orderId: string;
@@ -16,6 +23,7 @@ export type PickupCheckInView = {
   expectedUnits: number;
   countedUnits: number;
   hasCountMismatch: boolean;
+  shelf: PickupShelfView;
 };
 
 export type BagLookupView = {

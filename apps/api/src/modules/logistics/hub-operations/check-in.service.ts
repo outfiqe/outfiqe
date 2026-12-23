@@ -17,8 +17,9 @@ import {
   type PickupForCheckIn,
 } from "./hub-operation.repository.js";
 import type { CheckInPickupBody } from "./hub-operation.schemas.js";
-import type { PickupCheckInView } from "./hub-operation.types.js";
+import type { PickupCheckInView, PickupShelfView } from "./hub-operation.types.js";
 import { codeNotRecognisedError, requireBagOfHub, resolveScannedBag } from "./scanned-bag.js";
+import { logisticsShelfSpotService } from "./shelf-spot.service.js";
 
 const CHECK_IN_IDEMPOTENCY_ENDPOINT = "logistics:hub-check-in";
 const CHECK_IN_DEDUPE_PREFIX = "hub-check-in";
@@ -61,7 +62,13 @@ const toCheckInView = (
     bagTagCode,
     countedUnits,
     pickupStatus,
-  }: { bagTagCode: string; countedUnits: number; pickupStatus: PickupStatus | null },
+    shelf,
+  }: {
+    bagTagCode: string;
+    countedUnits: number;
+    pickupStatus: PickupStatus | null;
+    shelf: PickupShelfView;
+  },
 ): PickupCheckInView => {
   const expectedUnits = countExpectedUnits(pickup);
   return {
@@ -73,6 +80,7 @@ const toCheckInView = (
     expectedUnits,
     countedUnits,
     hasCountMismatch: countedUnits !== expectedUnits,
+    shelf,
   };
 };
 
@@ -107,7 +115,7 @@ const attachStickerAtHub = async (
   });
 };
 
-const runStickerTransaction = async <T>(
+const runCheckInTransaction = async <T>(
   work: (tx: TransactionClient) => Promise<T>,
 ): Promise<T> => {
   try {
@@ -146,18 +154,24 @@ const checkInOnce = async (
           occurredAt,
         };
 
+  const shelfAssignment = { hubId, orderId: pickup.orderId, fulfilmentGroupId: pickup.id };
+
   if (isAlreadyCheckedIn) {
-    if (sticker) await runStickerTransaction((tx) => attachStickerAtHub(tx, sticker));
+    const shelf = await runCheckInTransaction(async (tx) => {
+      if (sticker) await attachStickerAtHub(tx, sticker);
+      return logisticsShelfSpotService.assignShelfSpotInTransaction(tx, shelfAssignment);
+    });
     return toCheckInView(pickup, {
       bagTagCode,
       countedUnits,
       pickupStatus: pickup.pickupStatus,
+      shelf,
     });
   }
 
   const hasCountMismatch = countedUnits !== countExpectedUnits(pickup);
   const subject = toPickupSubject(pickup.id);
-  const outcome = await runStickerTransaction(async (tx) => {
+  const { outcome, shelf } = await runCheckInTransaction(async (tx) => {
     if (sticker) await attachStickerAtHub(tx, sticker);
     const checkInOutcome = await logisticsTrackingService.recordEventInTransaction(tx, {
       subject,
@@ -178,7 +192,10 @@ const checkInOnce = async (
         note: `Counted ${countedUnits} of ${countExpectedUnits(pickup)} units at check-in.`,
       });
     }
-    return checkInOutcome;
+    return {
+      outcome: checkInOutcome,
+      shelf: await logisticsShelfSpotService.assignShelfSpotInTransaction(tx, shelfAssignment),
+    };
   });
   await logisticsTrackingService.announceStageChange(outcome);
 
@@ -186,6 +203,7 @@ const checkInOnce = async (
     bagTagCode,
     countedUnits,
     pickupStatus: outcome.appliedToStatus ? PickupStatus.AT_HUB : pickup.pickupStatus,
+    shelf,
   });
 };
 
