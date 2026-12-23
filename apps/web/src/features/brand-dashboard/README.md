@@ -62,7 +62,8 @@ Files:
 
 - `pickups/components/PickupSlipPrintPage.tsx` — `/print/pickup-slip/[groupId]` (route group
   `app/(print)`, outside the dashboard shell): the order number, QR, code and what's in the bag,
-  with a Print button. The `@media print` rule in `app/globals.css` hides everything except the
+  with a Print button. The sheet is `PickupSlipSheet` from `@outfiqe/components`, shared with the
+  admin brand workspace. The `@media print` rule in `app/globals.css` hides everything except the
   element marked `data-print-sheet`, whatever the page around it renders.
 - `pickups/components/PickupLocationsSection.tsx` — the `/pickup-locations` page, with loading, empty and error states. `PickupLocationCard.tsx` shows one location, its "Outfiqe pickup" or "No pickup here yet" badge and its actions (set as default, edit, remove). `PickupLocationFormModal.tsx` adds or edits a location, using a `LocationPicker` (from `features/locations`) for where the location is; the form holds it as `location: { locationId, label }` and `toPickupLocationRequestBody` sends `locationId`. A location saved before places existed has no `locationId`, so the picker starts empty and the brand must choose a place when next saving it. `MissingPickupLocationBanner.tsx` sits at the top of `OrdersSection`. The calls go `usePickupLocations` / `useSavePickupLocation` / `useMakeDefaultPickupLocation` / `useRemovePickupLocation` → `pickupLocationApi` → `/api/logistics/brand/pickup-locations`. `utils/pickupLocationForm.utils.ts` turns the form into the request: an optional map pin pasted as "latitude, longitude" (as Google Maps shows it), with empty optional fields sent as null.
 - `wallet/components/WalletSummaryTiles.tsx` — the settlement-ledger breakdown (total sales, pending,

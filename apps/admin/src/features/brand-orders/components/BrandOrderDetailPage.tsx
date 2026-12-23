@@ -222,6 +222,7 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
           {renderActions(shipment)}
           {shipment.fulfilmentMode === FULFILMENT_MODE.OUTFIQE_LOGISTICS && (
             <PickupHandoverCard
+              fulfilmentGroupId={groupId}
               pickupStatus={shipment.pickupStatus}
               pickupCode={shipment.pickupCode}
             />

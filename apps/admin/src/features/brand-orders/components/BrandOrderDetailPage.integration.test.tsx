@@ -147,6 +147,10 @@ describe("BrandOrderDetailPage", () => {
 
     expect(await screen.findByText("AB12")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark ready for pickup" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Print pickup slip" })).toHaveAttribute(
+      "href",
+      "/brand/orders/g-1/pickup-slip",
+    );
   });
 
   it("hides every action from a role that can only view orders", async () => {

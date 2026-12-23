@@ -17,6 +17,7 @@ export default defineConfig({
         "src/sidebar/useExpandedGroups.ts",
         "src/sidebar/SidebarNavItemView.tsx",
         "src/size-chart/*.{ts,tsx}",
+        "src/pickup-slip/*.{ts,tsx}",
         "src/qr-code/*.{ts,tsx}",
         "src/qr-scanner/*.{ts,tsx}",
       ],
