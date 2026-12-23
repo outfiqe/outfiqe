@@ -18,6 +18,7 @@ export const buildHub = (overrides: Record<string, unknown> = {}) => ({
   readyCutoffMinutes: 60,
   partnerCollectionTime: "17:30",
   isActive: true,
+  shelfSpotCount: 0,
   pickupCoverage: [],
   ...overrides,
 });

@@ -18,6 +18,7 @@ const buildOrderToPack = (overrides: Record<string, unknown> = {}) => ({
   city: "Kathmandu",
   paymentMethod: "COD",
   pickupsStillComing: 0,
+  shelfSpotNumber: null,
   pickupsAtHub: [
     {
       fulfilmentGroupId: "group-1",
@@ -69,6 +70,27 @@ const renderPacking = () =>
   );
 
 describe("PackingPage", () => {
+  it("shows each order's shelf and whether all its bags are here", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.get(`${HUB_API_BASE}/orders-to-pack`, () =>
+        okJson({
+          items: [
+            buildOrderToPack({ shelfSpotNumber: 4 }),
+            buildOrderToPack({ orderId: "order-5678-efgh", pickupsStillComing: 1 }),
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+
+    renderPacking();
+
+    expect(await screen.findByText("Shelf 4")).toBeInTheDocument();
+    expect(screen.getAllByText("All bags here")).toHaveLength(1);
+    expect(screen.getAllByText(/^Shelf /)).toHaveLength(1);
+  });
+
   it("shows an empty state when nothing is at the hub", async () => {
     mswServer.use(
       http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),

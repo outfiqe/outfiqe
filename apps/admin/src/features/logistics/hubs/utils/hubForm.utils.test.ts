@@ -24,6 +24,7 @@ const hub: Hub = {
   readyCutoffMinutes: 60,
   partnerCollectionTime: "17:30",
   isActive: true,
+  shelfSpotCount: 24,
   pickupCoverage: [],
 };
 
@@ -61,6 +62,7 @@ describe("hub form conversion", () => {
       readyCutoffMinutes: hub.readyCutoffMinutes,
       partnerCollectionTime: hub.partnerCollectionTime,
       isActive: hub.isActive,
+      shelfSpotCount: hub.shelfSpotCount,
     });
   });
 
@@ -68,6 +70,7 @@ describe("hub form conversion", () => {
     expect(EMPTY_HUB_FORM).toMatchObject({
       timeZone: "Asia/Kathmandu",
       workingDays: [0, 1, 2, 3, 4, 5],
+      shelfSpotCount: "0",
     });
   });
 });

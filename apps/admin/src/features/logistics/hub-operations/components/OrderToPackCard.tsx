@@ -20,8 +20,17 @@ type OrderToPackCardProps = {
 export const OrderToPackCard = ({ order, canManage, scannedGroupId }: OrderToPackCardProps) => {
   const [pickupBeingInspected, setPickupBeingInspected] = useState<PickupAtHub | null>(null);
   const [isPackModalOpen, setIsPackModalOpen] = useState(false);
-  const { orderId, customerName, city, paymentMethod, placedAt, pickupsAtHub, otherPickups } =
-    order;
+  const {
+    orderId,
+    customerName,
+    city,
+    paymentMethod,
+    placedAt,
+    pickupsAtHub,
+    otherPickups,
+    pickupsStillComing,
+    shelfSpotNumber,
+  } = order;
   const isEveryBagInspected = pickupsAtHub.every(({ isInspected }) => isInspected);
 
   return (
@@ -31,6 +40,20 @@ export const OrderToPackCard = ({ order, canManage, scannedGroupId }: OrderToPac
           <h2 className="font-display text-base font-bold text-foreground">
             {customerName} · {city}
           </h2>
+          {(shelfSpotNumber !== null || pickupsStillComing === NO_PICKUPS) && (
+            <p className="my-1 flex flex-wrap items-center gap-2">
+              {shelfSpotNumber !== null && (
+                <Badge tone="positive" showDot={false} className="text-base font-bold">
+                  Shelf {shelfSpotNumber}
+                </Badge>
+              )}
+              {pickupsStillComing === NO_PICKUPS && (
+                <Badge tone="success" showDot={false}>
+                  All bags here
+                </Badge>
+              )}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             Order {orderId.slice(SHORT_ORDER_ID_START, SHORT_ORDER_ID_LENGTH).toUpperCase()} ·{" "}
             {paymentMethod} · placed {formatDate(placedAt)}

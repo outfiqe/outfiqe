@@ -17,7 +17,7 @@ feature layout.
   - `components/`:
     - `HubsPage.tsx` — the heading, "Add hub", the list, loading, empty and error states.
     - `HubCard.tsx` — one hub's schedule and pickup places (a place the hub does not cover reads "Not X").
-    - `HubFormModal.tsx` — add or edit a hub.
+    - `HubFormModal.tsx` — add or edit a hub, including how many numbered shelf spots it has.
     - `HubPickupCoverageModal.tsx` — choose the places the hub's riders collect from with the shared
       `CoverageRulesEditor`, each with an Include/Exclude switch.
   - `schemas/hubForm.schema.ts` — form validation: times as HH:mm, closing after opening, at
@@ -76,7 +76,10 @@ feature layout.
     **Start this bag again** drops it, a refused sticker (unknown, used or another hub's) keeps the
     count and pickup code so staff scan another, and any other refusal goes back to the pickup
     scan. Each attempt gets its own `Idempotency-Key`. `ScanLog` lists this session's results,
-    with short counts and refusals called out. The camera is off when the page opens
+    with short counts and refusals called out. At a hub with shelf spots, `ShelfNotice` shows the
+    shelf number large above the scanner, with how many of the order's bags are here; it is a
+    live region and clears on the next scan, so it never refers to a bag staff have moved on
+    from. The wording is in `utils/shelfInstruction.utils.ts`. The camera is off when the page opens
     (`cameraStartMode` `ON_REQUEST`), because hub laptops mostly use a USB scanner. **Scan with
     camera** turns it on and **Turn off camera** stops it. Once on, it stays on between bags and
     only pauses until the next count is typed, so it doesn't restart for every bag. The hand-over
@@ -85,7 +88,8 @@ feature layout.
     shows "couldn't load the hubs" with **Try again** when the hubs request fails, instead of
     "No open hubs".
   - `PackingPage` (`/logistics/packing`) — orders with bags at the hub. `OrderToPackCard` shows
-    each bag with its sticker code; `InspectionModal` records failed units (refunded by the API);
+    each bag with its sticker code, the order's shelf spot and an "All bags here" badge when no
+    more are coming to this hub; `InspectionModal` records failed units (refunded by the API);
     `PackParcelModal` asks for weight and pieces, and for "pack only what's here" when bags are
     still coming. "Pack
     parcel" waits until every bag here is inspected.
@@ -193,7 +197,8 @@ feature layout.
 1. Someone with `platform:logistics:manage` opens Logistics → Hubs and adds a hub: address, phone,
    time zone, working days, opening hours, pickup round times, the ready-by cutoff and when the
    delivery partner collects.
-2. They open "Pickup areas", pick the provinces, districts, municipalities or areas that hub's
+2. They can set the number of shelf spots (0 if the hub doesn't number its shelves). Then they
+   open "Pickup areas", pick the provinces, districts, municipalities or areas that hub's
    riders cover, and switch off any place inside one that the hub does not reach.
 3. Brands with a pickup location in those places are then shown as covered by Outfiqe pickup.
 4. Someone with only `platform:logistics:read` sees the hubs but can't change them.
@@ -208,7 +213,8 @@ feature layout.
    their status names. Delivery zones, Coverage gaps lists every gap that exists right now, with
    links to fix each kind.
 9. When riders bring bags in, "Check in bags" takes a unit count, the pickup code and a new sticker
-   per bag. "Inspect and pack" then shows each order: inspect every bag, then pack the parcel.
+   per bag. At a hub with shelf spots the screen then says which shelf to put the bag on.
+   "Inspect and pack" then shows each order: inspect every bag, then pack the parcel.
    Scanning any bag's sticker there finds its order, or says what is in it.
 10. Under Parcels, "To book" lists new parcels: copy our code into the partner's portal, type
     their parcel number back, and print the label. "Hand over" scans each label as their rider

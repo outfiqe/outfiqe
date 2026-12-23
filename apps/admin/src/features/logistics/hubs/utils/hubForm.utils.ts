@@ -11,6 +11,7 @@ export const TIME_OF_DAY_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const ROUND_TIME_SEPARATOR = ",";
 const DEFAULT_READY_CUTOFF_MINUTES = "60";
+const NO_SHELF_SPOTS = "0";
 
 export const parseRoundTimes = (raw: string): string[] | null => {
   const roundTimes = raw
@@ -36,6 +37,7 @@ export const EMPTY_HUB_FORM: HubFormValues = {
   pickupRoundTimes: "11:00, 15:00",
   readyCutoffMinutes: DEFAULT_READY_CUTOFF_MINUTES,
   partnerCollectionTime: "17:30",
+  shelfSpotCount: NO_SHELF_SPOTS,
   isActive: true,
 };
 
@@ -51,6 +53,7 @@ export const toHubFormValues = (hub: Hub): HubFormValues => ({
   pickupRoundTimes: hub.pickupRoundTimes.join(`${ROUND_TIME_SEPARATOR} `),
   readyCutoffMinutes: String(hub.readyCutoffMinutes),
   partnerCollectionTime: hub.partnerCollectionTime,
+  shelfSpotCount: String(hub.shelfSpotCount),
   isActive: hub.isActive,
 });
 
@@ -63,6 +66,7 @@ export const toHubRequestBody = (
   workingDays: [...values.workingDays].sort(),
   pickupRoundTimes: parseRoundTimes(values.pickupRoundTimes) ?? [],
   readyCutoffMinutes: Number(values.readyCutoffMinutes),
+  shelfSpotCount: Number(values.shelfSpotCount),
 });
 
 export const formatWorkingDays = (workingDays: readonly number[]): string =>

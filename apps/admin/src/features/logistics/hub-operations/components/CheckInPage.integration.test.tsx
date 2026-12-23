@@ -20,6 +20,7 @@ const checkedInBag = {
   expectedUnits: 3,
   countedUnits: 3,
   hasCountMismatch: false,
+  shelf: { isInUse: false, spotNumber: null, bagsAtHub: 1, bagsExpected: 1 },
 };
 
 const typeCode = async (user: ReturnType<typeof userEvent.setup>, label: string, code: string) => {
@@ -79,6 +80,43 @@ describe("CheckInPage", () => {
     expect(sentKeys[0]).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.getByLabelText(PICKUP_LABEL)).toBeInTheDocument();
     expect(screen.getByLabelText("Units in this bag")).toHaveValue(null);
+  });
+
+  it("announces which shelf the bag goes on until the next scan", async () => {
+    recordCheckIns(() =>
+      okJson({
+        ...checkedInBag,
+        shelf: { isInUse: true, spotNumber: 4, bagsAtHub: 2, bagsExpected: 3 },
+      }),
+    );
+    const user = await renderCheckIn("3");
+
+    await typeCode(user, PICKUP_LABEL, "BT4410ABCD");
+
+    const instruction = await screen.findByText("Put it on shelf 4. 2 of 3 bags are here.");
+    expect(instruction.closest('[role="status"]')).not.toBeNull();
+    expect(
+      screen.getByText("3 units, all there. Sticker BT4410ABCD. Shelf 4."),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Units in this bag"), "1");
+    await typeCode(user, PICKUP_LABEL, "7K2M9QAB");
+    expect(screen.queryByText(/Put it on shelf 4/)).not.toBeInTheDocument();
+  });
+
+  it("says to keep the bags together when no shelf spot is free", async () => {
+    recordCheckIns(() =>
+      okJson({
+        ...checkedInBag,
+        shelf: { isInUse: true, spotNumber: null, bagsAtHub: 1, bagsExpected: 2 },
+      }),
+    );
+    const user = await renderCheckIn("3");
+
+    await typeCode(user, PICKUP_LABEL, "BT4410ABCD");
+
+    expect(
+      await screen.findByText("No shelf spot is free. Keep this bag with the order's other bags."),
+    ).toBeInTheDocument();
   });
 
   it("checks an already stickered bag in from one scan and flags a short count", async () => {

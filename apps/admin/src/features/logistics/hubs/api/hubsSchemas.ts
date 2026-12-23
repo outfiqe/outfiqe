@@ -20,6 +20,7 @@ export const hubSchema = z.object({
   readyCutoffMinutes: z.number(),
   partnerCollectionTime: z.string(),
   isActive: z.boolean(),
+  shelfSpotCount: z.number(),
   pickupCoverage: z.array(coverageRuleViewSchema),
 });
 export type Hub = z.infer<typeof hubSchema>;

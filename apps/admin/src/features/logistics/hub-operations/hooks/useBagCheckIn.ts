@@ -4,9 +4,10 @@ import { useState } from "react";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { MAX_SCAN_RESULTS_SHOWN } from "../constants/hubOperationLabels";
-import { SCAN_OUTCOME, type ScanLogEntry } from "../constants/scanOutcomes";
+import { SCAN_OUTCOME, type ScanLogEntry, type ShelfNotice } from "../constants/scanOutcomes";
 import { STICKER_REFUSAL_CODES } from "../constants/stickerRefusals";
 import { BAG_CODE_KIND, readBagCode } from "../utils/bagCode.utils";
+import { describeShelfInstruction } from "../utils/shelfInstruction.utils";
 import { useCheckInPickup } from "./useCheckInPickup";
 
 const MIN_COUNTED_UNITS = 0;
@@ -17,6 +18,7 @@ export const useBagCheckIn = (hubId: string | null) => {
   const [pickupCodeInProgress, setPickupCodeInProgress] = useState<string | null>(null);
   const [scanHint, setScanHint] = useState<string | null>(null);
   const [scanLog, setScanLog] = useState<ScanLogEntry[]>([]);
+  const [shelfNotice, setShelfNotice] = useState<ShelfNotice | null>(null);
   const parsedCountedUnits = Number(countedUnits);
   const hasCount = countedUnits !== "" && parsedCountedUnits >= MIN_COUNTED_UNITS;
 
@@ -24,6 +26,8 @@ export const useBagCheckIn = (hubId: string | null) => {
     setScanLog((current) =>
       [{ ...entry, id: generateUuid() }, ...current].slice(0, MAX_SCAN_RESULTS_SHOWN),
     );
+
+  const clearShelfNotice = () => setShelfNotice(null);
 
   const startBagAgain = () => {
     setPickupCodeInProgress(null);
@@ -42,14 +46,21 @@ export const useBagCheckIn = (hubId: string | null) => {
             expectedUnits,
             countedUnits: counted,
             hasCountMismatch,
+            shelf,
           } = checkIn;
+          const instruction = describeShelfInstruction(shelf);
+          const shelfSummary =
+            instruction && shelf.spotNumber !== null ? ` Shelf ${shelf.spotNumber}.` : "";
+          setShelfNotice(
+            instruction ? { brandName, spotNumber: shelf.spotNumber, instruction } : null,
+          );
           const countSummary = hasCountMismatch
             ? `Counted ${counted} of ${expectedUnits} units. The difference has been recorded.`
             : `${expectedUnits} units, all there.`;
           addToScanLog({
             outcome: hasCountMismatch ? SCAN_OUTCOME.NEEDS_ATTENTION : SCAN_OUTCOME.DONE,
             title: `${brandName} checked in`,
-            detail: `${countSummary} Sticker ${bagTagCode}.`,
+            detail: `${countSummary} Sticker ${bagTagCode}.${shelfSummary}`,
           });
           setCountedUnits("");
           startBagAgain();
@@ -75,6 +86,7 @@ export const useBagCheckIn = (hubId: string | null) => {
       setScanHint("That isn't an Outfiqe sticker or pickup code. Try again.");
       return;
     }
+    clearShelfNotice();
     if (pickupCodeInProgress === null) {
       setScanHint(null);
       if (kind === BAG_CODE_KIND.STICKER) submitCheckIn({ code });
@@ -96,6 +108,8 @@ export const useBagCheckIn = (hubId: string | null) => {
     pickupCodeInProgress,
     scanHint,
     scanLog,
+    shelfNotice,
+    clearShelfNotice,
     isCheckingIn: checkInPickup.isPending,
     acceptScannedCode,
     startBagAgain,

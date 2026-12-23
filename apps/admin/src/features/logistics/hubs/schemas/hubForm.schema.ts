@@ -5,6 +5,7 @@ import { wholeNumberText } from "@/lib/formFields";
 import { parseRoundTimes, TIME_OF_DAY_PATTERN } from "../utils/hubForm.utils";
 
 const MAX_READY_CUTOFF_MINUTES = 240;
+const MAX_SHELF_SPOTS = 500;
 const TIME_MESSAGE = "Use the 24-hour HH:mm format, for example 09:30.";
 
 const timeOfDayText = z.string().trim().regex(TIME_OF_DAY_PATTERN, TIME_MESSAGE);
@@ -27,6 +28,7 @@ export const hubFormSchema = z
       }),
     readyCutoffMinutes: wholeNumberText("the ready-by cutoff", { max: MAX_READY_CUTOFF_MINUTES }),
     partnerCollectionTime: timeOfDayText,
+    shelfSpotCount: wholeNumberText("the number of shelf spots", { max: MAX_SHELF_SPOTS }),
     isActive: z.boolean(),
   })
   .refine(({ openTime, closeTime }) => openTime < closeTime, {

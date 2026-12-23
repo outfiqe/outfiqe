@@ -7,6 +7,7 @@ import { NoOpenHubsNotice } from "../../components/NoOpenHubsNotice";
 import { useSelectedHub } from "../../hooks/useSelectedHub";
 import { useBagCheckIn } from "../hooks/useBagCheckIn";
 import { ScanLog } from "./ScanLog";
+import { ShelfNotice } from "./ShelfNotice";
 
 const MIN_COUNTED_UNITS = 0;
 
@@ -20,6 +21,8 @@ export const CheckInPage = () => {
     pickupCodeInProgress,
     scanHint,
     scanLog,
+    shelfNotice,
+    clearShelfNotice,
     isCheckingIn,
     acceptScannedCode,
     startBagAgain,
@@ -29,6 +32,7 @@ export const CheckInPage = () => {
 
   const switchHub = (hubId: string) => {
     startBagAgain();
+    clearShelfNotice();
     selectHub(hubId);
   };
 
@@ -68,6 +72,7 @@ export const CheckInPage = () => {
           )}
 
           <section aria-labelledby="check-in-scan-heading" className="max-w-md space-y-3">
+            <ShelfNotice notice={shelfNotice} />
             <h2 id="check-in-scan-heading" className="font-semibold text-foreground">
               {isBagInProgress ? "Stick a new sticker on the bag and scan it" : "Scan the bag"}
             </h2>

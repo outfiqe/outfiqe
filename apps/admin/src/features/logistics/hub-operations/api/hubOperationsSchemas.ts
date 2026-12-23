@@ -36,6 +36,14 @@ export const bookingStatusSchema = z.enum(BOOKING_STATUSES);
 
 export const INSPECTION_STATUSES = ["NOT_INSPECTED", "PASSED", "FAILED"] as const;
 
+export const pickupShelfSchema = z.object({
+  isInUse: z.boolean(),
+  spotNumber: z.number().nullable(),
+  bagsAtHub: z.number(),
+  bagsExpected: z.number(),
+});
+export type PickupShelf = z.infer<typeof pickupShelfSchema>;
+
 export const pickupCheckInSchema = z.object({
   fulfilmentGroupId: z.string(),
   orderId: z.string(),
@@ -45,6 +53,7 @@ export const pickupCheckInSchema = z.object({
   expectedUnits: z.number(),
   countedUnits: z.number(),
   hasCountMismatch: z.boolean(),
+  shelf: pickupShelfSchema,
 });
 export type PickupCheckIn = z.infer<typeof pickupCheckInSchema>;
 
@@ -71,6 +80,7 @@ export const orderToPackSchema = z.object({
   city: z.string(),
   paymentMethod: paymentMethodSchema,
   pickupsStillComing: z.number(),
+  shelfSpotNumber: z.number().nullable(),
   pickupsAtHub: z.array(
     z.object({
       fulfilmentGroupId: z.string(),
