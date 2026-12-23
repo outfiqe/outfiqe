@@ -40,6 +40,7 @@ export const pickupCheckInSchema = z.object({
   fulfilmentGroupId: z.string(),
   orderId: z.string(),
   brandName: z.string(),
+  bagTagCode: z.string(),
   pickupStatus: pickupStatusSchema.nullable(),
   expectedUnits: z.number(),
   countedUnits: z.number(),
@@ -74,6 +75,7 @@ export const orderToPackSchema = z.object({
     z.object({
       fulfilmentGroupId: z.string(),
       brandName: z.string(),
+      bagTagCode: z.string().nullable(),
       isInspected: z.boolean(),
       items: z.array(
         z.object({
@@ -104,6 +106,35 @@ export const ordersToPackPageSchema = z.object({
 });
 export type OrdersToPackPage = z.infer<typeof ordersToPackPageSchema>;
 
+export const bagLookupSchema = z.object({
+  fulfilmentGroupId: z.string(),
+  orderId: z.string(),
+  placedAt: z.string(),
+  brandName: z.string(),
+  bagTagCode: z.string().nullable(),
+  pickupStatus: pickupStatusSchema.nullable(),
+  items: z.array(
+    z.object({
+      productName: z.string(),
+      sizeLabel: z.string(),
+      qty: z.number(),
+      refundedQty: z.number(),
+    }),
+  ),
+  parcel: z
+    .object({
+      shipmentId: z.string(),
+      trackingCode: z.string(),
+      displayTrackingCode: z.string(),
+      status: shipmentStatusSchema,
+      deliveredAt: z.string().nullable(),
+    })
+    .nullable(),
+  isWaitingToPack: z.boolean(),
+  orderToPack: orderToPackSchema.nullable(),
+});
+export type BagLookup = z.infer<typeof bagLookupSchema>;
+
 export const pickupInspectionSchema = z.object({
   fulfilmentGroupId: z.string(),
   orderId: z.string(),
@@ -129,7 +160,12 @@ export const parcelHandoverSchema = z.object({
 });
 export type ParcelHandover = z.infer<typeof parcelHandoverSchema>;
 
-export type CheckInPickupBody = { hubId: string; code: string; countedUnits: number };
+export type CheckInPickupBody = {
+  hubId: string;
+  code: string;
+  countedUnits: number;
+  bagTagCode?: string;
+};
 export type InspectionLine = { orderItemId: string; failedQty: number };
 export type PackParcelBody = {
   partnerId: string | null;

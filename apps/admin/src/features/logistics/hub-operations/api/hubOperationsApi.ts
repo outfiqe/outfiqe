@@ -3,6 +3,8 @@ import { IDEMPOTENCY_HEADER } from "@outfiqe/client";
 import { apiClient } from "@/lib/apiClient";
 
 import {
+  type BagLookup,
+  bagLookupSchema,
   type CheckInPickupBody,
   type InspectionLine,
   type OrdersToPackPage,
@@ -25,6 +27,11 @@ export const hubOperationsApi = {
       headers: { [IDEMPOTENCY_HEADER]: idempotencyKey },
     });
     return pickupCheckInSchema.parse(res.data);
+  },
+
+  async lookUpBag(hubId: string, code: string): Promise<BagLookup> {
+    const res = await apiClient.get(`${HUB_PATH}/bags/lookup`, { params: { hubId, code } });
+    return bagLookupSchema.parse(res.data);
   },
 
   async listOrdersToPack(hubId: string, cursor?: string): Promise<OrdersToPackPage> {

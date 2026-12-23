@@ -1,16 +1,11 @@
 import { QR_CAMERA_START_MODE, QrScanner } from "@outfiqe/components";
-import { Input, Label, Skeleton } from "@outfiqe/design-system";
-import { generateUuid } from "@outfiqe/utils";
-import { useId, useState } from "react";
-
-import { getErrorMessage } from "@/lib/errorMessages";
+import { Button, Input, Label, Skeleton } from "@outfiqe/design-system";
+import { useId } from "react";
 
 import { HubPicker } from "../../components/HubPicker";
 import { NoOpenHubsNotice } from "../../components/NoOpenHubsNotice";
 import { useSelectedHub } from "../../hooks/useSelectedHub";
-import { MAX_SCAN_RESULTS_SHOWN } from "../constants/hubOperationLabels";
-import { SCAN_OUTCOME, type ScanLogEntry } from "../constants/scanOutcomes";
-import { useCheckInPickup } from "../hooks/useCheckInPickup";
+import { useBagCheckIn } from "../hooks/useBagCheckIn";
 import { ScanLog } from "./ScanLog";
 
 const MIN_COUNTED_UNITS = 0;
@@ -18,41 +13,23 @@ const MIN_COUNTED_UNITS = 0;
 export const CheckInPage = () => {
   const { openHubs, selectedHub, selectHub, isLoadingHubs, hasHubsError, retryHubs } =
     useSelectedHub();
-  const checkInPickup = useCheckInPickup();
-  const [countedUnits, setCountedUnits] = useState("");
-  const [scanLog, setScanLog] = useState<ScanLogEntry[]>([]);
+  const {
+    countedUnits,
+    setCountedUnits,
+    hasCount,
+    pickupCodeInProgress,
+    scanHint,
+    scanLog,
+    isCheckingIn,
+    acceptScannedCode,
+    startBagAgain,
+  } = useBagCheckIn(selectedHub?.id ?? null);
   const countedUnitsInputId = useId();
-  const parsedCountedUnits = Number(countedUnits);
-  const hasCount = countedUnits !== "" && parsedCountedUnits >= MIN_COUNTED_UNITS;
+  const isBagInProgress = pickupCodeInProgress !== null;
 
-  const addToScanLog = (entry: Omit<ScanLogEntry, "id">) =>
-    setScanLog((current) =>
-      [{ ...entry, id: generateUuid() }, ...current].slice(0, MAX_SCAN_RESULTS_SHOWN),
-    );
-
-  const checkInScannedCode = (code: string) => {
-    if (!selectedHub || !hasCount) return;
-    checkInPickup.mutate(
-      { hubId: selectedHub.id, code, countedUnits: parsedCountedUnits },
-      {
-        onSuccess: ({ brandName, expectedUnits, countedUnits: counted, hasCountMismatch }) => {
-          addToScanLog({
-            outcome: hasCountMismatch ? SCAN_OUTCOME.NEEDS_ATTENTION : SCAN_OUTCOME.DONE,
-            title: `${brandName} checked in`,
-            detail: hasCountMismatch
-              ? `Counted ${counted} of ${expectedUnits} units. The difference has been recorded.`
-              : `${expectedUnits} units, all there.`,
-          });
-          setCountedUnits("");
-        },
-        onError: (error) =>
-          addToScanLog({
-            outcome: SCAN_OUTCOME.REFUSED,
-            title: code,
-            detail: getErrorMessage(error),
-          }),
-      },
-    );
+  const switchHub = (hubId: string) => {
+    startBagAgain();
+    selectHub(hubId);
   };
 
   return (
@@ -60,7 +37,8 @@ export const CheckInPage = () => {
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Check in bags</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Count the units in each bag riders bring in, then scan its sticker or pickup slip.
+          Count the units in each bag riders bring in, scan its pickup code, then stick a new
+          sticker on the bag and scan it.
         </p>
       </div>
 
@@ -70,7 +48,7 @@ export const CheckInPage = () => {
       )}
       {selectedHub && (
         <>
-          <HubPicker openHubs={openHubs} selectedHubId={selectedHub.id} onSelectHub={selectHub} />
+          <HubPicker openHubs={openHubs} selectedHubId={selectedHub.id} onSelectHub={switchHub} />
           <div className="max-w-xs">
             <Label htmlFor={countedUnitsInputId}>Units in this bag</Label>
             <Input
@@ -79,6 +57,7 @@ export const CheckInPage = () => {
               inputMode="numeric"
               min={MIN_COUNTED_UNITS}
               value={countedUnits}
+              disabled={isBagInProgress}
               onChange={(event) => setCountedUnits(event.target.value)}
             />
           </div>
@@ -87,13 +66,34 @@ export const CheckInPage = () => {
               Enter how many units are in the bag to start scanning.
             </p>
           )}
-          <QrScanner
-            onCode={checkInScannedCode}
-            typedCodeLabel="Sticker or pickup code"
-            isPaused={checkInPickup.isPending || !hasCount}
-            cameraStartMode={QR_CAMERA_START_MODE.ON_REQUEST}
-            className="max-w-md"
-          />
+
+          <section aria-labelledby="check-in-scan-heading" className="max-w-md space-y-3">
+            <h2 id="check-in-scan-heading" className="font-semibold text-foreground">
+              {isBagInProgress ? "Stick a new sticker on the bag and scan it" : "Scan the bag"}
+            </h2>
+            {isBagInProgress && (
+              <p className="text-sm text-muted-foreground" role="status">
+                Pickup <span className="font-mono text-foreground">{pickupCodeInProgress}</span> in
+                progress. If the bag already has a sticker, scan that one.
+              </p>
+            )}
+            <QrScanner
+              onCode={acceptScannedCode}
+              typedCodeLabel={isBagInProgress ? "Sticker code" : "Pickup or sticker code"}
+              isPaused={isCheckingIn || !hasCount}
+              cameraStartMode={QR_CAMERA_START_MODE.ON_REQUEST}
+            />
+            {scanHint && (
+              <p className="text-sm font-medium text-destructive" role="alert">
+                {scanHint}
+              </p>
+            )}
+            {isBagInProgress && (
+              <Button variant="ghost" onClick={startBagAgain} disabled={isCheckingIn}>
+                Start this bag again
+              </Button>
+            )}
+          </section>
           <ScanLog entries={scanLog} emptyMessage="No bags checked in yet." />
         </>
       )}

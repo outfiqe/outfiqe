@@ -3,7 +3,7 @@ import { mswServer } from "@test/integration/msw/server";
 import { renderWithRouter } from "@test/renderWithRouter";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { buildHub, emptyPage, HUBS_URL, okJson } from "../../testing/logisticsFixtures";
@@ -22,6 +22,7 @@ const buildOrderToPack = (overrides: Record<string, unknown> = {}) => ({
     {
       fulfilmentGroupId: "group-1",
       brandName: "Kathmandu Knits",
+      bagTagCode: "BT4410ABCD",
       isInspected: false,
       items: [
         {
@@ -38,6 +39,25 @@ const buildOrderToPack = (overrides: Record<string, unknown> = {}) => ({
   otherPickups: [],
   ...overrides,
 });
+
+const buildBagLookup = (overrides: Record<string, unknown> = {}) => ({
+  fulfilmentGroupId: "group-1",
+  orderId: "order-1234-abcd",
+  placedAt: "2026-10-16T04:00:00.000Z",
+  brandName: "Kathmandu Knits",
+  bagTagCode: "BT4410ABCD",
+  pickupStatus: "AT_HUB",
+  items: [{ productName: "Wool Scarf", sizeLabel: "One size", qty: 2, refundedQty: 1 }],
+  parcel: null,
+  isWaitingToPack: false,
+  orderToPack: null,
+  ...overrides,
+});
+
+const scanBag = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+  await user.type(await screen.findByLabelText("Scan a bag: sticker or pickup code"), code);
+  await user.keyboard("{Enter}");
+};
 
 const renderPacking = () =>
   renderWithRouter(
@@ -154,5 +174,116 @@ describe("PackingPage", () => {
       }),
     );
     expect(await screen.findByText(/Packed as OFQ-7K2M-9QAB/)).toBeInTheDocument();
+  });
+
+  it("shows each bag's sticker code, or says there is none", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.get(`${HUB_API_BASE}/orders-to-pack`, () =>
+        okJson({
+          items: [
+            buildOrderToPack({
+              pickupsAtHub: [
+                buildOrderToPack().pickupsAtHub[0],
+                {
+                  ...buildOrderToPack().pickupsAtHub[0],
+                  fulfilmentGroupId: "group-2",
+                  brandName: "Patan Prints",
+                  bagTagCode: null,
+                },
+              ],
+            }),
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+
+    renderPacking();
+
+    expect(await screen.findByText("BT4410ABCD")).toBeInTheDocument();
+    expect(screen.getByText("No sticker")).toBeInTheDocument();
+  });
+
+  it("brings a scanned bag's order to the top once, highlighted, for read-only staff", async () => {
+    let lookupQuery = "";
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.get(`${HUB_API_BASE}/orders-to-pack`, () =>
+        okJson({ items: [buildOrderToPack()], nextCursor: null }),
+      ),
+      http.get(`${HUB_API_BASE}/bags/lookup`, ({ request }) => {
+        lookupQuery = new URL(request.url).search;
+        return okJson(buildBagLookup({ isWaitingToPack: true, orderToPack: buildOrderToPack() }));
+      }),
+    );
+    const user = userEvent.setup();
+    renderPacking();
+    await screen.findByText("Asha Rai · Kathmandu");
+
+    await scanBag(user, "bt4410-abcd");
+
+    expect(await screen.findByText("Scanned bag")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("listitem", { current: true })).toHaveTextContent("Kathmandu Knits");
+    expect(lookupQuery).toBe("?hubId=hub-1&code=BT4410ABCD");
+  });
+
+  it("describes a delivered bag and clears it for the next scan", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.get(`${HUB_API_BASE}/orders-to-pack`, () => okJson(emptyPage)),
+      http.get(`${HUB_API_BASE}/bags/lookup`, () =>
+        okJson(
+          buildBagLookup({
+            pickupStatus: "IN_PARCEL",
+            parcel: {
+              shipmentId: "shipment-1",
+              trackingCode: "OFQ7K2M9QAB",
+              displayTrackingCode: "OFQ-7K2M-9QAB",
+              status: "DELIVERED",
+              deliveredAt: "2026-10-20T04:00:00.000Z",
+            },
+          }),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPacking();
+    await screen.findByText(/Nothing to pack/);
+
+    await scanBag(user, "BT4410ABCD");
+
+    expect(await screen.findByText("What's in this bag")).toBeInTheDocument();
+    expect(screen.getByText("OFQ-7K2M-9QAB")).toBeInTheDocument();
+    expect(screen.getByText(/delivered/)).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Wool Scarf · One size × 2 (1 refunded)",
+    );
+    await user.click(screen.getByRole("button", { name: "Scan another bag" }));
+    expect(screen.queryByText("What's in this bag")).not.toBeInTheDocument();
+  });
+
+  it("explains a code it cannot read or does not know", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.get(`${HUB_API_BASE}/orders-to-pack`, () => okJson(emptyPage)),
+      http.get(`${HUB_API_BASE}/bags/lookup`, () =>
+        HttpResponse.json(
+          { success: false, code: "CODE_NOT_RECOGNISED", message: "We don't know that code." },
+          { status: 404 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPacking();
+    await screen.findByText(/Nothing to pack/);
+
+    await scanBag(user, "NOPE");
+    expect(screen.getByRole("alert")).toHaveTextContent("isn't an Outfiqe sticker or pickup code");
+    await scanBag(user, "ZZZZZZZZZZ");
+
+    expect(await screen.findByText(/We don't know that code./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
