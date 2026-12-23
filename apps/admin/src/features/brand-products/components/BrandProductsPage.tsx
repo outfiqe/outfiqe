@@ -73,7 +73,7 @@ const BrandProductsPageContent = () => {
       render: (product) => {
         const { name, imageUrl, type } = product;
         return (
-          <span className="flex items-center gap-3">
+          <span className="flex items-center gap-3 max-sm:flex-wrap">
             <span
               aria-hidden
               className="size-10 shrink-0 rounded-md border border-border bg-muted bg-cover bg-center"
@@ -130,6 +130,7 @@ const BrandProductsPageContent = () => {
       key: "actions",
       header: <span className="sr-only">Actions</span>,
       align: "right",
+      cardRole: "actions",
       render: (product) => {
         const openAction = (kind: ProductAction["kind"]) => () =>
           setProductAction({ kind, product });
@@ -177,6 +178,7 @@ const BrandProductsPageContent = () => {
             columns={columns}
             rows={products}
             rowKey={({ id }) => id}
+            stackOnMobile
             isLoading={isLoading}
             emptyState={
               <p className="p-6 text-sm text-muted-foreground">

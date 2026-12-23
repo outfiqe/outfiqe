@@ -15,7 +15,7 @@ export const UnavailableReportsList = ({ groupId }: { groupId: string }) => {
       <ul className="mt-3 space-y-3">
         {reports.map(
           ({ id, productName, sizeLabel, qty, reason, status, decisionNote, createdAt }) => (
-            <li key={id} className="text-sm">
+            <li key={id} className="break-words text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium text-foreground">
                   {productName} · {sizeLabel} · {qty} missing

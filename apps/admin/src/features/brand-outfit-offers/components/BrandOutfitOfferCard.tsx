@@ -29,9 +29,9 @@ export const BrandOutfitOfferCard = ({
   const refundLine = describeOfferRefund(offer);
 
   return (
-    <li className="space-y-2 rounded-xl border border-border bg-card p-4">
+    <li className="space-y-2 break-words rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-sm font-semibold text-foreground">To {creator.name}</h2>
           <p className="font-display text-lg font-bold text-foreground">{formatRupees(amount)}</p>
         </div>

@@ -20,7 +20,7 @@ export const SizeStandardCard = ({ sizeStandard, canEdit }: SizeStandardCardProp
   const [isConfirmingArchive, setIsConfirmingArchive] = useState(false);
 
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
+    <li className="break-words rounded-xl border border-border bg-card p-4">
       <h2 className="text-sm font-semibold text-foreground">{name}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{summarizeLabels(labels)}</p>
 

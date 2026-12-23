@@ -64,8 +64,8 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
       key={member.id}
       className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
     >
-      <div>
-        <div className="flex items-center gap-2">
+      <div className="max-sm:min-w-0">
+        <div className="flex items-center gap-2 max-sm:flex-wrap">
           <h3 className="font-display text-base font-bold text-foreground">{member.userName}</h3>
           {member.isSuperAdmin && (
             <Badge tone="positive" showDot={false}>
@@ -76,7 +76,7 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
             {member.status}
           </Badge>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">{member.userEmail}</p>
+        <p className="mt-1 break-all text-sm text-muted-foreground">{member.userEmail}</p>
         {isViewersOwnRow(member) && !(isBrandWorkspace && member.isSuperAdmin) && (
           <p className="mt-1 text-xs text-muted-foreground">
             You can&apos;t change your own role or access — ask another admin.

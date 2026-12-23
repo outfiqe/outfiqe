@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Drawer, DrawerScrollArea } from "./drawer";
@@ -217,6 +217,18 @@ describe("Drawer", () => {
 
       expect(screen.getByRole("dialog").style.height).toBe("");
     });
+  });
+});
+
+describe("Drawer focus", () => {
+  it("moves focus into the drawer on open when asked to", async () => {
+    render(
+      <Drawer open onClose={vi.fn()} title="Menu" autoFocus>
+        Body
+      </Drawer>,
+    );
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toHaveFocus());
   });
 });
 

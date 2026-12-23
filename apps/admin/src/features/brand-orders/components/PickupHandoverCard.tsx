@@ -37,7 +37,7 @@ export const PickupHandoverCard = ({ pickupStatus, pickupCode }: PickupHandoverC
           />
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Pickup code</p>
-            <p className="font-mono text-2xl font-bold tracking-widest text-foreground">
+            <p className="break-all font-mono text-2xl font-bold tracking-widest text-foreground">
               {pickupCode}
             </p>
             <p className="mt-2 max-w-xs text-sm text-muted-foreground">
