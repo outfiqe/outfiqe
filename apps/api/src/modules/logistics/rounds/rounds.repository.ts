@@ -310,13 +310,7 @@ export const logisticsRoundRepository = {
         id: true,
         scannedAt: true,
         fulfilmentGroupId: true,
-        fulfilmentGroup: {
-          select: {
-            pickupStatus: true,
-            pickupStatusChangedAt: true,
-            bagTag: { select: { code: true } },
-          },
-        },
+        fulfilmentGroup: { select: { pickupStatus: true, pickupStatusChangedAt: true } },
       },
     });
   },

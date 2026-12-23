@@ -114,9 +114,10 @@ export const toOrderToPackView = (order: OrderToPackRecord, hubId: string): Orde
       ({ pickupStatus }) =>
         pickupStatus !== null && !PICKUP_STATUSES_NOT_COMING_TO_HUB.has(pickupStatus),
     ).length,
-    pickupsAtHub: pickupsAtHub.map(({ id, brand, items }) => ({
+    pickupsAtHub: pickupsAtHub.map(({ id, brand, bagTag, items }) => ({
       fulfilmentGroupId: id,
       brandName: brand.name,
+      bagTagCode: bagTag?.code ?? null,
       isInspected: items.every(
         ({ inspectionStatus }) => inspectionStatus !== ItemInspectionStatus.NOT_INSPECTED,
       ),

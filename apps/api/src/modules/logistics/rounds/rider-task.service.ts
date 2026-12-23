@@ -10,10 +10,8 @@ import {
   TrackingEventSource,
 } from "#generated/prisma/enums.js";
 import { withIdempotency } from "#lib/idempotency.utils.js";
-import { isUniqueConstraintError } from "#lib/prisma.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 
-import { logisticsBagTagRepository } from "../bag-tags/bag-tag.repository.js";
 import { logisticsErrors } from "../logistics.errors.js";
 import { requireActiveRider } from "../logistics.guards.js";
 import { brandIncidentRepository } from "../reliability/brand-incident.repository.js";
@@ -28,7 +26,6 @@ import { resolveScanOccurredAt, SCAN_TIME_VERDICT, toRiderTaskView } from "./rou
 
 const COLLECT_SCAN_IDEMPOTENCY_ENDPOINT = "logistics:rider-collect-scan";
 const PICKED_UP_DEDUPE_PREFIX = "picked-up";
-const BAG_TAGGED_DEDUPE_PREFIX = "bag-tagged";
 const VISIT_WASTED_DEDUPE_PREFIX = "visit-wasted";
 const VISIT_FINISHED_DEDUPE_PREFIX = "visit-finished-uncollected";
 const RETURN_DROPPED_OFF_DEDUPE_PREFIX = "return-dropped-off";
@@ -40,20 +37,6 @@ type RiderIdentity = { riderId: string; userId: string };
 const riderTaskNotFoundError = () => logisticsErrors.riderTaskNotFound();
 
 const riderTaskClosedError = () => logisticsErrors.riderTaskClosed();
-
-const bagTagAlreadyUsedError = () =>
-  new AppError(
-    "BAG_TAG_ALREADY_USED",
-    "This sticker is already on another bag. Use a new sticker.",
-    HTTP_STATUS.CONFLICT,
-  );
-
-const pickupAlreadyCollectedError = () =>
-  new AppError(
-    "PICKUP_ALREADY_COLLECTED",
-    "This bag was already collected with a different sticker.",
-    HTTP_STATUS.CONFLICT,
-  );
 
 const requireOpenTask = async (tx: TransactionClient, taskId: string, riderId: string) => {
   const task = await logisticsRoundRepository.findRiderTaskDetail(tx, taskId, riderId);
@@ -86,26 +69,6 @@ const requireCollectableStop = async (
     );
   }
   return stop;
-};
-
-const requireFreeBagTagForHub = async (
-  tx: TransactionClient,
-  bagTagCode: string,
-  hubId: string,
-) => {
-  const bagTag = await logisticsBagTagRepository.findBagTagByCode(tx, bagTagCode);
-  if (!bagTag) {
-    throw new AppError("BAG_TAG_NOT_FOUND", "We don't know this sticker.", HTTP_STATUS.NOT_FOUND);
-  }
-  if (bagTag.batch.hubId !== hubId) {
-    throw new AppError(
-      "BAG_TAG_WRONG_HUB",
-      "This sticker belongs to a different hub.",
-      HTTP_STATUS.CONFLICT,
-    );
-  }
-  if (bagTag.fulfilmentGroupId !== null) throw bagTagAlreadyUsedError();
-  return bagTag;
 };
 
 const resolveAcceptedScanTime = (deviceScannedAt: Date, pickupStatusChangedAt: Date | null) => {
@@ -142,19 +105,16 @@ const closeTaskIfFullyCollected = async (tx: TransactionClient, taskId: string) 
 
 const collectBagInTransaction = async (
   tx: TransactionClient,
-  { riderId, userId, hubId }: RiderIdentity & { hubId: string },
+  { riderId, userId }: RiderIdentity,
   taskId: string,
-  { pickupCode, bagTagCode, scannedAt }: CollectScanBody,
+  { pickupCode, scannedAt }: CollectScanBody,
 ): Promise<RecordTrackingEventOutcome | null> => {
   const task = await logisticsRoundRepository.findRiderTaskDetail(tx, taskId, riderId);
   if (!task) throw riderTaskNotFoundError();
   const stop = await requireCollectableStop(tx, taskId, pickupCode);
   const { fulfilmentGroupId, fulfilmentGroup } = stop;
 
-  if (stop.scannedAt !== null) {
-    if (fulfilmentGroup.bagTag?.code === bagTagCode) return null;
-    throw pickupAlreadyCollectedError();
-  }
+  if (stop.scannedAt !== null) return null;
   if (!OPEN_RIDER_TASK_STATUSES.includes(task.status)) throw riderTaskClosedError();
   if (fulfilmentGroup.pickupStatus !== PickupStatus.READY_FOR_PICKUP) {
     throw new AppError(
@@ -164,19 +124,9 @@ const collectBagInTransaction = async (
     );
   }
 
-  const bagTag = await requireFreeBagTagForHub(tx, bagTagCode, hubId);
   const occurredAt = resolveAcceptedScanTime(scannedAt, fulfilmentGroup.pickupStatusChangedAt);
 
-  const isAttached = await logisticsBagTagRepository.attachBagTag(tx, {
-    bagTagId: bagTag.id,
-    fulfilmentGroupId,
-    riderId,
-    attachedAt: occurredAt,
-  });
-  if (!isAttached) throw bagTagAlreadyUsedError();
-  if (!(await logisticsRoundRepository.markStopScanned(tx, stop.id, occurredAt))) {
-    throw pickupAlreadyCollectedError();
-  }
+  if (!(await logisticsRoundRepository.markStopScanned(tx, stop.id, occurredAt))) return null;
 
   const subject: TrackingSubject = { kind: TRACKING_SUBJECT_KIND.PICKUP, fulfilmentGroupId };
   const pickedUpOutcome = await logisticsTrackingService.recordEventInTransaction(tx, {
@@ -186,15 +136,6 @@ const collectBagInTransaction = async (
     actorUserId: userId,
     dedupeKey: `${PICKED_UP_DEDUPE_PREFIX}:${fulfilmentGroupId}`,
     occurredAt,
-  });
-  await logisticsTrackingService.recordEventInTransaction(tx, {
-    subject,
-    code: TrackingEventCode.BAG_TAGGED,
-    source: TrackingEventSource.RIDER,
-    actorUserId: userId,
-    dedupeKey: `${BAG_TAGGED_DEDUPE_PREFIX}:${fulfilmentGroupId}`,
-    occurredAt,
-    note: `Bag sticker ${bagTagCode}`,
   });
   await closeTaskIfFullyCollected(tx, taskId);
   return pickedUpOutcome;
@@ -206,15 +147,10 @@ const collectBagOnce = async (
   scan: CollectScanBody,
 ): Promise<RiderTaskView> => {
   const rider = await requireActiveRider(userId);
-  try {
-    const pickedUpOutcome = await prisma.$transaction((tx) =>
-      collectBagInTransaction(tx, { riderId: rider.id, userId, hubId: rider.hubId }, taskId, scan),
-    );
-    if (pickedUpOutcome) await logisticsTrackingService.announceStageChange(pickedUpOutcome);
-  } catch (error) {
-    if (isUniqueConstraintError(error)) throw bagTagAlreadyUsedError();
-    throw error;
-  }
+  const pickedUpOutcome = await prisma.$transaction((tx) =>
+    collectBagInTransaction(tx, { riderId: rider.id, userId }, taskId, scan),
+  );
+  if (pickedUpOutcome) await logisticsTrackingService.announceStageChange(pickedUpOutcome);
   return requireRiderTaskView(taskId, rider.id);
 };
 

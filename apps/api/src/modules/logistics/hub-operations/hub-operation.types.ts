@@ -5,14 +5,36 @@ import type {
   ShipmentStatus,
 } from "#generated/prisma/enums.js";
 
+import type { OrderToPackView } from "../shipments/shipment.types.js";
+
 export type PickupCheckInView = {
   fulfilmentGroupId: string;
   orderId: string;
   brandName: string;
+  bagTagCode: string;
   pickupStatus: PickupStatus | null;
   expectedUnits: number;
   countedUnits: number;
   hasCountMismatch: boolean;
+};
+
+export type BagLookupView = {
+  fulfilmentGroupId: string;
+  orderId: string;
+  placedAt: string;
+  brandName: string;
+  bagTagCode: string | null;
+  pickupStatus: PickupStatus | null;
+  items: { productName: string; sizeLabel: string; qty: number; refundedQty: number }[];
+  parcel: {
+    shipmentId: string;
+    trackingCode: string;
+    displayTrackingCode: string;
+    status: ShipmentStatus;
+    deliveredAt: string | null;
+  } | null;
+  isWaitingToPack: boolean;
+  orderToPack: OrderToPackView | null;
 };
 
 export type PickupInspectionView = {

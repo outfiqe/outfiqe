@@ -299,9 +299,9 @@ describe("refunds and partners along the way", () => {
     });
     const brand = requireBrand(journey, 0);
     await markBagReady(brand);
-    const { bagTagCode } = await collectBagWithRider(journey, brand);
+    await collectBagWithRider(journey, brand);
 
-    await checkInAndInspectBag(journey, brand, bagTagCode, ONE_UNIT);
+    await checkInAndInspectBag(journey, brand, ONE_UNIT);
     const parcel = await packParcel(journey);
 
     const [refund] = await prisma.orderRefund.findMany({

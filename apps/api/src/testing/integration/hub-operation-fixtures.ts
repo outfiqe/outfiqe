@@ -20,6 +20,7 @@ import {
   createCoveredPickupArea,
   createDeliveryPartnerCoveringLocations,
   type PartnerApiConnection,
+  requireFixtureId,
 } from "./logistics-fixtures.js";
 import { createRefundableOrder } from "./refund-fixtures.js";
 import { testApp } from "./test-app.js";
@@ -30,7 +31,13 @@ const NO_FAILED_UNITS = 0;
 
 type HubOrderLine = { unitPrice: number; qty: number };
 
-type HubPickupFixture = { groupId: string; itemId: string; qty: number; bagTagCode: string };
+type HubPickupFixture = {
+  groupId: string;
+  itemId: string;
+  qty: number;
+  pickupCode: string;
+  bagTagCode: string;
+};
 
 const expectHubStepSucceeded = (response: request.Response, step: string) => {
   if (response.status !== HTTP_STATUS.OK) {
@@ -90,11 +97,13 @@ export const createOrderOnItsWayToHub = async ({
       },
     });
     const bagTag = await createBagTag(hub.id, staff.userId);
-    await prisma.bagTag.update({
-      where: { id: bagTag.id },
-      data: { fulfilmentGroupId: group.id, attachedAt: collectedAt },
+    pickups.push({
+      groupId: group.id,
+      itemId: item.id,
+      qty: item.qty,
+      pickupCode: requireFixtureId(group.pickupCode ?? undefined),
+      bagTagCode: bagTag.code,
     });
-    pickups.push({ groupId: group.id, itemId: item.id, qty: item.qty, bagTagCode: bagTag.code });
   }
 
   return { order, buyer, hub, partner, staff, pickups };
@@ -109,13 +118,13 @@ export const checkInAndPassEveryBag = async ({
   staff: { authHeader: string };
   pickups: HubPickupFixture[];
 }) => {
-  for (const { bagTagCode, qty, groupId, itemId } of pickups) {
+  for (const { pickupCode, bagTagCode, qty, groupId, itemId } of pickups) {
     expectHubStepSucceeded(
       await request(testApp)
         .post(`${HUB_PATH}/check-ins`)
         .set("Authorization", staff.authHeader)
         .set(IDEMPOTENCY_HEADER, `hub-${randomUUID()}`)
-        .send({ hubId: hub.id, code: bagTagCode, countedUnits: qty }),
+        .send({ hubId: hub.id, code: pickupCode, countedUnits: qty, bagTagCode }),
       "Hub check-in",
     );
     expectHubStepSucceeded(

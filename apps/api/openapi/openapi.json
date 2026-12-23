@@ -82645,6 +82645,279 @@
         }
       }
     },
+    "/api/logistics/hub/bags/lookup": {
+      "get": {
+        "operationId": "get-api-logistics-hub-bags-lookup",
+        "summary": "Look up bag",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:logistics:read`, `platform:logistics:manage`.\n- Rate limit: 120 requests per 1 minute.\n\nDefined in `apps/api/src/modules/logistics/hub-operations/hub-operation.routes.ts`.",
+        "tags": [
+          "Logistics hub operations"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hubId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "fulfilmentGroupId": {
+                          "type": "string"
+                        },
+                        "orderId": {
+                          "type": "string"
+                        },
+                        "placedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "brandName": {
+                          "type": "string"
+                        },
+                        "bagTagCode": {
+                          "type": "string"
+                        },
+                        "pickupStatus": {
+                          "type": "string"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "productName": {
+                                "type": "string"
+                              },
+                              "sizeLabel": {
+                                "type": "string"
+                              },
+                              "qty": {
+                                "type": "integer"
+                              },
+                              "refundedQty": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "parcel": {
+                          "type": "object",
+                          "properties": {
+                            "shipmentId": {
+                              "type": "string"
+                            },
+                            "trackingCode": {
+                              "type": "string"
+                            },
+                            "displayTrackingCode": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "deliveredAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        },
+                        "isWaitingToPack": {
+                          "type": "boolean"
+                        },
+                        "orderToPack": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Bag.",
+                  "data": {
+                    "fulfilmentGroupId": "00000000-0000-4000-8000-000000000002",
+                    "orderId": "00000000-0000-4000-8000-000000000003",
+                    "placedAt": "2026-01-15T09:30:00.000Z",
+                    "brandName": "Checkout Brand 7b6598",
+                    "bagTagCode": "91HKPNZE6G",
+                    "pickupStatus": "IN_PARCEL",
+                    "items": [
+                      {
+                        "productName": "Checkout Jacket",
+                        "sizeLabel": "M",
+                        "qty": 1,
+                        "refundedQty": 0
+                      }
+                    ],
+                    "parcel": {
+                      "shipmentId": "00000000-0000-4000-8000-000000000004",
+                      "trackingCode": "OFQ7K2M9QAB",
+                      "displayTrackingCode": "OFQ-7K2M-9QAB",
+                      "status": "DELIVERED",
+                      "deliveredAt": "2026-01-15T09:30:00.000Z"
+                    },
+                    "isWaitingToPack": false,
+                    "orderToPack": null
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CODE_NOT_RECOGNISED": {
+                    "summary": "That isn't a bag sticker or pickup code we know. Check the code and try again.",
+                    "value": {
+                      "success": false,
+                      "message": "That isn't a bag sticker or pickup code we know. Check the code and try again.",
+                      "code": "CODE_NOT_RECOGNISED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "Too many requests. Please try again later.",
+                    "value": {
+                      "success": false,
+                      "message": "Too many requests. Please try again later.",
+                      "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/logistics/hub/check-ins": {
       "post": {
         "operationId": "post-api-logistics-hub-check-ins",
@@ -82691,6 +82964,9 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 500
+                  },
+                  "bagTagCode": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -82702,7 +82978,8 @@
               "example": {
                 "hubId": "00000000-0000-4000-8000-000000000001",
                 "code": "1FFY5VXN3F",
-                "countedUnits": 1
+                "countedUnits": 1,
+                "bagTagCode": "91HKPNZE6G"
               }
             }
           }
@@ -82739,6 +83016,9 @@
                         "brandName": {
                           "type": "string"
                         },
+                        "bagTagCode": {
+                          "type": "string"
+                        },
                         "pickupStatus": {
                           "type": "string"
                         },
@@ -82762,6 +83042,7 @@
                     "fulfilmentGroupId": "00000000-0000-4000-8000-000000000002",
                     "orderId": "00000000-0000-4000-8000-000000000003",
                     "brandName": "Checkout Brand 7b6598",
+                    "bagTagCode": "91HKPNZE6G",
                     "pickupStatus": "AT_HUB",
                     "expectedUnits": 1,
                     "countedUnits": 1,
@@ -82840,10 +83121,10 @@
                 },
                 "examples": {
                   "STICKER_NOT_ON_A_BAG": {
-                    "summary": "This sticker isn't on any bag yet. Check you're scanning the sticker on the bag, or use its pickup code.",
+                    "summary": "This sticker isn't on any bag yet. Scan the pickup code on the bag first, then this sticker.",
                     "value": {
                       "success": false,
-                      "message": "This sticker isn't on any bag yet. Check you're scanning the sticker on the bag, or use its pickup code.",
+                      "message": "This sticker isn't on any bag yet. Scan the pickup code on the bag first, then this sticker.",
                       "code": "STICKER_NOT_ON_A_BAG"
                     }
                   }
@@ -83264,6 +83545,9 @@
                                     "brandName": {
                                       "type": "string"
                                     },
+                                    "bagTagCode": {
+                                      "type": "string"
+                                    },
                                     "isInspected": {
                                       "type": "boolean"
                                     },
@@ -83326,6 +83610,7 @@
                           {
                             "fulfilmentGroupId": "00000000-0000-4000-8000-000000000003",
                             "brandName": "Checkout Brand bf0700",
+                            "bagTagCode": "91HKPNZE6G",
                             "isInspected": true,
                             "items": [
                               {
@@ -87804,9 +88089,6 @@
                   "pickupCode": {
                     "type": "string"
                   },
-                  "bagTagCode": {
-                    "type": "string"
-                  },
                   "scannedAt": {
                     "type": "string",
                     "format": "date-time",
@@ -87815,13 +88097,11 @@
                 },
                 "required": [
                   "pickupCode",
-                  "bagTagCode",
                   "scannedAt"
                 ]
               },
               "example": {
                 "pickupCode": "290P9WS3",
-                "bagTagCode": "91HKPNZE6G",
                 "scannedAt": "2026-01-15T09:30:00.000Z"
               }
             }
@@ -87969,7 +88249,7 @@
                         "orderId": "00000000-0000-4000-8000-000000000007",
                         "itemCount": 0,
                         "isCollected": true,
-                        "bagTagCode": "91HKPNZE6G"
+                        "bagTagCode": null
                       }
                     ]
                   }
@@ -88059,26 +88339,6 @@
                       "success": false,
                       "message": "This pickup code isn't part of this visit.",
                       "code": "PICKUP_NOT_ON_TASK"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "BAG_TAG_ALREADY_USED": {
-                    "summary": "This sticker is already on another bag. Use a new sticker.",
-                    "value": {
-                      "success": false,
-                      "message": "This sticker is already on another bag. Use a new sticker.",
-                      "code": "BAG_TAG_ALREADY_USED"
                     }
                   }
                 }

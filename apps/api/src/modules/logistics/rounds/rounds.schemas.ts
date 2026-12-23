@@ -1,12 +1,9 @@
-import {
-  BAG_TAG_CODE_LENGTH,
-  isCrockfordCode,
-  normalizeTypedCode,
-  PICKUP_CODE_LENGTH,
-} from "@outfiqe/utils";
+import { PICKUP_CODE_LENGTH } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { RiderTaskStatus } from "#generated/prisma/enums.js";
+
+import { typedCodeSchema } from "../logistics.schemas.js";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
@@ -16,12 +13,6 @@ const MIN_REASON_LENGTH = 3;
 const MAX_REASON_LENGTH = 200;
 
 const hasNoDuplicates = (values: readonly string[]) => new Set(values).size === values.length;
-
-const typedCodeSchema = (expectedLength: number, message: string) =>
-  z
-    .string()
-    .transform(normalizeTypedCode)
-    .refine((code) => isCrockfordCode(code, expectedLength), message);
 
 const isoDateSchema = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 
@@ -70,7 +61,6 @@ export const riderTaskIdParamSchema = z.object({ taskId: z.uuid() });
 
 export const collectScanSchema = z.object({
   pickupCode: typedCodeSchema(PICKUP_CODE_LENGTH, "That isn't a valid pickup code."),
-  bagTagCode: typedCodeSchema(BAG_TAG_CODE_LENGTH, "That isn't a valid bag sticker code."),
   scannedAt: isoDateSchema,
 });
 

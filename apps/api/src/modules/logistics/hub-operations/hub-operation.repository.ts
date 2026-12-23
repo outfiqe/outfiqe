@@ -23,11 +23,37 @@ const pickupForCheckIn = {
   hubId: true,
   pickupStatus: true,
   brand: { select: { name: true } },
+  bagTag: { select: { code: true } },
   items: { select: { qty: true, refundedQty: true } },
 } satisfies Prisma.OrderFulfilmentGroupSelect;
 
 export type PickupForCheckIn = Prisma.OrderFulfilmentGroupGetPayload<{
   select: typeof pickupForCheckIn;
+}>;
+
+const bagForLookup = {
+  id: true,
+  orderId: true,
+  hubId: true,
+  pickupStatus: true,
+  shipmentId: true,
+  order: { select: { createdAt: true } },
+  brand: { select: { name: true } },
+  bagTag: { select: { code: true } },
+  items: {
+    orderBy: { createdAt: "asc" },
+    select: {
+      qty: true,
+      refundedQty: true,
+      product: { select: { name: true } },
+      size: { select: { label: true } },
+    },
+  },
+  shipment: { select: { id: true, trackingCode: true, status: true, deliveredAt: true } },
+} satisfies Prisma.OrderFulfilmentGroupSelect;
+
+export type BagForLookup = Prisma.OrderFulfilmentGroupGetPayload<{
+  select: typeof bagForLookup;
 }>;
 
 const orderForPacking = {
@@ -58,20 +84,16 @@ const orderForPacking = {
 export type OrderForPacking = Prisma.OrderGetPayload<{ select: typeof orderForPacking }>;
 
 export const logisticsHubOperationRepository = {
-  async findBagTagForCheckIn(
-    bagTagCode: string,
-  ): Promise<{ fulfilmentGroup: PickupForCheckIn | null } | null> {
-    return prisma.bagTag.findUnique({
-      where: { code: bagTagCode },
-      select: { fulfilmentGroup: { select: pickupForCheckIn } },
-    });
+  async findPickupForCheckIn(
+    where: Prisma.OrderFulfilmentGroupWhereUniqueInput,
+  ): Promise<PickupForCheckIn | null> {
+    return prisma.orderFulfilmentGroup.findUnique({ where, select: pickupForCheckIn });
   },
 
-  async findPickupByPickupCode(pickupCode: string): Promise<PickupForCheckIn | null> {
-    return prisma.orderFulfilmentGroup.findUnique({
-      where: { pickupCode },
-      select: pickupForCheckIn,
-    });
+  async findBagForLookup(
+    where: Prisma.OrderFulfilmentGroupWhereUniqueInput,
+  ): Promise<BagForLookup | null> {
+    return prisma.orderFulfilmentGroup.findUnique({ where, select: bagForLookup });
   },
 
   async findPickupForInspection(groupId: string) {

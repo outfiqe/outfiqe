@@ -7,7 +7,6 @@ import { RiderEmploymentType } from "#generated/prisma/enums.js";
 
 import { createAdminSessionWithPlatformPermissions } from "./auth-helpers.js";
 import {
-  createBagTag,
   createHub,
   createReadyPickupsAtLocation,
   createRiderSession,
@@ -46,16 +45,14 @@ export const collectBags = async (
   visit: Awaited<ReturnType<typeof setUpRiderVisit>>,
   bagCount: number,
 ) => {
-  const { staff, hub, rider, groups, taskId } = visit;
+  const { rider, groups, taskId } = visit;
   for (const group of groups.slice(0, bagCount)) {
-    const bagTag = await createBagTag(hub.id, staff.userId);
     await request(testApp)
       .post(`${RIDER_TASKS_PATH}/${taskId}/collect-scans`)
       .set("Authorization", rider.authHeader)
       .set(IDEMPOTENCY_HEADER, `scan-${randomUUID()}`)
       .send({
         pickupCode: requireFixtureId(group.pickupCode ?? undefined),
-        bagTagCode: bagTag.code,
         scannedAt: new Date().toISOString(),
       });
   }

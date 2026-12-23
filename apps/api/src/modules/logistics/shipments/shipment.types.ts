@@ -72,6 +72,7 @@ export type OrderToPackView = {
   pickupsAtHub: {
     fulfilmentGroupId: string;
     brandName: string;
+    bagTagCode: string | null;
     isInspected: boolean;
     items: {
       orderItemId: string;

@@ -7,6 +7,7 @@ import { readRequiredIdempotencyKey } from "#middlewares/require-idempotency-key
 import { validated } from "#middlewares/validate.js";
 
 import type {
+  BagLookupQuery,
   CheckInPickupBody,
   FulfilmentGroupIdParam,
   HandOverParcelBody,
@@ -28,6 +29,11 @@ export const logisticsHubOperationController = {
       readRequiredIdempotencyKey(req),
     );
     sendSuccess(res, checkIn, "Bag checked in.");
+  },
+
+  async lookUpBag(_req: Request, res: Response) {
+    const bag = await logisticsHubOperationService.lookUpBag(validated.query<BagLookupQuery>(res));
+    sendSuccess(res, bag, "Bag.");
   },
 
   async recordInspection(_req: Request, res: Response) {
