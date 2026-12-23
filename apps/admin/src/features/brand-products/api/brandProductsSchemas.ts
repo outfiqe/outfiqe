@@ -1,3 +1,4 @@
+import { type FitRange, THRIFT_CONDITION_VALUES, type ThriftCondition } from "@outfiqe/utils";
 import { z } from "zod";
 
 import type { DisclosureFieldName } from "../constants/brandProducts.constants";
@@ -8,10 +9,18 @@ export const PRODUCT_STATUS = {
   REJECTED: "REJECTED",
 } as const;
 
+const fitRangeSchema = z.object({
+  minHeightCm: z.number(),
+  maxHeightCm: z.number(),
+  minWeightKg: z.number(),
+  maxWeightKg: z.number(),
+});
+
 const brandProductSizeSchema = z.object({
   id: z.string(),
   label: z.string(),
   stock: z.number(),
+  fitRange: fitRangeSchema.nullable().default(null),
 });
 export type BrandProductSize = z.infer<typeof brandProductSizeSchema>;
 
@@ -44,6 +53,12 @@ export const brandProductSchema = z.object({
   isSoldOut: z.boolean(),
   status: z.enum(PRODUCT_STATUS),
   sizes: z.array(brandProductSizeSchema),
+  type: z.string(),
+  categorySlugs: z.array(z.string()),
+  isStretchable: z.boolean().nullable(),
+  isThrift: z.boolean(),
+  thriftConditionRating: z.enum(THRIFT_CONDITION_VALUES).nullable(),
+  thriftConditionNotes: z.string().nullable(),
   description: z.string().nullish(),
   material: z.string().nullish(),
   countryOfOrigin: z.string().nullish(),
@@ -65,9 +80,24 @@ export type StockAdjustment = { sizeId: string; delta: number };
 
 export type ProductImage = { url: string; assetId: string | null };
 
+export type ProductSizeInput = {
+  standardLabelId: string;
+  stock: number;
+  fitRange?: FitRange;
+};
+
 export type ProductUpdateInput = Partial<{
   name: string;
   price: number;
+  type: string;
+  categories: string[];
+  lowStock: boolean;
+  sizeStandardId: string;
+  sizes: ProductSizeInput[];
+  isStretchable: boolean | null;
+  isThrift: boolean;
+  thriftConditionRating: ThriftCondition;
+  thriftConditionNotes: string;
   description: string;
   material: string;
   countryOfOrigin: string;
@@ -78,10 +108,16 @@ export type ProductUpdateInput = Partial<{
   imageAssetIds: (string | null)[];
 }>;
 
+export type SizeChartInput = {
+  isStretchable: boolean | null;
+  sizes: { sizeId: string; fitRange: FitRange | null }[];
+};
+
 export const assignableProductTypeSchema = z.object({
   id: z.string(),
   slug: z.string(),
   label: z.string(),
+  supportsFitRanges: z.boolean(),
 });
 export type AssignableProductType = z.infer<typeof assignableProductTypeSchema>;
 
@@ -102,7 +138,12 @@ export type ProductCreateInput = {
   type: string;
   categories: string[];
   sizeStandardId: string;
-  sizes: { standardLabelId: string; stock: number }[];
+  sizes: ProductSizeInput[];
+  lowStock?: boolean;
+  isStretchable?: boolean;
+  isThrift?: boolean;
+  thriftConditionRating?: ThriftCondition;
+  thriftConditionNotes?: string;
   imageUrls?: string[];
   imageAssetIds?: (string | null)[];
 } & Partial<Record<DisclosureFieldName, string>>;

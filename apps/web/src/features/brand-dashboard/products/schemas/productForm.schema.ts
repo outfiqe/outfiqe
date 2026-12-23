@@ -1,10 +1,10 @@
-import type { FitRange } from "@outfiqe/utils";
+import { type FitRange, toFitRange } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { thriftConditionSchema } from "@/features/products/api/productSchemas";
 
 import { productDisclosureFormShape } from "./productDisclosure.schema";
-import { fitRangeDraftSchema, toFitRange } from "./sizeChart.schema";
+import { fitRangeDraftSchema } from "./sizeChart.schema";
 
 const NAME_MIN = 2;
 const NAME_MAX = 150;

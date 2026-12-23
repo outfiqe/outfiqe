@@ -576,3 +576,106 @@ describe("brand staff price changes the owner is told about", () => {
     );
   });
 });
+
+describe("changing a product's type", () => {
+  const CURRENT_TYPE_SLUG = "tops";
+  const NEXT_TYPE_SLUG = "bottoms";
+  const NEW_SIZE_STOCK = 7;
+
+  const setUpTypeChange = async (brandId: string) => {
+    const product = await createApprovedProduct(brandId);
+    await ensureProductType(NEXT_TYPE_SLUG);
+    const { sizeStandardId, standardLabelId } = await createSizeStandard(brandId);
+    return {
+      product,
+      typeChange: {
+        type: NEXT_TYPE_SLUG,
+        sizeStandardId,
+        sizes: [{ standardLabelId, stock: NEW_SIZE_STOCK }],
+      },
+    };
+  };
+
+  const findSavedProduct = (productId: string) =>
+    prisma.product.findUniqueOrThrow({
+      where: { id: productId },
+      select: { productType: { select: { slug: true } }, sizes: { select: { stock: true } } },
+    });
+
+  it("refuses a staff member who may edit products but not manage stock", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [BrandPermission.PRODUCTS_EDIT]);
+    const { product, typeChange } = await setUpTypeChange(workspace.brand.id);
+
+    const response = await inWorkspace(
+      workspace,
+      "patch",
+      `/api/products/${product.id}`,
+      staff.id,
+    ).send({ ...typeChange, name: "Renamed Kurta" });
+
+    expect(response.status).toBe(FORBIDDEN_STATUS);
+    expect(response.body.code).toBe(PERMISSION_DENIED_CODE);
+    const saved = await prisma.product.findUniqueOrThrow({ where: { id: product.id } });
+    expect(saved.name).toBe("Workspace Kurta");
+    expect(await findSavedProduct(product.id)).toEqual({
+      productType: { slug: CURRENT_TYPE_SLUG },
+      sizes: [],
+    });
+  });
+
+  it("still lets that staff member save an edit that repeats the current type", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [BrandPermission.PRODUCTS_EDIT]);
+    const product = await createApprovedProduct(workspace.brand.id);
+
+    const response = await inWorkspace(
+      workspace,
+      "patch",
+      `/api/products/${product.id}`,
+      staff.id,
+    ).send({ type: CURRENT_TYPE_SLUG, name: "Renamed Kurta" });
+
+    expect(response.status).toBe(OK_STATUS);
+  });
+
+  it("allows a staff member who may edit products and manage stock", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const staff = await addStaffMember(workspace, [
+      BrandPermission.PRODUCTS_EDIT,
+      BrandPermission.STOCK_MANAGE,
+    ]);
+    const { product, typeChange } = await setUpTypeChange(workspace.brand.id);
+
+    const response = await inWorkspace(
+      workspace,
+      "patch",
+      `/api/products/${product.id}`,
+      staff.id,
+    ).send(typeChange);
+
+    expect(response.status).toBe(OK_STATUS);
+    expect(await findSavedProduct(product.id)).toEqual({
+      productType: { slug: NEXT_TYPE_SLUG },
+      sizes: [{ stock: NEW_SIZE_STOCK }],
+    });
+  });
+
+  it("allows the brand owner", async () => {
+    const workspace = await setUpBrandWorkspace();
+    const { product, typeChange } = await setUpTypeChange(workspace.brand.id);
+
+    const response = await inWorkspace(
+      workspace,
+      "patch",
+      `/api/products/${product.id}`,
+      workspace.owner.id,
+      UserRole.BRAND_OWNER,
+    ).send(typeChange);
+
+    expect(response.status).toBe(OK_STATUS);
+    expect(await findSavedProduct(product.id)).toMatchObject({
+      productType: { slug: NEXT_TYPE_SLUG },
+    });
+  });
+});

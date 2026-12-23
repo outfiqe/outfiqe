@@ -1,3 +1,4 @@
+import { buildBrandProductResponse } from "@test/brandProductMocks";
 import {
   API_BASE,
   mockBrandWorkspace,
@@ -27,19 +28,8 @@ const buildDiscount = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const buildProduct = (overrides: Record<string, unknown> = {}) => ({
-  id: "p-1",
-  name: "Linen shirt",
-  price: 2500,
-  effectivePrice: 2500,
-  imageUrl: null,
-  imageUrls: [],
-  lowStock: false,
-  isSoldOut: false,
-  status: "APPROVED",
-  sizes: [],
-  ...overrides,
-});
+const buildProduct = (overrides: Record<string, unknown> = {}) =>
+  buildBrandProductResponse({ imageUrl: null, imageUrls: [], sizes: [], ...overrides });
 
 const serveProducts = (products: unknown[], nextCursor: string | null = null) =>
   mswServer.use(http.get(PRODUCTS_URL, () => respondWithData({ products, nextCursor })));

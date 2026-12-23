@@ -1,7 +1,14 @@
-export const FIT_HEIGHT_CM_MIN = 50;
-export const FIT_HEIGHT_CM_MAX = 230;
-export const FIT_WEIGHT_KG_MIN = 10;
-export const FIT_WEIGHT_KG_MAX = 200;
+import {
+  FIT_HEIGHT_CM_MAX,
+  FIT_HEIGHT_CM_MIN,
+  FIT_WEIGHT_KG_MAX,
+  FIT_WEIGHT_KG_MIN,
+  type FitRange,
+} from "./fitBounds";
+
+export * from "./fitBounds";
+export * from "./fitRangeDraft";
+export * from "./sizeChartWarnings";
 
 export const HEIGHT_STEP_CM = 5;
 export const WEIGHT_STEP_KG = 5;
@@ -30,13 +37,6 @@ export const FIT_ALTERNATIVE_REASON = {
 
 export type FitAlternativeReason =
   (typeof FIT_ALTERNATIVE_REASON)[keyof typeof FIT_ALTERNATIVE_REASON];
-
-export type FitRange = {
-  minHeightCm: number;
-  maxHeightCm: number;
-  minWeightKg: number;
-  maxWeightKg: number;
-};
 
 export type FitMeasurements = {
   heightCm: number;

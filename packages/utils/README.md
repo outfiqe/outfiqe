@@ -101,7 +101,10 @@ to any one app.
   result on the "Find what fits me" page, and the web product page runs it in the browser for the
   "Find my size" modal, so both always agree and the modal answers without a request. Also the
   measurement bounds (`FIT_HEIGHT_CM_MIN`/`MAX`, `FIT_WEIGHT_KG_MIN`/`MAX`) that both sides
-  validate against, and the `FitRange`/`FitRecommendation` types.
+  validate against, and the `FitRange`/`FitRecommendation` types. It also holds the size chart
+  editing rules the web dashboard and the brand workspace share: parsing a typed range and naming
+  what is wrong with it (`findFitRangeDraftProblem`), and warning about gaps or overlaps between
+  neighbouring sizes (`findSizeChartWarnings`).
 - `policy-documents/` — the page path of each published platform document (`buildPolicyDocumentPath`)
   and which documents a new account accepts, shared by `apps/web` and `apps/admin`.
 - `policy-markup/` — `parsePolicyMarkup`, the one reading of a document body (`every app only ever imports from`@outfiqe/utils`.

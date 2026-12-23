@@ -1,4 +1,10 @@
 import {
+  buildBrandProductResponse,
+  CATEGORIES_URL,
+  PRODUCT_TYPES_URL,
+  serveProductOptions,
+} from "@test/brandProductMocks";
+import {
   API_BASE,
   mockBrandWorkspace,
   respondWithData,
@@ -21,46 +27,33 @@ vi.mock("@/lib/uploadsApi", () => ({
 
 const PRODUCTS_URL = `${API_BASE}/products/mine`;
 const CREATE_URL = `${API_BASE}/products`;
-const TYPES_URL = `${API_BASE}/product-types/assignable`;
-const CATEGORIES_URL = `${API_BASE}/categories`;
-const STANDARDS_URL = `${API_BASE}/size-standards`;
 const CREATOR = ["products:view", "products:create"];
 
-const sizeStandard = {
-  id: "ss-1",
-  name: "Tops",
-  labels: [
-    { id: "l-s", label: "S" },
-    { id: "l-m", label: "M" },
-  ],
+const serveFormOptions = (options: { standards?: unknown[] } = {}) => {
+  serveProductOptions(options);
+  mswServer.use(http.get(PRODUCTS_URL, () => respondWithData({ products: [], nextCursor: null })));
 };
 
-const serveFormOptions = ({ standards = [sizeStandard] }: { standards?: unknown[] } = {}) =>
-  mswServer.use(
-    http.get(PRODUCTS_URL, () => respondWithData({ products: [], nextCursor: null })),
-    http.get(TYPES_URL, () =>
-      respondWithData([{ id: "t-1", slug: "shirt", label: "Shirt", supportsFitRanges: true }]),
-    ),
-    http.get(CATEGORIES_URL, () =>
-      respondWithData([
-        { id: "c-1", slug: "men", name: "Men", imageUrl: null, productCount: 3 },
-        { id: "c-2", slug: "summer", name: "Summer", imageUrl: null, productCount: 1 },
-      ]),
-    ),
-    http.get(STANDARDS_URL, () => respondWithData(standards)),
-  );
+const createdProduct = buildBrandProductResponse({ id: "p-9", status: "PENDING", sizes: [] });
 
-const createdProduct = {
-  id: "p-9",
-  name: "Linen shirt",
-  price: 2500,
-  effectivePrice: 2500,
-  imageUrl: null,
-  imageUrls: [],
-  lowStock: false,
-  isSoldOut: false,
-  status: "PENDING",
-  sizes: [],
+const recordCreations = () => {
+  const created: unknown[] = [];
+  mswServer.use(
+    http.post(CREATE_URL, async ({ request }) => {
+      created.push(await request.json());
+      return respondWithData(createdProduct, 201);
+    }),
+  );
+  return created;
+};
+
+const fillFitRange = async (size: string, [shortest, tallest, lightest, heaviest]: string[]) => {
+  const typeInto = async (label: string, text = "") =>
+    userEvent.type(screen.getByLabelText(`${label} for size ${size}`), text);
+  await typeInto("Shortest height (cm)", shortest);
+  await typeInto("Tallest height (cm)", tallest);
+  await typeInto("Lightest weight (kg)", lightest);
+  await typeInto("Heaviest weight (kg)", heaviest);
 };
 
 const openNewProductForm = async () => {
@@ -200,7 +193,7 @@ describe("New product", () => {
   it("shows a loading state and then an error when the options fail", async () => {
     mockBrandWorkspace({ permissionKeys: CREATOR });
     serveFormOptions();
-    mswServer.use(http.get(TYPES_URL, () => delay("infinite")));
+    mswServer.use(http.get(PRODUCT_TYPES_URL, () => delay("infinite")));
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     await userEvent.click(await screen.findByRole("button", { name: "New product" }));
@@ -258,5 +251,128 @@ describe("New product", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add product" }));
 
     expect(await screen.findByText("Your role doesn't allow you to do this.")).toBeInTheDocument();
+  });
+
+  it("asks for the condition of a secondhand piece and sends it with the low stock mark", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR });
+    serveFormOptions();
+    const created = recordCreations();
+    await openNewProductForm();
+    await fillRequiredFields();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Mark as low stock" }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "This is a secondhand / thrifted piece" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    expect(await screen.findByText("Choose a condition", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("Describe the condition in at least 3 characters")).toBeInTheDocument();
+    expect(created).toEqual([]);
+
+    await userEvent.selectOptions(screen.getByLabelText("Condition"), "GOOD");
+    await userEvent.type(screen.getByLabelText("Condition notes"), "Small mark on the cuff");
+    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+
+    await waitFor(() =>
+      expect(created).toEqual([
+        expect.objectContaining({
+          lowStock: true,
+          isThrift: true,
+          thriftConditionRating: "GOOD",
+          thriftConditionNotes: "Small mark on the cuff",
+        }),
+      ]),
+    );
+  });
+
+  it("checks fit ranges, warns about gaps and sends the chart with the fabric stretch", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR });
+    serveFormOptions();
+    const created = recordCreations();
+    await openNewProductForm();
+    await fillRequiredFields();
+
+    await userEvent.type(screen.getByLabelText("Shortest height (cm) for size S"), "150");
+    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    expect(
+      await screen.findByText("Fill in all four numbers, or leave them all empty."),
+    ).toBeInTheDocument();
+    expect(created).toEqual([]);
+
+    await userEvent.clear(screen.getByLabelText("Shortest height (cm) for size S"));
+    await fillFitRange("S", ["150", "160", "45", "55"]);
+    await fillFitRange("M", ["170", "180", "56", "65"]);
+    expect(screen.getByText(/Nobody between 161 and 169 cm/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: /^Stretchable/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+
+    await waitFor(() =>
+      expect(created).toEqual([
+        expect.objectContaining({
+          isStretchable: true,
+          sizes: [
+            {
+              standardLabelId: "l-s",
+              stock: 0,
+              fitRange: { minHeightCm: 150, maxHeightCm: 160, minWeightKg: 45, maxWeightKg: 55 },
+            },
+            {
+              standardLabelId: "l-m",
+              stock: 0,
+              fitRange: { minHeightCm: 170, maxHeightCm: 180, minWeightKg: 56, maxWeightKg: 65 },
+            },
+          ],
+        }),
+      ]),
+    );
+  });
+
+  it("drops fit data when the type changes to one without size charts", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR });
+    serveFormOptions();
+    const created = recordCreations();
+    await openNewProductForm();
+    await fillRequiredFields();
+    await fillFitRange("S", ["150", "160", "45", "55"]);
+    await userEvent.click(screen.getByRole("radio", { name: /^Stretchable/ }));
+
+    await userEvent.selectOptions(screen.getByLabelText("Product type"), "bag");
+    expect(screen.queryByRole("radio", { name: /^Stretchable/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Shortest height (cm) for size S")).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Product type"), "shirt");
+    expect(screen.getByLabelText("Shortest height (cm) for size S")).toHaveValue("");
+    expect(screen.getByRole("radio", { name: /^Stretchable/ })).not.toBeChecked();
+    await userEvent.selectOptions(screen.getByLabelText("Product type"), "bag");
+    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(created[0]).not.toHaveProperty("isStretchable");
+    expect(created[0]).toMatchObject({
+      sizes: [
+        { standardLabelId: "l-s", stock: 0 },
+        { standardLabelId: "l-m", stock: 0 },
+      ],
+    });
+  });
+
+  it("marks the empty required details when the server asks for them", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR });
+    serveFormOptions();
+    const message = "Add the material and the country of origin of this product.";
+    mswServer.use(
+      http.post(CREATE_URL, () => respondWithError("PRODUCT_DETAILS_REQUIRED", message, 422)),
+    );
+    await openNewProductForm();
+    await fillRequiredFields();
+    await userEvent.type(screen.getByLabelText("Material"), "Linen");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Country of origin")).toHaveAttribute("aria-invalid", "true"),
+    );
+    expect(screen.getByLabelText("Country of origin")).toHaveFocus();
+    expect(screen.getByLabelText("Material")).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getAllByText(message)).toHaveLength(2);
   });
 });

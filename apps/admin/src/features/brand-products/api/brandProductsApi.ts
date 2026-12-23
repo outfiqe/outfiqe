@@ -13,6 +13,7 @@ import {
   productCategoryListSchema,
   type ProductCreateInput,
   type ProductUpdateInput,
+  type SizeChartInput,
   type StockAdjustment,
 } from "./brandProductsSchemas";
 
@@ -42,6 +43,15 @@ export const brandProductsApi = {
   async update(productId: string, input: ProductUpdateInput): Promise<BrandProduct> {
     const res = await apiClient.patch<BrandProduct>(`/products/${productId}`, input);
     return brandProductSchema.parse(res.data);
+  },
+
+  async updateSizeChart(productId: string, sizeChart: SizeChartInput): Promise<BrandProduct> {
+    const res = await apiClient.put<BrandProduct>(`/products/${productId}/size-chart`, sizeChart);
+    return brandProductSchema.parse(res.data);
+  },
+
+  async remove(productId: string): Promise<void> {
+    await apiClient.del(`/products/${productId}`);
   },
 
   async adjustStock(
