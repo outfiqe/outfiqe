@@ -26,7 +26,7 @@ export const BrandOverviewDetails = ({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <MetricSection
           title="Best sellers"
           description={`What sold most in the last ${kpis.periodDays} days.`}

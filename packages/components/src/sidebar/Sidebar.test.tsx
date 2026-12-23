@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Sidebar, type SidebarProps } from "./Sidebar";
+import { SidebarSkeleton } from "./SidebarSkeleton";
 
 const SECTIONS: SidebarProps["sections"] = [
   { id: "main", items: [{ id: "products", href: "/products", label: "Products" }] },
@@ -60,5 +61,25 @@ describe("Sidebar", () => {
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Products" })).toBeInTheDocument();
+  });
+
+  it("sticks to the page by default", () => {
+    renderSidebar();
+
+    expect(screen.getByRole("navigation", { name: "Test sidebar" })).toHaveClass("sticky");
+  });
+
+  it("fills its container instead of sticking when asked to", () => {
+    renderSidebar({ fillContainer: true });
+
+    const navigation = screen.getByRole("navigation", { name: "Test sidebar" });
+    expect(navigation).toHaveClass("h-full");
+    expect(navigation).not.toHaveClass("sticky");
+  });
+
+  it("lets the loading skeleton fill its container too", () => {
+    render(<SidebarSkeleton ariaLabel="Loading sidebar" fillContainer />);
+
+    expect(screen.getByRole("navigation", { name: "Loading sidebar" })).toHaveClass("h-full");
   });
 });

@@ -114,7 +114,7 @@ export const InviteSection = ({
             control={form.control}
             name="email"
             render={({ field }) => (
-              <FormItem className="mt-0 w-64 space-y-1.5">
+              <FormItem className="mt-0 w-64 space-y-1.5 max-sm:w-full">
                 <FormLabel className="text-xs font-normal text-muted-foreground">Email</FormLabel>
                 <FormControl>
                   <Input type="email" {...field} />
@@ -127,7 +127,7 @@ export const InviteSection = ({
             control={form.control}
             name="roleId"
             render={({ field }) => (
-              <FormItem className="mt-0 w-40 space-y-1.5">
+              <FormItem className="mt-0 w-40 space-y-1.5 max-sm:w-full">
                 <FormLabel className="text-xs font-normal text-muted-foreground">Role</FormLabel>
                 <FormControl>
                   <Select {...field}>
@@ -174,9 +174,9 @@ export const InviteSection = ({
             key={pendingInvite.id}
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
           >
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-display text-sm font-bold text-foreground">
+            <div className="max-sm:min-w-0">
+              <div className="flex items-center gap-2 max-sm:flex-wrap">
+                <h4 className="break-all font-display text-sm font-bold text-foreground">
                   {pendingInvite.email}
                 </h4>
                 <Badge tone={STATUS_TONE[pendingInvite.status]} showDot={false}>

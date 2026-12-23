@@ -7,6 +7,7 @@ import { PanelToggleIcon } from "./PanelToggleIcon";
 import { SidebarSection } from "./SidebarSection";
 import {
   cardClass,
+  fillRailClass,
   footerListClass,
   railClass,
   sectionsScrollClass,
@@ -25,6 +26,7 @@ export type SidebarProps = {
   readonly header?: ReactNode;
   readonly toolbar?: ReactNode;
   readonly footer?: ReactNode;
+  readonly fillContainer?: boolean;
 };
 
 export const Sidebar = ({
@@ -37,12 +39,16 @@ export const Sidebar = ({
   header,
   toolbar,
   footer,
+  fillContainer = false,
 }: SidebarProps): ReactElement => {
   const expandedGroups = useExpandedGroups(sections, navigation.pathname, navigation.isActive);
   const hasTopRow = Boolean(header) || Boolean(onToggleCollapse);
 
   return (
-    <nav aria-label={ariaLabel} className={cx(railClass, className)}>
+    <nav
+      aria-label={ariaLabel}
+      className={cx(fillContainer ? fillRailClass : railClass, className)}
+    >
       {hasTopRow && (
         <div className={cx(cardClass, "flex shrink-0 flex-col gap-3", collapsed && "items-center")}>
           <div

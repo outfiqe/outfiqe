@@ -13,9 +13,10 @@ const SIZES = {
 type LogoProps = {
   size?: keyof typeof SIZES;
   className?: string;
+  hideWordmarkOnPhones?: boolean;
 };
 
-export const Logo = ({ size = "md", className }: LogoProps) => {
+export const Logo = ({ size = "md", className, hideWordmarkOnPhones = false }: LogoProps) => {
   const styles = SIZES[size];
   const homeHref = isOnTenantHost() ? window.location.origin : WEB_URL;
 
@@ -29,7 +30,7 @@ export const Logo = ({ size = "md", className }: LogoProps) => {
       )}
     >
       <LogoMark className={cn(styles.mark, "shrink-0")} />
-      <LogoWordmark className={styles.text} />
+      <LogoWordmark className={cn(styles.text, hideWordmarkOnPhones && "max-sm:hidden")} />
     </a>
   );
 };

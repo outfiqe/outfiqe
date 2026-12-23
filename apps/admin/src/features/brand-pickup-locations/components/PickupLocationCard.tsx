@@ -34,7 +34,7 @@ export const PickupLocationCard = ({ pickupLocation }: { pickupLocation: PickupL
   const failedAction = [makeDefault, removeLocation].find(({ isError }) => isError);
 
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
+    <li className="break-words rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold text-foreground">{label}</h2>
         {isDefault && (

@@ -61,12 +61,12 @@ export const ReportUnavailableModal = ({
           const selectId = `unavailable-qty-${item.id}`;
           return (
             <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
-              <label htmlFor={selectId} className="text-foreground">
+              <label htmlFor={selectId} className="min-w-0 break-words text-foreground">
                 {item.productName} · {item.sizeLabel}
               </label>
               <Select
                 id={selectId}
-                className="w-32"
+                className="w-32 shrink-0"
                 value={missingUnitsByItemId[item.id] ?? NOTHING_MISSING}
                 onChange={(event) =>
                   setMissingUnitsByItemId((current) => ({

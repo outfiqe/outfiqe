@@ -22,7 +22,7 @@ const PayoutRow = ({ payout }: { payout: BrandPayout }) => {
   const { productName, status, createdAt, platformFundedDiscountApplied } = payout;
 
   return (
-    <li className="space-y-1 rounded-xl border border-border bg-card p-4">
+    <li className="space-y-1 break-words rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-foreground">{productName}</h3>
         <Badge tone={PAYOUT_STATUS_TONE[status]} showDot={false}>
@@ -53,7 +53,7 @@ const EarningsSummary = () => {
       className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
     >
       {EARNINGS_SUMMARY_TILES.map(({ key, label }) => (
-        <div key={key} className="rounded-xl border border-border bg-card p-4">
+        <div key={key} className="min-w-0 break-words rounded-xl border border-border bg-card p-4">
           <dt className="text-xs text-muted-foreground">{label}</dt>
           <dd className="mt-1 font-display text-xl font-bold text-foreground">
             {data ? formatRupees(data[key]) : <Skeleton className="h-6 w-20" />}

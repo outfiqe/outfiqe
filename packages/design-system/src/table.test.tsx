@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Table, type TableColumn } from "./table";
+import { stubMatchMedia } from "./testing/setup";
 
 type Row = { id: string; name: string; amount: number };
 
@@ -131,5 +132,151 @@ describe("Table", () => {
 
     expect(screen.getByText("Beta").closest("tr")).toHaveClass("is-picked");
     expect(screen.getByText("Alpha").closest("tr")).not.toHaveClass("is-picked");
+  });
+});
+
+const cardColumns: TableColumn<Row>[] = [
+  ...columns,
+  {
+    key: "actions",
+    header: "Actions",
+    cardRole: "actions",
+    render: (row) => <button type="button">Edit {row.name}</button>,
+  },
+];
+
+describe("Table stacked cards", () => {
+  afterEach(() => stubMatchMedia(false));
+
+  it("stays a table below sm unless asked to stack", () => {
+    stubMatchMedia(true);
+
+    render(<Table columns={columns} rows={rows} rowKey={(row) => row.id} />);
+
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("stays a table from sm up even when asked to stack", () => {
+    stubMatchMedia(false);
+
+    render(<Table columns={columns} rows={rows} rowKey={(row) => row.id} stackOnMobile />);
+
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("shows one labelled card per row with each value exposed once", () => {
+    stubMatchMedia(true);
+
+    render(
+      <Table
+        columns={cardColumns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        caption="Totals by name"
+        stackOnMobile
+      />,
+    );
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Totals by name" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getAllByText("Alpha")).toHaveLength(1);
+    expect(screen.getAllByText("Amount")).toHaveLength(2);
+    expect(screen.queryByText("Name")).not.toBeInTheDocument();
+    expect(screen.queryByText("Actions")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Beta" })).toBeInTheDocument();
+  });
+
+  it("uses the column marked as title instead of the first one", () => {
+    stubMatchMedia(true);
+
+    render(
+      <Table
+        columns={columns.map((column) =>
+          column.key === "amount" ? { ...column, cardRole: "title" } : column,
+        )}
+        rows={rows}
+        rowKey={(row) => row.id}
+        stackOnMobile
+      />,
+    );
+
+    expect(screen.queryByText("Amount")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Name")).toHaveLength(2);
+  });
+
+  it("calls onRowClick from a card and applies the row class", () => {
+    stubMatchMedia(true);
+    const onRowClick = vi.fn();
+
+    render(
+      <Table
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        onRowClick={onRowClick}
+        rowClassName={() => "is-picked"}
+        stackOnMobile
+      />,
+    );
+    fireEvent.click(screen.getByText("Alpha"));
+
+    expect(onRowClick).toHaveBeenCalledExactlyOnceWith(rows[0]);
+    expect(screen.getByText("Alpha").closest("li")).toHaveClass("is-picked");
+  });
+
+  it("shows placeholder cards and hides the footer while loading", () => {
+    stubMatchMedia(true);
+
+    const { container } = render(
+      <Table
+        columns={columns}
+        rows={[]}
+        rowKey={(row) => row.id}
+        isLoading
+        loadingRowCount={3}
+        footer={
+          <tr>
+            <td>Totals</td>
+          </tr>
+        }
+        stackOnMobile
+      />,
+    );
+
+    expect(container.querySelectorAll("li")).toHaveLength(3);
+    expect(container.querySelector("ul")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText("Totals")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing to show.")).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state without a list", () => {
+    stubMatchMedia(true);
+
+    render(<Table columns={columns} rows={[]} rowKey={(row) => row.id} stackOnMobile />);
+
+    expect(screen.getByText("Nothing to show.")).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("renders the footer under the cards", () => {
+    stubMatchMedia(true);
+
+    render(
+      <Table
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        footer={
+          <tr>
+            <td>Total 300</td>
+          </tr>
+        }
+        stackOnMobile
+      />,
+    );
+
+    expect(screen.getByRole("cell", { name: "Total 300" })).toBeInTheDocument();
   });
 });
