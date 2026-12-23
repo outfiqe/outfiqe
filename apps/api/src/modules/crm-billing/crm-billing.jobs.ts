@@ -18,7 +18,7 @@ import {
 } from "./crm-billing.constants.js";
 import { crmBillingRepository } from "./crm-billing.repository.js";
 import { crmBillingService } from "./crm-billing.service.js";
-import type { RenewalOrganization } from "./crm-billing.types.js";
+import type { LapsedSubscription, RenewalOrganization } from "./crm-billing.types.js";
 import { calculateInvoiceAmount, getPlanDefinition } from "./crm-billing.utils.js";
 
 const BILLING_PAGE_PATH = "/crm/billing";
@@ -60,13 +60,7 @@ type DueSubscription = Awaited<
   ReturnType<typeof crmBillingRepository.findSubscriptionsDueForRenewal>
 >[number];
 
-type RenewalCounts = { invoicesOpened: number; markedPastDue: number };
-
-const openRenewalInvoice = async (
-  subscription: DueSubscription,
-  amount: number,
-  renewalCounts: RenewalCounts,
-): Promise<void> => {
+const openRenewalInvoice = async (subscription: DueSubscription, amount: number): Promise<void> => {
   const periodStart = subscription.currentPeriodEnd;
   const periodEnd = addMonths(periodStart, BILLING_PERIOD_MONTHS);
 
@@ -78,7 +72,6 @@ const openRenewalInvoice = async (
     periodStart,
     periodEnd,
   });
-  renewalCounts.invoicesOpened += 1;
 
   await notifyBillingContacts(subscription.organization, amount);
   await eventBus.publish(DomainEvents.CRM_INVOICE_OPENED, {
@@ -86,27 +79,23 @@ const openRenewalInvoice = async (
     invoiceId: invoice.id,
     amount,
   });
-
-  if (await crmBillingRepository.markSubscriptionPastDue(subscription.id)) {
-    renewalCounts.markedPastDue += 1;
-    await eventBus.publish(DomainEvents.CRM_SUBSCRIPTION_LAPSED, {
-      organizationId: subscription.organization.id,
-      subscriptionId: subscription.id,
-      status: SubscriptionStatus.PAST_DUE,
-    });
-  }
 };
 
-const cancelLapsedSubscriptions = async (): Promise<number> => {
-  const canceledSubscriptions = await crmBillingRepository.cancelLapsedPastDueSubscriptions();
-  for (const { id, organizationId } of canceledSubscriptions) {
-    await eventBus.publish(DomainEvents.CRM_SUBSCRIPTION_LAPSED, {
-      organizationId,
-      subscriptionId: id,
-      status: SubscriptionStatus.CANCELED,
-    });
+const announceLapsedSubscriptions = async (
+  lapsedSubscriptions: LapsedSubscription[],
+  status: typeof SubscriptionStatus.PAST_DUE | typeof SubscriptionStatus.CANCELED,
+): Promise<void> => {
+  for (const { id, organizationId } of lapsedSubscriptions) {
+    try {
+      await eventBus.publish(DomainEvents.CRM_SUBSCRIPTION_LAPSED, {
+        organizationId,
+        subscriptionId: id,
+        status,
+      });
+    } catch (error) {
+      logger.error(`CRM subscription ${id} lapse was not announced: ${describeError(error)}`);
+    }
   }
-  return canceledSubscriptions.length;
 };
 
 export const runCrmSubscriptionRenewalSweep = async (): Promise<{
@@ -117,7 +106,7 @@ export const runCrmSubscriptionRenewalSweep = async (): Promise<{
   const dueBefore = addDays(new Date(), RENEWAL_LOOKAHEAD_DAYS);
   const subscriptionsDue = await crmBillingRepository.findSubscriptionsDueForRenewal(dueBefore);
 
-  const renewalCounts: RenewalCounts = { invoicesOpened: 0, markedPastDue: 0 };
+  let invoicesOpened = 0;
 
   for (const subscription of subscriptionsDue) {
     const plan = getPlanDefinition(subscription.plan);
@@ -129,7 +118,8 @@ export const runCrmSubscriptionRenewalSweep = async (): Promise<{
     const amount = calculateInvoiceAmount(plan.id, subscription.seats);
 
     try {
-      await openRenewalInvoice(subscription, amount, renewalCounts);
+      await openRenewalInvoice(subscription, amount);
+      invoicesOpened += 1;
     } catch (error) {
       logger.error(
         `CRM renewal failed for subscription ${subscription.id}: ${describeError(error)}`,
@@ -137,9 +127,17 @@ export const runCrmSubscriptionRenewalSweep = async (): Promise<{
     }
   }
 
-  const canceled = await cancelLapsedSubscriptions();
+  const pastDueSubscriptions = await crmBillingRepository.markEndedSubscriptionsPastDue();
+  await announceLapsedSubscriptions(pastDueSubscriptions, SubscriptionStatus.PAST_DUE);
 
-  return { ...renewalCounts, canceled };
+  const canceledSubscriptions = await crmBillingRepository.cancelLapsedSubscriptions();
+  await announceLapsedSubscriptions(canceledSubscriptions, SubscriptionStatus.CANCELED);
+
+  return {
+    invoicesOpened,
+    markedPastDue: pastDueSubscriptions.length,
+    canceled: canceledSubscriptions.length,
+  };
 };
 
 export const runCrmBillingReconciliationSweep = async (): Promise<{

@@ -83,6 +83,8 @@ export type CreateInvoiceInput = {
   periodEnd: Date;
 };
 
+export type LapsedSubscription = Pick<SubscriptionRecord, "id" | "organizationId">;
+
 export type RenewalOrganization = {
   id: string;
   name: string;

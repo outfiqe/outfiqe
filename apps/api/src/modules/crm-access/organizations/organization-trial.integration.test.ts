@@ -470,6 +470,31 @@ describe("runCrmTrialExpirySweep", () => {
     expect(membership.status).toBe("ACTIVE");
   });
 
+  it("trims a workspace that started checkout but never paid", async () => {
+    const admin = await createPlatformStaffUser("Unpaid Checkout Sweep Admin");
+    const { organization, memberRole } = await seedBrandWorkspace();
+    await grantTrial(organization.id, admin.id);
+    await addStaffMemberJoinedDaysAgo(organization.id, memberRole.id, "One", 30);
+    const second = await addStaffMemberJoinedDaysAgo(organization.id, memberRole.id, "Two", 1);
+    await prisma.subscription.create({
+      data: {
+        organizationId: organization.id,
+        plan: "growth",
+        seats: 50,
+        status: "TRIALING",
+        currentPeriodEnd: addDays(new Date(), 30),
+      },
+    });
+    await expireTrial(organization.id);
+
+    await runCrmTrialExpirySweep();
+
+    const membership = await prisma.membership.findUniqueOrThrow({
+      where: { id: second.membership.id },
+    });
+    expect(membership.status).toBe("DEACTIVATED");
+  });
+
   it("lets the owner reactivate a paused member only while a seat is free", async () => {
     const admin = await createPlatformStaffUser("Reactivation Admin");
     const { organization, memberRole, brandOwner } = await seedBrandWorkspace();

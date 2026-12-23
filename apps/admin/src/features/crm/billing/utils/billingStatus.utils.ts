@@ -14,7 +14,11 @@ export const toPlanStatusSentence = ({
     return "Your last payment didn't go through. Pay the invoice below to keep your plan.";
   }
   if (cancelAtPeriodEnd) return `Your plan stays active until ${periodEnd}, then it ends.`;
-  if (status === "TRIALING") return `Your trial runs until ${periodEnd}.`;
+  if (status === "TRIALING") {
+    return new Date(currentPeriodEnd) <= new Date()
+      ? "This plan isn't paid for yet. Finish paying to turn it on."
+      : `Your trial runs until ${periodEnd}.`;
+  }
   return `Your plan renews on ${periodEnd}.`;
 };
 

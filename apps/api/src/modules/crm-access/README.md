@@ -172,9 +172,9 @@ falls back to the single seeded org) â†’ `requireAuth` (existing JWT session) â†
   (`crmInviteService.writeWithinSeatLimit`), so removing someone and bringing them back can't
   exceed the limit either. An organization with no `Subscription` row yet (still on its trial) has
   no seat limit to check â€” `crm-billing`'s own trial/advanced-feature gate is what limits a trial,
-  not this. **The exception is a brand workspace** (`linkedBrandId` set): with no subscription it is
-  limited to the owner plus `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat, and once a
-  subscription exists its `seats` applies as for any organization. `resolveSeatLimit` in
+  not this. **The exception is a brand workspace** (`linkedBrandId` set): outside a paid
+  period it is limited to the owner plus `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat, and
+  within one its subscription's `seats` applies. A started but unpaid checkout grants no seats. `resolveSeatLimit` in
   `crm-access.utils.ts` is the one rule both `assertSeatAvailable` and
   `crmInviteService.getSeatUsage` (used, limit) read; `null` means unlimited.
 - **Free trials are given by a platform admin, never claimed by the brand.** Outfiqe onboards brands
@@ -214,10 +214,10 @@ falls back to the single seeded org) â†’ `requireAuth` (existing JWT session) â†
   `WORKSPACE_HAS_SUBSCRIPTION`). `trialEndsAt` being set at all, even in the past, counts as having
   had a trial, which is why an admin-created organization (it gets the automatic 60-day trial at
   creation) cannot be given a second one. A subscription created in the instant between the update
-  and a concurrent checkout is not guarded: `resolveSeatLimit` already prefers the subscription, so
+  and a concurrent checkout is not guarded: `resolveSeatLimit` already prefers a paid subscription, so
   the only effect is a trial row that never matters.
 - **Seat limit during a trial.** `resolveSeatLimit` gives a brand workspace on a running trial the
-  owner plus `trialStaffSeats`; a subscription still wins, and a trial whose `trialStaffSeats` is
+  owner plus `trialStaffSeats`; a paid subscription still wins, and a trial whose `trialStaffSeats` is
   null (the automatic trial) keeps the free staff seat. Ending the trial early sets `trialEndsAt` to
   now, so the limit drops immediately.
 - **When a trial ends the workspace returns to the free tier without deleting anyone.** Both end
@@ -226,7 +226,7 @@ falls back to the single seeded org) â†’ `requireAuth` (existing JWT session) â†
   the most recently joined active non-owner memberships beyond the free staff seat to `DEACTIVATED`,
   revokes the newest pending invites that no longer fit, and stamps `trialSeatsTrimmedAt`. That stamp
   is what makes the sweep idempotent (a second run finds nothing); the sweep only considers
-  workspaces whose trial granted more than the free seat, with no subscription. Paused members get
+  workspaces whose trial granted more than the free seat and that have never paid for a subscription. Paused members get
   `CRM_MEMBERSHIP_ENDED` like any removed member, and the brand owner gets one email naming who was
   paused. The owner can reactivate anyone later, which goes through the normal seat check. Granting
   a trial clears the stamp. No email goes out when a trial ends early or expires with nobody paused.

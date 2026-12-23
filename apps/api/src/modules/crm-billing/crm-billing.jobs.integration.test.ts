@@ -149,6 +149,69 @@ describe("runCrmSubscriptionRenewalSweep", () => {
   });
 });
 
+describe("subscriptions that reach the end of their paid period", () => {
+  const readStatus = async (subscriptionId: string) => {
+    const { status } = await prisma.subscription.findUniqueOrThrow({
+      where: { id: subscriptionId },
+    });
+    return status;
+  };
+
+  const endPeriod = (subscriptionId: string, daysAgo: number) =>
+    prisma.subscription.update({
+      where: { id: subscriptionId },
+      data: { currentPeriodEnd: addDays(new Date(), -daysAgo) },
+    });
+
+  it("marks a subscription past due even though its renewal invoice was opened early", async () => {
+    const { subscription } = await createActiveSubscription(addDays(new Date(), 2));
+    await runCrmSubscriptionRenewalSweep();
+    expect(await readStatus(subscription.id)).toBe("ACTIVE");
+
+    await endPeriod(subscription.id, 1);
+    await runCrmSubscriptionRenewalSweep();
+
+    expect(await readStatus(subscription.id)).toBe("PAST_DUE");
+    const invoices = await prisma.subscriptionInvoice.findMany({
+      where: { subscriptionId: subscription.id },
+    });
+    expect(invoices).toHaveLength(1);
+  });
+
+  it("cancels a subscription the owner chose not to renew, without a renewal invoice", async () => {
+    const { subscription } = await createActiveSubscription(addDays(new Date(), 2));
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { cancelAtPeriodEnd: true },
+    });
+    await runCrmSubscriptionRenewalSweep();
+    expect(await readStatus(subscription.id)).toBe("ACTIVE");
+
+    await endPeriod(subscription.id, 1);
+    await runCrmSubscriptionRenewalSweep();
+
+    expect(await readStatus(subscription.id)).toBe("CANCELED");
+    const invoiceCount = await prisma.subscriptionInvoice.count({
+      where: { subscriptionId: subscription.id },
+    });
+    expect(invoiceCount).toBe(0);
+  });
+
+  it("voids the unpaid renewal invoice once the grace window has passed", async () => {
+    const { subscription } = await createActiveSubscription(addDays(new Date(), 2));
+    await runCrmSubscriptionRenewalSweep();
+
+    await endPeriod(subscription.id, 30);
+    await runCrmSubscriptionRenewalSweep();
+
+    expect(await readStatus(subscription.id)).toBe("CANCELED");
+    const invoice = await prisma.subscriptionInvoice.findFirstOrThrow({
+      where: { subscriptionId: subscription.id },
+    });
+    expect(invoice.status).toBe("VOID");
+  });
+});
+
 describe("runCrmBillingReconciliationSweep", () => {
   it("settles an invoice the provider now confirms as paid", async () => {
     const { organization, subscription } = await createActiveSubscription(addDays(new Date(), 20));

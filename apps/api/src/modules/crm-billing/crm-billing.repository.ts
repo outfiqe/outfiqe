@@ -13,6 +13,7 @@ import type { DbClient } from "#types/db.types.js";
 import { PAST_DUE_GRACE_DAYS } from "./crm-billing.constants.js";
 import type {
   CreateInvoiceInput,
+  LapsedSubscription,
   RenewalOrganization,
   SubscriptionInvoiceRecord,
   SubscriptionRecord,
@@ -44,21 +45,21 @@ export const crmBillingRepository = {
     return client.subscription.findUnique({ where: { organizationId } });
   },
 
-  async upsertSubscriptionPlan(input: {
+  async findOrCreateUnpaidSubscription(input: {
     organizationId: string;
     plan: string;
     seats: number;
-    fallbackCurrentPeriodEnd: Date;
+    unpaidPeriodEnd: Date;
   }): Promise<SubscriptionRecord> {
     return prisma.subscription.upsert({
       where: { organizationId: input.organizationId },
-      update: { plan: input.plan, seats: input.seats },
+      update: {},
       create: {
         organizationId: input.organizationId,
         plan: input.plan,
         seats: input.seats,
         status: SubscriptionStatus.TRIALING,
-        currentPeriodEnd: input.fallbackCurrentPeriodEnd,
+        currentPeriodEnd: input.unpaidPeriodEnd,
       },
     });
   },
@@ -110,15 +111,16 @@ export const crmBillingRepository = {
     return toSubscriptionInvoiceRecord(invoice);
   },
 
-  async markInvoiceInitiated(
-    invoiceId: string,
+  async markInvoiceInitiatedIfUnchanged(
+    { id, plan, seats, amount }: SubscriptionInvoiceRecord,
     provider: CrmBillingProvider,
     providerRef: string | null,
-  ): Promise<void> {
-    await prisma.subscriptionInvoice.update({
-      where: { id: invoiceId },
+  ): Promise<boolean> {
+    const { count } = await prisma.subscriptionInvoice.updateMany({
+      where: { id, plan, seats, amount, status: SubscriptionInvoiceStatus.OPEN },
       data: { provider, initiatedAt: new Date(), providerRef },
     });
+    return count > 0;
   },
 
   async findInvoiceForOrganization(
@@ -249,16 +251,16 @@ export const crmBillingRepository = {
     return invoices.map(toSubscriptionInvoiceRecord);
   },
 
-  async markSubscriptionPastDue(subscriptionId: string): Promise<boolean> {
-    const result = await prisma.subscription.updateMany({
+  async markEndedSubscriptionsPastDue(): Promise<LapsedSubscription[]> {
+    return prisma.subscription.updateManyAndReturn({
       where: {
-        id: subscriptionId,
         status: SubscriptionStatus.ACTIVE,
+        cancelAtPeriodEnd: false,
         currentPeriodEnd: { lte: new Date() },
       },
       data: { status: SubscriptionStatus.PAST_DUE },
+      select: { id: true, organizationId: true },
     });
-    return result.count > 0;
   },
 
   async findOrganizationBillingRecipientEmails(organizationId: string): Promise<string[]> {
@@ -276,15 +278,33 @@ export const crmBillingRepository = {
     return billingManagers.map(({ email }) => email);
   },
 
-  async cancelLapsedPastDueSubscriptions(): Promise<{ id: string; organizationId: string }[]> {
-    const graceCutoff = addDays(new Date(), -PAST_DUE_GRACE_DAYS);
-    return prisma.subscription.updateManyAndReturn({
-      where: {
-        status: SubscriptionStatus.PAST_DUE,
-        currentPeriodEnd: { lte: graceCutoff },
-      },
-      data: { status: SubscriptionStatus.CANCELED },
-      select: { id: true, organizationId: true },
+  async cancelLapsedSubscriptions(): Promise<LapsedSubscription[]> {
+    const now = new Date();
+    const graceCutoff = addDays(now, -PAST_DUE_GRACE_DAYS);
+    return prisma.$transaction(async (tx) => {
+      const canceledSubscriptions = await tx.subscription.updateManyAndReturn({
+        where: {
+          OR: [
+            { status: SubscriptionStatus.PAST_DUE, currentPeriodEnd: { lte: graceCutoff } },
+            {
+              status: SubscriptionStatus.ACTIVE,
+              cancelAtPeriodEnd: true,
+              currentPeriodEnd: { lte: now },
+            },
+          ],
+        },
+        data: { status: SubscriptionStatus.CANCELED },
+        select: { id: true, organizationId: true },
+      });
+      await tx.subscriptionInvoice.updateMany({
+        where: {
+          subscriptionId: { in: canceledSubscriptions.map(({ id }) => id) },
+          status: SubscriptionInvoiceStatus.OPEN,
+          provider: null,
+        },
+        data: { status: SubscriptionInvoiceStatus.VOID, voidedAt: now },
+      });
+      return canceledSubscriptions;
     });
   },
 };
