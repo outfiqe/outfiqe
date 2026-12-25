@@ -52,7 +52,7 @@
     "heic-to": "^1.6.7",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.92.0",
-    "motion": "^13.4.0",
+    "motion": "^15.0.3",
     "next": "^16.5.2",
     "next-intl": "^4.17.3",
     "posthog-js": "^1.462.0",
