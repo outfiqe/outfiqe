@@ -73,7 +73,7 @@
     "@prisma/client": "^7.10.1",
     "@sentry/node": "^10.78.0",
     "@socket.io/redis-adapter": "^8.3.0",
-    "bullmq": "^5.34.0",
+    "bullmq": "^6.9.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "date-fns": "^4.4.0",
