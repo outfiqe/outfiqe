@@ -1,71 +1,33 @@
 "use client";
 
-import {
-  Badge,
-  Button,
-  ConfirmModal,
-  Modal,
-  SearchInput,
-  Skeleton,
-  toast,
-} from "@outfiqe/design-system";
+import { BRAND_PRODUCT_GRID_CLASS_NAME, BrandProductCard } from "@outfiqe/components";
+import { Button, SearchInput, Skeleton } from "@outfiqe/design-system";
+import { useDebouncedSearch } from "@outfiqe/hooks";
 import { findBusinessDetailsGap } from "@outfiqe/utils";
 import { Plus, Ruler } from "lucide-react";
 import { useState } from "react";
 
 import { useBrandComplianceOverview } from "@/features/brand-compliance/hooks/useBrandCompliance";
-import { useAssignableProductTypes } from "@/features/products/hooks/useProductTypes";
-import { AppImage } from "@/shared/components/AppImage";
+import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-
-import type { BrandProduct } from "../api/brandProductsSchemas";
-
-const BRAND_PRODUCT_TILE_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
-import { useDebouncedSearch } from "@outfiqe/hooks";
 
 import { PickupAddressRequiredBanner } from "../../pickups/components/PickupAddressRequiredBanner";
 import { useCanUploadProducts } from "../../pickups/hooks/useCanUploadProducts";
+import { useBrandProductActions } from "../hooks/useBrandProductActions";
 import { useBrandProducts } from "../hooks/useBrandProducts";
-import { useDeleteProduct } from "../hooks/useDeleteProduct";
+import { BrandProductActionModals } from "./BrandProductActionModals";
 import { BusinessDetailsRequiredNotice } from "./BusinessDetailsRequiredNotice";
-import { DiscountModal } from "./DiscountModal";
-import { EditProductModal } from "./EditProductModal";
-import { ProductActionsMenu } from "./ProductActionsMenu";
 import { ProductModal } from "./ProductModal";
-import { SizeChartModal } from "./SizeChartModal";
 import { SizeStandardsModal } from "./SizeStandardsModal";
-import { StockModal } from "./StockModal";
 
-const STATUS_LABEL: Record<BrandProduct["status"], string> = {
-  PENDING: "In review",
-  APPROVED: "Live",
-  REJECTED: "Not approved",
-};
-
-const STATUS_CLASS: Record<BrandProduct["status"], string> = {
-  PENDING: "bg-muted text-foreground",
-  APPROVED: "bg-primary/10 text-primary-strong",
-  REJECTED: "bg-destructive/10 text-destructive",
-};
-
-const isMissingSizeChart = ({ isThrift, sizes }: BrandProduct): boolean =>
-  !isThrift && sizes.some(({ fitRange }) => fitRange === null);
+const SKELETON_CARD_COUNT = 4;
 
 export const ProductsSection = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [isSizeStandardsOpen, setIsSizeStandardsOpen] = useState(false);
-  const [sizeChartProduct, setSizeChartProduct] = useState<BrandProduct | null>(null);
-  const productTypes = useAssignableProductTypes();
-  const fitTypeSlugs = new Set(
-    productTypes.data?.flatMap(({ slug, supportsFitRanges }) => (supportsFitRanges ? [slug] : [])),
-  );
-  const [editingProduct, setEditingProduct] = useState<BrandProduct | null>(null);
-  const [stockProduct, setStockProduct] = useState<BrandProduct | null>(null);
-  const [discountProduct, setDiscountProduct] = useState<BrandProduct | null>(null);
-  const [deletingProduct, setDeletingProduct] = useState<BrandProduct | null>(null);
+  const { activeAction, closeAction, actionsFor, isMissingSizeChart } = useBrandProductActions();
   const { searchText, setSearchText, search } = useDebouncedSearch();
   const products = useBrandProducts(search);
-  const deleteProduct = useDeleteProduct();
   const { canUploadProducts, needsCoveredPickupLocation } = useCanUploadProducts();
   const { data: complianceOverview } = useBrandComplianceOverview();
   const businessDetailsGap = findBusinessDetailsGap(complianceOverview);
@@ -81,18 +43,6 @@ export const ProductsSection = () => {
     isFetchingNextPage,
   } = products;
   const brandProducts = data?.pages.flatMap((page) => page.products) ?? [];
-
-  const confirmDelete = () => {
-    if (!deletingProduct) return;
-
-    deleteProduct.mutate(deletingProduct.id, {
-      onSuccess: () => {
-        setDeletingProduct(null);
-        toast.success("Product deleted");
-      },
-      onError: (error) => toast.error(getErrorMessage(error)),
-    });
-  };
 
   return (
     <div>
@@ -119,8 +69,8 @@ export const ProductsSection = () => {
       {needsCoveredPickupLocation && <PickupAddressRequiredBanner />}
 
       {isPending && (
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
+        <div className={`mt-6 ${BRAND_PRODUCT_GRID_CLASS_NAME}`}>
+          {Array.from({ length: SKELETON_CARD_COUNT }).map((_, index) => (
             <Skeleton key={index} className="aspect-square rounded-2xl" />
           ))}
         </div>
@@ -165,61 +115,17 @@ export const ProductsSection = () => {
       />
 
       {brandProducts.length > 0 && (
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {brandProducts.map((product) => {
-            const { id, imageUrl, name, price, status, type } = product;
-            const takesSizeChart = fitTypeSlugs.has(type);
-
-            return (
-              <div
-                key={id}
-                className="overflow-hidden rounded-2xl border border-border transition-colors hover:border-foreground/30"
-              >
-                <div className="relative aspect-square w-full overflow-hidden bg-muted">
-                  {imageUrl && (
-                    <AppImage src={imageUrl} alt="" fill sizes={BRAND_PRODUCT_TILE_SIZES} />
-                  )}
-                  <ProductActionsMenu
-                    onEdit={() => setEditingProduct(product)}
-                    onManageStock={() => setStockProduct(product)}
-                    onManageDiscount={() => setDiscountProduct(product)}
-                    onEditSizeChart={
-                      takesSizeChart ? () => setSizeChartProduct(product) : undefined
-                    }
-                    onDelete={() => setDeletingProduct(product)}
-                    className="absolute right-2 top-2"
-                  />
-                </div>
-                <div className="p-3">
-                  <p className="truncate text-sm font-semibold text-foreground">{name}</p>
-                  {product.activeDiscount ? (
-                    <div className="mt-0.5 flex items-center gap-1.5">
-                      <p className="text-xs font-semibold text-primary-strong">
-                        Rs. {product.effectivePrice.toLocaleString()}
-                      </p>
-                      <p className="text-xs text-muted-foreground line-through">
-                        Rs. {price.toLocaleString()}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Rs. {price.toLocaleString()}
-                    </p>
-                  )}
-                  <span
-                    className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_CLASS[status]}`}
-                  >
-                    {STATUS_LABEL[status]}
-                  </span>
-                  {takesSizeChart && isMissingSizeChart(product) && (
-                    <Badge tone="neutral" showDot={false} className="ml-1.5 mt-2">
-                      Add size chart
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+        <div className={`mt-6 ${BRAND_PRODUCT_GRID_CLASS_NAME}`}>
+          {brandProducts.map((product) => (
+            <BrandProductCard
+              key={product.id}
+              {...brandPlatformComponents}
+              product={product}
+              href={`/products/${product.id}`}
+              isMissingSizeChart={isMissingSizeChart(product)}
+              actions={actionsFor(product)}
+            />
+          ))}
         </div>
       )}
 
@@ -236,34 +142,11 @@ export const ProductsSection = () => {
       )}
 
       <ProductModal open={modalOpen} onClose={() => setModalOpen(false)} />
-      <EditProductModal product={editingProduct} onClose={() => setEditingProduct(null)} />
-      <StockModal product={stockProduct} onClose={() => setStockProduct(null)} />
-      <DiscountModal product={discountProduct} onClose={() => setDiscountProduct(null)} />
       <SizeStandardsModal
         open={isSizeStandardsOpen}
         onClose={() => setIsSizeStandardsOpen(false)}
       />
-      {sizeChartProduct && (
-        <SizeChartModal product={sizeChartProduct} onClose={() => setSizeChartProduct(null)} />
-      )}
-
-      <ConfirmModal
-        open={deletingProduct !== null}
-        title="Delete this product?"
-        description="This can't be undone."
-        confirmLabel="Delete"
-        pendingLabel="Deleting…"
-        destructive
-        isPending={deleteProduct.isPending}
-        onConfirm={confirmDelete}
-        onCancel={() => setDeletingProduct(null)}
-      >
-        <p className="text-sm text-muted-foreground">
-          {deletingProduct?.status === "APPROVED"
-            ? "This product is live — it will disappear from the store immediately."
-            : "It will be removed from your product list."}
-        </p>
-      </ConfirmModal>
+      <BrandProductActionModals activeAction={activeAction} onClose={closeAction} />
     </div>
   );
 };

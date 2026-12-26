@@ -2,9 +2,9 @@
 
 import { QrCode } from "@outfiqe/components";
 import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { formatOrderReference } from "@outfiqe/utils";
 
 import { useBrandShipment } from "../../shipments/hooks/useBrandShipment";
-import { formatShortOrderId } from "../../shipments/utils/shipmentStatus";
 
 type PickupSlipPrintPageProps = {
   fulfilmentGroupId: string;
@@ -52,7 +52,7 @@ export const PickupSlipPrintPage = ({ fulfilmentGroupId }: PickupSlipPrintPagePr
 
       <article data-print-sheet className="rounded-2xl border border-border p-6 text-black">
         <p className="text-xs uppercase tracking-widest">Outfiqe pickup slip</p>
-        <h1 className="mt-1 text-xl font-bold">Order {formatShortOrderId(shipment.orderId)}</h1>
+        <h1 className="mt-1 text-xl font-bold">Order {formatOrderReference(shipment.orderId)}</h1>
 
         <div className="mt-4 flex flex-col items-center">
           <QrCode

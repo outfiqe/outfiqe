@@ -89,6 +89,16 @@ describe("useDashboardNav", () => {
     expect(navIdsFor(UserRole.CUSTOMER)).not.toContain("pickup-locations");
   });
 
+  it("gives brands the Returns and Discounts pages next to Orders", () => {
+    const brandNavIds = navIdsFor(UserRole.BRAND_OWNER);
+
+    expect(
+      brandNavIds.slice(brandNavIds.indexOf("orders"), brandNavIds.indexOf("orders") + 3),
+    ).toEqual(["orders", "returns", "discounts"]);
+    expect(navIdsFor(UserRole.CUSTOMER)).not.toContain("returns");
+    expect(navIdsFor(UserRole.CUSTOMER)).not.toContain("discounts");
+  });
+
   it("gives staff their own menu, with no shopper pages", () => {
     mockAuth(UserRole.ADMIN);
 

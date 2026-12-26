@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
-import { BrandReturnsPanel } from "./BrandReturnsPanel";
+import { ReturnsSection } from "./ReturnsSection";
 
 const BRAND_RETURNS_URL = "/api/logistics/brand/returns";
 
@@ -21,19 +21,22 @@ const droppedOffReturn = {
   droppedOffAt: "2026-10-17T08:00:00.000Z",
   confirmedAt: null,
   isAutoConfirmed: false,
-  lines: [{ productName: "Linen Shirt", sizeLabel: "M", resellableQty: 1, damagedQty: 1 }],
+  fulfilmentGroupId: "group-1",
+  lines: [
+    { productName: "Linen Shirt", sizeLabel: "M", resellableQty: 1, damagedQty: 1, imageUrl: null },
+  ],
 };
 
-const renderPanel = () =>
+const renderSection = () =>
   render(
     <>
-      <BrandReturnsPanel />
+      <ReturnsSection />
       <Toaster />
     </>,
     { wrapper: createQueryClientWrapper() },
   );
 
-describe("BrandReturnsPanel", () => {
+describe("ReturnsSection", () => {
   it("shows what came back and confirms it was received", async () => {
     let wasConfirmed = false;
     mswServer.use(
@@ -44,10 +47,14 @@ describe("BrandReturnsPanel", () => {
       }),
     );
     const user = userEvent.setup();
-    renderPanel();
+    renderSection();
 
     expect(await screen.findByText(/The customer didn't take the parcel/)).toBeInTheDocument();
-    expect(screen.getByText("Linen Shirt · M · 1 fine · 1 damaged")).toBeInTheDocument();
+    expect(screen.getByText("Size M · 1 fine · 1 damaged")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Linen Shirt/ })).toHaveAttribute(
+      "href",
+      "/manage-orders/group-1",
+    );
     await user.click(screen.getByRole("button", { name: "Confirm received" }));
 
     await waitFor(() => expect(wasConfirmed).toBe(true));
@@ -62,15 +69,62 @@ describe("BrandReturnsPanel", () => {
         }),
       ),
     );
-    renderPanel();
+    renderSection();
 
     expect(await screen.findByText("Received (confirmed automatically)")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Confirm received" })).not.toBeInTheDocument();
   });
 
+  it("keeps a return without a shipment unlinked", async () => {
+    mswServer.use(
+      http.get(BRAND_RETURNS_URL, () =>
+        okJson({ items: [{ ...droppedOffReturn, fulfilmentGroupId: null }], nextCursor: null }),
+      ),
+    );
+    renderSection();
+
+    expect(await screen.findByText("Linen Shirt")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("loads the next page", async () => {
+    mswServer.use(
+      http.get(BRAND_RETURNS_URL, ({ request }) =>
+        new URL(request.url).searchParams.get("cursor")
+          ? okJson({
+              items: [
+                {
+                  ...droppedOffReturn,
+                  id: "return-2",
+                  lines: [{ ...droppedOffReturn.lines[0], productName: "Wool Cap" }],
+                },
+              ],
+              nextCursor: null,
+            })
+          : okJson({ items: [droppedOffReturn], nextCursor: "return-1" }),
+      ),
+    );
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+
+    expect(await screen.findByText("Wool Cap")).toBeInTheDocument();
+  });
+
+  it("explains the problem when returns can't be loaded", async () => {
+    mswServer.use(
+      http.get(BRAND_RETURNS_URL, () =>
+        HttpResponse.json({ success: false, message: "Server error" }, { status: 500 }),
+      ),
+    );
+    renderSection();
+
+    expect(await screen.findByText(/couldn.t load your returns/i)).toBeInTheDocument();
+  });
+
   it("shows an empty state", async () => {
     mswServer.use(http.get(BRAND_RETURNS_URL, () => okJson({ items: [], nextCursor: null })));
-    renderPanel();
+    renderSection();
 
     expect(await screen.findByText("No returns right now.")).toBeInTheDocument();
   });

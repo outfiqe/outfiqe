@@ -154,6 +154,7 @@ describe("TagReviewsSection", () => {
     renderSection();
     await screen.findByText("Asha Rai");
 
+    await userEvent.click(screen.getByRole("button", { name: "Tagged by" }));
     expect(screen.getByRole("radio", { name: "All (1)" })).toBeChecked();
     await userEvent.click(screen.getByRole("radio", { name: "Members (0)" }));
 
@@ -167,6 +168,7 @@ describe("TagReviewsSection", () => {
     stubQueue({ PENDING: [anItem({ taggedAs: "MUSE" })] }, 1, { MEMBER: 2, MUSE: 1 });
     renderSection();
 
+    await userEvent.click(await screen.findByRole("button", { name: /Tagged by: Muses/ }));
     expect(await screen.findByRole("radio", { name: "Muses (1)" })).toBeChecked();
     expect(await screen.findByText("Asha Rai")).toBeInTheDocument();
   });
@@ -206,7 +208,7 @@ describe("TagReviewsSection", () => {
     const dialog = await screen.findByRole("dialog");
     await userEvent.selectOptions(within(dialog).getByLabelText("Reason"), "MISREPRESENTS_PRODUCT");
     await userEvent.type(
-      within(dialog).getByLabelText(/Note to the muse/),
+      within(dialog).getByLabelText(/Note to Asha Rai/),
       "Different colourway than ours.",
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Decline tag" }));
@@ -228,9 +230,8 @@ describe("TagReviewsSection", () => {
 
     const dialog = await screen.findByRole("dialog");
     await userEvent.selectOptions(within(dialog).getByLabelText("Reason"), "OTHER");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Decline tag" }));
-
-    expect(within(dialog).getByText(/Add a note explaining why/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/\(required\)/)).toHaveValue("");
+    expect(within(dialog).getByRole("button", { name: "Decline tag" })).toBeDisabled();
   });
 
   it("shows why an approved tag went live and lets the brand remove it", async () => {

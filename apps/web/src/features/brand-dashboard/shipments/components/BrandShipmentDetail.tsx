@@ -1,8 +1,10 @@
 "use client";
 
-import { Button, FormBanner, Skeleton, toast } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { describeShipmentStatus } from "@outfiqe/components";
+import { Badge, Button, FormBanner, Skeleton, toast } from "@outfiqe/design-system";
+import { formatDate, formatOrderReference } from "@outfiqe/utils";
 import { Shirt } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { BackLink } from "@/components/BackLink";
@@ -19,10 +21,7 @@ import {
 import { useAdvanceShipment } from "../hooks/useAdvanceShipment";
 import { useBrandShipment } from "../hooks/useBrandShipment";
 import {
-  badgeToneClass,
   canRequestCancellation,
-  describeShipmentStatus,
-  formatShortOrderId,
   isDeliveredByOutfiqe,
   nextShipmentStatus,
   ORDER_SUMMARY_LABEL,
@@ -92,17 +91,26 @@ const ItemsCard = ({ items }: { items: BrandShipmentDetailData["items"] }) => (
             key={lineItem.id}
             className={cn("flex items-center gap-3", isFullyCancelled && "opacity-60")}
           >
-            <div className="relative flex aspect-3/4 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
-              {lineItem.imageUrl ? (
-                <AppImage src={lineItem.imageUrl} alt="" fill sizes="48px" />
-              ) : (
-                <Shirt className="size-5 text-foreground/25" strokeWidth={1} />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{lineItem.productName}</p>
-              <p className="text-xs text-muted-foreground">{describeUnitsToSend(lineItem)}</p>
-            </div>
+            <Link
+              href={`/products/${lineItem.productId}`}
+              className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="relative flex aspect-3/4 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                {lineItem.imageUrl ? (
+                  <AppImage src={lineItem.imageUrl} alt="" fill sizes="48px" />
+                ) : (
+                  <Shirt className="size-5 text-foreground/25" strokeWidth={1} aria-hidden />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-foreground group-hover:underline">
+                  {lineItem.productName}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {describeUnitsToSend(lineItem)}
+                </span>
+              </span>
+            </Link>
             <div className="shrink-0 text-right text-sm">
               <p className="font-medium text-foreground">{formatRupees(lineItem.unitPrice)}</p>
               {isDiscounted && (
@@ -208,6 +216,7 @@ export const BrandShipmentDetail = ({ groupId }: BrandShipmentDetailProps) => {
   const advanceShipment = useAdvanceShipment(groupId);
   const [isShippedModalOpen, setIsShippedModalOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const statusDescription = shipment ? describeShipmentStatus(shipment) : null;
 
   const advanceWithoutDetails = async (status: "PACKED" | "DELIVERED") => {
     try {
@@ -234,7 +243,7 @@ export const BrandShipmentDetail = ({ groupId }: BrandShipmentDetailProps) => {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h1 className="font-display text-2xl font-bold text-foreground">
-                  Order {formatShortOrderId(shipment.orderId)}
+                  Order {formatOrderReference(shipment.orderId)}
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Placed {formatDate(shipment.orderCreatedAt)} ·{" "}
@@ -242,13 +251,11 @@ export const BrandShipmentDetail = ({ groupId }: BrandShipmentDetailProps) => {
                   {ORDER_SUMMARY_LABEL[shipment.orderFulfilmentSummary]}
                 </p>
               </div>
-              <span
-                className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${badgeToneClass(
-                  describeShipmentStatus(shipment).tone,
-                )}`}
-              >
-                {describeShipmentStatus(shipment).label}
-              </span>
+              {statusDescription && (
+                <Badge tone={statusDescription.tone} showDot={false}>
+                  {statusDescription.label}
+                </Badge>
+              )}
             </div>
 
             {shipment.trackingNumber && (

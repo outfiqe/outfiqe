@@ -25,6 +25,8 @@ const DYNAMIC_POLICY_PATH_PREFIXES = [
   "/withdraw",
   "/products",
   "/manage-orders",
+  "/manage-discounts",
+  "/manage-returns",
   "/pickup-locations",
   "/print",
   "/rider",

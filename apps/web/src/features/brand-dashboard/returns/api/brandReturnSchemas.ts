@@ -15,9 +15,11 @@ export const brandReturnSchema = z.object({
   droppedOffAt: z.string().nullable(),
   confirmedAt: z.string().nullable(),
   isAutoConfirmed: z.boolean(),
+  fulfilmentGroupId: z.string().nullable(),
   lines: z.array(
     z.object({
       productName: z.string(),
+      imageUrl: z.string().nullable(),
       sizeLabel: z.string(),
       resellableQty: z.number(),
       damagedQty: z.number(),
