@@ -4,6 +4,8 @@ import {
   type BrandTagReviewsPage,
   brandTagReviewsPageSchema,
   type RejectTagInput,
+  type TagAuthorKind,
+  type TagReviewPendingCount,
   tagReviewPendingCountSchema,
   type TagReviewStatus,
 } from "./brandTagReviewsSchemas";
@@ -12,16 +14,20 @@ const TAG_REVIEWS_PATH = "/tag-reviews";
 const QUEUE_PAGE_SIZE = 20;
 
 export const brandTagReviewsApi = {
-  async list(status: TagReviewStatus, cursor?: string): Promise<BrandTagReviewsPage> {
+  async list(
+    status: TagReviewStatus,
+    taggedAs?: TagAuthorKind,
+    cursor?: string,
+  ): Promise<BrandTagReviewsPage> {
     const res = await apiClient.get<BrandTagReviewsPage>(TAG_REVIEWS_PATH, {
-      params: { status, limit: QUEUE_PAGE_SIZE, cursor },
+      params: { status, taggedAs, limit: QUEUE_PAGE_SIZE, cursor },
     });
     return brandTagReviewsPageSchema.parse(res.data);
   },
 
-  async pendingCount(): Promise<number> {
-    const res = await apiClient.get<{ pendingCount: number }>(`${TAG_REVIEWS_PATH}/pending-count`);
-    return tagReviewPendingCountSchema.parse(res.data).pendingCount;
+  async pendingCount(): Promise<TagReviewPendingCount> {
+    const res = await apiClient.get<TagReviewPendingCount>(`${TAG_REVIEWS_PATH}/pending-count`);
+    return tagReviewPendingCountSchema.parse(res.data);
   },
 
   async approve(tagId: string, trustCreator: boolean): Promise<void> {

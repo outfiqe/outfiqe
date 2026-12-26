@@ -26,6 +26,7 @@ const tagReview = (overrides: Record<string, unknown> = {}) => ({
   approvalSource: null,
   rejectionReason: null,
   rejectionNote: null,
+  taggedAs: "MUSE",
   sizeWorn: "M",
   isVerifiedBuyer: true,
   isTrustedCreator: false,
@@ -34,11 +35,16 @@ const tagReview = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+const pendingCounts = (pendingCount: number) => ({
+  pendingCount,
+  pendingByTaggedAs: { MEMBER: 0, MUSE: pendingCount },
+});
+
 const serveQueue = (items: unknown[], nextCursor: string | null = null) =>
   mswServer.use(
     http.get(TAG_REVIEWS_URL, () => respondWithData({ items, nextCursor })),
     http.get(`${TAG_REVIEWS_URL}/pending-count`, () =>
-      respondWithData({ pendingCount: items.length }),
+      respondWithData(pendingCounts(items.length)),
     ),
   );
 
@@ -51,7 +57,8 @@ describe("BrandTagReviewsPage", () => {
     serveQueue([tagReview()]);
     renderTagReviews();
 
-    expect(await screen.findByText("Linen shirt · size M")).toBeInTheDocument();
+    expect(await screen.findByText("Linen shirt")).toBeInTheDocument();
+    expect(screen.getByText(/· size M/)).toBeInTheDocument();
     expect(screen.getByText("Bought this on Outfiqe")).toBeInTheDocument();
     expect(await screen.findByRole("tab", { name: "Waiting (1)" })).toBeInTheDocument();
   });
@@ -78,7 +85,7 @@ describe("BrandTagReviewsPage", () => {
       http.get(TAG_REVIEWS_URL, () =>
         HttpResponse.json({ success: false, message: "Reviews are down." }, { status: 500 }),
       ),
-      http.get(`${TAG_REVIEWS_URL}/pending-count`, () => respondWithData({ pendingCount: 0 })),
+      http.get(`${TAG_REVIEWS_URL}/pending-count`, () => respondWithData(pendingCounts(0))),
     );
     renderTagReviews();
 
@@ -93,14 +100,48 @@ describe("BrandTagReviewsPage", () => {
         requestedStatuses.push(new URL(request.url).searchParams.get("status"));
         return respondWithData({ items: [], nextCursor: null });
       }),
-      http.get(`${TAG_REVIEWS_URL}/pending-count`, () => respondWithData({ pendingCount: 0 })),
+      http.get(`${TAG_REVIEWS_URL}/pending-count`, () => respondWithData(pendingCounts(0))),
     );
     renderTagReviews();
 
     await userEvent.click(await screen.findByRole("tab", { name: "Declined" }));
 
-    expect(await screen.findByText("You haven't declined any muse tags.")).toBeInTheDocument();
+    expect(await screen.findByText("You haven't declined any tags.")).toBeInTheDocument();
     expect(requestedStatuses).toEqual(["PENDING", "REJECTED"]);
+  });
+
+  it("narrows the queue to one kind of tag author and names it when empty", async () => {
+    mockBrandWorkspace({ permissionKeys: PERMISSION_KEYS });
+    const requestedAuthors: (string | null)[] = [];
+    mswServer.use(
+      http.get(TAG_REVIEWS_URL, ({ request }) => {
+        requestedAuthors.push(new URL(request.url).searchParams.get("taggedAs"));
+        return respondWithData({ items: [], nextCursor: null });
+      }),
+      http.get(`${TAG_REVIEWS_URL}/pending-count`, () => respondWithData(pendingCounts(3))),
+    );
+    renderTagReviews();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Tagged by/ }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Members (0)" }));
+
+    expect(await screen.findByText("No member tags waiting for review.")).toBeInTheDocument();
+    expect(requestedAuthors).toEqual([null, "MEMBER"]);
+  });
+
+  it("opens the creator and the look on the main site", async () => {
+    mockBrandWorkspace({ permissionKeys: PERMISSION_KEYS });
+    serveQueue([tagReview()]);
+    renderTagReviews();
+
+    expect(await screen.findByRole("link", { name: "Asha" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/creator\/asha$/),
+    );
+    expect(screen.getByRole("link", { name: "Look by Asha" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/creator\/asha\?look=l-1$/),
+    );
   });
 
   it("approves a tag and can trust the muse", async () => {
@@ -115,7 +156,7 @@ describe("BrandTagReviewsPage", () => {
     );
     renderTagReviews();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Approve and trust" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Approve & trust" }));
 
     await waitFor(() => expect(approvals).toEqual([{ trustCreator: true }]));
   });
@@ -166,10 +207,7 @@ describe("BrandTagReviewsPage", () => {
 
     expect(within(dialog).getByRole("button", { name: "Decline tag" })).toBeDisabled();
 
-    await userEvent.type(
-      within(dialog).getByLabelText("Note to the muse (required)"),
-      "Wrong item",
-    );
+    await userEvent.type(within(dialog).getByLabelText("Note to Asha (required)"), "Wrong item");
 
     expect(within(dialog).getByRole("button", { name: "Decline tag" })).toBeEnabled();
   });
@@ -201,13 +239,13 @@ describe("BrandTagReviewsPage", () => {
             : { items: [tagReview()], nextCursor: "c-1" },
         );
       }),
-      http.get(`${TAG_REVIEWS_URL}/pending-count`, () => respondWithData({ pendingCount: 2 })),
+      http.get(`${TAG_REVIEWS_URL}/pending-count`, () => respondWithData(pendingCounts(2))),
     );
     renderTagReviews();
 
     await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
 
-    expect(await screen.findByText("Wool coat · size M")).toBeInTheDocument();
+    expect(await screen.findByText("Wool coat")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull());
   });
 

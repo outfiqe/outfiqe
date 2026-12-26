@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import { resolveSidebarPathname } from "@/features/crm/upgrade/utils/crmFeature.utils";
 
-const EXACT_MATCH_HREFS = new Set(["/crm", "/platform"]);
+const EXACT_MATCH_HREFS = new Set(["/brand", "/crm", "/platform"]);
 
 const isHrefActive = (href: string, pathname: string): boolean => {
   if (href === "/" || EXACT_MATCH_HREFS.has(href)) return pathname === href;

@@ -23,7 +23,7 @@ const BrandSizeStandardsPageContent = () => {
     <div>
       <CrmPageHeader
         title="Size standards"
-        description="Your own size scales. Each product takes its sizes from one of them."
+        description="Your own size scales. Each product's sizes come from one of them, and products keep their sizes if you change a standard later."
         actions={
           canEditSizeStandards ? (
             <Button onClick={() => setIsAdding(true)}>New size standard</Button>
@@ -41,9 +41,9 @@ const BrandSizeStandardsPageContent = () => {
           </div>
         )}
         {sizeStandards && sizeStandards.length === 0 && (
-          <p className="text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No size standards yet.
-            {canEditSizeStandards ? " Create one before adding a product." : ""}
+            {canEditSizeStandards ? " Create one to start adding products." : ""}
           </p>
         )}
         {sizeStandards && sizeStandards.length > 0 && (

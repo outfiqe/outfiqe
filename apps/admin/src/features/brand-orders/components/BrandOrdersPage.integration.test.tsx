@@ -43,7 +43,7 @@ describe("BrandOrdersPage", () => {
 
     const row = await screen.findByRole("link", { name: /Linen shirt \+ 1 more/ });
     expect(row).toHaveAttribute("href", "/brand/orders/g-1");
-    expect(row).toHaveTextContent("Order 11111111");
+    expect(row).toHaveTextContent("Order #11111111");
     expect(row).toHaveTextContent("Ship to Pokhara");
     expect(row).toHaveTextContent("To pack");
   });

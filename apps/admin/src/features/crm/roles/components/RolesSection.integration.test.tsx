@@ -311,7 +311,10 @@ describe("RolesSection in a brand workspace", () => {
     { key: "orders:view", label: "View orders", group: "Brand workspace" },
     { key: "orders:handle", label: "Handle orders", group: "Brand workspace" },
     { key: "stock:manage", label: "Adjust stock", group: "Brand workspace" },
+    { key: "deals:read", label: "View opportunities", group: "Sales" },
     { key: "deals:write", label: "Edit opportunities", group: "Sales" },
+    { key: "tickets:read", label: "View tickets", group: "Support" },
+    { key: "roles:manage", label: "Create and edit roles", group: "Roles & members" },
   ];
   const BRAND_ROLES = [
     {
@@ -324,7 +327,7 @@ describe("RolesSection in a brand workspace", () => {
       id: "role-packer",
       name: "Packer",
       isBuiltIn: false,
-      permissionKeys: ["org:read", "orders:view", "tickets:read"],
+      permissionKeys: ["org:read", "orders:view", "members:read", "tickets:read"],
     },
   ];
 
@@ -338,12 +341,13 @@ describe("RolesSection in a brand workspace", () => {
       ),
     );
 
-  it("summarises each role by the brand areas it covers and lists what no role can grant", async () => {
+  it("summarises each role by the areas it covers and lists what no role can grant", async () => {
     mockBrandLists();
     renderRolesSection({ isBrandWorkspace: true, viewerIsSuperAdmin: true });
 
     expect(await screen.findByText("Packer")).toBeInTheDocument();
-    expect(screen.getAllByText("Orders")).toHaveLength(2);
+    expect(screen.getByText("Orders")).toBeInTheDocument();
+    expect(screen.getByText("Orders, Support tickets")).toBeInTheDocument();
     expect(screen.getByText("Only the brand owner can do these")).toBeInTheDocument();
     expect(screen.getByText("Bank details")).toBeInTheDocument();
     expect(screen.getByText("Transferring ownership")).toBeInTheDocument();
@@ -359,7 +363,7 @@ describe("RolesSection in a brand workspace", () => {
     expect(within(viewerRow).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });
 
-  it("builds a role from brand areas, keeping workspace access and hiding other permissions", async () => {
+  it("builds a role from the form's areas, keeping workspace access", async () => {
     mockBrandLists();
     let createdBody: unknown;
     mswServer.use(
@@ -383,7 +387,10 @@ describe("RolesSection in a brand workspace", () => {
     expect(
       within(dialog).getByText("Adjust how many of each item you have in stock."),
     ).toBeInTheDocument();
-    expect(within(dialog).queryByText("Edit opportunities")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Brand" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "CRM" })).toBeInTheDocument();
+    expect(within(dialog).getByText(/need the CRM add-on/)).toBeInTheDocument();
+    expect(within(dialog).queryByText("Create and edit roles")).not.toBeInTheDocument();
     expect(within(dialog).getByText("Only the brand owner can do these")).toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText("Role name"), "Stocker");
@@ -398,7 +405,7 @@ describe("RolesSection in a brand workspace", () => {
     );
   });
 
-  it("keeps the non-brand permissions a role already holds when its brand areas change", async () => {
+  it("keeps the permissions outside the form that a role already holds", async () => {
     mockBrandLists();
     let patchedBody: unknown;
     mswServer.use(
@@ -421,7 +428,42 @@ describe("RolesSection in a brand workspace", () => {
     await waitFor(() =>
       expect(patchedBody).toEqual({
         name: "Packer",
-        permissionKeys: ["org:read", "tickets:read", "orders:view", "orders:handle"],
+        permissionKeys: [
+          "org:read",
+          "members:read",
+          "orders:view",
+          "tickets:read",
+          "orders:handle",
+        ],
+      }),
+    );
+  });
+
+  it("removes an unticked CRM permission and ticks the view key an edit key needs", async () => {
+    mockBrandLists();
+    let patchedBody: unknown;
+    mswServer.use(
+      http.patch(`${API_BASE}/crm/roles/role-packer`, async ({ request }) => {
+        patchedBody = await request.json();
+        return HttpResponse.json({ success: true, data: BRAND_ROLES[1] });
+      }),
+    );
+    renderRolesSection({ isBrandWorkspace: true, viewerIsSuperAdmin: true });
+    const user = userEvent.setup({ delay: null });
+
+    const packerRow = (await screen.findByText("Packer")).closest("div.rounded-xl");
+    if (!(packerRow instanceof HTMLElement)) throw new Error("Packer row not found");
+    await user.click(within(packerRow).getByRole("button", { name: "Edit" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("checkbox", { name: "View tickets" }));
+    await user.click(within(dialog).getByRole("checkbox", { name: "Edit opportunities" }));
+    expect(within(dialog).getByRole("checkbox", { name: "View opportunities" })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Save role" }));
+
+    await waitFor(() =>
+      expect(patchedBody).toEqual({
+        name: "Packer",
+        permissionKeys: ["org:read", "members:read", "orders:view", "deals:read", "deals:write"],
       }),
     );
   });

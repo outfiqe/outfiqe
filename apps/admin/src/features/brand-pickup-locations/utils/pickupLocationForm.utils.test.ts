@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import type { PickupLocation } from "../api/pickupLocationsSchemas";
 import {
   formatMapPin,
-  googleMapsLinkFor,
   keepOnlyLatestLocation,
   parseMapPin,
   toPickupLocationFormValues,
@@ -50,14 +49,6 @@ describe("formatMapPin", () => {
 
   it("is empty when the location has no pin", () => {
     expect(formatMapPin({ latitude: null, longitude: null })).toBe("");
-  });
-});
-
-describe("googleMapsLinkFor", () => {
-  it("links to the pin on Google Maps", () => {
-    expect(googleMapsLinkFor({ latitude: 27.6, longitude: 85.3 })).toBe(
-      "https://www.google.com/maps/search/?api=1&query=27.6,85.3",
-    );
   });
 });
 

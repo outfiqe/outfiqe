@@ -15,7 +15,7 @@ import {
 import { mswServer } from "@test/integration/msw/server";
 import { chooseAndCropPhoto, choosePhoto, FINISH_CROP_LABEL } from "@test/productPhotoMocks";
 import { renderWithRouter } from "@test/renderWithRouter";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -65,9 +65,12 @@ const fillFitRange = async (size: string, [shortest, tallest, lightest, heaviest
   await typeInto("Heaviest weight (kg)", heaviest);
 };
 
+const submitButton = () =>
+  within(screen.getByRole("dialog")).getByRole("button", { name: "Add product" });
+
 const openNewProductForm = async () => {
   renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
-  await userEvent.click(await screen.findByRole("button", { name: "New product" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Add product" }));
   await screen.findByLabelText("Product type");
 };
 
@@ -86,7 +89,7 @@ describe("New product", () => {
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     expect(await screen.findByText(/No products yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New product" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add product" })).not.toBeInTheDocument();
   });
 
   it("is not offered to a role that can only edit products", async () => {
@@ -95,7 +98,7 @@ describe("New product", () => {
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     expect(await screen.findByText(/No products yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New product" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add product" })).not.toBeInTheDocument();
   });
 
   it("is offered to a role that can create products", async () => {
@@ -103,7 +106,7 @@ describe("New product", () => {
     serveFormOptions();
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    expect(await screen.findByRole("button", { name: "New product" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Add product" })).toBeInTheDocument();
   });
 
   it("creates a product with its offered sizes, stock, details and uploaded photo", async () => {
@@ -128,7 +131,7 @@ describe("New product", () => {
     await userEvent.type(screen.getByLabelText("Material"), "Linen");
     await userEvent.type(screen.getByLabelText("Country of origin"), "Nepal");
     await chooseAndCropPhoto("new.jpg");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(created).toEqual([
@@ -153,7 +156,7 @@ describe("New product", () => {
     serveFormOptions();
     await openNewProductForm();
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     expect(await screen.findByText("Enter a product name")).toBeInTheDocument();
     expect(screen.getByText("Choose a product type")).toBeInTheDocument();
@@ -169,14 +172,14 @@ describe("New product", () => {
 
     await userEvent.clear(screen.getByLabelText("Stock for size S"));
     await userEvent.type(screen.getByLabelText("Stock for size S"), "x");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(
       await screen.findByText("Use a whole number with no decimals or minus sign."),
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Offer size S" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Offer size M" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(await screen.findByText("Offer at least one size")).toBeInTheDocument();
   });
 
@@ -186,7 +189,7 @@ describe("New product", () => {
     mswServer.use(http.get(PRODUCT_TYPES_URL, () => delay("infinite")));
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "New product" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add product" }));
 
     expect(
       await screen.findByRole("status", { name: "Loading product options" }),
@@ -203,10 +206,10 @@ describe("New product", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "New product" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add product" }));
 
     expect(await screen.findByText("Categories are down.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
   });
 
   it("explains why the server refused the product", async () => {
@@ -224,7 +227,7 @@ describe("New product", () => {
     await openNewProductForm();
     await fillRequiredFields();
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     expect(await screen.findByText(/Add a pickup address inside an Outfiqe/)).toBeInTheDocument();
   });
@@ -238,7 +241,7 @@ describe("New product", () => {
     await openNewProductForm();
     await fillRequiredFields();
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     expect(await screen.findByText("Your role doesn't allow you to do this.")).toBeInTheDocument();
   });
@@ -254,14 +257,14 @@ describe("New product", () => {
     await userEvent.click(
       screen.getByRole("checkbox", { name: "This is a secondhand / thrifted piece" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(await screen.findByText("Choose a condition", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText("Describe the condition in at least 3 characters")).toBeInTheDocument();
     expect(created).toEqual([]);
 
     await userEvent.selectOptions(screen.getByLabelText("Condition"), "GOOD");
     await userEvent.type(screen.getByLabelText("Condition notes"), "Small mark on the cuff");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(created).toEqual([
@@ -283,7 +286,7 @@ describe("New product", () => {
     await fillRequiredFields();
 
     await userEvent.type(screen.getByLabelText("Shortest height (cm) for size S"), "150");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(
       await screen.findByText("Fill in all four numbers, or leave them all empty."),
     ).toBeInTheDocument();
@@ -294,7 +297,7 @@ describe("New product", () => {
     await fillFitRange("M", ["170", "180", "56", "65"]);
     expect(screen.getByText(/Nobody between 161 and 169 cm/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: /^Stretchable/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(created).toEqual([
@@ -333,7 +336,7 @@ describe("New product", () => {
     expect(screen.getByLabelText("Shortest height (cm) for size S")).toHaveValue("");
     expect(screen.getByRole("radio", { name: /^Stretchable/ })).not.toBeChecked();
     await userEvent.selectOptions(screen.getByLabelText("Product type"), "bag");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() => expect(created).toHaveLength(1));
     expect(created[0]).not.toHaveProperty("isStretchable");
@@ -356,7 +359,7 @@ describe("New product", () => {
     await fillRequiredFields();
     await userEvent.type(screen.getByLabelText("Material"), "Linen");
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(screen.getByLabelText("Country of origin")).toHaveAttribute("aria-invalid", "true"),
@@ -377,7 +380,7 @@ describe("Photos on a new product", () => {
     return created;
   };
 
-  const addProductButton = () => screen.getByRole("button", { name: "Add product" });
+  const addProductButton = () => submitButton();
 
   it("waits for the crop before the product can be added", async () => {
     await openFilledForm();
@@ -471,7 +474,7 @@ describe("Creating a size standard from the new product form", () => {
     const created = recordCreations();
     await openNewProductForm();
     await userEvent.type(screen.getByLabelText("Name"), "Linen shirt");
-    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Create size standard" }));
     await saveNewStandard();

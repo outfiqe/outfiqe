@@ -72,6 +72,7 @@ export const buildBrandProductResponse = (overrides: Record<string, unknown> = {
   isSoldOut: false,
   status: "APPROVED",
   type: "shirt",
+  categories: ["Men"],
   categorySlugs: ["men"],
   isStretchable: null,
   isThrift: false,

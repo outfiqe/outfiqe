@@ -12,3 +12,12 @@ export const buildBrandCompliancePageUrl = (): string =>
 
 export const buildBrandPublicPageUrl = (brandId: string): string =>
   `${resolveMainSiteOrigin()}/brand/${encodeURIComponent(brandId)}`;
+
+export const buildPublicProductUrl = (productId: string): string =>
+  `${resolveMainSiteOrigin()}/product/${encodeURIComponent(productId)}`;
+
+export const buildPublicCreatorUrl = (creatorHandle: string): string =>
+  `${resolveMainSiteOrigin()}/creator/${encodeURIComponent(creatorHandle)}`;
+
+export const buildPublicLookUrl = (creatorHandle: string, lookId: string): string =>
+  `${buildPublicCreatorUrl(creatorHandle)}?look=${encodeURIComponent(lookId)}`;

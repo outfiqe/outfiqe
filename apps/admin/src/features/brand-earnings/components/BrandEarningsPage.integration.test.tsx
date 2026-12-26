@@ -24,6 +24,7 @@ const payout = (overrides: Record<string, unknown> = {}) => ({
   id: "p-1",
   productName: "Linen shirt",
   imageUrl: null,
+  fulfilmentGroupId: "g-1",
   grossAmount: 2000,
   platformFee: 200,
   netAmount: 1800,
@@ -54,6 +55,27 @@ describe("BrandEarningsPage", () => {
     expect(
       screen.getByText("Sold for Rs. 2,000 · Outfiqe fee Rs. 200 · You earn Rs. 1,800"),
     ).toBeInTheDocument();
+  });
+
+  it("links a sale to its order for a role that can view orders", async () => {
+    mockBrandWorkspace({ permissionKeys: ["earnings:view", "orders:view"] });
+    serveEarnings([payout()]);
+    renderEarnings();
+
+    expect(await screen.findByRole("link", { name: /Linen shirt/ })).toHaveAttribute(
+      "href",
+      "/brand/orders/g-1",
+    );
+  });
+
+  it("leaves sales unlinked for a role that cannot view orders", async () => {
+    mockBrandWorkspace({ permissionKeys: PERMISSION_KEYS });
+    serveEarnings([payout()]);
+    renderEarnings();
+
+    await screen.findByText("Linen shirt");
+
+    expect(screen.queryByRole("link", { name: /Linen shirt/ })).not.toBeInTheDocument();
   });
 
   it("offers no bank account or withdrawal controls", async () => {

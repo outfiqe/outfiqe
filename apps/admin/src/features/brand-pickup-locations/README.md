@@ -10,7 +10,7 @@ The addresses where Outfiqe riders collect a brand's orders, and which one is th
 - `hooks/`: the list query and the save, make-main and remove mutations.
 - `schemas/pickupLocationForm.schema.ts`: the add/edit form rules.
 - `utils/pickupLocationForm.utils.ts`: map pin parsing and the mapping between the form and the API body.
-- `components/`: `BrandPickupLocationsPage`, `PickupLocationCard`, `PickupLocationFormModal`.
+- `components/`: `BrandPickupLocationsPage` and `PickupLocationFormModal`. The card is `BrandPickupLocationCard` from `@outfiqe/components`.
 
 ## Funnel
 

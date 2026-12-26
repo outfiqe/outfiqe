@@ -34,11 +34,12 @@ const serveProducts = (products: unknown[], nextCursor: string | null = null) =>
 
 const FULL_ACCESS = ["products:view", "products:edit", "prices:manage", "stock:manage"];
 
+const openProductOptions = async () =>
+  userEvent.click(await screen.findByRole("button", { name: "Product options for Linen shirt" }));
+
 const chooseRowAction = async (actionName: string) => {
-  await userEvent.click(
-    await screen.findByRole("button", { name: "More actions for Linen shirt" }),
-  );
-  await userEvent.click(await screen.findByRole("button", { name: actionName }));
+  await openProductOptions();
+  await userEvent.click(await screen.findByRole("menuitem", { name: actionName }));
 };
 
 describe("BrandProductsPage", () => {
@@ -46,15 +47,38 @@ describe("BrandProductsPage", () => {
     serveProductOptions();
   });
 
-  it("lists the brand's products with price, stock and status", async () => {
+  it("lists the brand's products as cards that open the product, with price and status", async () => {
     mockBrandWorkspace({ permissionKeys: FULL_ACCESS });
-    serveProducts([buildBrandProductResponse({ effectivePrice: 2000 })]);
+    serveProducts([buildBrandProductResponse({ effectivePrice: 2000, lowStock: true })]);
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    const row = (await screen.findByText("Linen shirt")).closest("tr") as HTMLElement;
-    expect(within(row).getByText("Rs. 2,000")).toBeInTheDocument();
-    expect(within(row).getByText("6")).toBeInTheDocument();
-    expect(within(row).getByText("Live")).toBeInTheDocument();
+    const card = await screen.findByRole("link", { name: /Linen shirt/ });
+    expect(card).toHaveAttribute("href", "/brand/products/p-1");
+    expect(within(card).getByText("Rs. 2,000")).toBeInTheDocument();
+    expect(within(card).getByText("Rs. 2,500")).toBeInTheDocument();
+    expect(within(card).getByText("Live")).toBeInTheDocument();
+    expect(within(card).getByText("Low stock")).toBeInTheDocument();
+  });
+
+  it("links to the size standards page from the header", async () => {
+    mockBrandWorkspace({ permissionKeys: FULL_ACCESS });
+    serveProducts([]);
+    renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
+
+    expect(await screen.findByRole("link", { name: "Size standards" })).toHaveAttribute(
+      "href",
+      "/brand/size-standards",
+    );
+  });
+
+  it("opens the sale price form from the card menu", async () => {
+    mockBrandWorkspace({ permissionKeys: FULL_ACCESS });
+    serveProducts([buildBrandProductResponse()]);
+    renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
+
+    await chooseRowAction("Sale price");
+
+    expect(screen.getByRole("heading", { name: "Start a sale" })).toBeInTheDocument();
   });
 
   it("sends the search text to the API", async () => {
@@ -135,7 +159,7 @@ describe("BrandProductsPage", () => {
     await screen.findByText("Linen shirt");
 
     expect(screen.queryByRole("button", { name: /^Edit/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^More actions/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Product options/ })).not.toBeInTheDocument();
   });
 
   it("keeps the price read-only for a role without price permission and omits it from the update", async () => {
@@ -150,7 +174,7 @@ describe("BrandProductsPage", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
+    await chooseRowAction("Edit");
     expect(screen.getByLabelText("Price (Rs.)")).toHaveAttribute("readonly");
     expect(screen.getByText("Your role can't change prices.")).toBeInTheDocument();
 
@@ -174,7 +198,7 @@ describe("BrandProductsPage", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
+    await chooseRowAction("Edit");
     const priceInput = screen.getByLabelText("Price (Rs.)");
     expect(priceInput).not.toHaveAttribute("readonly");
     await userEvent.clear(priceInput);
@@ -199,7 +223,7 @@ describe("BrandProductsPage", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
+    await chooseRowAction("Edit");
     await chooseAndCropPhoto("new.jpg");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -229,7 +253,7 @@ describe("BrandProductsPage", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
+    await chooseRowAction("Edit");
     await userEvent.click(
       screen.getAllByRole("button", { name: "Remove photo" })[0] as HTMLElement,
     );
@@ -250,7 +274,7 @@ describe("BrandProductsPage", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
+    await chooseRowAction("Edit");
     const nameInput = screen.getByLabelText("Name");
     await userEvent.type(nameInput, "!");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -263,7 +287,7 @@ describe("BrandProductsPage", () => {
     serveProducts([buildBrandProductResponse()]);
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
+    await chooseRowAction("Edit");
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
@@ -282,7 +306,7 @@ describe("BrandProductsPage", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await chooseRowAction("Adjust stock for Linen shirt");
+    await chooseRowAction("Manage stock");
     const mediumStock = screen.getByLabelText("Size M");
     await userEvent.clear(mediumStock);
     await userEvent.type(mediumStock, "9");
@@ -298,7 +322,7 @@ describe("BrandProductsPage", () => {
     serveProducts([buildBrandProductResponse()]);
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await chooseRowAction("Adjust stock for Linen shirt");
+    await chooseRowAction("Manage stock");
 
     expect(screen.getByRole("button", { name: "Save stock" })).toBeDisabled();
   });
@@ -326,7 +350,7 @@ const recordUpdates = () => {
 
 const openEditForm = async () => {
   renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
-  await userEvent.click(await screen.findByRole("button", { name: "Edit Linen shirt" }));
+  await chooseRowAction("Edit");
   await screen.findByLabelText("Product type");
 };
 
@@ -462,7 +486,7 @@ describe("Editing a product", () => {
 });
 
 describe("Size chart", () => {
-  const SIZE_CHART_ACTION = "Size chart for Linen shirt";
+  const SIZE_CHART_ACTION = "Size chart";
 
   beforeEach(() => {
     serveProductOptions();
@@ -531,12 +555,10 @@ describe("Size chart", () => {
     serveProducts([buildBrandProductResponse({ type: "bag" })]);
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "More actions for Linen shirt" }),
-    );
+    await openProductOptions();
 
-    expect(screen.getByRole("button", { name: "Delete Linen shirt" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: SIZE_CHART_ACTION })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: SIZE_CHART_ACTION })).not.toBeInTheDocument();
   });
 });
 
@@ -562,7 +584,7 @@ describe("Deleting a product", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await chooseRowAction("Delete Linen shirt");
+    await chooseRowAction("Delete");
     expect(screen.getByRole("heading", { name: "Delete Linen shirt?" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
@@ -579,7 +601,7 @@ describe("Deleting a product", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await chooseRowAction("Delete Linen shirt");
+    await chooseRowAction("Delete");
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(await screen.findByText("Your role doesn't allow you to do this.")).toBeInTheDocument();
@@ -591,14 +613,11 @@ describe("Deleting a product", () => {
     serveProducts([buildBrandProductResponse()]);
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "More actions for Linen shirt" }),
-    );
+    await openProductOptions();
 
-    expect(
-      screen.getByRole("button", { name: "Adjust stock for Linen shirt" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete Linen shirt" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Edit/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Manage stock" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Sale price" })).not.toBeInTheDocument();
   });
 });

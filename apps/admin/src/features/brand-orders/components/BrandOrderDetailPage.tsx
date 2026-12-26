@@ -1,8 +1,12 @@
+import { describeShipmentStatus } from "@outfiqe/components";
 import { Badge, Button, FormBanner, Skeleton } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatOrderReference } from "@outfiqe/utils";
+import { Link } from "@tanstack/react-router";
+import { Shirt } from "lucide-react";
 import { useState } from "react";
 
 import { BackLink } from "@/components/BackLink";
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
 import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
@@ -19,8 +23,6 @@ import { useBrandShipment } from "../hooks/useBrandShipment";
 import { useShipmentActions } from "../hooks/useShipmentActions";
 import {
   canRequestCancellation,
-  describeShipmentStatus,
-  formatShortOrderId,
   nextShipmentStatus,
   ORDER_SUMMARY_LABEL,
   PAYMENT_STATUS_LABEL,
@@ -57,16 +59,54 @@ const describeUnitsToSend = (item: BrandShipmentItem): string => {
   return `${sizeLabel} · Send ${unitsToSend} of ${qty} · ${refundedQty} cancelled`;
 };
 
-const ItemsCard = ({ items }: { items: BrandShipmentItem[] }) => (
+const ITEM_IMAGE_SIZES = "56px";
+
+const ItemIdentity = ({ item }: { item: BrandShipmentItem }) => {
+  const { productName, imageUrl } = item;
+  const { ImageComponent } = brandPlatformComponents;
+
+  return (
+    <>
+      <span className="relative flex aspect-3/4 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+        {imageUrl ? (
+          <ImageComponent src={imageUrl} alt="" sizes={ITEM_IMAGE_SIZES} />
+        ) : (
+          <Shirt className="size-6 text-foreground/25" strokeWidth={1} aria-hidden />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-foreground">{productName}</span>
+        <span className="block text-xs text-muted-foreground">{describeUnitsToSend(item)}</span>
+      </span>
+    </>
+  );
+};
+
+const ItemsCard = ({
+  items,
+  canViewProducts,
+}: {
+  items: BrandShipmentItem[];
+  canViewProducts: boolean;
+}) => (
   <section className="rounded-2xl border border-border p-4">
     <h2 className="text-sm font-semibold text-foreground">Items in this shipment</h2>
     <ul className="mt-3 space-y-3">
       {items.map((item) => (
         <li key={item.id} className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground">{item.productName}</p>
-            <p className="text-xs text-muted-foreground">{describeUnitsToSend(item)}</p>
-          </div>
+          {canViewProducts && item.productId ? (
+            <Link
+              to="/brand/products/$productId"
+              params={{ productId: item.productId }}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ItemIdentity item={item} />
+            </Link>
+          ) : (
+            <span className="flex min-w-0 flex-1 items-center gap-3">
+              <ItemIdentity item={item} />
+            </span>
+          )}
           <div className="shrink-0 text-right text-sm">
             <p className="font-medium text-foreground">{formatRupees(item.unitPrice)}</p>
             {item.unitPrice < item.listUnitPrice && (
@@ -200,7 +240,7 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl font-bold text-foreground">
-                Order {formatShortOrderId(shipment.orderId)}
+                Order {formatOrderReference(shipment.orderId)}
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 Placed {formatDate(shipment.orderCreatedAt)} ·{" "}
@@ -228,7 +268,7 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
           )}
 
           {shipment.shipTo && <ShipToCard shipTo={shipment.shipTo} />}
-          <ItemsCard items={shipment.items} />
+          <ItemsCard items={shipment.items} canViewProducts={can(BRAND_PERMISSION.PRODUCTS_VIEW)} />
           <UnavailableReportsList groupId={groupId} />
           {can(BRAND_PERMISSION.EARNINGS_VIEW) && <PayoutCard payout={shipment.payout} />}
 

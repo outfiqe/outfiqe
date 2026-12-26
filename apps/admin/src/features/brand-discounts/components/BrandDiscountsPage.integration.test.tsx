@@ -45,11 +45,15 @@ describe("BrandDiscountsPage", () => {
     ]);
     renderPage();
 
-    const saleRow = within((await screen.findByText("Linen shirt")).closest("tr") ?? document.body);
+    const saleRow = within((await screen.findByText("Linen shirt")).closest("li") ?? document.body);
     expect(saleRow.getByText("Rs. 2,000")).toBeInTheDocument();
     expect(saleRow.getByText("20% off")).toBeInTheDocument();
     expect(saleRow.getByText("Until you remove it")).toBeInTheDocument();
     expect(screen.getByText("No sale")).toBeInTheDocument();
+    expect(saleRow.getByRole("link", { name: /Linen shirt/ })).toHaveAttribute(
+      "href",
+      "/brand/products/p-1",
+    );
   });
 
   it("shows a loading state while products load", async () => {

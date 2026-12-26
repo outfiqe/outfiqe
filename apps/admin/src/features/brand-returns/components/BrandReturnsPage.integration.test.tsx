@@ -18,13 +18,22 @@ const RETURNS_URL = `${API_BASE}/logistics/brand/returns`;
 const brandReturn = (overrides: Record<string, unknown> = {}) => ({
   id: "r-1",
   orderId: "11111111-aaaa-bbbb-cccc-222222222222",
+  fulfilmentGroupId: "g-1",
   source: "PARCEL_RETURNED",
   status: "DROPPED_OFF",
   createdAt: "2026-12-01T00:00:00.000Z",
   droppedOffAt: "2026-12-02T00:00:00.000Z",
   confirmedAt: null,
   isAutoConfirmed: false,
-  lines: [{ productName: "Linen shirt", sizeLabel: "M", resellableQty: 2, damagedQty: 1 }],
+  lines: [
+    {
+      productName: "Linen shirt",
+      imageUrl: null,
+      sizeLabel: "M",
+      resellableQty: 2,
+      damagedQty: 1,
+    },
+  ],
   ...overrides,
 });
 
@@ -39,10 +48,37 @@ describe("BrandReturnsPage", () => {
     serveReturns([brandReturn()]);
     renderReturns();
 
-    expect(await screen.findByText(/Order 11111111/)).toBeInTheDocument();
-    expect(screen.getByText("Linen shirt · M · 2 fine · 1 damaged")).toBeInTheDocument();
+    expect(await screen.findByText(/Order #11111111/)).toBeInTheDocument();
+    expect(screen.getByText("Size M · 2 fine · 1 damaged")).toBeInTheDocument();
     expect(screen.getByText("Handed to you, please confirm")).toBeInTheDocument();
   });
+
+  it("links a return to its order only for a role that can view orders", async () => {
+    mockBrandWorkspace({ permissionKeys: ["returns:handle", "orders:view"] });
+    serveReturns([brandReturn()]);
+    renderReturns();
+
+    expect(await screen.findByRole("link", { name: /Linen shirt/ })).toHaveAttribute(
+      "href",
+      "/brand/orders/g-1",
+    );
+  });
+
+  it.each([
+    [["returns:handle"], "g-1"],
+    [["returns:handle", "orders:view"], null],
+  ])(
+    "does not link a return with permissions %j and order group %s",
+    async (permissionKeys, fulfilmentGroupId) => {
+      mockBrandWorkspace({ permissionKeys });
+      serveReturns([brandReturn({ fulfilmentGroupId })]);
+      renderReturns();
+
+      await screen.findByText("Linen shirt");
+
+      expect(screen.queryByRole("link", { name: /Linen shirt/ })).not.toBeInTheDocument();
+    },
+  );
 
   it("shows a loading state while returns load", async () => {
     mockBrandWorkspace({ permissionKeys: ["returns:handle"] });
@@ -146,7 +182,7 @@ describe("BrandReturnsPage", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
 
-    expect(await screen.findByText(/Order 99999999/)).toBeInTheDocument();
+    expect(await screen.findByText(/Order #99999999/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull());
   });
 

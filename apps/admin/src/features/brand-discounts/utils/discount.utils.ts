@@ -60,8 +60,3 @@ export const calculateSalePrice = (
   const discountAmount = isPercent ? Math.round((listPrice * amount) / PERCENT_DIVISOR) : amount;
   return Math.max(listPrice - discountAmount, MIN_SALE_PRICE);
 };
-
-export const describeDiscountSize = (discount: ProductDiscount): string =>
-  discount.discountType === DISCOUNT_TYPE.PERCENT
-    ? `${(discount.percentBasisPoints ?? 0) / BASIS_POINTS_PER_PERCENT}% off`
-    : `Rs. ${(discount.fixedAmount ?? 0).toLocaleString()} off`;

@@ -8,9 +8,10 @@ import { useDeleteProduct } from "../hooks/useProductMutations";
 type DeleteProductModalProps = {
   product: BrandProduct;
   onClose: () => void;
+  onDeleted: () => void;
 };
 
-export const DeleteProductModal = ({ product, onClose }: DeleteProductModalProps) => {
+export const DeleteProductModal = ({ product, onClose, onDeleted }: DeleteProductModalProps) => {
   const { id, name, status } = product;
   const deleteProduct = useDeleteProduct(id);
 
@@ -23,7 +24,7 @@ export const DeleteProductModal = ({ product, onClose }: DeleteProductModalProps
       pendingLabel="Deleting…"
       destructive
       isPending={deleteProduct.isPending}
-      onConfirm={() => deleteProduct.mutate(undefined, { onSuccess: onClose })}
+      onConfirm={() => deleteProduct.mutate(undefined, { onSuccess: onDeleted })}
       onCancel={onClose}
     >
       <p className="text-sm text-muted-foreground">

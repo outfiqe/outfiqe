@@ -74,10 +74,31 @@ describe("BrandOrderDetailPage", () => {
     serveDetail();
     renderDetail();
 
-    expect(await screen.findByRole("heading", { name: "Order 11111111" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Order #11111111" })).toBeInTheDocument();
     expect(screen.getByText("Asha Rai")).toBeInTheDocument();
     expect(screen.getByText(/Lakeside 4, Pokhara/)).toBeInTheDocument();
     expect(screen.getByText("M · Qty 2")).toBeInTheDocument();
+  });
+
+  it("links an item to its product only for a role that can view products", async () => {
+    mockBrandWorkspace({ permissionKeys: [...HANDLER, "products:view"] });
+    serveDetail();
+    renderDetail();
+
+    expect(await screen.findByRole("link", { name: /Linen shirt/ })).toHaveAttribute(
+      "href",
+      "/brand/products/p-1",
+    );
+  });
+
+  it("leaves items unlinked for a role that cannot view products", async () => {
+    mockBrandWorkspace({ permissionKeys: HANDLER });
+    serveDetail();
+    renderDetail();
+
+    await screen.findByText("M · Qty 2");
+
+    expect(screen.queryByRole("link", { name: /Linen shirt/ })).not.toBeInTheDocument();
   });
 
   it("shows a loading state while the order loads", async () => {
@@ -154,7 +175,7 @@ describe("BrandOrderDetailPage", () => {
     serveDetail();
     renderDetail();
 
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
 
     expect(screen.queryByRole("button", { name: "Mark ready for pickup" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Can't supply an item" })).not.toBeInTheDocument();
@@ -164,7 +185,7 @@ describe("BrandOrderDetailPage", () => {
     mockBrandWorkspace({ permissionKeys: ["orders:view"] });
     serveDetail();
     renderDetail();
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
     expect(screen.queryByText("Payout for this shipment")).not.toBeInTheDocument();
   });
 
@@ -327,7 +348,7 @@ describe("BrandOrderDetailPage", () => {
     serveDetail({ status: "DELIVERED", canReportUnavailable: false });
     renderDetail();
 
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
 
     expect(screen.queryByRole("button", { name: "Request cancellation" })).not.toBeInTheDocument();
   });
@@ -337,7 +358,7 @@ describe("BrandOrderDetailPage", () => {
     serveDetail();
     renderDetail();
 
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
 
     expect(screen.queryByRole("button", { name: "Request cancellation" })).not.toBeInTheDocument();
   });

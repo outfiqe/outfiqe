@@ -44,7 +44,7 @@ const renderPage = async () => {
   return screen.findByText(/No products yet/);
 };
 
-const newProductButton = () => screen.getByRole("button", { name: "New product" });
+const newProductButton = () => screen.getByRole("button", { name: "Add product" });
 
 beforeEach(() => {
   requested.pickupLocations = 0;
