@@ -23,20 +23,3 @@ class ResizeObserverStub {
 if (!globalThis.ResizeObserver) {
   globalThis.ResizeObserver = ResizeObserverStub;
 }
-
-function streamBlobContents(this: Blob): ReadableStream<Uint8Array<ArrayBuffer>> {
-  const contents = this.arrayBuffer();
-  return new ReadableStream({
-    async start(controller) {
-      controller.enqueue(new Uint8Array(await contents));
-      controller.close();
-    },
-  });
-}
-
-if (!("stream" in Blob.prototype)) {
-  Object.defineProperty(Blob.prototype, "stream", {
-    configurable: true,
-    value: streamBlobContents,
-  });
-}

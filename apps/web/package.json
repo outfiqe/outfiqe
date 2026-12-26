@@ -81,7 +81,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "babel-plugin-react-compiler": "^1.0.0",
     "esbuild": "^0.28.2",
-    "jsdom": "^31.3.0",
+    "jsdom": "^27.0.0",
     "msw": "^2.11.6",
     "serwist": "9.6.0",
     "sharp": "^0.35.5",
