@@ -228,6 +228,19 @@ export const productRepository = {
     return withTotalStockAndSizes(rows);
   },
 
+  async findByBrandId(
+    brandId: string,
+    productId: string,
+  ): Promise<ProductWithStockSizesAndImages | null> {
+    const row = await prisma.product.findFirst({
+      where: { id: productId, brandId, deletedAt: null },
+      include: { ...withBrandAndCategories, ...withImages, ...withActiveDiscount() },
+    });
+    if (!row) return null;
+    const [product] = await withTotalStockAndSizes([row]);
+    return product ?? null;
+  },
+
   async listForReview(
     status: ProductStatus,
     params: { cursor?: string; limit: number; isThrift?: boolean },

@@ -375,6 +375,13 @@ export const productService = {
     return { products: pagedProducts.map(toBrandSummary), nextCursor };
   },
 
+  async getMineById(actor: BrandActor, productId: string): Promise<ProductBrandSummary> {
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_VIEW);
+    const product = await productRepository.findByBrandId(brandId, productId);
+    if (!product) throw productErrors.notFound();
+    return toBrandSummary(product);
+  },
+
   ...productCatalogService,
 
   ...productDiscountService,

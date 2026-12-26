@@ -52,6 +52,12 @@ productRoutes.get(
   productController.listMine,
 );
 productRoutes.get(
+  "/mine/:id",
+  ...requireBrandOwner,
+  validate({ params: productIdParamSchema }),
+  productController.getMineById,
+);
+productRoutes.get(
   "/review",
   ...platformGuards.catalogRead,
   validate({ query: listReviewProductsQuerySchema }),

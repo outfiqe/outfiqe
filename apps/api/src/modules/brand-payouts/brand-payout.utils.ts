@@ -109,6 +109,7 @@ type BrandPayoutRow = {
   status: BrandPayoutStatus;
   createdAt: Date;
   orderItem: {
+    fulfilmentGroupId: string | null;
     platformDiscountAmount: number;
     product: { name: string; imageUrl: string | null };
   };
@@ -118,6 +119,7 @@ export const toBrandPayoutView = (row: BrandPayoutRow): BrandPayoutView => ({
   id: row.id,
   productName: row.orderItem.product.name,
   imageUrl: row.orderItem.product.imageUrl,
+  fulfilmentGroupId: row.orderItem.fulfilmentGroupId,
   grossAmount: row.grossAmount,
   platformFee: row.platformFee,
   netAmount: row.netAmount,

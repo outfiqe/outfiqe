@@ -203,6 +203,7 @@ describe("toBrandPayoutView", () => {
       status: BrandPayoutStatus.AVAILABLE,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       orderItem: {
+        fulfilmentGroupId: "group-1",
         platformDiscountAmount: 0,
         product: { name: "Jacket", imageUrl: "jacket.png" },
       },
@@ -212,6 +213,7 @@ describe("toBrandPayoutView", () => {
       id: "payout-1",
       productName: "Jacket",
       imageUrl: "jacket.png",
+      fulfilmentGroupId: "group-1",
       grossAmount: 1_000,
       platformFee: 30,
       netAmount: 970,
@@ -230,6 +232,7 @@ describe("toBrandPayoutView", () => {
       status: BrandPayoutStatus.AVAILABLE,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       orderItem: {
+        fulfilmentGroupId: null,
         platformDiscountAmount: 150,
         product: { name: "Jacket", imageUrl: "jacket.png" },
       },
