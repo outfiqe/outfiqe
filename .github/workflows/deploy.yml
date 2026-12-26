@@ -93,6 +93,7 @@ jobs:
             export IMAGE_TAG="${{ steps.target.outputs.sha }}"
             UNUSED_IMAGE_RETENTION_HOURS=24
             REQUIRED_FREE_MEGABYTES=3072
+            RETRIED_MIGRATION="20261219130000_search_by_discovery_status"
             DIRECT_URL="$(grep -E '^DIRECT_DATABASE_URL=' .env.prod | head -n1 | cut -d= -f2-)"
             DIRECT_URL="${DIRECT_URL%\"}"
             DIRECT_URL="${DIRECT_URL#\"}"
@@ -110,6 +111,12 @@ jobs:
             fi
 
             docker compose -f docker-compose.prod.yml --env-file .env.prod pull
+
+            docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm \
+              -e DATABASE_URL="$DIRECT_URL" \
+              --entrypoint node_modules/.bin/prisma \
+              api migrate resolve --rolled-back "$RETRIED_MIGRATION" \
+              || echo "$RETRIED_MIGRATION has no failed record to clear"
 
             docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm \
               -e DATABASE_URL="$DIRECT_URL" \
