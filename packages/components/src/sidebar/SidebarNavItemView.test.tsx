@@ -145,9 +145,9 @@ describe("SidebarNavItemView", () => {
 
     it("indents a nested link by its depth, but not when collapsed", () => {
       const { unmount } = renderNavItem({ depth: 1 });
-      expect(screen.getByRole("link", { name: "Products" })).toHaveStyle({
-        paddingLeft: "calc(0.875rem + 0.875rem)",
-      });
+      expect(screen.getByRole("link", { name: "Products" }).style.paddingLeft).toBe(
+        "calc(1.75rem)",
+      );
       unmount();
 
       renderNavItem({ depth: 1, collapsed: true });
