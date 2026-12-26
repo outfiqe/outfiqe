@@ -1,3 +1,6 @@
+-- Loads pg_trgm so a role that is not a superuser may set its threshold below.
+SELECT word_similarity('', '');
+
 CREATE OR REPLACE FUNCTION search_creator_looks(
   p_query text,
   p_limit integer DEFAULT 20,
