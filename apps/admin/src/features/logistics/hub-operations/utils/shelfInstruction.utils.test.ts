@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { describeShelfInstruction } from "./shelfInstruction.utils";
 
-const shelf = { isInUse: true, spotNumber: 4, bagsAtHub: 2, bagsExpected: 3 };
+const shelf = {
+  isInUse: true,
+  isBagWaitingToPack: true,
+  spotNumber: 4,
+  bagsAtHub: 2,
+  bagsExpected: 3,
+};
 
 describe("describeShelfInstruction", () => {
   it("says where to put the bag and how many are here", () => {
@@ -21,9 +27,9 @@ describe("describeShelfInstruction", () => {
     );
   });
 
-  it("names a one-bag order", () => {
+  it("says there is nothing to wait for when no other bag is expected", () => {
     expect(describeShelfInstruction({ ...shelf, bagsAtHub: 1, bagsExpected: 1 })).toBe(
-      "Put it on shelf 4. This is the order's only bag. Ready to inspect and pack.",
+      "Put it on shelf 4. There are no other bags to wait for. Ready to inspect and pack.",
     );
   });
 
@@ -37,7 +43,9 @@ describe("describeShelfInstruction", () => {
     expect(describeShelfInstruction({ ...shelf, isInUse: false, spotNumber: null })).toBeNull();
   });
 
-  it("says nothing when the order has no bag waiting to be packed", () => {
-    expect(describeShelfInstruction({ ...shelf, spotNumber: null, bagsAtHub: 0 })).toBeNull();
+  it("keeps a fully refunded bag off the shelves even when the order has other bags here", () => {
+    expect(
+      describeShelfInstruction({ ...shelf, isBagWaitingToPack: false, spotNumber: null }),
+    ).toBe("Nothing in this bag is left to pack. Keep it off the order shelves.");
   });
 });

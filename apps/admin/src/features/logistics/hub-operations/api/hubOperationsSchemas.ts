@@ -38,6 +38,7 @@ export const INSPECTION_STATUSES = ["NOT_INSPECTED", "PASSED", "FAILED"] as cons
 
 export const pickupShelfSchema = z.object({
   isInUse: z.boolean(),
+  isBagWaitingToPack: z.boolean(),
   spotNumber: z.number().nullable(),
   bagsAtHub: z.number(),
   bagsExpected: z.number(),

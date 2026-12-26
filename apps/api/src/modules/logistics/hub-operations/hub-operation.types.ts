@@ -9,6 +9,7 @@ import type { OrderToPackView } from "../shipments/shipment.types.js";
 
 export type PickupShelfView = {
   isInUse: boolean;
+  isBagWaitingToPack: boolean;
   spotNumber: number | null;
   bagsAtHub: number;
   bagsExpected: number;

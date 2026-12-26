@@ -237,11 +237,13 @@ It is safe to run again and refuses to run in production.
   - `shelf-spot.service.ts` / `shelf-spot.repository.ts` — which numbered shelf spot a checked-in
     bag goes on, so an order's bags stay together until they're packed. It runs inside the
     check-in transaction, after `AT_HUB` is applied, and again when an already checked-in bag is
-    scanned. The answer is `shelf: { isInUse, spotNumber, bagsAtHub, bagsExpected }`; the two
+    scanned. The answer is `shelf: { isInUse, isBagWaitingToPack, spotNumber, bagsAtHub, bagsExpected }`; the two
     counts cover only this order's bags for this hub. `shelfSpotNumber` also appears on each
     order in `orders-to-pack` and the bag lookup.
     - One order holds one spot per hub, the lowest free number, enforced by unique constraints on
       `hub_shelf_spots`. When none is free `spotNumber` is `null` and check-in still succeeds.
+      It is also `null` when every unit in the bag was refunded; `isBagWaitingToPack: false` tells
+      the two apart, so staff aren't told the shelves are full.
     - Assignment is serialised per hub with `FOR NO KEY UPDATE` on the hub row. It must not be
       `FOR UPDATE`: other inserts in the same transaction hold `KEY SHARE` on the hub through
       their foreign keys, so a stronger lock could deadlock two check-ins.

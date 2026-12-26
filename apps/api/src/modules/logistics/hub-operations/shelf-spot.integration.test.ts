@@ -96,8 +96,20 @@ describe("hub shelf spots at check-in", () => {
     const firstShelf = await checkIn(order, 0);
     const secondShelf = await checkIn(order, 1);
 
-    expect(firstShelf).toEqual({ isInUse: true, spotNumber: 1, bagsAtHub: 1, bagsExpected: 2 });
-    expect(secondShelf).toEqual({ isInUse: true, spotNumber: 1, bagsAtHub: 2, bagsExpected: 2 });
+    expect(firstShelf).toEqual({
+      isInUse: true,
+      isBagWaitingToPack: true,
+      spotNumber: 1,
+      bagsAtHub: 1,
+      bagsExpected: 2,
+    });
+    expect(secondShelf).toEqual({
+      isInUse: true,
+      isBagWaitingToPack: true,
+      spotNumber: 1,
+      bagsAtHub: 2,
+      bagsExpected: 2,
+    });
 
     const listed = await request(testApp)
       .get(`${HUB_PATH}/orders-to-pack`)
@@ -145,7 +157,13 @@ describe("hub shelf spots at check-in", () => {
 
     const shelf = await checkIn(secondOrder);
 
-    expect(shelf).toEqual({ isInUse: true, spotNumber: null, bagsAtHub: 1, bagsExpected: 1 });
+    expect(shelf).toEqual({
+      isInUse: true,
+      isBagWaitingToPack: true,
+      spotNumber: null,
+      bagsAtHub: 1,
+      bagsExpected: 1,
+    });
   });
 
   it("reuses a spot once its order has been packed", async () => {
@@ -174,12 +192,34 @@ describe("hub shelf spots at check-in", () => {
     expect(await checkIn(secondOrder)).toMatchObject({ spotNumber: 1 });
   });
 
+  it("keeps a fully refunded bag off the shelf its order already holds", async () => {
+    const order = await createShelvedOrder(AMPLE_SPOTS, TWO_BAG_LINES);
+    await checkIn(order, 0);
+    const { itemId, qty } = requirePickup(order, 1);
+    await prisma.orderItem.update({ where: { id: itemId }, data: { refundedQty: qty } });
+
+    expect(await checkIn(order, 1)).toEqual({
+      isInUse: true,
+      isBagWaitingToPack: false,
+      spotNumber: null,
+      bagsAtHub: 1,
+      bagsExpected: 1,
+    });
+    expect(await listSpots(order.hub.id)).toEqual([{ orderId: order.order.id, spotNumber: 1 }]);
+  });
+
   it("stays out of the way at a hub with no spots", async () => {
     const order = await createShelvedOrder(NO_SPOTS);
 
     const shelf = await checkIn(order);
 
-    expect(shelf).toEqual({ isInUse: false, spotNumber: null, bagsAtHub: 1, bagsExpected: 1 });
+    expect(shelf).toEqual({
+      isInUse: false,
+      isBagWaitingToPack: true,
+      spotNumber: null,
+      bagsAtHub: 1,
+      bagsExpected: 1,
+    });
     expect(await listSpots(order.hub.id)).toEqual([]);
   });
 

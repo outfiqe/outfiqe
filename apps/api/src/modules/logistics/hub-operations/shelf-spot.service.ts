@@ -51,14 +51,15 @@ export const logisticsShelfSpotService = {
       hubId,
       orderId,
     });
-    const isWaitingToPack = waitingPickups.some(({ id }) => id === fulfilmentGroupId);
+    const isBagWaitingToPack = waitingPickups.some(({ id }) => id === fulfilmentGroupId);
     const spotNumber =
-      isInUse && isWaitingToPack
+      isInUse && isBagWaitingToPack
         ? await holdSpotNumber(tx, { hubId, orderId, shelfSpotCount })
         : null;
     const pickups = await logisticsShelfSpotRepository.listPickupStatuses(tx, { hubId, orderId });
     return {
       isInUse,
+      isBagWaitingToPack,
       spotNumber,
       bagsAtHub: waitingPickups.length,
       bagsExpected: waitingPickups.length + pickups.filter(isPickupStillComing).length,

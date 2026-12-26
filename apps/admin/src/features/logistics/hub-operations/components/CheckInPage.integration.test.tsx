@@ -20,7 +20,13 @@ const checkedInBag = {
   expectedUnits: 3,
   countedUnits: 3,
   hasCountMismatch: false,
-  shelf: { isInUse: false, spotNumber: null, bagsAtHub: 1, bagsExpected: 1 },
+  shelf: {
+    isInUse: false,
+    isBagWaitingToPack: true,
+    spotNumber: null,
+    bagsAtHub: 1,
+    bagsExpected: 1,
+  },
 };
 
 const typeCode = async (user: ReturnType<typeof userEvent.setup>, label: string, code: string) => {
@@ -86,7 +92,13 @@ describe("CheckInPage", () => {
     recordCheckIns(() =>
       okJson({
         ...checkedInBag,
-        shelf: { isInUse: true, spotNumber: 4, bagsAtHub: 2, bagsExpected: 3 },
+        shelf: {
+          isInUse: true,
+          isBagWaitingToPack: true,
+          spotNumber: 4,
+          bagsAtHub: 2,
+          bagsExpected: 3,
+        },
       }),
     );
     const user = await renderCheckIn("3");
@@ -107,7 +119,13 @@ describe("CheckInPage", () => {
     recordCheckIns(() =>
       okJson({
         ...checkedInBag,
-        shelf: { isInUse: true, spotNumber: null, bagsAtHub: 1, bagsExpected: 2 },
+        shelf: {
+          isInUse: true,
+          isBagWaitingToPack: true,
+          spotNumber: null,
+          bagsAtHub: 1,
+          bagsExpected: 2,
+        },
       }),
     );
     const user = await renderCheckIn("3");
