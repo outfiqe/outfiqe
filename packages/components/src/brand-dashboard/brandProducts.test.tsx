@@ -128,4 +128,27 @@ describe("BrandProductDetail", () => {
     expect(screen.queryByRole("heading", { name: "Details" })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Height (cm)" })).not.toBeInTheDocument();
   });
+
+  it("shows saved height and weight ranges even to someone who can't edit the size chart", () => {
+    render(
+      <BrandProductDetail
+        ImageComponent={ImageComponent}
+        product={buildProduct({
+          sizes: [
+            {
+              id: "s-m",
+              label: "M",
+              stock: 4,
+              fitRange: { minHeightCm: 160, maxHeightCm: 170, minWeightKg: 55, maxWeightKg: 65 },
+            },
+          ],
+        })}
+        isMissingSizeChart={false}
+        takesSizeChart={false}
+        actions={{}}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "Height (cm)" })).toBeInTheDocument();
+  });
 });

@@ -72,6 +72,7 @@ export const BrandProductDetail = ({
     warrantyTerms,
     manufacturerName,
   } = product;
+  const showsFitRanges = takesSizeChart || sizes.some(({ fitRange }) => fitRange !== null);
   const otherImageUrls = imageUrls.filter((otherImageUrl) => otherImageUrl !== imageUrl);
   const productFacts = [
     { label: "Categories", value: categories.join(", ") },
@@ -147,7 +148,7 @@ export const BrandProductDetail = ({
         <DetailSection title="Sizes and stock">
           <Table
             caption={`Sizes and stock for ${name}`}
-            columns={takesSizeChart ? [...SIZE_COLUMNS, ...FIT_COLUMNS] : SIZE_COLUMNS}
+            columns={showsFitRanges ? [...SIZE_COLUMNS, ...FIT_COLUMNS] : SIZE_COLUMNS}
             rows={sizes}
             rowKey={({ id }) => id}
             emptyState="No sizes yet."
