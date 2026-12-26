@@ -5,7 +5,7 @@
 Direct moderation for creator posts and comments: search or browse posts newest-first in a grid
 (the same layout/interaction as the storefront's own explore grid + post detail modal), open one
 to see its full caption, comments, and replies, and delete a post or an individual comment/reply on
-the spot. Unlike `content-reports`, nothing here waits on a viewer report first — a moderator can
+the spot, or hide it from Explore (and restore it) without deleting it. Unlike `content-reports`, nothing here waits on a viewer report first — a moderator can
 act on anything they happen to spot.
 
 ## Structure
@@ -32,6 +32,12 @@ act on anything they happen to spot.
   its `previewReplies` (the same small preview the storefront shows) with a "View N more replies"
   expander that switches to the fully paginated `useInfiniteLookReplies` once clicked, so opening a
   post never fetches more than a handful of replies unless a moderator actually asks for the rest.
+- The page also has an Explore-visibility filter (`discoveryStatus`). Each drop carries its `category` and
+  `discoveryStatus` (shown in Explore, held for a new account, held for review, hidden); the detail modal
+  offers "Show in Explore" / "Hide from Explore" behind a confirmation, only for staff holding
+  `platform:content:moderate`. Labels and badge tones live in `src/lib/lookDiscovery.constants.ts`
+  (shared with `content-reports`). The mutation calls `PATCH /creator-looks/:lookId/discovery`
+  and invalidates the list.
 
 ## Funnel
 

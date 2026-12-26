@@ -5,7 +5,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "#db/prisma.js";
-import { CreatorStatus } from "#generated/prisma/enums.js";
+import { LookDiscoveryStatus } from "#generated/prisma/enums.js";
 import { decodeCursor } from "#lib/pagination.utils.js";
 import { FOR_YOU_MAX_PER_CREATOR } from "#modules/creator-looks/creator-look.constants.js";
 import { creatorLookService } from "#modules/creator-looks/creator-look.service.js";
@@ -422,23 +422,22 @@ describe("GET /api/creator-looks/feed", () => {
     }
   });
 
-  it("keeps deleted drops and drops from unapproved muses out of the older-drops fallback", async () => {
-    const approvedCreator = await createCreator("Fallback Approved Muse", "fallback-approved");
-    const pendingCreator = await createCreator("Fallback Pending Muse", "fallback-pending");
-    await prisma.user.update({
-      where: { id: pendingCreator.id },
-      data: { creatorStatus: CreatorStatus.PENDING },
-    });
-    const visibleLook = await createLook(approvedCreator.id, "Visible older drop");
-    const deletedLook = await createLook(approvedCreator.id, "Deleted older drop");
-    const pendingLook = await createLook(pendingCreator.id, "Pending muse older drop");
+  it("keeps deleted drops and drops held out of discovery out of the older-drops fallback", async () => {
+    const creator = await createCreator("Fallback Muse", "fallback-approved");
+    const visibleLook = await createLook(creator.id, "Visible older drop");
+    const deletedLook = await createLook(creator.id, "Deleted older drop");
+    const suppressedLook = await createLook(creator.id, "Suppressed older drop");
     await prisma.creatorLook.updateMany({
-      where: { id: { in: [visibleLook.id, deletedLook.id, pendingLook.id] } },
+      where: { id: { in: [visibleLook.id, deletedLook.id, suppressedLook.id] } },
       data: { createdAt: subDays(new Date(), OLDER_DROP_AGE_DAYS) },
     });
     await prisma.creatorLook.update({
       where: { id: deletedLook.id },
       data: { deletedAt: new Date() },
+    });
+    await prisma.creatorLook.update({
+      where: { id: suppressedLook.id },
+      data: { discoveryStatus: LookDiscoveryStatus.SUPPRESSED },
     });
 
     const response = await request(testApp)

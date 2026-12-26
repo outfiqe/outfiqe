@@ -166,13 +166,76 @@ export const creatorApprovedTemplate = (): { subject: string; html: string } => 
   }),
 });
 
-export const creatorRejectedTemplate = (): { subject: string; html: string } => ({
+export const museApplicationReceivedTemplate = (): { subject: string; html: string } => ({
+  subject: "We received your Outfiqe muse application",
+  html: renderEmailLayout({
+    preheader: "Your muse application is in. We'll review it soon.",
+    bodyHtml: `
+      ${emailEyebrow("Muse application")}
+      ${emailHeading("We've got your application")}
+      ${emailLede("Thanks for applying to become an Outfiqe muse. Our team will review it and email you once there's an update. You can also follow it from your account.")}
+    `,
+  }),
+});
+
+export const museApplicationRejectedTemplate = (input: {
+  reason: string;
+  reapplyDateLabel: string;
+}): { subject: string; html: string } => ({
   subject: "About your Outfiqe muse application",
   html: renderEmailLayout({
     preheader: "An update on your muse application.",
     bodyHtml: `
       ${emailHeading("Not quite a fit right now")}
-      ${emailLede("Your muse application isn't a fit at the moment. You're welcome to apply again later.")}
+      ${emailLede("We reviewed your muse application and it isn't a fit at the moment.")}
+      ${paragraphsHtml(input.reason)}
+      ${emailText(`You're welcome to apply again from ${input.reapplyDateLabel}.`)}
+    `,
+  }),
+});
+
+export const museApplicationMoreInfoTemplate = (input: {
+  message: string;
+  applicationUrl: string;
+}): { subject: string; html: string } => ({
+  subject: "We need a little more for your Outfiqe muse application",
+  html: renderEmailLayout({
+    preheader: "Our team has a question about your muse application.",
+    bodyHtml: `
+      ${emailHeading("A little more information, please")}
+      ${emailLede("Our team reviewed your muse application and needs a bit more from you before deciding.")}
+      ${paragraphsHtml(input.message)}
+      ${emailButtonHtml("Update your application", input.applicationUrl)}
+    `,
+  }),
+});
+
+export const museApplicationInviteTemplate = (input: {
+  applicationUrl: string;
+  note: string | null;
+}): { subject: string; html: string } => ({
+  subject: "You're invited to apply as an Outfiqe muse",
+  html: renderEmailLayout({
+    preheader: "Our team would love to have you as a muse.",
+    bodyHtml: `
+      ${emailHeading("You're invited to apply")}
+      ${emailLede("Our team noticed your looks and would love to have you as an Outfiqe muse.")}
+      ${input.note ? paragraphsHtml(input.note) : ""}
+      ${emailButtonHtml("Start your application", input.applicationUrl)}
+    `,
+  }),
+});
+
+export const museEligibilityReachedTemplate = (input: {
+  applicationUrl: string;
+}): { subject: string; html: string } => ({
+  subject: "You can now apply to become an Outfiqe muse",
+  html: renderEmailLayout({
+    preheader: "Tag the pieces you wear and earn when people buy them.",
+    bodyHtml: `
+      ${emailHeading("You can now apply to become a muse")}
+      ${emailLede("Tag the pieces you wear and earn when people buy them.")}
+      ${emailButtonHtml("Start your application", input.applicationUrl)}
     `,
   }),
 });

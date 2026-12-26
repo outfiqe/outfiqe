@@ -44,6 +44,8 @@ const toFeedPost = (
     imageUrl,
     images,
     layout,
+    category,
+    discoveryStatus,
     caption,
     likeCount,
     commentCount,
@@ -53,7 +55,12 @@ const toFeedPost = (
     hashtags,
     createdAt,
   }: LookWithFeedRelations,
-  viewer: { likedIds: Set<string>; savedIds: Set<string>; followingIds: Set<string> },
+  viewer: {
+    id: string | undefined;
+    likedIds: Set<string>;
+    savedIds: Set<string>;
+    followingIds: Set<string>;
+  },
   trendingIds: ReadonlySet<string>,
 ): CreatorLookFeedPost => ({
   id,
@@ -72,6 +79,8 @@ const toFeedPost = (
       ? images.map((image) => toResponsiveImage(image.url, image.imageAsset))
       : [toResponsiveImage(imageUrl, null)],
   layout,
+  category,
+  discoveryStatus: viewer.id === creatorId ? discoveryStatus : null,
   caption,
   likeCount,
   commentCount,
@@ -96,6 +105,7 @@ export const hydrateFeedPosts = async (
   orderedIds: string[],
   viewerId: string | undefined,
   trendingIds: ReadonlySet<string> = new Set(),
+  lookVisibility: Prisma.CreatorLookWhereInput = {},
 ): Promise<CreatorLookFeedPost[]> => {
   if (orderedIds.length === 0) return [];
 
@@ -105,6 +115,7 @@ export const hydrateFeedPosts = async (
         id: { in: orderedIds },
         deletedAt: null,
         creator: VISIBLE_PERSON_WHERE,
+        AND: [lookVisibility],
       },
       include: feedRelationsInclude,
     }),
@@ -132,6 +143,7 @@ export const hydrateFeedPosts = async (
       : [];
 
   const viewer = {
+    id: viewerId,
     likedIds: new Set(likedRows.map((row) => row.creatorLookId)),
     savedIds: new Set(savedRows.map((row) => row.creatorLookId)),
     followingIds: new Set(followingRows.map((row) => row.followingId)),

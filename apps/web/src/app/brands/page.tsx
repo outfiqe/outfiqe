@@ -1,3 +1,4 @@
+import { getNextCursorPageParam } from "@outfiqe/utils";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 
@@ -26,6 +27,7 @@ const BrandsPage = async () => {
       queryKey: BRANDS_QUERY_KEY,
       queryFn: () => getBrandsFirstPageServer(),
       initialPageParam: undefined,
+      getNextPageParam: getNextCursorPageParam,
     })
     .catch(() => undefined);
 

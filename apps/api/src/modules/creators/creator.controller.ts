@@ -8,22 +8,13 @@ import { creatorLookService } from "#modules/creator-looks/creator-look.service.
 import type {
   AutocompleteQuery,
   CreatorHandleParam,
-  CreatorUserIdParam,
   ListCreatorLooksQuery,
-  ListCreatorsQuery,
   SearchCreatorsQuery,
   UpdateCreatorProfileBody,
 } from "./creator.schemas.js";
 import { creatorService } from "./creator.service.js";
 
 export const creatorController = {
-  async apply(_req: Request, res: Response) {
-    const { userId } = requireAuthPrincipal(res);
-    const profile = await creatorService.apply(userId);
-
-    sendSuccess(res, profile, "Muse application submitted.");
-  },
-
   async me(_req: Request, res: Response) {
     const { userId } = requireAuthPrincipal(res);
     const profile = await creatorService.getMine(userId);
@@ -46,34 +37,11 @@ export const creatorController = {
     sendSuccess(res, page, "Creators.");
   },
 
-  async list(_req: Request, res: Response) {
-    const query = validated.query<ListCreatorsQuery>(res);
-    const page = await creatorService.list(query);
-
-    sendSuccess(res, page, "Creators.");
-  },
-
   async autocomplete(_req: Request, res: Response) {
     const query = validated.query<AutocompleteQuery>(res);
     const suggestions = await creatorService.autocomplete(query);
 
     sendSuccess(res, suggestions, "Suggestions.");
-  },
-
-  async approve(_req: Request, res: Response) {
-    const { userId } = validated.params<CreatorUserIdParam>(res);
-    const principal = requireAuthPrincipal(res);
-
-    await creatorService.approve(userId, principal.userId);
-    sendSuccess(res, null, "Muse approved.");
-  },
-
-  async reject(_req: Request, res: Response) {
-    const { userId } = validated.params<CreatorUserIdParam>(res);
-    const principal = requireAuthPrincipal(res);
-
-    await creatorService.reject(userId, principal.userId);
-    sendSuccess(res, null, "Muse rejected.");
   },
 
   async getPublicByHandle(_req: Request, res: Response) {

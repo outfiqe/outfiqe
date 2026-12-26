@@ -42,3 +42,6 @@ minimumReleaseAgeExclude:
 overrides:
   "@prisma/config>effect": "^3.22.1"
   "engine.io-client>ws": "^8.23.0"
+  es-toolkit: "^1.53.1"
+  "jsdom>parse5": "^8.1.1"
+  "prisma>mysql2": "^3.24.7"

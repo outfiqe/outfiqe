@@ -98,6 +98,13 @@ const assertCanOwnOrganization = async (
   }
 };
 
+const explainMissingBrandOwner = async (linkedBrandId: string): Promise<AppError> => {
+  const brandOwnerUserId = await brandRepository.findOwnerUserId(linkedBrandId);
+  return brandOwnerUserId
+    ? crmAccessErrors.brandOwnerRequired()
+    : crmAccessErrors.brandHasNoOwner();
+};
+
 const handOffToTargetOwner = async (
   organization: OrganizationRecord,
   creatorMembershipId: string,
@@ -136,9 +143,13 @@ export const crmOrganizationService = {
       );
     }
 
+    if (linkedBrandId && !targetOwnerUserId) throw await explainMissingBrandOwner(linkedBrandId);
+
     const isHandingOffToSomeoneElse =
       targetOwnerUserId !== undefined && targetOwnerUserId !== creatingUserId;
-    if (isHandingOffToSomeoneElse) await assertCanOwnOrganization(targetOwnerUserId, linkedBrandId);
+    if (targetOwnerUserId && (isHandingOffToSomeoneElse || linkedBrandId)) {
+      await assertCanOwnOrganization(targetOwnerUserId, linkedBrandId);
+    }
 
     let organization: OrganizationRecord;
     let creatorMembershipId: string;
@@ -171,11 +182,7 @@ export const crmOrganizationService = {
     const ownerUserId = await brandRepository.findOwnerUserId(brandId);
     const owner = ownerUserId ? await userRepository.findById(ownerUserId) : null;
     if (!ownerUserId || !owner) {
-      throw new AppError(
-        "BRAND_HAS_NO_OWNER",
-        "This brand has no owner account to invite.",
-        HTTP_STATUS.CONFLICT,
-      );
+      throw crmAccessErrors.brandHasNoOwner();
     }
 
     const suggestedSubdomain = await generateUniqueSubdomain(brand.name);

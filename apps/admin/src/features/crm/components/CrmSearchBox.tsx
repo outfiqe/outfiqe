@@ -130,7 +130,7 @@ export const CrmSearchBox = () => {
         placeholder="Search people, sales and tickets…"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="w-full min-w-0 max-w-72"
+        className="w-full min-w-0 max-w-72 max-lg:max-w-none"
       />
 
       {isSearching && (

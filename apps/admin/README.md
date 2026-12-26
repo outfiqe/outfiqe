@@ -42,9 +42,15 @@ A feature only has the folders it needs. `index.ts` (when other features import 
 
 **Large features are split into topic folders**, each with the same layer folders inside. `crm/` has `billing/`, `audit/`, `reporting/`, `roles/`, `relationships/`, `contacts/`, `pipeline/`, `activities/` and `tickets/`; `gamification/` has `activity-config/`, `badges/` (with `design-studio/` inside), `challenges/`, `conditions/`, `competitions/`, `levels/`, `multipliers/`, `manual-actions/`, `leaderboards/` and `stats/`. Code shared by several topics stays in the feature root's own layer folders. Topic folders are kebab-case; files keep React naming (PascalCase components, camelCase everything else).
 
+## App shell
+
+`src/components/AppShell.tsx` frames every signed-in page, for platform staff and brand workspaces alike. From `lg` (1024px) up, `AdminSidebar` sits beside the page. Below it the sidebar is not rendered: the header gets an **Open menu** button (`AdminNavMenu`) that opens the design system's `Drawer` with the same sections, account and module search (`AdminNavMenuContent`). Both read them from `useAdminNavigation`, so the two cannot drift apart. The menu closes when a page is chosen or the route changes, and focus goes back to the button.
+
+The header wraps below `lg`, which gives the CRM search its own row; below `sm` the logo drops its wordmark and the workspace switcher shows only its icon. `--site-header-height` follows the measured height.
+
 ## Non-obvious rationale
 
-**Admin pages must fit a 360px phone.** Hub and rider staff use admin on phones. Rows of status tabs (`rounded-full px-4 py-1.5` pills) always use `flex flex-wrap gap-2`, and a fixed-width field next to a button shrinks on phones (`min-w-0 flex-1 sm:w-56 sm:flex-none`), so no page scrolls sideways.
+**Admin pages must fit a 360px phone.** Hub and rider staff use admin on phones, and brand owners and their staff run the brand workspace from them. Rows of status tabs (`rounded-full px-4 py-1.5` pills) always use `flex flex-wrap gap-2`, and a fixed-width field next to a button shrinks on phones (`min-w-0 flex-1 sm:w-56 sm:flex-none`), so no page scrolls sideways.
 
 **Queries have a default stale time.** `ADMIN_QUERY_STALE_TIME_MS` in `src/main.tsx` exists because the default `QueryClient` has a stale time of 0, so every route remount and window refocus refetched. That made pages like delivery zones hit the API repeatedly on normal navigation.
 

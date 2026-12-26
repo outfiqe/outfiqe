@@ -15,6 +15,7 @@ export type ContentReportReason =
   | "SCAM_OR_MISLEADING"
   | "INTELLECTUAL_PROPERTY"
   | "COUNTERFEIT"
+  | "NOT_FASHION"
   | "OTHER";
 
 export type ContentReportStatus = "OPEN" | "ACTIONED" | "DISMISSED";

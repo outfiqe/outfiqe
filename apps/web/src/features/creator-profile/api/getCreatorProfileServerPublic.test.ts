@@ -24,6 +24,7 @@ const creatorProfile = {
   showHeight: false,
   hideFromLeaderboards: false,
   creatorStatus: "APPROVED",
+  isMuse: true,
   postsCount: 4,
   followerCount: 10,
   followingCount: 2,

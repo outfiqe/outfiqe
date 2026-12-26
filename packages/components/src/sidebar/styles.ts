@@ -4,7 +4,12 @@ export const focusRingClass =
 export const railClass =
   "sticky top-[4.5rem] flex max-h-[calc(100dvh-9rem)] min-h-0 flex-col gap-4 overflow-hidden";
 
+export const fillRailClass = "flex h-full min-h-0 flex-col gap-4 overflow-hidden [&_li_a]:min-h-11";
+
 export const cardClass = "rounded-[28px] border border-border bg-card p-3 shadow-sm";
+
+export const navBadgeClass =
+  "ml-auto shrink-0 rounded-full bg-secondary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-secondary";
 
 export const navListClass = "flex flex-col gap-1.5";
 
@@ -12,6 +17,8 @@ export const sidebarScrollClass =
   "[scrollbar-width:thin] [scrollbar-color:hsl(var(--border))_transparent] " +
   "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent " +
   "[&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border";
+
+export const sectionsScrollClass = `flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pr-1.5 ${sidebarScrollClass}`;
 
 export const navLinkBaseClass = `relative flex items-center rounded-2xl text-sm transition-colors ${focusRingClass}`;
 

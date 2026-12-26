@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { useAuth } from "@/features/auth/components/AuthContext";
+import { useCrmOrganizationQuery } from "@/features/crm/hooks/useCrmOrganizationQuery";
 import { buildTenantWorkspaceUrl, isOnTenantHost } from "@/lib/tenantHost";
 
 import { resolveAdminLanding } from "./adminLanding";
@@ -10,8 +11,15 @@ import { NoSectionAccess } from "./NoSectionAccess";
 export const AdminHomeRedirect = () => {
   const { state } = useAuth();
   const navigate = useNavigate();
+  const onTenantHost = isOnTenantHost();
+  const { data: crmOrganization, isLoading: isCrmOrganizationLoading } = useCrmOrganizationQuery({
+    enabled: onTenantHost && state.status === "signed-in",
+  });
+  const isWaitingForOrganization = onTenantHost && isCrmOrganizationLoading;
   const landing =
-    state.status === "signed-in" ? resolveAdminLanding(state.user, isOnTenantHost()) : null;
+    state.status === "signed-in" && !isWaitingForOrganization
+      ? resolveAdminLanding(state.user, onTenantHost, crmOrganization)
+      : null;
   const tenantSubdomain = landing?.kind === "tenant" ? landing.subdomain : null;
   const inAppHref = landing?.kind === "route" ? landing.href : null;
 

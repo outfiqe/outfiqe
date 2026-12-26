@@ -12,14 +12,15 @@ The module root holds the files every caller uses. Each topic folder holds the c
 
 - `creator-look.routes.ts` — route table. Static/prefixed paths (`/feed`, `/tags/trending`, `/autocomplete`, `/search`, `/saved`) are registered before the `/:lookId`-shaped routes so Express doesn't swallow them. `GET /:lookId` (`getOwn`) is owner-only, for editing; `GET /:lookId/public` (`getPublic`, `optionalAuth`) is the general single-post fetch any viewer can call — added to deep-link a specific post (e.g. from a notification) without paging through a feed to find it, reusing the feed's own `hydrateFeedPosts` so it's the identical viewer-aware shape (`isLiked`/`isSaved`/`isFollowingCreator`) a feed row already returns.
 - `creator-look.controller.ts` — request/response glue; no business logic.
-- `creator-look.service.ts` — posting, editing and deleting a look: ownership checks, approval gating, the tag limit, worn-by recount orchestration and domain events. Ends with the `creatorLookService` object that spreads in every topic service.
+- `creator-look.service.ts` — posting, editing and deleting a look: the publish guard, the daily posting quota, the discovery status given to a new look, ownership checks, the rule that only approved muses tag products, the tag limit, worn-by recount orchestration and domain events. Ends with the `creatorLookService` object that spreads in every topic service.
 - `creator-look.repository.ts` — look create/update/soft-delete, the owner edit view, the admin list, per-creator counts and tagged products. Ends with the `creatorLookRepository` object that spreads in every topic repository.
 - `creator-look.guards.ts` — `requireActiveLook` and `isPlatformModerator`, the checks more than one topic service needs.
 - `creator-look.schemas.ts` — Zod request validation.
 - `creator-look.types.ts` — response/DTO shapes, plus `PostSuggestion` (autocomplete's pared-down suggestion shape), `PostMetricBucket`/`PostTrendMeta`/`PostScoreBreakdown`/`PostTrendingEntry` and `TagMetricBucket`/`TagScoreBreakdown` for post and hashtag trend scoring.
 - `creator-look.errors.ts` — `creatorLookErrors`, the client-facing errors for creating, editing and removing a look.
-- `creator-look.constants.ts` — `AUTOCOMPLETE_LIMIT`, `HOUR_MS`, `VALIDATION_STATUS`, job intervals and signal weight/decay/window tuning constants for post and hashtag trend scoring.
-- `creator-look.utils.ts` — this module's cursor payload shapes (`SimpleCursor`, `TrendingSnapshotCursor`, `FeaturedLookCursor`) and the `toSummary`/`toEditDetail`/`toSuggestion` mappers. The crawler filter `isLikelyBotUserAgent` (used by view tracking here and the public tag-report endpoint in `../tag-reports`) moved to `#lib/user-agent.utils.js` once it had a second consumer. The `encodeCursor`/`decodeCursor` codec itself lives in `#lib/pagination.utils.js` — shared with `trending`'s own snapshot-cursor pagination (see `../trending/README.md`), since it's a generic base64url JSON codec with nothing creator-look-specific about it.
+- `creator-look.constants.ts` — the new-account age and the posts-per-24-hours limits for new accounts, members and muses, the create rate limit, `AUTOCOMPLETE_LIMIT`, `HOUR_MS`, `VALIDATION_STATUS`, job intervals and signal weight/decay/window tuning constants for post and hashtag trend scoring.
+- `creator-look.discovery.ts` — the Prisma and raw-SQL discovery filters (`DISCOVERABLE_LOOK_WHERE`, `FOLLOWER_VISIBLE_LOOK_WHERE`, `visibleToViewerLookWhere`, `discoverableLookSql`) and `promoteHeldNewAccountLooks`, the hourly job body (wired as `held-look-discovery-promotion` in `src/jobs/scheduled-jobs.ts`).
+- `creator-look.utils.ts` — `resolvePostsPerWindowQuota` and `resolveInitialDiscoveryStatus` (the two pure posting rules), this module's cursor payload shapes (`SimpleCursor`, `TrendingSnapshotCursor`, `FeaturedLookCursor`) and the `toSummary`/`toEditDetail`/`toSuggestion` mappers. The crawler filter `isLikelyBotUserAgent` (used by view tracking here and the public tag-report endpoint in `../tag-reports`) moved to `#lib/user-agent.utils.js` once it had a second consumer. The `encodeCursor`/`decodeCursor` codec itself lives in `#lib/pagination.utils.js` — shared with `trending`'s own snapshot-cursor pagination (see `../trending/README.md`), since it's a generic base64url JSON codec with nothing creator-look-specific about it.
 - `creator-look.socket.ts` — the `FEED_SYNC_REQUEST` socket handler (new-post count for the open feed tab), the `comments:<lookId>` room subscribe/unsubscribe handlers, and `registerCommentEventConsumer()` (the `LOOK_COMMENTED`/`LOOK_COMMENT_REPLIED` → Socket.IO relay for live comments/replies — see "Real-time comment replies" below).
 
 **`feed/`** — every way a list of posts is read.
@@ -48,14 +49,29 @@ Unit tests sit next to the file they cover. `creator-look.integration.test.ts` a
 
 ## Funnel
 
-**User-facing:** a creator posts a look with photos, a caption, and tagged products from their profile. Other users see it in the explore feed, can like/save/comment, and click a tag to jump to the product. The creator can edit the photos/caption/tags or delete the post from their own profile at any time.
+**User-facing:** any verified shopper who has accepted the community guidelines posts a look with photos, a category and a caption. Approved muses can also tag products from their profile; members cannot. Other users see it in the explore feed, can like/save/comment, and click a tag to jump to the product. The creator can edit the photos/caption/tags or delete the post from their own profile at any time.
 
 **Technical:** `creator-profile`/`creator-dashboard`/`explore` (web) → `creator-look.routes.ts` → `creator-look.controller.ts` → `creatorLookService` (root, or the topic service it spreads in: `feed/`, `comments/`, `engagement/`, `trending/`) → that topic's repository → Postgres via Prisma, with Redis caching the trending snapshot/tags. Scheduled scoring runs `src/jobs/scheduled-jobs.ts` → `creatorLookService.run*` → `trending/trending.service.ts` → `trending/*-trending.repository.ts`.
 
 ## Non-obvious rationale
 
-Creating a look runs `requireAcceptedPolicies` for the user and creator documents
-(`../policies`). Editing, deleting and engaging with looks are not gated.
+**Who can post.** `requireCanPublish` (`#lib/publish-guard.utils.js`) runs first in `create`. It allows an active shopper account with a verified email and no active posting restriction who has accepted the terms, the privacy policy and the community guidelines (`../policies`, audience `COMMUNITY`), plus the creator terms when the poster is an approved muse. Each refusal has its own code (`ONLY_SHOPPERS_CAN_POST`, `ACCOUNT_NOT_ACTIVE`, `EMAIL_NOT_VERIFIED`, `POSTING_RESTRICTED`, `AGREEMENT_REQUIRED`) so the web app can react. Nothing is enforced for a document until a version of it is published and in effect, so the community guidelines gate only starts once an admin publishes them. Editing, deleting and engaging with looks are not gated by it.
+
+**Members and tags.** Any member who can post can tag products, subject to each brand's `memberTagAccess` (`BrandMemberTagAccess`). At submission the author is classed `MUSE` (approved creator) or `MEMBER` and that kind is stored on the tag row (`creator_look_products.tagged_as`), so it stays put if the author is later approved and the brand's review queue can filter on an indexed column. `resolveTagReviewForProducts` applies the brand's setting: a member's tag is never refused, whatever the setting; `APPROVAL_REQUIRED` always starts the tag `PENDING` — never auto-approved by `OPEN`, trusted-creator, verified-buyer or the feature-flag-off shortcut, and skipped by the SLA sweep; `SAME_AS_MUSES` resolves exactly like a muse's tag. Edits only resolve tags that are being added, so an existing member tag stays when the brand later tightens its setting. The per-look tag limit, posting quota and create rate limit apply to members as to muses. Members never earn: commission attribution (`../orders/order.attribution.utils.ts`) only credits an approved muse at order time, covered in `tag-review/member-tag-commission.integration.test.ts`. Outfit publishing goes through `create` too, so a member can publish a build.
+
+**Posting quota.** `create` counts the author's looks from the last 24 hours, soft-deleted ones included so delete-and-repost cannot dodge it, and answers `429 POSTING_QUOTA_REACHED` at the limit: 3 for an account under 7 days old, 10 for an older member, 20 for an approved muse. The count is read before the insert without a lock, so two simultaneous requests can overshoot the limit by one; the per-user create rate limit bounds that. `(creator_id, created_at)` is indexed for the count.
+
+**Discovery status.** A look is created `ELIGIBLE` when the author is an approved muse or an established member without a posting restriction, and `HELD_NEW_ACCOUNT` (with `discoveryHeldAt` set) otherwise. Every look-discovery surface reads the status:
+
+- **`ELIGIBLE` only (`DISCOVERABLE_LOOK_WHERE`):** For You, Trending, hashtag tabs, new-post counts for those tabs, the featured-looks rail, look search and autocomplete, the trending-score candidate set and its legacy fallbacks, and trending hashtags (both the hourly tag aggregation and the visibility re-check). Followed creators' injected posts in For You are also `ELIGIBLE` only.
+- **`ELIGIBLE` and `HELD_NEW_ACCOUNT` (`FOLLOWER_VISIBLE_LOOK_WHERE`):** the Following tab and its new-post count, because followers chose that person.
+- **Everything but `HELD_REVIEW` and `SUPPRESSED`, plus the author's own looks (`visibleToViewerLookWhere`):** a creator's profile list, saved looks and the `/:lookId/public` permalink (404 for anyone else).
+
+Hydration (`hydrateFeedPosts`) re-applies the same filter at read time, so ids sitting in a warm Redis snapshot or a cached autocomplete result drop out as soon as a look is suppressed. `discoveryStatus` on a feed post is the viewer's own looks only (`null` for everyone else), so the web can explain "only your followers see this for now".
+
+**Promotion.** `promoteHeldNewAccountLooks` runs hourly and moves `HELD_NEW_ACCOUNT` looks to `ELIGIBLE` once the author's account is `NEW_ACCOUNT_AGE_DAYS` old, active and unrestricted, in batches of `DISCOVERY_PROMOTION_BATCH_SIZE` (`FOR UPDATE SKIP LOCKED`, so overlapping runs never fight). It publishes no event: trending scores come from engagement metrics, which a promoted look simply starts accruing. A promoted look's hashtags are not back-counted into past hourly tag buckets.
+
+**Staff override.** `PATCH /creator-looks/:lookId/discovery` (`CONTENT_MODERATE_PERMISSION_KEY`) sets a look to `ELIGIBLE` or `SUPPRESSED` and writes a `creator-look.discovery-set-by-admin` audit entry. `HELD_REVIEW` is set by the trust-and-safety flow, not by hand. `GET /creator-looks/admin` accepts a `discoveryStatus` filter and returns `category` and `discoveryStatus`.
 
 - **`CreatorLookFeedPost.taggedProducts[].sizeWorn` and `.creator.heightCm` exist so a viewer can judge fit against the photo they're already looking at**, the same "real fits, real sizes" pairing `../products`' `SeenOnCreators` already shows on a product's own page. `sizeWorn` comes straight off the `CreatorLookProduct` row; `heightCm` is privacy-gated the same way `product.repository.ts` gates it for `SeenOnCreators` — `creator.showHeight ? creator.heightCm : null` — so a creator who hides their height never has it leave the server, on the feed or anywhere else `toFeedPost` is reused (search, saved, by-creator, the `/:lookId/public` deep-link).
 - **Brand tag review — see the dedicated section below.** `CreatorLookProduct.reviewStatus` gates whether a tag is visible, clickable, and countable. The brand-facing approve/reject/revoke endpoints and the pending-tag notifications land in later chunks; the write-path resolution and every public read-path filter are in.
@@ -223,6 +239,20 @@ module.
 **`following` never falls back to another feed.** A viewer who follows nobody (or whose followed creators have no posts) gets an empty page, and the web `ExploreFeed` renders a "No posts from creators you follow yet" empty state. It used to silently return the trending feed in that case, which showed posts from creators the viewer did not follow under a tab labelled "Following".
 
 **Signed-in `for_you` pads with recent posts the same way anonymous `for_you` and `trending` do.** `buildPersonalizedSnapshot` used to rank only the scored trending pool, so a viewer could get a single post while an anonymous visitor got the full recent feed. That showed up on refresh: the server-rendered anonymous page painted many posts, then the signed-in response replaced them with one. `padWithRecentLooksWhenPoolIsSmall` now appends recent posts, below every scored one, whenever the pool is under `TRENDING_HYBRID_MIN_SCORED_POOL_SIZE`. Only genuinely scored posts keep `isTrending`.
+
+## Duplicate image check on create
+
+`creatorLookService.create` asks `creatorLookRepository.findLookWithDuplicateImage` whether any of
+the new look's uploaded images is within Hamming distance 6 (`bit_count(a # b)` on the 64-bit
+`perceptual_hash`, Postgres 14+) of an image on another account's non-deleted look created in the
+last 180 days. On a hit the look is stored `HELD_REVIEW` with `discoveryHeldAt` set and a system
+content report is inserted in the same transaction (see `../content-reports`). The same account
+reusing its own image is allowed. The query is `LIMIT 1` and walks looks through the indexed
+`created_at` window, so cost grows with the posts of the last 180 days rather than the whole table;
+that is accepted at the current scale and is the place to add a bucketed hash index if volume
+grows. A failing check is logged and the look is published with its normal status. `update` runs the same check on only the photos
+new to the look; on a hit an `ELIGIBLE` or `HELD_NEW_ACCOUNT` look is moved to `HELD_REVIEW` (a
+`SUPPRESSED` one is left alone) and the system report is opened in the same transaction.
 
 ## Hidden authors
 

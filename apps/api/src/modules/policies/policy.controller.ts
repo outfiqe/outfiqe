@@ -10,6 +10,7 @@ import type {
   AcceptPoliciesBody,
   DocumentTypeParam,
   OwnAcceptancesQuery,
+  OwnStatusQuery,
   PublicVersionParam,
   VersionHistoryQuery,
 } from "./policy.schemas.js";
@@ -39,7 +40,8 @@ export const policyController = {
   },
 
   async getMyStatus(_req: Request, res: Response) {
-    const status = await policyAcceptanceService.getStatus(requireAuthPrincipal(res));
+    const { audience } = validated.query<OwnStatusQuery>(res);
+    const status = await policyAcceptanceService.getStatus(requireAuthPrincipal(res), audience);
     sendSuccess(res, status, "Agreement status.");
   },
 

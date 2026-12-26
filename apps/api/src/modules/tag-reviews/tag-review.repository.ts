@@ -1,7 +1,12 @@
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 import type { TagApprovalSource, TagRejectionReason } from "#generated/prisma/enums.js";
-import { BrandTagReviewPolicy, TagReviewStatus } from "#generated/prisma/enums.js";
+import {
+  BrandMemberTagAccess,
+  BrandTagReviewPolicy,
+  TagAuthorKind,
+  TagReviewStatus,
+} from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { tagReviewMetricTagsRepository } from "./metrics/metric-tags.repository.js";
@@ -95,6 +100,10 @@ export const tagReviewRepository = {
         reviewStatus: TagReviewStatus.PENDING,
         submittedAt: { lt: submittedBefore },
         creatorLook: { deletedAt: null },
+        OR: [
+          { taggedAs: TagAuthorKind.MUSE },
+          { product: { brand: { memberTagAccess: BrandMemberTagAccess.SAME_AS_MUSES } } },
+        ],
         product: {
           brand: {
             tagReviewPolicy: {

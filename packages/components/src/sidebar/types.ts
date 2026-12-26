@@ -7,6 +7,7 @@ export type SidebarNavItem = {
   readonly label: string;
   readonly href: string;
   readonly icon?: SidebarIcon;
+  readonly badge?: string;
   readonly items?: readonly SidebarNavItem[];
 };
 

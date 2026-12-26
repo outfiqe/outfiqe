@@ -38,6 +38,30 @@ export const crmAccessErrors = {
       HTTP_STATUS.UNPROCESSABLE_ENTITY,
     ),
 
+  brandOwnerRequired: () =>
+    new AppError(
+      "BRAND_OWNER_REQUIRED",
+      "A brand's workspace must be created for the brand's owner.",
+      HTTP_STATUS.UNPROCESSABLE_ENTITY,
+    ),
+
+  brandHasNoOwner: () =>
+    new AppError(
+      "BRAND_HAS_NO_OWNER",
+      "This brand has no owner account to invite.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  ownerHandoffNotNeeded: () =>
+    new AppError(
+      "OWNER_HANDOFF_NOT_NEEDED",
+      "This workspace is already handed to its owner, or isn't a brand's workspace.",
+      HTTP_STATUS.CONFLICT,
+    ),
+
+  organizationNotFound: () =>
+    new AppError("ORGANIZATION_NOT_FOUND", "Workspace not found.", HTTP_STATUS.NOT_FOUND),
+
   transferInvalid: () =>
     new AppError(
       "TRANSFER_INVALID",

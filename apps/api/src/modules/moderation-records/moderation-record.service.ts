@@ -1,14 +1,43 @@
+import { addDays } from "date-fns/addDays";
+import { subDays } from "date-fns/subDays";
+
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
 import { platformAudit } from "#modules/platform-audit/platform-audit.service.js";
+import type { DbClient } from "#types/db.types.js";
 
-import { MODERATION_RECORD_AUDIT_TARGET_TYPE } from "./moderation-record.constants.js";
+import {
+  MODERATION_RECORD_AUDIT_TARGET_TYPE,
+  POSTING_RESTRICTION_DAYS,
+  REPEAT_VIOLATION_WINDOW_DAYS,
+  VIOLATIONS_BEFORE_POSTING_RESTRICTION,
+} from "./moderation-record.constants.js";
 import { moderationRecordRepository } from "./moderation-record.repository.js";
 import type { ListModerationRecordsQuery } from "./moderation-record.schemas.js";
 import type { ModerationRecordPage, ModerationRecordView } from "./moderation-record.types.js";
 
 export const moderationRecordService = {
+  async restrictPostingForRepeatViolations(
+    authorId: string,
+    now: Date,
+    tx: DbClient,
+  ): Promise<boolean> {
+    const violationCount = await moderationRecordRepository.countUpheldViolationsByAuthor(
+      authorId,
+      subDays(now, REPEAT_VIOLATION_WINDOW_DAYS),
+      tx,
+    );
+    if (violationCount < VIOLATIONS_BEFORE_POSTING_RESTRICTION) return false;
+
+    await moderationRecordRepository.extendPostingRestriction(
+      authorId,
+      addDays(now, POSTING_RESTRICTION_DAYS),
+      tx,
+    );
+    return true;
+  },
+
   async listRecords(
     viewerUserId: string,
     query: ListModerationRecordsQuery,

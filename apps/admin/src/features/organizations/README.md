@@ -114,6 +114,20 @@ verbatim rather than inventing a second acceptance mechanism.
 
 The create form uses react-hook-form with `schemas/organizationForm.schema.ts`: a business must be picked and the subdomain must match the tenant subdomain rules from `@outfiqe/utils` (lowercase letters, numbers and hyphens, no hyphen at either end, up to 63 characters, not a reserved name). Picking a business fills the subdomain with the suggested one until the person edits it themselves. Messages show under the fields and a success toast follows a create.
 
+## Owner hand-off
+
+A brand's workspace created by Outfiqe staff stays headed by that staff account until the brand
+owner accepts the ownership request, which expires after 7 days. The list API sends
+`ownerHandoff` for every workspace still headed by staff, and `OrganizationCard` shows it under the
+summary through `components/OwnerHandoffRow.tsx`: "Waiting for owner · expires <date>", "Hand-off
+expired" or "No owner yet" (labels in `utils/ownerHandoff.utils.ts`, statuses from
+`OWNER_HANDOFF_STATUS` in `@outfiqe/utils`). Staff with `platform:organizations:manage` also get
+"Send to owner" (or "Resend" while one is waiting); it opens a confirm modal and calls
+`POST /api/crm/organizations/:id/owner-handoff`, then refreshes the list. A brand with no owner
+account shows "This brand has no owner account yet." The create form shows the same problem as soon
+as such a business is picked and keeps Create disabled, because the API requires the brand owner as
+the owner of a brand's workspace.
+
 ## Organization cards
 
 `components/OrganizationCard.tsx` shows plan, status, brand, owner, members and last use. The whole card opens the tenant page for anyone with `platform:metrics:read`; without it the card is plain text, because that page would refuse them.

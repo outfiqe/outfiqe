@@ -4,6 +4,7 @@ export const PLATFORM_MANAGE_PERMISSION = {
   CATALOG: "platform:catalog:manage",
   COMMISSIONS: "platform:commissions:manage",
   COMPLIANCE: "platform:compliance:manage",
+  CONTENT_MODERATE: "platform:content:moderate",
   COUPONS: "platform:coupons:manage",
   CREATORS: "platform:creators:manage",
   GAMIFICATION: "platform:gamification:manage",

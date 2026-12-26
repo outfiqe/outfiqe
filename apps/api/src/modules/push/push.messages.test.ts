@@ -266,6 +266,51 @@ describe("toPushMessage", () => {
     expect(message.url).toBe("/overview");
   });
 
+  it("tells an applicant the team has a question and sends them to the application", () => {
+    const message = toPushMessage(
+      aNotification({
+        type: NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED,
+        actorId: null,
+        entityType: null,
+        entityId: null,
+        metadata: {},
+      }),
+    );
+
+    expect(message.title).toBe("A question about your muse application");
+    expect(message.url).toBe("/muse/apply");
+  });
+
+  it("invites a member to apply as a muse and sends them to the application", () => {
+    const message = toPushMessage(
+      aNotification({
+        type: NotificationType.MUSE_APPLICATION_INVITED,
+        actorId: null,
+        entityType: null,
+        entityId: null,
+        metadata: {},
+      }),
+    );
+
+    expect(message.title).toBe("You're invited to apply as a muse");
+    expect(message.url).toBe("/muse/apply");
+  });
+
+  it("tells a member they can now apply as a muse and sends them to the application", () => {
+    const message = toPushMessage(
+      aNotification({
+        type: NotificationType.MUSE_ELIGIBILITY_REACHED,
+        actorId: null,
+        entityType: null,
+        entityId: null,
+        metadata: {},
+      }),
+    );
+
+    expect(message.title).toBe("You can now apply to become a muse");
+    expect(message.url).toBe("/muse/apply");
+  });
+
   it("welcomes a new brand by name, or generically when the name is missing", () => {
     const named = toPushMessage(
       aNotification({

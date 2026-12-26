@@ -38,6 +38,7 @@ const renderMembersSection = (
     viewerIsSuperAdmin?: boolean;
     viewerPermissionKeys?: string[];
     hasPendingOwnershipTransfer?: boolean;
+    isBrandWorkspace?: boolean;
   } = {},
 ) =>
   render(
@@ -45,6 +46,7 @@ const renderMembersSection = (
       viewerIsSuperAdmin={overrides.viewerIsSuperAdmin ?? false}
       viewerPermissionKeys={overrides.viewerPermissionKeys ?? ["members:read"]}
       hasPendingOwnershipTransfer={overrides.hasPendingOwnershipTransfer ?? false}
+      isBrandWorkspace={overrides.isBrandWorkspace ?? false}
     />,
     { wrapper },
   );
@@ -79,6 +81,37 @@ describe("MembersSection", () => {
     expect(screen.getByText("SUPERADMIN")).toBeInTheDocument();
     expect(screen.getByRole("combobox")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+  });
+
+  it("shows the brand owner's row as Owner with no role or deactivate controls", async () => {
+    mswServer.use(
+      http.get(`${API_BASE}/crm/roles`, () => HttpResponse.json({ success: true, data: ROLES })),
+      http.get(`${API_BASE}/crm/members`, () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            {
+              id: "membership-1",
+              userId: CURRENT_USER_ID,
+              userName: "Ada Lovelace",
+              userEmail: "ada@outfiqe.test",
+              roleId: "role-admin",
+              roleName: "Admin",
+              status: "ACTIVE",
+              isSuperAdmin: true,
+              createdAt: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderMembersSection({ viewerIsSuperAdmin: true, isBrandWorkspace: true });
+
+    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("Owner")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
   });
 
   it("shows an explicit empty state when there are no members", async () => {

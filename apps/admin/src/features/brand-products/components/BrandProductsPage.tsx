@@ -18,9 +18,14 @@ import { getErrorMessage } from "@/lib/errorMessages";
 
 import { type BrandProduct, PRODUCT_STATUS } from "../api/brandProductsSchemas";
 import { useBrandProducts } from "../hooks/useBrandProducts";
+import { useAssignableProductTypes } from "../hooks/useProductFormOptions";
 import { countTotalStock } from "../utils/productEdit.utils";
+import { toFitTypeSlugs } from "../utils/productSizes.utils";
+import { DeleteProductModal } from "./DeleteProductModal";
 import { EditProductModal } from "./EditProductModal";
 import { NewProductModal } from "./NewProductModal";
+import { ProductRowActions } from "./ProductRowActions";
+import { SizeChartModal } from "./SizeChartModal";
 import { StockModal } from "./StockModal";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -37,7 +42,13 @@ const STATUS_TONE: Record<BrandProduct["status"], "neutral" | "positive" | "nega
   [PRODUCT_STATUS.REJECTED]: "negative",
 };
 
-type ProductAction = { kind: "edit" | "stock"; product: BrandProduct };
+type ProductAction = {
+  kind: "edit" | "stock" | "sizeChart" | "delete";
+  product: BrandProduct;
+};
+
+const isMissingSizeChart = ({ isThrift, sizes }: BrandProduct): boolean =>
+  !isThrift && sizes.some(({ fitRange }) => fitRange === null);
 
 const BrandProductsPageContent = () => {
   const [searchText, setSearchText] = useState("");
@@ -45,27 +56,36 @@ const BrandProductsPageContent = () => {
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const search = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS).trim();
   const { can } = useBrandWorkspaceAccess();
+  const canCreateProducts = can(BRAND_PERMISSION.PRODUCTS_CREATE);
   const canEditProducts = can(BRAND_PERMISSION.PRODUCTS_EDIT);
   const canManageStock = can(BRAND_PERMISSION.STOCK_MANAGE);
   const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useBrandProducts(search);
   const products = data?.pages.flatMap((page) => page.products) ?? [];
+  const productTypes = useAssignableProductTypes(canEditProducts);
+  const fitTypeSlugs = toFitTypeSlugs(productTypes.data);
   const closeAction = () => setProductAction(null);
 
   const columns: TableColumn<BrandProduct>[] = [
     {
       key: "product",
       header: "Product",
-      render: ({ name, imageUrl }) => (
-        <span className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="size-10 shrink-0 rounded-md border border-border bg-muted bg-cover bg-center"
-            style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : undefined}
-          />
-          <span className="font-medium text-foreground">{name}</span>
-        </span>
-      ),
+      render: (product) => {
+        const { name, imageUrl, type } = product;
+        return (
+          <span className="flex items-center gap-3 max-sm:flex-wrap">
+            <span
+              aria-hidden
+              className="size-10 shrink-0 rounded-md border border-border bg-muted bg-cover bg-center"
+              style={imageUrl ? { backgroundImage: `url(${imageUrl})` } : undefined}
+            />
+            <span className="font-medium text-foreground">{name}</span>
+            {fitTypeSlugs.has(type) && isMissingSizeChart(product) && (
+              <Badge showDot={false}>Add size chart</Badge>
+            )}
+          </span>
+        );
+      },
     },
     {
       key: "price",
@@ -110,30 +130,24 @@ const BrandProductsPageContent = () => {
       key: "actions",
       header: <span className="sr-only">Actions</span>,
       align: "right",
-      render: (product) => (
-        <span className="flex justify-end gap-2">
-          {canEditProducts && (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={`Edit ${product.name}`}
-              onClick={() => setProductAction({ kind: "edit", product })}
-            >
-              Edit
-            </Button>
-          )}
-          {canManageStock && (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={`Adjust stock for ${product.name}`}
-              onClick={() => setProductAction({ kind: "stock", product })}
-            >
-              Stock
-            </Button>
-          )}
-        </span>
-      ),
+      cardRole: "actions",
+      render: (product) => {
+        const openAction = (kind: ProductAction["kind"]) => () =>
+          setProductAction({ kind, product });
+        return (
+          <ProductRowActions
+            productName={product.name}
+            onEdit={canEditProducts ? openAction("edit") : undefined}
+            onAdjustStock={canManageStock ? openAction("stock") : undefined}
+            onEditSizeChart={
+              canEditProducts && fitTypeSlugs.has(product.type)
+                ? openAction("sizeChart")
+                : undefined
+            }
+            onDelete={canEditProducts ? openAction("delete") : undefined}
+          />
+        );
+      },
     },
   ];
 
@@ -143,7 +157,7 @@ const BrandProductsPageContent = () => {
         title="Products"
         description="Your catalogue. Add products, edit details and photos, and keep stock up to date."
         actions={
-          canEditProducts ? (
+          canCreateProducts ? (
             <Button onClick={() => setIsAddingProduct(true)}>New product</Button>
           ) : undefined
         }
@@ -164,12 +178,13 @@ const BrandProductsPageContent = () => {
             columns={columns}
             rows={products}
             rowKey={({ id }) => id}
+            stackOnMobile
             isLoading={isLoading}
             emptyState={
               <p className="p-6 text-sm text-muted-foreground">
                 {search
                   ? `No products match "${search}".`
-                  : `No products yet.${canEditProducts ? " Add your first one with New product." : ""}`}
+                  : `No products yet.${canCreateProducts ? " Add your first one with New product." : ""}`}
               </p>
             }
           />
@@ -191,11 +206,18 @@ const BrandProductsPageContent = () => {
         <EditProductModal
           product={productAction.product}
           canChangePrice={can(BRAND_PERMISSION.PRICES_MANAGE)}
+          canChangeType={canManageStock}
           onClose={closeAction}
         />
       )}
       {productAction?.kind === "stock" && (
         <StockModal product={productAction.product} onClose={closeAction} />
+      )}
+      {productAction?.kind === "sizeChart" && (
+        <SizeChartModal product={productAction.product} onClose={closeAction} />
+      )}
+      {productAction?.kind === "delete" && (
+        <DeleteProductModal product={productAction.product} onClose={closeAction} />
       )}
     </div>
   );

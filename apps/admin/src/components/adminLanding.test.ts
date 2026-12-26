@@ -2,8 +2,13 @@ import { PLATFORM_NAV_KEYS, type PlatformNavKey } from "@outfiqe/utils";
 import { describe, expect, it } from "vitest";
 
 import type { AdminUser } from "@/features/auth/api/authSchemas";
+import type { Organization } from "@/features/crm/api/crmSchemas";
 
-import { resolveAdminLanding, resolvePlatformPathAccess } from "./adminLanding";
+import {
+  resolveAdminLanding,
+  resolveCrmLockRedirect,
+  resolvePlatformPathAccess,
+} from "./adminLanding";
 
 const ROUTE_FILE_NAMES = Object.keys(import.meta.glob("/src/routes/*.tsx")).map((routeFilePath) =>
   routeFilePath.slice(routeFilePath.lastIndexOf("/") + 1),
@@ -89,6 +94,55 @@ describe("resolveAdminLanding", () => {
     expect(resolveAdminLanding(tenantStaff, true)).toEqual({ kind: "route", href: "/crm" });
   });
 
+  describe("on a brand workspace", () => {
+    const brandWorkspace = (overrides: Partial<Organization>): Organization => ({
+      id: "org-1",
+      name: "Meridian",
+      plan: "trial",
+      trialEndsAt: null,
+      linkedBrandId: "brand-1",
+      superAdminMembershipId: null,
+      viewerIsSuperAdmin: false,
+      viewerPermissionKeys: [],
+      pendingOwnershipTransfer: null,
+      advancedFeaturesEnabled: false,
+      ...overrides,
+    });
+
+    it("lands the owner on the Brand overview", () => {
+      expect(
+        resolveAdminLanding(tenantStaff, true, brandWorkspace({ viewerIsSuperAdmin: true })),
+      ).toEqual({ kind: "route", href: "/brand" });
+    });
+
+    it("lands a member on the first Brand page their role allows", () => {
+      expect(
+        resolveAdminLanding(
+          tenantStaff,
+          true,
+          brandWorkspace({ viewerPermissionKeys: ["orders:view"] }),
+        ),
+      ).toEqual({ kind: "route", href: "/brand/orders" });
+    });
+
+    it("falls back to the CRM when the role allows no Brand page", () => {
+      expect(resolveAdminLanding(tenantStaff, true, brandWorkspace({}))).toEqual({
+        kind: "route",
+        href: "/crm",
+      });
+    });
+
+    it("keeps an organization that is not a brand workspace on the CRM", () => {
+      expect(
+        resolveAdminLanding(
+          tenantStaff,
+          true,
+          brandWorkspace({ linkedBrandId: null, viewerIsSuperAdmin: true }),
+        ),
+      ).toEqual({ kind: "route", href: "/crm" });
+    });
+  });
+
   it("keeps platform staff who open a tenant address in that tenant's CRM", () => {
     expect(resolveAdminLanding(buildUser({ isCoFounder: true }), true)).toEqual({
       kind: "route",
@@ -164,5 +218,78 @@ describe("resolvePlatformPathAccess", () => {
 
     expect(platformPagePaths.length).toBeGreaterThan(30);
     expect(unguardedPages).toEqual([]);
+  });
+});
+
+describe("resolveCrmLockRedirect", () => {
+  const brandOwner = buildUser({ hasPlatformAccess: false });
+  const lapsedOrganization = (overrides: Partial<Organization> = {}): Organization => ({
+    id: "org-1",
+    name: "Meridian",
+    plan: "trial",
+    trialEndsAt: null,
+    linkedBrandId: "brand-1",
+    superAdminMembershipId: "membership-1",
+    viewerIsSuperAdmin: true,
+    viewerPermissionKeys: [],
+    pendingOwnershipTransfer: null,
+    advancedFeaturesEnabled: false,
+    ...overrides,
+  });
+  const staffOrganization = lapsedOrganization({
+    viewerIsSuperAdmin: false,
+    viewerPermissionKeys: ["products:view"],
+  });
+
+  it("ignores paths outside the CRM and an organization that has not loaded", () => {
+    expect(resolveCrmLockRedirect(brandOwner, "/brand/products", lapsedOrganization())).toBeNull();
+    expect(resolveCrmLockRedirect(brandOwner, "/crm/customers", undefined)).toBeNull();
+  });
+
+  it("sends the owner of a lapsed brand workspace to the upgrade page from any CRM page", () => {
+    expect(resolveCrmLockRedirect(brandOwner, "/crm", lapsedOrganization())).toBe("/crm/upgrade");
+    expect(resolveCrmLockRedirect(brandOwner, "/crm/pipeline/deal-1", lapsedOrganization())).toBe(
+      "/crm/upgrade",
+    );
+  });
+
+  it("leaves billing, the upgrade page and invite acceptance open to the owner", () => {
+    for (const openPath of ["/crm/billing", "/crm/billing/return/inv-1", "/crm/upgrade"]) {
+      expect(resolveCrmLockRedirect(brandOwner, openPath, lapsedOrganization())).toBeNull();
+    }
+    expect(
+      resolveCrmLockRedirect(brandOwner, "/crm/invites/accept", lapsedOrganization()),
+    ).toBeNull();
+  });
+
+  it("sends staff of a lapsed brand workspace to the first Brand page they can see", () => {
+    expect(resolveCrmLockRedirect(brandOwner, "/crm/customers", staffOrganization)).toBe(
+      "/brand/products",
+    );
+    expect(resolveCrmLockRedirect(brandOwner, "/crm/upgrade", staffOrganization)).toBe(
+      "/brand/products",
+    );
+  });
+
+  it("does not redirect staff who can see no Brand page, to avoid a redirect loop", () => {
+    const staffWithoutBrandPages = lapsedOrganization({
+      viewerIsSuperAdmin: false,
+      viewerPermissionKeys: ["customers:read"],
+    });
+    expect(resolveCrmLockRedirect(brandOwner, "/crm/customers", staffWithoutBrandPages)).toBeNull();
+  });
+
+  it("sends everyone from the upgrade page to the CRM when it is active, unlinked or for platform staff", () => {
+    const activeOrganization = lapsedOrganization({ advancedFeaturesEnabled: true });
+    expect(resolveCrmLockRedirect(brandOwner, "/crm/upgrade", activeOrganization)).toBe("/crm");
+    expect(
+      resolveCrmLockRedirect(
+        brandOwner,
+        "/crm/upgrade",
+        lapsedOrganization({ linkedBrandId: null }),
+      ),
+    ).toBe("/crm");
+    expect(resolveCrmLockRedirect(buildUser(), "/crm/upgrade", lapsedOrganization())).toBe("/crm");
+    expect(resolveCrmLockRedirect(buildUser(), "/crm/customers", lapsedOrganization())).toBeNull();
   });
 });

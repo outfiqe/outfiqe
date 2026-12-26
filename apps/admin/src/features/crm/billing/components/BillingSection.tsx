@@ -26,14 +26,12 @@ import {
   type SubscriptionInvoice,
   type SubscriptionStatusValue,
 } from "../api/billingSchemas";
+import { BILLING_INVOICES_KEY, BILLING_OVERVIEW_KEY } from "../constants/billingQueryKeys";
 import { INVOICE_STATUS_TONE } from "../constants/invoiceStatusTone";
 import { toPlanStatusSentence, toSeatUsage } from "../utils/billingStatus.utils";
 import { InvoicePanel } from "./InvoicePanel";
 import { PlanCheckoutModal } from "./PlanCheckoutModal";
 import { PlanComparison } from "./PlanComparison";
-
-const BILLING_OVERVIEW_KEY = ["crm-billing-overview"];
-const BILLING_INVOICES_KEY = ["crm-billing-invoices"];
 
 const SUBSCRIPTION_STATUS_TONE: Record<
   SubscriptionStatusValue,

@@ -13,6 +13,7 @@ export const WEB_NOTIFICATION_ROUTES = {
   buildsList: "/builds",
   offers: "/offers",
   supportList: "/support",
+  museApplication: "/muse/apply",
 } as const;
 
 export const ADMIN_APP_ROUTES = {

@@ -241,7 +241,7 @@ describe("notification preferences", () => {
 
     expect(types).toContain(NotificationType.ORDER_STATUS_CHANGED);
     expect(types).toContain(NotificationType.SUPPORT_TICKET_REPLY);
-    expect(types).not.toContain(NotificationType.LOOK_LIKED);
+    expect(types).toContain(NotificationType.LOOK_LIKED);
     expect(types).not.toContain(NotificationType.COMMISSION_EARNED);
     expect(types).not.toContain(NotificationType.NEW_ORDER);
     expect(types).not.toContain(NotificationType.BRAND_APPLICATION_SUBMITTED);

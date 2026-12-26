@@ -14,6 +14,7 @@ import { signPurposeToken } from "#lib/purpose-token.utils.js";
 import logger from "#lib/winston.utils.js";
 import { AppError } from "#middlewares/error-handler.js";
 import { policyAcceptanceService } from "#modules/policies/acceptance.service.js";
+import { SHOPPER_SIGNUP_AUDIENCES } from "#modules/policies/policy.constants.js";
 import { userRepository } from "#modules/users/user.repository.js";
 import type { UserRecord } from "#modules/users/user.types.js";
 
@@ -95,6 +96,7 @@ export const authRegistrationService = {
 
     const acceptedVersionIds = await policyAcceptanceService.assertUserAgreementsAccepted(
       acceptance.versionIds,
+      SHOPPER_SIGNUP_AUDIENCES,
     );
     await assertRegistrationAllowed(input);
 

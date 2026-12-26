@@ -9,6 +9,7 @@ import {
   ImageProcessingPriorityTier,
   ImageProcessingQualityTier,
   ImageProcessingStatus,
+  LookDiscoveryStatus,
   PostLayout,
   ProductStatus,
   TagReviewStatus,
@@ -34,6 +35,7 @@ export const createCreator = async (name: string, handle: string) =>
       passwordHash: "not-used-in-tests",
       isCreator: true,
       creatorStatus: CreatorStatus.APPROVED,
+      emailVerified: true,
     },
   });
 
@@ -45,6 +47,7 @@ export const createPlainUser = async (name: string, handle: string) =>
       handle: `${handle}-${randomUUID().slice(0, 6)}`,
       phone: uniquePhone(),
       passwordHash: "not-used-in-tests",
+      emailVerified: true,
     },
   });
 
@@ -96,12 +99,17 @@ export const createContentModerator = async (name: string, handle: string) => {
   return moderator;
 };
 
-export const createLook = async (creatorId: string, caption: string) =>
+export const createLook = async (
+  creatorId: string,
+  caption: string,
+  discoveryStatus: LookDiscoveryStatus = LookDiscoveryStatus.ELIGIBLE,
+) =>
   prisma.creatorLook.create({
     data: {
       creatorId,
       imageUrl: `https://cdn.outfiqe.test/${randomUUID()}.jpg`,
       caption,
+      discoveryStatus,
     },
   });
 

@@ -8,7 +8,7 @@ asks for acceptance before an account takes on a new obligation.
 
 ## Structure
 
-- `policy.constants.ts` — audiences, the document types behind each audience, which audiences each
+- `policy.constants.ts` — audiences (`USER`, `BRAND`, `CREATOR`, `COMMUNITY`), the document types behind each audience, which audiences each
   account role can belong to, field limits and rate limits.
 - `policy.utils.ts` — `resolveDocumentRequirements`, the one pure function that decides what is
   required, plus small helpers.
@@ -36,10 +36,12 @@ between paragraphs.
    or from a future date.
 2. Anyone can read the current version, the history and any published version.
 3. A new account (registration or invite) and a brand application send the ids of the versions the
-   person ticked.
+   person ticked. A shopper registering by email also ticks the community guidelines in the same
+   checkbox when a version is published, so the first-post gate never asks them again.
 4. A signed-in person with pending documents can still read and manage what already exists, but
    placing an order, sending or paying an outfit offer, applying as a muse, posting a look and
    changing a product answer `403 AGREEMENT_REQUIRED` with the pending documents until accepted.
+   4a. A customer who signed up with Google has accepted nothing yet. `accountSetupRequired` locks every other route until they finish `POST /auth/account-setup`, which records the Terms, Privacy Policy and Community Guidelines with source `SOCIAL_SIGN_IN` (see the auth README). The `/policies/me/*` routes stay open for it.
 5. A brand owner accepts the seller agreement once for the brand, giving their name and role.
 
 **Technical:**
@@ -55,6 +57,9 @@ between paragraphs.
 
 ## Non-obvious rationale
 
+- **Shopper email sign-up also requires the guidelines.** `assertUserAgreementsAccepted` takes the audiences to check; registration passes `SHOPPER_SIGNUP_AUDIENCES` (user terms and community), so when a guidelines version is in force it must be among the accepted ids, and with none published signup is not blocked. Invite and brand-application sign-ups keep checking the user terms only: they create staff, brand and rider accounts that are not part of the community audience (the brand-workspace staff invite creates a shopper-role account, which accepts the guidelines at its first post). Social sign-in auto-creates accounts without recording any acceptance at creation (the `SOCIAL_SIGN_IN` source is only used by the later prompt), so those accounts accept through the prompt and the first-post gate.
+- **The community audience is asked only when posting.** `COMMUNITY` maps to the community guidelines and applies to shopper accounts. It is left out of `GET /me/status` unless the caller passes `?audience=COMMUNITY`, so publishing guidelines never prompts every shopper at sign-in. `requireCanPublish` (`#lib/publish-guard.utils.js`) checks it when someone posts a look, and acceptance goes through the usual `POST /me/acceptances`.
+
 - **What counts as accepted.** For each document type, find the newest published version that is
   already effective and asks for re-acceptance; if none does, take the first published version.
   Accepting that version or any later published one satisfies the requirement, so a version with a
@@ -69,8 +74,8 @@ between paragraphs.
   the seller agreement to brand accounts (checked against the brand, so brand staff are covered
   once the owner accepts), creator terms to shopper accounts. Platform admin, tenant staff and
   rider accounts have no pending documents. The status endpoint lists creator terms only for
-  applicants and approved muses, while the muse routes ask for them from any shopper who calls
-  them.
+  approved muses: a member with a muse application under review has accepted the muse terms in
+  the application form and is not asked for the creator terms until they are approved.
 - **Invite sign-up still asks for terms and privacy for every role**, including staff and rider
   invites, because the account is being created at that moment.
 - **Social sign-in creates the account without acceptance.** The status endpoint and the gate

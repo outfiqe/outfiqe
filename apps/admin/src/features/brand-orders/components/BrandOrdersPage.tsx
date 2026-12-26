@@ -49,7 +49,7 @@ const ShipmentRow = ({ shipment }: { shipment: BrandShipmentSummary }) => {
           {totalQty === SINGLE_ITEM ? "item" : "items"} · Ship to {shipToCity}
         </p>
       </div>
-      <div className="flex shrink-0 gap-1.5">
+      <div className="flex shrink-0 gap-1.5 max-sm:shrink max-sm:flex-wrap">
         {cancellationRequestedAt && (
           <Badge tone="negative" showDot={false}>
             Cancellation requested

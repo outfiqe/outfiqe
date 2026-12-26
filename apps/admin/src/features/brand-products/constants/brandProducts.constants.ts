@@ -7,7 +7,15 @@ export const PRODUCT_PRICE_MAX = 10_000_000;
 export const PRODUCT_STOCK_MAX = 100_000;
 export const MAX_PRODUCT_IMAGES = 6;
 
+export const THRIFT_CONDITION_NOTES_MIN_LENGTH = 3;
+export const THRIFT_CONDITION_NOTES_MAX_LENGTH = 500;
+
 export const PRODUCT_PRICE_LOCKED_MESSAGE = "Your role can't change prices.";
+export const PRODUCT_TYPE_LOCKED_MESSAGE =
+  "Changing the type also sets new stock, which your role can't do.";
+
+export const MISSING_PRODUCT_DETAILS_CODE = "PRODUCT_DETAILS_REQUIRED";
+export const REQUIRED_DISCLOSURE_FIELDS = ["material", "countryOfOrigin"] as const;
 
 export type DisclosureFieldName = keyof ProductDisclosureFields;
 

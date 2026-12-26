@@ -28,6 +28,7 @@ const baseBrand: BrandWithImageAssets = {
   rating: 4.5,
   tagReviewPolicy: "TRUSTED_ONLY",
   autoApproveVerifiedBuyers: true,
+  memberTagAccess: "APPROVAL_REQUIRED",
   accountStatus: AccountStatus.ACTIVE,
   suspendedAt: null,
   suspendedBy: null,
@@ -98,6 +99,7 @@ describe("toBrandProfileActivityState", () => {
       bannerUrl: "https://cdn.outfiqe.test/banner.jpg",
       tagReviewPolicy: "TRUSTED_ONLY",
       autoApproveVerifiedBuyers: true,
+      memberTagAccess: "APPROVAL_REQUIRED",
     });
   });
 });

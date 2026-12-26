@@ -27,7 +27,13 @@ and without the flag they were bundled into every page that showed the notificat
   the widget renders instead (see rationale below). Every nav row's `<li>` carries
   `data-sidebar-item-id` set to the item's `id`, so other UI can point at a specific row without
   depending on its label or href — used by the guided tours in both `apps/web`'s and
-  `apps/admin`'s own `features/product-tour`.
+  `apps/admin`'s own `features/product-tour`. An item can carry an optional `badge` (a short
+  label such as "Pro", shown only while the sidebar is expanded). The top card lays out as one row
+  (`header` on the left, the collapse toggle on the right) with an optional `toolbar` slot below it
+  at the card's full width; the toolbar is hidden while the sidebar is collapsed. By default the rail
+  sticks under the page header; `fillContainer` (also on `SidebarSkeleton`) makes it fill a parent of
+  fixed height instead, such as a drawer, with the sections as the only scrolling area and rows at
+  least 44px tall.
 - `qr-code/` — `QrCode`, an accessible SVG of a QR code built straight from the `qrcode` library's module matrix (`buildQrMatrix`, with the standard four-module quiet zone). Drawing it synchronously means it renders on the server and prints cleanly, with no canvas or data URL. The brand's pickup code (`apps/web`) and the hub's bag tags and parcel labels (`apps/admin`) use it.
 - `qr-scanner/` — `QrScanner` (camera view + a "type the code" box) and `useQrScanner` (the camera and decode loop it is built on). It opens the rear camera with `getUserMedia`, reads a frame every 250 ms with the browser's own `BarcodeDetector` when it supports QR codes, and otherwise draws the frame to a hidden canvas and decodes it with `jsqr` (`qrScanner.utils.ts`, `createQrFrameDecoder`). The same code seen again within 2.5 seconds is reported once. A refused or missing camera shows a message and leaves the typed box, so scanning never blocks the job. The camera itself lives in `QrCameraView`, so it starts when that view mounts and stops when it unmounts. `cameraStartMode` (`QR_CAMERA_START_MODE`) picks when that happens: `AUTOMATIC` (the default, for the rider app, where every scan is a camera scan) starts it straight away; `ON_REQUEST` (the admin hub pages, used on laptops with a USB scanner) keeps it off behind a **Scan with camera** button, with **Turn off camera** to stop it. The typed box works in both modes, and a USB barcode scanner types into it. `BarcodeDetector` isn't in TypeScript's DOM types yet, so `qrScanner.types.ts` declares the small part used. The pages that use it must be served with `Permissions-Policy: camera=(self)`; `apps/web` does this for `/rider` and `/admin` only. First consumer: the rider's collection scans in `apps/web/src/features/rider`.
 - `size-chart/` — `SizeChartTable` (a product's sizes with the height and weight range the brand set for each, built on the design-system `Table`, with an optional `highlightedSizeId` for the recommended size) and `StretchBadge` ("Stretchable fabric" / "Non-stretch fabric", nothing when the brand hasn't said). `apps/web`'s product page and `apps/admin`'s product review both show a brand's size chart, so it lives here rather than in either app.
@@ -139,12 +145,13 @@ ids whose trail membership changed — a group that's neither entered nor left t
 whatever expand/collapse state the user last chose for it.
 
 **The sidebar rail (`railClass`) carries `overflow-hidden` alongside its `max-h`/`min-h-0`.** The
-nav list scrolls inside its own `overflow-y-auto` `<ul>`, but a `max-height`-clamped flex column
+sections wrapper (`sectionsScrollClass`) scrolls as one `overflow-y-auto` column, so every section
+keeps its full height instead of scrolling inside itself, but a `max-height`-clamped flex column
 whose content is taller than the clamp still contributes that hidden overflow to the _document's_
 scrollable height when the rail itself is `overflow: visible`. On a page with little main content
 that showed up as hundreds of pixels of empty scroll past the end of the page (worst on `apps/admin`,
 whose Platform nav is long). Clipping the rail keeps the document's scroll height equal to the actual
-content height; the `<ul>` is still the thing that scrolls.
+content height; the sections wrapper is still the thing that scrolls.
 
 **The sidebar's optional `LinkComponent` exists so an app can hand the widget its framework's own
 link.** The default `<a onClick={navigate}>` path derives the active highlight purely from

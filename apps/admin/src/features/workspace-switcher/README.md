@@ -8,7 +8,7 @@ Lets a person who belongs to several workspaces jump between them from the app h
 
 - `api/`: schema and client for `GET /crm/my-workspaces`.
 - `hooks/useMyWorkspaces.ts`: cached query.
-- `components/WorkspaceSwitcher.tsx`: popover with one link per workspace; renders nothing with fewer than two workspaces or if loading fails.
+- `components/WorkspaceSwitcher.tsx`: popover with one link per workspace; renders nothing with fewer than two workspaces or if loading fails. Below `sm` the button shows only its icon and keeps the name "Switch workspace".
 
 ## Funnel
 

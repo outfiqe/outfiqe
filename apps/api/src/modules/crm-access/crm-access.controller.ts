@@ -108,6 +108,27 @@ export const crmAccessController = {
     sendSuccess(res, organization, "Free trial ended.");
   },
 
+  async sendOrganizationOwnerHandoff(req: Request, res: Response) {
+    const { organizationId } = validated.params<OrganizationIdParams>(res);
+    const { actorUserId } = getPlatformPrincipal(res);
+
+    const organization = await crmAccessService.sendWorkspaceToBrandOwner(organizationId);
+    await platformAudit.record({
+      actorUserId,
+      action: PLATFORM_AUDIT_ACTION.WORKSPACE_OWNER_HANDOFF_SENT,
+      summary: `Sent ${organization.name} to its brand owner to take over`,
+      organizationId,
+      targetType: WORKSPACE_AUDIT_TARGET_TYPE,
+      targetId: organizationId,
+      ipAddress: req.ip ?? null,
+      metadata: {
+        ownerName: organization.ownerHandoff?.ownerName ?? null,
+        expiresAt: organization.ownerHandoff?.expiresAt?.toISOString() ?? null,
+      },
+    });
+    sendSuccess(res, organization, "Sent to the brand owner.");
+  },
+
   async suggestOrganization(_req: Request, res: Response) {
     const { brandId } = validated.query<SuggestOrganizationQuery>(res);
 
@@ -130,13 +151,19 @@ export const crmAccessController = {
   async getOrganization(_req: Request, res: Response) {
     const organization = getResolvedOrganization(res);
     const membership = getCrmMembership(res);
-    const [pendingOwnershipTransfer, advancedFeaturesEnabled, features, activeImpersonation] =
-      await Promise.all([
-        crmAccessService.getPendingOwnershipTransfer(organization.id),
-        crmBillingService.resolveAdvancedFeaturesForOrganization(organization),
-        platformFeaturesService.featureMap(organization.id),
-        platformImpersonationService.findActiveForOrganization(organization.id),
-      ]);
+    const [
+      pendingOwnershipTransfer,
+      advancedFeaturesEnabled,
+      features,
+      activeImpersonation,
+      awaitingBrandOwner,
+    ] = await Promise.all([
+      crmAccessService.getPendingOwnershipTransfer(organization.id),
+      crmBillingService.resolveAdvancedFeaturesForOrganization(organization),
+      platformFeaturesService.featureMap(organization.id),
+      platformImpersonationService.findActiveForOrganization(organization.id),
+      crmAccessService.isOrganizationAwaitingBrandOwner(organization),
+    ]);
     sendSuccess(
       res,
       toOrganizationWithViewerContext(
@@ -147,6 +174,7 @@ export const crmAccessController = {
         features,
         activeImpersonation,
         requireAuthPrincipal(res).impersonation !== undefined,
+        awaitingBrandOwner,
       ),
       "CRM organization.",
     );

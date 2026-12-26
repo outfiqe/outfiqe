@@ -1,5 +1,5 @@
 import type { ContentReportReason, ContentReportTarget, TagReportReason } from "@outfiqe/types";
-import { POST_LAYOUT_VALUES } from "@outfiqe/utils";
+import { LOOK_CATEGORY_VALUES, POST_LAYOUT_VALUES } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { responsiveImageSchema } from "@/shared/lib/responsiveImage";
@@ -21,6 +21,7 @@ const contentReportReasonValues = [
   "SCAM_OR_MISLEADING",
   "INTELLECTUAL_PROPERTY",
   "COUNTERFEIT",
+  "NOT_FASHION",
   "OTHER",
 ] satisfies ContentReportReason[];
 
@@ -74,6 +75,14 @@ export const feedCreatorSchema = z.object({
 });
 export type FeedCreator = z.infer<typeof feedCreatorSchema>;
 
+export const discoveryStatusSchema = z.enum([
+  "ELIGIBLE",
+  "HELD_NEW_ACCOUNT",
+  "HELD_REVIEW",
+  "SUPPRESSED",
+]);
+export type DiscoveryStatus = z.infer<typeof discoveryStatusSchema>;
+
 export const feedPostSchema = z.object({
   id: z.string(),
   creator: feedCreatorSchema,
@@ -82,6 +91,8 @@ export const feedPostSchema = z.object({
   image: responsiveImageSchema.nullish(),
   photos: z.array(responsiveImageSchema).default([]),
   layout: z.enum(POST_LAYOUT_VALUES),
+  category: z.enum(LOOK_CATEGORY_VALUES),
+  discoveryStatus: discoveryStatusSchema.nullish(),
   caption: z.string().nullable(),
   likeCount: z.number(),
   commentCount: z.number(),

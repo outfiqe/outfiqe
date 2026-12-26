@@ -31,7 +31,7 @@ import { useAuth } from "@/features/auth";
 import { UserRole } from "@/features/auth/types";
 import { useCommissionEligibility } from "@/features/creator-dashboard/earnings/hooks/useCommissionEligibility";
 import { useFeatureFlag } from "@/shared/hooks/useFeatureFlag";
-import { useTenantHost } from "@/shared/hooks/useTenantHost";
+import { useWorkspaceHref } from "@/shared/hooks/useWorkspaceHref";
 
 const SECURITY_NAV_ITEM: SidebarNavItem = {
   id: "security",
@@ -164,12 +164,12 @@ const NAV_ITEMS_BUILDS_FOLLOW: ReadonlySet<SidebarNavItem> = new Set([
   ADMIN_PANEL_NAV_ITEM,
 ]);
 
-const CRM_NAV_ITEM: SidebarNavItem = {
-  id: "crm",
-  href: "/admin/crm",
-  label: "CRM",
+const buildWorkspaceNavItem = (href: string): SidebarNavItem => ({
+  id: "workspace",
+  href,
+  label: "Workspace",
   icon: LayoutGrid,
-};
+});
 
 type DashboardNav = {
   navItems: SidebarNavItem[];
@@ -227,8 +227,8 @@ const navItemsForAccount = (
 };
 
 export const useDashboardNav = (): DashboardNav => {
-  const { state, hasCrmAccess, isCreator } = useAuth();
-  const isOnTenantHost = useTenantHost();
+  const { state, isCreator } = useAuth();
+  const workspaceHref = useWorkspaceHref();
   const isOutfitBuildOn = useFeatureFlag("outfit_builder");
   const { canEarn } = useCommissionEligibility();
 
@@ -242,8 +242,9 @@ export const useDashboardNav = (): DashboardNav => {
         NAV_ITEMS_BUILDS_FOLLOW.has(navItem) ? [navItem, ...outfitBuildNavItems] : [navItem],
       )
     : roleNavItems;
-  const showCrmLink = hasCrmAccess && isOnTenantHost;
-  const navItems = showCrmLink ? [...baseNavItems, CRM_NAV_ITEM] : baseNavItems;
+  const navItems = workspaceHref
+    ? [...baseNavItems, buildWorkspaceNavItem(workspaceHref)]
+    : baseNavItems;
 
   return {
     navItems,

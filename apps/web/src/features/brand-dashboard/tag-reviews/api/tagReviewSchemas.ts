@@ -1,6 +1,7 @@
 import type {
   BrandTagReviewPolicy as BrandTagReviewPolicyType,
   TagApprovalSource as TagApprovalSourceType,
+  TagAuthorKind as TagAuthorKindType,
   TagRejectionReason as TagRejectionReasonType,
   TagReviewStatus as TagReviewStatusType,
 } from "@outfiqe/types";
@@ -21,6 +22,12 @@ export const TagRejectionReason = {
   OTHER: "OTHER",
 } as const satisfies Record<string, TagRejectionReasonType>;
 export type TagRejectionReasonValue = (typeof TagRejectionReason)[keyof typeof TagRejectionReason];
+
+export const TagAuthorKind = {
+  MEMBER: "MEMBER",
+  MUSE: "MUSE",
+} as const satisfies Record<string, TagAuthorKindType>;
+export type TagAuthorKindValue = (typeof TagAuthorKind)[keyof typeof TagAuthorKind];
 
 export const BrandTagReviewPolicy = {
   OPEN: "OPEN",
@@ -52,6 +59,7 @@ export const tagReviewQueueItemSchema = z.object({
   rejectionReason: z.enum(TagRejectionReason).nullable(),
   rejectionNote: z.string().nullable(),
   reRequestCount: z.number(),
+  taggedAs: z.enum(TagAuthorKind),
   sizeWorn: z.string().nullable(),
   isVerifiedBuyer: z.boolean(),
   isTrustedCreator: z.boolean(),
@@ -71,7 +79,11 @@ export const tagReviewQueuePageSchema = z.object({
 });
 export type TagReviewQueuePage = z.infer<typeof tagReviewQueuePageSchema>;
 
-export const tagReviewPendingCountSchema = z.object({ pendingCount: z.number() });
+export const tagReviewPendingCountSchema = z.object({
+  pendingCount: z.number(),
+  pendingByTaggedAs: z.object({ MEMBER: z.number(), MUSE: z.number() }),
+});
+export type TagReviewPendingCount = z.infer<typeof tagReviewPendingCountSchema>;
 
 export const rejectTagInputSchema = z
   .object({

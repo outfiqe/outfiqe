@@ -13,6 +13,7 @@ import { BrandPermissionGate } from "@/features/brand-workspace/components/Brand
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
 import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
 import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
+import { CrmUpgradePromoCard } from "@/features/crm/upgrade/components/CrmUpgradePromoCard";
 import { formatRupees } from "@/features/crm/utils/format.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
@@ -183,6 +184,7 @@ const BrandOverviewPageContent = () => {
       </div>
 
       <div className="mt-4 space-y-6">
+        <CrmUpgradePromoCard />
         {isLoading && <OverviewSkeleton />}
         {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
         {overview && (

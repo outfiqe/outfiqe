@@ -45,6 +45,13 @@ export const creatorLookErrors = {
       VALIDATION_STATUS,
     ),
 
+  postingQuotaReached: () =>
+    new AppError(
+      "POSTING_QUOTA_REACHED",
+      "You've reached today's posting limit. Please try again later.",
+      HTTP_STATUS.TOO_MANY_REQUESTS,
+    ),
+
   commentNotFound: () =>
     new AppError("COMMENT_NOT_FOUND", "This chime no longer exists.", HTTP_STATUS.NOT_FOUND),
 };

@@ -17,8 +17,10 @@ to any one app.
 - `email-logo/` — `EMAIL_LOGO_PATH`, `EMAIL_LOGO_RENDER_SIZE`/`EMAIL_LOGO_DISPLAY_SIZE` and `emailLogoUrl(siteOrigin)`: the one agreement between `apps/web`, which draws the logo PNG at that path (`app/email/logo.png`), and `apps/api`'s email layout, which shows it. The image is drawn at twice the size it is displayed so it stays sharp on high-density screens.
 - `format/` — `toTitleCase`, a generic `SNAKE_CASE` -> `Title Case` formatter.
 - `time/` — `MS_PER_MINUTE`, `MS_PER_DAY`, `SECONDS_PER_HOUR` and the other time units, for apps that do not use `date-fns`. Also `formatDate`, `formatDateTime` and `formatShortDate`, the one way to show a date in any app. Each shows a dash for a missing or broken date. `toDateInputValue`, `toDayStartIso`, `toDayEndIso` and `isPastDateInputValue` turn date box values into real moments: an "ends on" date uses `toDayEndIso` so it lasts the whole day in the person's own time, not until midnight UTC.
+- `cursor-page/`: `CursorPage` (a page with a `nextCursor`) and `getNextCursorPageParam`, which reads the next cursor from the last page. Both `useInfiniteCursorPage` and the web app's server-side `prefetchInfiniteQuery` calls use it, so a prefetched list and the client's list page the same way.
 - `order-reference/` — `formatOrderReference`, the short `#28A55BF3` reference shoppers see for an order; used by the web order pages and by the API when it writes order notifications.
 - `order-notification-copy/` — `describeOrderStatusChange`, `describeRefundIssued`, `describeRefundDetailsNeeded`: the one wording for order and refund notifications (naming the order, the fully-cancelled cash order, fallbacks for older events without `orderReference`). Used by the in-app resolver in `@outfiqe/components` and by the API's mobile/web push copy, so the two cannot drift.
+- `muse-application/` — what `apps/api`'s muse application module, the web application form and the admin review screen all agree on: `MUSE_TERMS_VERSION`, `MUSE_APPLICANT_NOTE_MAX_LENGTH`, the review message limits, `MUSE_REAPPLY_COOLDOWN_DAYS`, and the style interest and social platform lists that legacy applications still render with. New applications are on-platform only, so the social profile normalizer and the photo and long-answer limits are gone.
 - `phone/` — `NEPAL_PHONE_REGEX`, the phone-number validation pattern this codebase's forms and API schemas use, and `stripPhoneSeparators`, which drops the spaces and dashes people type inside a number before it is checked, and `normalizeNepalPhone`, which also drops a leading `+977`/`977` country code so `+977 98XXXXXXXX` is stored and validated as the ten-digit number.
 - `logistics-codes/` — `CROCKFORD_BASE32_ALPHABET`, `PICKUP_CODE_LENGTH`,
   `normalizeTypedCode` and `isCrockfordCode`, plus the parcel code helpers (`PARCEL_CODE_PREFIX`,
@@ -33,7 +35,9 @@ to any one app.
   - The alphabet leaves out I, L, O and U. When typing, I and L are read as 1 and O as 0, so a
     misread code still matches.
 - `tenant/` — `extractTenantSubdomain(host, baseDomain)` / `isTenantHost(host, baseDomain)` plus
-  `TENANT_SUBDOMAIN_REGEX`/`RESERVED_TENANT_SUBDOMAINS`, the one definition of "what counts as a
+  `TENANT_SUBDOMAIN_REGEX`/`RESERVED_TENANT_SUBDOMAINS`, `buildTenantOrigin` (the address of a
+  tenant subdomain on the current protocol and port, used by web and admin to link into a
+  workspace) and `TENANT_ADMIN_PATH`, the one definition of "what counts as a
   tenant subdomain". `apps/api`'s `crm-access` module re-exports these as `extractSubdomain`/
   `SUBDOMAIN_REGEX`/`RESERVED_SUBDOMAINS` for its `resolveTenant` middleware; `apps/web`
   (`useTenantHost`) and `apps/admin` (`isOnTenantHost`) use them to only show the storefront ⇄ CRM
@@ -97,7 +101,10 @@ to any one app.
   result on the "Find what fits me" page, and the web product page runs it in the browser for the
   "Find my size" modal, so both always agree and the modal answers without a request. Also the
   measurement bounds (`FIT_HEIGHT_CM_MIN`/`MAX`, `FIT_WEIGHT_KG_MIN`/`MAX`) that both sides
-  validate against, and the `FitRange`/`FitRecommendation` types.
+  validate against, and the `FitRange`/`FitRecommendation` types. It also holds the size chart
+  editing rules the web dashboard and the brand workspace share: parsing a typed range and naming
+  what is wrong with it (`findFitRangeDraftProblem`), and warning about gaps or overlaps between
+  neighbouring sizes (`findSizeChartWarnings`).
 - `policy-documents/` — the page path of each published platform document (`buildPolicyDocumentPath`)
   and which documents a new account accepts, shared by `apps/web` and `apps/admin`.
 - `policy-markup/` — `parsePolicyMarkup`, the one reading of a document body (`every app only ever imports from`@outfiqe/utils`.

@@ -1,4 +1,4 @@
-import { Badge, Button, Input, Skeleton } from "@outfiqe/design-system";
+import { Badge, Button, ConfirmModal, Input, Skeleton } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
 import { formatDate } from "@outfiqe/utils";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 import type { AccountStatusValue } from "../api/usersSchemas";
 import { useAccountModeration } from "../hooks/useAccountModeration";
 import { useInfiniteUsers } from "../hooks/useInfiniteUsers";
+import { isPostingRestricted } from "../utils/postingRestriction.utils";
 import { BanAccountModal } from "./BanAccountModal";
 import { SuspendAccountModal } from "./SuspendAccountModal";
 
@@ -80,12 +81,16 @@ export const UsersPage = () => {
     ban,
     unsuspend,
     unban,
+    liftRestrictionTargetId,
+    setLiftRestrictionTargetId,
+    clearPostingRestriction,
     actionErrorFor,
     anyActionPending,
   } = useAccountModeration();
 
   const suspendTarget = users.find((user) => user.id === suspendTargetId);
   const banTarget = users.find((user) => user.id === banTargetId);
+  const liftRestrictionTarget = users.find((user) => user.id === liftRestrictionTargetId);
 
   return (
     <div>
@@ -146,10 +151,24 @@ export const UsersPage = () => {
                         </span>
                       </p>
                     )}
+                  {isPostingRestricted(user.postingRestrictedUntil) && (
+                    <p className="mt-2 text-sm text-foreground">
+                      Posting restricted until {formatDate(user.postingRestrictedUntil)}
+                    </p>
+                  )}
                 </div>
 
                 {canModerateAccounts && !isAdmin && (
                   <div className="flex gap-2">
+                    {isPostingRestricted(user.postingRestrictedUntil) && (
+                      <Button
+                        variant="outline"
+                        onClick={() => setLiftRestrictionTargetId(user.id)}
+                        disabled={anyActionPending}
+                      >
+                        Lift posting restriction
+                      </Button>
+                    )}
                     {user.accountStatus === "ACTIVE" && (
                       <>
                         <Button
@@ -228,6 +247,19 @@ export const UsersPage = () => {
           if (suspendTargetId) suspend.mutate({ userId: suspendTargetId, reason, durationHours });
         }}
         onCancel={() => setSuspendTargetId(null)}
+      />
+
+      <ConfirmModal
+        open={liftRestrictionTargetId !== null}
+        title="Lift posting restriction"
+        description={`${liftRestrictionTarget?.name ?? "This account"} will be able to post drops again straight away.`}
+        confirmLabel="Lift restriction"
+        pendingLabel="Lifting�"
+        isPending={clearPostingRestriction.isPending}
+        onConfirm={() => {
+          if (liftRestrictionTargetId) clearPostingRestriction.mutate(liftRestrictionTargetId);
+        }}
+        onCancel={() => setLiftRestrictionTargetId(null)}
       />
 
       <BanAccountModal

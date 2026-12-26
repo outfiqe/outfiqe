@@ -1,3 +1,4 @@
+export { EarnActions } from "./components/EarnActions";
 export { ExampleCallout } from "./components/ExampleCallout";
 export { FaqAccordion } from "./components/FaqAccordion";
 export type { FeatureItem } from "./components/FeatureGrid";
@@ -19,5 +20,11 @@ export {
   ABOUT_WHAT_WE_LOOK_AFTER,
   ABOUT_WHO_IT_IS_FOR,
 } from "./constants/aboutPage.constants";
+export {
+  EARN_FAQS,
+  EARN_MUSE_PERKS,
+  EARN_PAGE_PATH,
+  EARN_STEPS,
+} from "./constants/earnPage.constants";
 export type { GlossaryGroup, GlossaryTerm } from "./constants/glossaryTerms";
 export { GLOSSARY_GROUPS } from "./constants/glossaryTerms";

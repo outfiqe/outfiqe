@@ -12,7 +12,9 @@ type ReportContentModalProps = {
   onCancel: () => void;
 };
 
-const REASON_OPTIONS: { value: ContentReportReasonValue; label: string }[] = [
+type ReasonOption = { value: ContentReportReasonValue; label: string };
+
+const REASONS_BEFORE_OTHER: ReasonOption[] = [
   { value: "SPAM", label: "Spam" },
   { value: "HARASSMENT_OR_BULLYING", label: "Harassment or bullying" },
   { value: "HATE_SPEECH", label: "Hate speech" },
@@ -20,15 +22,46 @@ const REASON_OPTIONS: { value: ContentReportReasonValue; label: string }[] = [
   { value: "VIOLENCE_OR_DANGEROUS_ACTS", label: "Violence or dangerous acts" },
   { value: "SCAM_OR_MISLEADING", label: "Scam or misleading" },
   { value: "INTELLECTUAL_PROPERTY", label: "Intellectual property" },
-  { value: "OTHER", label: "Something else" },
 ];
 
-const COUNTERFEIT_OPTION: (typeof REASON_OPTIONS)[number] = {
+const OTHER_OPTION: ReasonOption = { value: "OTHER", label: "Something else" };
+
+const REASON_OPTIONS: ReasonOption[] = [...REASONS_BEFORE_OTHER, OTHER_OPTION];
+
+const COUNTERFEIT_OPTION: ReasonOption = {
   value: "COUNTERFEIT",
   label: "Fake or counterfeit item",
 };
 
+const NOT_FASHION_OPTION: ReasonOption = {
+  value: "NOT_FASHION",
+  label: "Not fashion-related",
+};
+
+const DROP_REASON_OPTIONS: ReasonOption[] = [
+  ...REASONS_BEFORE_OTHER,
+  NOT_FASHION_OPTION,
+  OTHER_OPTION,
+];
+
 const NOTE_MAX = 500;
+
+const listReasonOptions = (targetLabel: ReportContentModalProps["targetLabel"]) => {
+  switch (targetLabel) {
+    case "product":
+      return [COUNTERFEIT_OPTION, ...REASON_OPTIONS];
+    case "drop":
+      return DROP_REASON_OPTIONS;
+    case "chime":
+    case "build":
+    case "photo":
+      return REASON_OPTIONS;
+    default: {
+      const unhandledTargetLabel: never = targetLabel;
+      throw new Error(`Unhandled report target label: ${unhandledTargetLabel}`);
+    }
+  }
+};
 
 export const ReportContentModal = ({
   targetLabel,
@@ -42,8 +75,7 @@ export const ReportContentModal = ({
 
   const noteRequired = reason === "OTHER";
   const canSubmit = !noteRequired || note.trim().length > 0;
-  const reasonOptions =
-    targetLabel === "product" ? [COUNTERFEIT_OPTION, ...REASON_OPTIONS] : REASON_OPTIONS;
+  const reasonOptions = listReasonOptions(targetLabel);
 
   return (
     <Modal

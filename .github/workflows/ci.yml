@@ -22,9 +22,9 @@ env:
   APP_ENV: ${{ vars.CI_APP_ENV }}
   PROCESS_ROLE: ${{ vars.CI_PROCESS_ROLE }}
   PORT: ${{ vars.CI_PORT }}
-  DATABASE_URL: ${{ secrets.CI_DATABASE_URL }}
+  DATABASE_URL: ${{ secrets.CI_DATABASE_URL || 'postgresql://outfiqe:outfiqe@localhost:5432/outfiqe_test_db' }}
   DATABASE_POOL_MAX: ${{ vars.CI_DATABASE_POOL_MAX }}
-  JWT_SECRET: ${{ secrets.CI_JWT_SECRET }}
+  JWT_SECRET: ${{ secrets.CI_JWT_SECRET || 'test-only-secret-do-not-use-in-production-32' }}
   JWT_ACCESS_TTL: ${{ vars.CI_JWT_ACCESS_TTL }}
   JWT_REFRESH_TTL: ${{ vars.CI_JWT_REFRESH_TTL }}
   MAIL_FROM: ${{ vars.CI_MAIL_FROM }}
@@ -39,19 +39,19 @@ env:
   UPLOADS_DIR: ${{ vars.CI_UPLOADS_DIR }}
   REDIS_URL: ${{ vars.CI_REDIS_URL }}
   ESEWA_PRODUCT_CODE: ${{ vars.CI_ESEWA_PRODUCT_CODE }}
-  ESEWA_SECRET_KEY: ${{ secrets.CI_ESEWA_SECRET_KEY }}
+  ESEWA_SECRET_KEY: ${{ secrets.CI_ESEWA_SECRET_KEY || '8gBm/:&EnhH.1/q' }}
   ESEWA_BASE_URL: ${{ vars.CI_ESEWA_BASE_URL }}
   ESEWA_STATUS_URL: ${{ vars.CI_ESEWA_STATUS_URL }}
   KHALTI_BASE_URL: ${{ vars.CI_KHALTI_BASE_URL }}
-  KHALTI_SECRET_KEY: ${{ secrets.CI_KHALTI_SECRET_KEY }}
+  KHALTI_SECRET_KEY: ${{ secrets.CI_KHALTI_SECRET_KEY || 'KHALTI_TEST_SECRET_KEY_NOT_SET' }}
   PASSWORD_BREACH_CHECK_ENABLED: ${{ vars.CI_PASSWORD_BREACH_CHECK_ENABLED }}
   CAPTCHA_ENABLED: ${{ vars.CI_CAPTCHA_ENABLED }}
-  TURNSTILE_SECRET_KEY: ${{ secrets.CI_TURNSTILE_SECRET_KEY }}
+  TURNSTILE_SECRET_KEY: ${{ secrets.CI_TURNSTILE_SECRET_KEY || '1x0000000000000000000000000000000AA' }}
   GOOGLE_CLIENT_ID: ${{ vars.CI_GOOGLE_CLIENT_ID }}
-  GOOGLE_CLIENT_SECRET: ${{ secrets.CI_GOOGLE_CLIENT_SECRET }}
+  GOOGLE_CLIENT_SECRET: ${{ secrets.CI_GOOGLE_CLIENT_SECRET || 'GOOGLE_CLIENT_SECRET_NOT_SET' }}
   FACEBOOK_APP_ID: ${{ vars.CI_FACEBOOK_APP_ID }}
-  FACEBOOK_APP_SECRET: ${{ secrets.CI_FACEBOOK_APP_SECRET }}
-  BANK_ACCOUNT_ENCRYPTION_KEY: ${{ secrets.CI_BANK_ACCOUNT_ENCRYPTION_KEY }}
+  FACEBOOK_APP_SECRET: ${{ secrets.CI_FACEBOOK_APP_SECRET || 'FACEBOOK_APP_SECRET_NOT_SET' }}
+  BANK_ACCOUNT_ENCRYPTION_KEY: ${{ secrets.CI_BANK_ACCOUNT_ENCRYPTION_KEY || '0000000000000000000000000000000000000000000000000000000000000001' }}
 
 jobs:
   changes:
@@ -88,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Check formatting
@@ -104,7 +104,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Fail on high or critical advisories
@@ -117,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Run tsc --noEmit
@@ -130,7 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Build all packages
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Run unit tests (no coverage — fast feedback)
@@ -158,7 +158,7 @@ jobs:
       NEXT_PUBLIC_PWA_ENABLED: "true"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Install Chromium
@@ -169,7 +169,7 @@ jobs:
         run: pnpm --filter @outfiqe/web test:e2e
       - name: Upload failure traces
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: playwright-report
           path: apps/web/playwright-report
@@ -216,7 +216,7 @@ jobs:
       DATABASE_POOL_MAX: "5"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Generate the Prisma client
@@ -261,7 +261,7 @@ jobs:
       DATABASE_POOL_MAX: "5"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Run every other package's integration tests (no coverage)
@@ -321,7 +321,7 @@ jobs:
       PORT: "4000"
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Generate the Prisma client
@@ -365,7 +365,7 @@ jobs:
       SITE_URL: http://127.0.0.1:3100
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
       - name: Install Chromium
@@ -376,7 +376,7 @@ jobs:
         run: pnpm --filter @outfiqe/web exec lhci autorun
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: lighthouse-reports
           path: apps/web/.lighthouseci

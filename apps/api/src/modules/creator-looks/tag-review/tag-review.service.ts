@@ -1,15 +1,18 @@
 import { env } from "#config/env.config.js";
+import type { TagAuthorKind } from "#generated/prisma/enums.js";
 import { orderRepository } from "#modules/orders/order.repository.js";
 import type { ProductRecord } from "#modules/products/product.types.js";
 
+import { creatorLookErrors } from "../creator-look.errors.js";
 import type { ResolvedTagReview } from "../creator-look.types.js";
 import { creatorLookTagReviewRepository } from "./tag-review.repository.js";
 import { resolveTagReviewStatus } from "./tag-review.utils.js";
 
-type ResolvedTag = ResolvedTagReview & { productId: string; brandId: string };
+type ResolvedTag = Omit<ResolvedTagReview, "taggedAs"> & { productId: string; brandId: string };
 
 export const resolveTagReviewForProducts = async (
   creatorId: string,
+  authorKind: TagAuthorKind,
   productIds: string[],
   productsById: Map<string, ProductRecord>,
 ): Promise<Map<string, ResolvedTag>> => {
@@ -35,7 +38,6 @@ export const resolveTagReviewForProducts = async (
     if (!brandId) continue;
     const policy = policyByBrandId.get(brandId);
     if (!policy) continue;
-
     resolved.set(productId, {
       productId,
       brandId,
@@ -45,6 +47,8 @@ export const resolveTagReviewForProducts = async (
         autoApproveVerifiedBuyers: policy.autoApproveVerifiedBuyers,
         isVerifiedBuyer: verifiedBuyerProductIds.has(productId),
         isTrustedCreator: trustedBrandIds.has(brandId),
+        authorKind,
+        memberTagAccess: policy.memberTagAccess,
       }),
     });
   }

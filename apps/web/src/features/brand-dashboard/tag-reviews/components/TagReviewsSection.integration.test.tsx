@@ -37,6 +37,7 @@ const anItem = (overrides: Partial<TagReviewQueueItem> = {}): TagReviewQueueItem
   rejectionReason: null,
   rejectionNote: null,
   reRequestCount: 0,
+  taggedAs: "MUSE",
   sizeWorn: "M",
   isVerifiedBuyer: false,
   isTrustedCreator: false,
@@ -51,14 +52,22 @@ const queueResponse = (items: TagReviewQueueItem[]) =>
 const stubQueue = (
   byStatus: Partial<Record<string, TagReviewQueueItem[]>>,
   pendingCount = byStatus.PENDING?.length ?? 0,
+  pendingByTaggedAs = { MEMBER: 0, MUSE: pendingCount },
 ) => {
   mswServer.use(
     http.get("/api/tag-reviews/pending-count", () =>
-      HttpResponse.json({ success: true, message: "ok", data: { pendingCount } }),
+      HttpResponse.json({
+        success: true,
+        message: "ok",
+        data: { pendingCount, pendingByTaggedAs },
+      }),
     ),
     http.get("/api/tag-reviews", ({ request }) => {
-      const status = new URL(request.url).searchParams.get("status") ?? "PENDING";
-      return queueResponse(byStatus[status] ?? []);
+      const params = new URL(request.url).searchParams;
+      const status = params.get("status") ?? "PENDING";
+      const taggedAs = params.get("taggedAs");
+      const items = byStatus[status] ?? [];
+      return queueResponse(taggedAs ? items.filter((item) => item.taggedAs === taggedAs) : items);
     }),
   );
 };
@@ -93,11 +102,13 @@ beforeEach(() => {
   vi.mocked(useSearchParams).mockImplementation(
     () => currentSearchParams as ReturnType<typeof useSearchParams>,
   );
+  window.history.replaceState(null, "", "/");
   replaceStateSpy = vi.spyOn(window.history, "replaceState");
 });
 
 afterEach(() => {
   replaceStateSpy.mockRestore();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("TagReviewsSection", () => {
@@ -116,6 +127,48 @@ describe("TagReviewsSection", () => {
     expect(screen.getByText(/Linen Shirt/)).toBeInTheDocument();
     expect(screen.getByText("Bought this on Outfiqe")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Waiting \(1\)/ })).toBeInTheDocument();
+  });
+
+  it("labels each row as a member or muse tag", async () => {
+    stubQueue({
+      PENDING: [
+        anItem({ id: "tag-muse", taggedAs: "MUSE" }),
+        anItem({
+          id: "tag-member",
+          taggedAs: "MEMBER",
+          creator: { id: "m", name: "Mina Gurung", handle: "mina" },
+        }),
+      ],
+    });
+    renderSection();
+
+    const memberRow = (await screen.findByText("Mina Gurung")).closest(
+      "div.flex-col",
+    ) as HTMLElement;
+    expect(within(memberRow).getByText("Member")).toBeInTheDocument();
+    expect(screen.getAllByText("Muse").length).toBeGreaterThan(0);
+  });
+
+  it("filters the queue to members, with counts, and says so when none are waiting", async () => {
+    stubQueue({ PENDING: [anItem({ taggedAs: "MUSE" })] }, 1, { MEMBER: 0, MUSE: 1 });
+    renderSection();
+    await screen.findByText("Asha Rai");
+
+    expect(screen.getByRole("radio", { name: "All (1)" })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "Members (0)" }));
+
+    expect(await screen.findByText("No member tags waiting for review.")).toBeInTheDocument();
+    expect(screen.queryByText("Asha Rai")).not.toBeInTheDocument();
+    expect(replaceStateSpy).toHaveBeenCalledWith(null, "", expect.stringContaining("by=MEMBER"));
+  });
+
+  it("opens on the filter named in the URL", async () => {
+    currentSearchParams = new URLSearchParams("by=MUSE");
+    stubQueue({ PENDING: [anItem({ taggedAs: "MUSE" })] }, 1, { MEMBER: 2, MUSE: 1 });
+    renderSection();
+
+    expect(await screen.findByRole("radio", { name: "Muses (1)" })).toBeChecked();
+    expect(await screen.findByText("Asha Rai")).toBeInTheDocument();
   });
 
   it("approves a tag and trusts the muse through the API", async () => {
@@ -249,7 +302,11 @@ describe("TagReviewsSection", () => {
   it("highlights the clicked tab immediately and shows a skeleton while that tab's first load is in flight", async () => {
     mswServer.use(
       http.get("/api/tag-reviews/pending-count", () =>
-        HttpResponse.json({ success: true, message: "ok", data: { pendingCount: 0 } }),
+        HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: { pendingCount: 0, pendingByTaggedAs: { MEMBER: 0, MUSE: 0 } },
+        }),
       ),
       http.get("/api/tag-reviews", async ({ request }) => {
         const status = new URL(request.url).searchParams.get("status");
@@ -264,14 +321,18 @@ describe("TagReviewsSection", () => {
 
     expect(screen.getByRole("tab", { name: "Declined", selected: true })).toBeInTheDocument();
     expect(await screen.findByRole("status", { name: "Loading tags" })).toBeInTheDocument();
-    expect(await screen.findByText(/haven't declined any muse tags/i)).toBeInTheDocument();
+    expect(await screen.findByText(/haven't declined any tags/i)).toBeInTheDocument();
   });
 
   it("preloads the other tabs after the first one loads, so switching shows data with no skeleton", async () => {
     const requestedStatuses: string[] = [];
     mswServer.use(
       http.get("/api/tag-reviews/pending-count", () =>
-        HttpResponse.json({ success: true, message: "ok", data: { pendingCount: 1 } }),
+        HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: { pendingCount: 1, pendingByTaggedAs: { MEMBER: 0, MUSE: 1 } },
+        }),
       ),
       http.get("/api/tag-reviews", ({ request }) => {
         const status = new URL(request.url).searchParams.get("status") ?? "PENDING";
@@ -320,7 +381,11 @@ describe("TagReviewsSection", () => {
   it("surfaces a load error with a retry", async () => {
     mswServer.use(
       http.get("/api/tag-reviews/pending-count", () =>
-        HttpResponse.json({ success: true, message: "ok", data: { pendingCount: 0 } }),
+        HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: { pendingCount: 0, pendingByTaggedAs: { MEMBER: 0, MUSE: 0 } },
+        }),
       ),
       http.get("/api/tag-reviews", () =>
         HttpResponse.json({ success: false, message: "Server error." }, { status: 500 }),

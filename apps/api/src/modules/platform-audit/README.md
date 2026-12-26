@@ -38,7 +38,8 @@ or action.
 list). Writes come from other platform modules calling `platformAudit.record(...)`.
 
 Free-trial changes on a brand workspace are recorded as `workspace-trial.granted` and
-`workspace-trial.ended` (target type `workspace`, old and new trial end in the metadata).
+`workspace-trial.ended` (target type `workspace`, old and new trial end in the metadata). Sending a
+staff-headed brand workspace to its owner is recorded as `workspace-owner-handoff.sent`.
 
 ## Non-obvious rationale
 

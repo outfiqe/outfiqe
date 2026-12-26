@@ -26,6 +26,7 @@ describe("staticSeoRoutes", () => {
       "/contact",
       "/help",
       "/for-creators",
+      "/earn",
       "/for-brands",
       "/legal/privacy",
       "/legal/terms",

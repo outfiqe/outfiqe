@@ -47,6 +47,13 @@ export const organizationsApi = {
     return organizationListItemSchema.parse(res.data);
   },
 
+  async sendToBrandOwner(organizationId: string): Promise<OrganizationListItem> {
+    const res = await apiClient.post<OrganizationListItem>(
+      `/crm/organizations/${organizationId}/owner-handoff`,
+    );
+    return organizationListItemSchema.parse(res.data);
+  },
+
   async endTrial(organizationId: string): Promise<OrganizationListItem> {
     const res = await apiClient.del<OrganizationListItem>(
       `/crm/organizations/${organizationId}/trial`,

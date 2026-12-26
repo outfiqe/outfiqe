@@ -9,7 +9,7 @@ const DEFAULT_MESSAGE = "Only approved muses can do this.";
 
 type GuardedUser = Awaited<ReturnType<typeof userRepository.findById>>;
 
-const isApprovedCreator = (user: NonNullable<GuardedUser>): boolean =>
+export const isApprovedCreator = (user: NonNullable<GuardedUser>): boolean =>
   user.isCreator && user.creatorStatus === CreatorStatus.APPROVED;
 
 const rejectStaffAndBrandAccounts = (user: GuardedUser): void => {
@@ -17,6 +17,16 @@ const rejectStaffAndBrandAccounts = (user: GuardedUser): void => {
     throw new AppError(
       "STAFF_CANNOT_BE_CREATOR",
       "Muse features are for shopper accounts. Staff, brand and rider accounts can't use them.",
+      HTTP_STATUS.FORBIDDEN,
+    );
+  }
+};
+
+export const assertCanBeCreator = (user: { role: UserRole }): void => {
+  if (user.role !== UserRole.CUSTOMER) {
+    throw new AppError(
+      "STAFF_CANNOT_APPLY",
+      "Staff and brand accounts can't apply to become a muse.",
       HTTP_STATUS.FORBIDDEN,
     );
   }

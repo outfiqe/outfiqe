@@ -26,6 +26,7 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
     title: "Muses & brands",
     icon: Sparkles,
     links: [
+      { label: "Earn while you dress", href: "/earn" },
       { label: "Become a muse", href: "/for-creators" },
       { label: "How commissions work", href: "/for-creators/how-commissions-work" },
       { label: "Sell on Outfiqe", href: "/for-brands" },

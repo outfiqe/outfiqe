@@ -120,6 +120,32 @@ their photos) can be reported.
 **The database also defines a `PRODUCT` target and a `COUNTERFEIT` reason.** The public submit
 schema does not accept either, so no report of that kind can be created through this module.
 
+## Source, the report hold and system reports
+
+**Source.** `ContentReport.source` is `USER` for public submissions and `SYSTEM_DUPLICATE_IMAGE`
+for reports opened by the platform itself (no reporter). The admin list returns `source` on every
+item and, for look targets, the look's `discoveryStatus`.
+
+**Duplicate-image reports.** When a new look matches another account's image
+(see `../creator-looks`), the look is created `HELD_REVIEW` and a system report
+(`INTELLECTUAL_PROPERTY`, note naming the matched look) is inserted in the same transaction.
+`INTELLECTUAL_PROPERTY` was reused rather than adding a reason: the moderation outcome (staff decide
+whether it is a stolen photo) is the same, and the note and `source` carry the specifics.
+
+**Report threshold.** `REPORTS_BEFORE_REVIEW_HOLD = 3` distinct reporters with OPEN reports on a
+look move it to `HELD_REVIEW` (never removed). A reporter is `reported_by_id`, or the hashed IP for
+anonymous reports; the same identity reporting repeatedly counts once, and system reports have no
+identity so they never count. Only `ELIGIBLE` and `HELD_NEW_ACCOUNT` looks are held, so a
+`SUPPRESSED` look is never overridden. The report insert, the count and the hold run in one
+transaction that first locks the look row (`SELECT ... FOR UPDATE`), so concurrent reports
+serialise and the third one always sees the first two.
+
+**Resolution.** Dismissing a report on a `HELD_REVIEW` look recounts the remaining open reporters
+inside the resolving transaction (with the same row lock). Below the threshold the look is
+released to the status a fresh post by that author would get (`ELIGIBLE`, or `HELD_NEW_ACCOUNT`
+while the author is still new or restricted). `REMOVE_CONTENT` keeps its existing behaviour, and
+after a removal the author's upheld violations are re-evaluated (see `../moderation-records`).
+
 ## Automatic content check
 
 `assertContentAllowed(text)` refuses text with `422 CONTENT_NOT_ALLOWED` and a `reason` of:

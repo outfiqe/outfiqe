@@ -45,6 +45,7 @@ const DETAIL_FORM_PATH_PATTERNS = [
   /^\/crm\/billing\/return\/[^/]+$/,
   /^\/gamification\/badges\/[^/]+\/edit$/,
   /^\/outfit-builds\/[^/]+$/,
+  /^\/creators\/[^/]+$/,
   /^\/logistics\/parcels\/[^/]+$/,
   /^\/logistics\/partners\/[^/]+$/,
 ];

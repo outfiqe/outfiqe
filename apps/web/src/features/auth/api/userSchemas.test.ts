@@ -65,6 +65,27 @@ describe("toUserSession", () => {
     expect(toUserSession(user).phone).toBe("9828282824");
   });
 
+  it("carries accountSetupRequired through for a customer and defaults it to false", () => {
+    const customer = {
+      id: "user-1",
+      name: "Sita Rai",
+      handle: "sita_rai",
+      email: "sita@outfiqe.test",
+      phone: null,
+      avatarUrl: null,
+      role: UserRole.CUSTOMER,
+      isCreator: false,
+      creatorStatus: "NONE",
+      hasPassword: false,
+    };
+
+    expect(
+      toUserSession(customerUserSchema.parse({ ...customer, accountSetupRequired: true }))
+        .accountSetupRequired,
+    ).toBe(true);
+    expect(toUserSession(customerUserSchema.parse(customer)).accountSetupRequired).toBe(false);
+  });
+
   it("carries hasCrmAccess through for a brand user who has a CRM membership", () => {
     const user = brandUserSchema.parse({
       id: "brand-user-1",
@@ -78,6 +99,24 @@ describe("toUserSession", () => {
     });
 
     expect(toUserSession(user).hasCrmAccess).toBe(true);
+  });
+
+  it("carries the workspace address through and defaults it to none", () => {
+    const owner = {
+      id: "brand-user-1",
+      name: "Brand Owner",
+      email: "owner@brand.com",
+      phone: null,
+      avatarUrl: null,
+      role: UserRole.BRAND_OWNER,
+      brandId: "brand-1",
+    };
+
+    expect(
+      toUserSession(brandUserSchema.parse({ ...owner, crmHomeSubdomain: "kastha" }))
+        .crmHomeSubdomain,
+    ).toBe("kastha");
+    expect(toUserSession(brandUserSchema.parse(owner)).crmHomeSubdomain).toBeNull();
   });
 
   it("defaults hasCrmAccess to false when the API response omits it", () => {

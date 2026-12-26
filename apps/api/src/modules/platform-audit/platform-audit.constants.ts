@@ -26,10 +26,12 @@ export const PLATFORM_AUDIT_ACTION = {
   USER_UNSUSPENDED: "user.unsuspended",
   USER_BANNED: "user.banned",
   USER_UNBANNED: "user.unbanned",
+  USER_POSTING_RESTRICTION_CLEARED: "user.posting-restriction-cleared",
   BRAND_SUSPENDED: "brand.suspended",
   BRAND_UNSUSPENDED: "brand.unsuspended",
   PRODUCT_REVIEW_REMOVED_BY_ADMIN: "product-review.removed-by-admin",
   CREATOR_LOOK_REMOVED_BY_ADMIN: "creator-look.removed-by-admin",
+  CREATOR_LOOK_DISCOVERY_SET_BY_ADMIN: "creator-look.discovery-set-by-admin",
   CREATOR_LOOK_COMMENT_REMOVED_BY_ADMIN: "creator-look-comment.removed-by-admin",
   PLATFORM_ROLE_CREATED: "platform-role.created",
   PLATFORM_ROLE_UPDATED: "platform-role.updated",
@@ -89,8 +91,11 @@ export const PLATFORM_AUDIT_ACTION = {
   CLOSED_ACCOUNT_CONTACT_USED: "closed-account-contact.used",
   CONTENT_REPORT_RESOLVED: "content-report.resolved",
   MODERATION_RECORD_VIEWED: "moderation-record.viewed",
+  MUSE_INVITE_CREATED: "muse-invite.created",
+  MUSE_INVITE_REVOKED: "muse-invite.revoked",
   WORKSPACE_TRIAL_GRANTED: "workspace-trial.granted",
   WORKSPACE_TRIAL_ENDED: "workspace-trial.ended",
+  WORKSPACE_OWNER_HANDOFF_SENT: "workspace-owner-handoff.sent",
 } as const;
 export const PLATFORM_AUDIT_SYSTEM_ACTOR_USER_ID = "00000000-0000-0000-0000-000000000000";
 export const MAX_PLATFORM_AUDIT_FILTER_OPTIONS = 200;

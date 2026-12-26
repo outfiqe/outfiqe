@@ -9,7 +9,7 @@ import { ADMIN_URL, RIDER_HOME_PATH } from "@/features/auth/utils/getDefaultRout
 import { UnsentScansSignOutModal } from "@/features/rider/components/UnsentScansSignOutModal";
 import { useSignOutWithScanCheck } from "@/features/rider/hooks/useSignOutWithScanCheck";
 import { AppImage } from "@/shared/components/AppImage";
-import { useTenantHost } from "@/shared/hooks/useTenantHost";
+import { useWorkspaceHref } from "@/shared/hooks/useWorkspaceHref";
 import { getAvatarColor, initialsFor } from "@/shared/lib/avatarColor";
 
 const OVERVIEW_PATH = "/overview";
@@ -21,18 +21,10 @@ const dashboardHrefFor = (isRider: boolean, hasOwnOverview: boolean): string => 
 };
 
 export const AccountMenu = () => {
-  const {
-    state,
-    isAuthenticated,
-    isBrandOwner,
-    isStaff,
-    isCreator,
-    isShopper,
-    isRider,
-    hasCrmAccess,
-  } = useAuth();
+  const { state, isAuthenticated, isBrandOwner, isStaff, isCreator, isShopper, isRider } =
+    useAuth();
   const signOutCheck = useSignOutWithScanCheck();
-  const isOnTenantHost = useTenantHost();
+  const workspaceHref = useWorkspaceHref();
   const dashboardHref = dashboardHrefFor(isRider, isBrandOwner || isCreator);
 
   if (state.status === AuthStatus.IDLE || state.status === AuthStatus.LOADING) {
@@ -110,12 +102,12 @@ export const AccountMenu = () => {
               Dashboard
             </Link>
           )}
-          {hasCrmAccess && !isStaff && isOnTenantHost && (
+          {workspaceHref && (
             <a
-              href={`${ADMIN_URL}/crm`}
+              href={workspaceHref}
               className="block rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
             >
-              CRM
+              Workspace
             </a>
           )}
           {!isRider && (

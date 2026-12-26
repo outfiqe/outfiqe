@@ -48,6 +48,7 @@ interface DrawerProps {
   footer?: ReactNode;
   className?: string;
   snapPoints?: (number | string)[];
+  autoFocus?: boolean;
 }
 
 export const DrawerScrollArea = ({
@@ -68,6 +69,7 @@ export const Drawer = ({
   footer,
   className,
   snapPoints,
+  autoFocus,
 }: DrawerProps) => {
   const isMobileSheet = useMediaQuery(MOBILE_SHEET_MEDIA_QUERY);
   const keyboardOcclusion = useSyncExternalStore(
@@ -93,6 +95,7 @@ export const Drawer = ({
       modal={false}
       repositionInputs={false}
       snapPoints={snapPoints}
+      autoFocus={autoFocus}
     >
       <VaulDrawer.Portal>
         {open && (

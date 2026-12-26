@@ -124,20 +124,78 @@ export const shouldShowCrmSection = (
   crmOrganization: { isPlatformOrg?: boolean } | undefined,
 ): boolean => crmOrganization !== undefined && crmOrganization.isPlatformOrg !== true;
 
+export const shouldShowCrmSectionToMember = (
+  crmOrganization: CrmOrganizationContext | undefined,
+  visibleCrmItems: readonly { permissionKey: string | null }[],
+): boolean => {
+  if (!crmOrganization || crmOrganization.linkedBrandId === null) return true;
+  if (crmOrganization.viewerIsSuperAdmin) return true;
+  return visibleCrmItems.some(({ permissionKey }) => permissionKey !== null);
+};
+
 export const shouldShowPlatformSection = (
   hasPlatformAccess: boolean,
   crmOrganization: { isPlatformOrg?: boolean } | undefined,
 ): boolean => hasPlatformAccess && crmOrganization?.isPlatformOrg !== false;
 
+const PLATFORM_AREA_LABEL = "Admin";
+const WORKSPACE_AREA_LABEL = "Workspace";
+
+export const resolveShellAreaLabel = (viewer: {
+  hasPlatformAccess: boolean;
+  isOnTenantHost: boolean;
+  brandName?: string | null;
+}): string => {
+  if (!viewer.isOnTenantHost || viewer.hasPlatformAccess) return PLATFORM_AREA_LABEL;
+  return viewer.brandName ?? WORKSPACE_AREA_LABEL;
+};
+
+export const resolveWorkspaceBrandName = (
+  crmOrganization: { name: string; linkedBrandId: string | null } | undefined,
+): string | null =>
+  crmOrganization && crmOrganization.linkedBrandId !== null ? crmOrganization.name : null;
+
 const PLATFORM_STAFF_ACCOUNT_LABEL = "Admin account";
+const BRAND_OWNER_ACCOUNT_LABEL = "Owner";
 
 export const resolveAccountLabel = (viewer: {
   hasPlatformAccess: boolean;
   crmRoleName: string | undefined;
+  isBrandWorkspaceOwner?: boolean;
 }): string => {
   if (viewer.hasPlatformAccess) return PLATFORM_STAFF_ACCOUNT_LABEL;
+  if (viewer.isBrandWorkspaceOwner) return BRAND_OWNER_ACCOUNT_LABEL;
   return viewer.crmRoleName ?? PLATFORM_STAFF_ACCOUNT_LABEL;
 };
+
+export const isBrandWorkspaceOwner = (
+  crmOrganization: Pick<CrmOrganizationContext, "viewerIsSuperAdmin" | "linkedBrandId"> | undefined,
+): boolean =>
+  crmOrganization !== undefined &&
+  crmOrganization.linkedBrandId !== null &&
+  crmOrganization.viewerIsSuperAdmin;
+
+type CrmAvailabilityContext = {
+  linkedBrandId: string | null;
+  isPlatformOrg?: boolean;
+  advancedFeaturesEnabled: boolean;
+};
+
+export const isBrandCrmLocked = (
+  crmOrganization: CrmAvailabilityContext | undefined,
+  hasPlatformAccess: boolean,
+): boolean =>
+  !hasPlatformAccess &&
+  crmOrganization !== undefined &&
+  crmOrganization.linkedBrandId !== null &&
+  crmOrganization.isPlatformOrg !== true &&
+  !crmOrganization.advancedFeaturesEnabled;
+
+export const isBrandWorkspaceMember = (
+  crmOrganization: { linkedBrandId: string | null } | undefined,
+  hasPlatformAccess: boolean,
+): boolean =>
+  !hasPlatformAccess && crmOrganization !== undefined && crmOrganization.linkedBrandId !== null;
 
 const CRM_ITEM_HIDDEN = false;
 const CRM_ITEM_VISIBLE = true;

@@ -10,7 +10,9 @@ import type { AuthPrincipal } from "#types/token.types.js";
 export const resolveOptionalPrincipal = async (token: string): Promise<AuthPrincipal | null> => {
   try {
     const decoded = verifyToken(token);
-    if (!isAccessTokenPayload(decoded) || !decoded.role) return null;
+    if (!isAccessTokenPayload(decoded) || !decoded.role || decoded.accountSetupRequired) {
+      return null;
+    }
 
     const principal: AuthPrincipal = { userId: decoded.sub, role: decoded.role };
     if (decoded.act?.via !== "impersonation") return principal;

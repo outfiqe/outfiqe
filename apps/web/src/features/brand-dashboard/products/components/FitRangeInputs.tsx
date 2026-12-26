@@ -1,9 +1,8 @@
 "use client";
 
 import { Input } from "@outfiqe/design-system";
+import type { FitRangeDraft } from "@outfiqe/utils";
 import { useId } from "react";
-
-import type { FitRangeDraft } from "../schemas/sizeChart.schema";
 
 type FitRangeInputsProps = {
   sizeLabel: string;

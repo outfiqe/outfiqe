@@ -24,6 +24,9 @@ to answer the questions a shopper, creator or brand has before they commit.
   secondary `Button asChild` link.
 - `components/FaqAccordion.tsx` — a native `<details>/<summary>` list (accessible, no JS) that
   optionally emits `FAQPage` JSON-LD via `@/shared/seo`.
+- `components/EarnActions.tsx` — the client-side CTAs on `/earn`: sign up when signed out; for a signed-in
+  member "Share your first look" (opens the post composer) and "See your path to muse" (`/muse/apply`);
+  nothing for work accounts. `constants/earnPage.constants.ts` holds the `/earn` steps, perks and FAQ.
 - `components/LegalDocument.tsx` — the long-form legal wrapper: title, summary, last-reviewed date,
   a "working draft" banner while `status="draft"`, and prose typography via arbitrary-variant
   Tailwind selectors so legal pages don't each restyle `h2`/`ul`/`a`.

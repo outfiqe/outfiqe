@@ -176,7 +176,7 @@ export const productService = {
       manufacturerName,
     }: CreateProductBody,
   ): Promise<ProductBrandSummary> {
-    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_EDIT);
+    const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_CREATE);
     if (await sellingHoldService.isEnforced()) await assertBusinessDetailsProvided(brandId);
     if (!(await logisticsPickupCoverage.isBrandPickupCovered(brandId))) {
       throw logisticsErrors.pickupAddressRequired();
@@ -259,6 +259,12 @@ export const productService = {
     if (price !== undefined && price !== product.price) {
       await requireBrandAccess(actor, BrandPermission.PRICES_MANAGE);
     }
+    const targetProductType = type ? await productTypeService.getActiveBySlug(type) : undefined;
+    const isTypeChange =
+      targetProductType !== undefined && targetProductType.id !== product.productTypeId;
+    if (isTypeChange) {
+      await requireBrandAccess(actor, BrandPermission.STOCK_MANAGE);
+    }
     if (imageAssetIds?.length) {
       await imageProcessingService.assertAssetsOwnedBy(imageAssetIds, actor.userId);
     }
@@ -266,10 +272,6 @@ export const productService = {
     const categoryIds = categories
       ? (await categoryService.getManyBySlugs(categories)).map((category) => category.id)
       : undefined;
-
-    const targetProductType = type ? await productTypeService.getActiveBySlug(type) : undefined;
-    const isTypeChange =
-      targetProductType !== undefined && targetProductType.id !== product.productTypeId;
 
     const sizeChanges = isTypeChange
       ? await resolveSizesForTypeChange(brandId, sizeStandardId, sizes)

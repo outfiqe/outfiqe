@@ -28,7 +28,7 @@ const channels = [
   },
   {
     heading: "Become a muse",
-    body: "Want to earn from the outfits you wear? Create an account and apply from your dashboard.",
+    body: "Want to earn from the outfits you wear? Create an account, start posting, and apply once you reach the requirements.",
     action: { href: "/for-creators", label: "Learn about the muse programme" },
   },
 ];

@@ -8,6 +8,7 @@ import {
   CrmTicketType,
   DealStatus,
   FulfilmentStatus,
+  MembershipStatus,
   PaymentMethod,
   PaymentStatus,
 } from "../src/generated/prisma/enums.js";
@@ -115,7 +116,10 @@ const main = async (): Promise<void> => {
     where: { subdomain: DEMO_SUBDOMAIN },
     include: {
       pipelineStages: { orderBy: { sortOrder: "asc" } },
-      memberships: { include: { user: { select: { name: true } } } },
+      memberships: {
+        where: { status: MembershipStatus.ACTIVE },
+        include: { user: { select: { name: true } } },
+      },
     },
   });
   if (!organization) throw new Error(`No "${DEMO_SUBDOMAIN}" organization — run db:seed first.`);
@@ -123,8 +127,10 @@ const main = async (): Promise<void> => {
     throw new Error("Organization has no pipeline stages.");
 
   const staffMemberships = organization.memberships;
-  const owner = staffMemberships[0];
-  if (!owner) throw new Error("Organization has no staff memberships.");
+  const owner = staffMemberships.find(
+    (membership) => membership.id === organization.superAdminMembershipId,
+  );
+  if (!owner) throw new Error("Organization has no active head membership.");
 
   const creators = await prisma.user.findMany({
     where: { isCreator: true },

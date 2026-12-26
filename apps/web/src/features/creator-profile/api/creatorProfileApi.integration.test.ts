@@ -20,6 +20,7 @@ describe("creatorProfileApi.get", () => {
             showHeight: true,
             hideFromLeaderboards: false,
             creatorStatus: "APPROVED",
+            isMuse: true,
             postsCount: 4,
             followerCount: 12,
             followingCount: 3,

@@ -107,7 +107,7 @@ describe("resolveNotificationTarget", () => {
     ).toEqual({ surface: NotificationSurface.WEB, path: "/creator/anjeshghimire" });
   });
 
-  it("routes a follower with neither a muse profile nor a brand to the dashboard profile", () => {
+  it("routes a new follower who is a member to their public profile", () => {
     expect(
       resolve(NotificationType.NEW_FOLLOWER, "u1", {
         recentActors: [
@@ -121,6 +121,23 @@ describe("resolveNotificationTarget", () => {
           },
         ],
       }),
+    ).toEqual({ surface: NotificationSurface.WEB, path: "/creator/shopper" });
+  });
+
+  it("routes a follower without a handle or a brand to the dashboard profile", () => {
+    expect(
+      resolve(NotificationType.NEW_FOLLOWER, "u1", {
+        recentActors: [
+          {
+            id: "u1",
+            name: "Shopper",
+            handle: "",
+            avatarUrl: null,
+            isCreator: false,
+            brandId: null,
+          },
+        ],
+      }),
     ).toEqual({ surface: NotificationSurface.WEB, path: "/profile" });
   });
 
@@ -128,6 +145,27 @@ describe("resolveNotificationTarget", () => {
     expect(resolve(NotificationType.ACCOUNT_APPROVED)).toEqual({
       surface: NotificationSurface.WEB,
       path: "/overview",
+    });
+  });
+
+  it("sends a request for more muse application information to the application page", () => {
+    expect(resolve(NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED)).toEqual({
+      surface: NotificationSurface.WEB,
+      path: "/muse/apply",
+    });
+  });
+
+  it("sends a muse invitation to the application page", () => {
+    expect(resolve(NotificationType.MUSE_APPLICATION_INVITED)).toEqual({
+      surface: NotificationSurface.WEB,
+      path: "/muse/apply",
+    });
+  });
+
+  it("sends a muse eligibility notice to the application page", () => {
+    expect(resolve(NotificationType.MUSE_ELIGIBILITY_REACHED)).toEqual({
+      surface: NotificationSurface.WEB,
+      path: "/muse/apply",
     });
   });
 

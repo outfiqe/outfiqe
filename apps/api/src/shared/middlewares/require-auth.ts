@@ -6,6 +6,7 @@ import { describeRouteHandler } from "#lib/route-docs.utils.js";
 import { isAccessTokenPayload, verifyToken } from "#lib/verify-token.utils.js";
 import type { AuthPrincipal } from "#types/token.types.js";
 
+import { accountSetupRequiredError, isBlockedByAccountSetup } from "./account-setup-gate.js";
 import { limitAuthenticatedWrite } from "./authenticated-write-limit.js";
 import { AppError } from "./error-handler.js";
 import { isBlockedByReadOnlyImpersonation } from "./impersonation-access.js";
@@ -64,6 +65,11 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
         ),
       );
     }
+  }
+
+  const requestPath = `${req.baseUrl}${req.path}`;
+  if (isBlockedByAccountSetup(decoded.accountSetupRequired, req.method, requestPath)) {
+    return next(accountSetupRequiredError());
   }
 
   res.locals.auth = principal;

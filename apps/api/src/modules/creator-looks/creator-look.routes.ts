@@ -7,12 +7,12 @@ import { getAuthPrincipal, requireAuth } from "#middlewares/require-auth.js";
 import { validate } from "#middlewares/validate.js";
 import { CONTENT_MODERATE_PERMISSION_KEY } from "#modules/platform-access/platform-access.constants.js";
 import { requirePlatformRole } from "#modules/platform-access/platform-access.middleware.js";
-import { POLICY_AUDIENCE } from "#modules/policies/policy.constants.js";
-import { requireAcceptedPolicies } from "#modules/policies/policy.middleware.js";
 
 import {
   COMMENT_RATE_LIMIT_MAX_REQUESTS,
   COMMENT_RATE_LIMIT_WINDOW_MS,
+  CREATE_RATE_LIMIT_MAX_REQUESTS,
+  CREATE_RATE_LIMIT_WINDOW_MS,
   VIEW_RATE_LIMIT_MAX_REQUESTS,
   VIEW_RATE_LIMIT_WINDOW_MS,
 } from "./creator-look.constants.js";
@@ -32,8 +32,10 @@ import {
   recordViewSchema,
   repliesQuerySchema,
   searchCreatorLooksQuerySchema,
+  setLookDiscoverySchema,
   tagClickParamsSchema,
   tagClickSchema,
+  updateCreatorLookSchema,
 } from "./creator-look.schemas.js";
 
 const recordViewRateLimit = rateLimit({
@@ -54,6 +56,13 @@ const commentRateLimit = rateLimit({
   namespace: "creator-look-comment",
   windowMs: COMMENT_RATE_LIMIT_WINDOW_MS,
   max: COMMENT_RATE_LIMIT_MAX_REQUESTS,
+  keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
+});
+
+const createLookRateLimit = rateLimit({
+  namespace: "creator-look-create",
+  windowMs: CREATE_RATE_LIMIT_WINDOW_MS,
+  max: CREATE_RATE_LIMIT_MAX_REQUESTS,
   keyGenerator: (_req, res) => getAuthPrincipal(res)?.userId,
 });
 
@@ -103,7 +112,7 @@ creatorLookRoutes.get(
 creatorLookRoutes.post(
   "/",
   requireAuth,
-  requireAcceptedPolicies([POLICY_AUDIENCE.USER, POLICY_AUDIENCE.CREATOR]),
+  createLookRateLimit,
   validate({ body: createCreatorLookSchema }),
   creatorLookController.create,
 );
@@ -114,6 +123,12 @@ creatorLookRoutes.get(
   validate({ params: lookIdParamsSchema }),
   creatorLookController.getOwn,
 );
+creatorLookRoutes.patch(
+  "/:lookId/discovery",
+  ...requirePlatformRole(CONTENT_MODERATE_PERMISSION_KEY),
+  validate({ params: lookIdParamsSchema, body: setLookDiscoverySchema }),
+  creatorLookController.setDiscoveryStatus,
+);
 creatorLookRoutes.get(
   "/:lookId/public",
   optionalAuth,
@@ -123,7 +138,7 @@ creatorLookRoutes.get(
 creatorLookRoutes.patch(
   "/:lookId",
   requireAuth,
-  validate({ params: lookIdParamsSchema, body: createCreatorLookSchema }),
+  validate({ params: lookIdParamsSchema, body: updateCreatorLookSchema }),
   creatorLookController.update,
 );
 creatorLookRoutes.delete(

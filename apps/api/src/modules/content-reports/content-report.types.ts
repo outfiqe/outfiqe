@@ -1,7 +1,9 @@
 import type {
   ContentReportReason,
+  ContentReportSource,
   ContentReportStatus,
   ContentReportTarget,
+  LookDiscoveryStatus,
 } from "#generated/prisma/enums.js";
 import type { CreateModerationRecordData } from "#modules/moderation-records/moderation-record.types.js";
 
@@ -14,6 +16,7 @@ export type ContentReportTargetPreview = {
   outfitId: string | null;
   productId: string | null;
   imageUrl: string | null;
+  discoveryStatus: LookDiscoveryStatus | null;
   snippet: string;
   isRemoved: boolean;
   author: {
@@ -30,6 +33,7 @@ export type ContentReportListItem = {
   targetId: string;
   reason: ContentReportReason;
   note: string | null;
+  source: ContentReportSource;
   status: ContentReportStatus;
   createdAt: Date;
   resolvedAt: Date | null;

@@ -20,10 +20,15 @@ interface CreatorPageProps {
 const describeCreator = (creator: {
   name: string;
   handle: string;
+  isMuse: boolean;
   postsCount: number;
   taggedPiecesCount: number;
 }): string =>
-  `${creator.postsCount} looks from ${creator.name} (@${creator.handle}), tagging ${creator.taggedPiecesCount} products from Nepali brands. Shop the exact pieces from every look.`;
+  creator.isMuse
+    ? `${creator.postsCount} looks from ${creator.name} (@${creator.handle}), tagging ${creator.taggedPiecesCount} products from Nepali brands. Shop the exact pieces from every look.`
+    : `${creator.postsCount} looks from ${creator.name} (@${creator.handle}) on Outfiqe.`;
+
+const MEMBER_PROFILE_ROBOTS = { index: false, follow: true } as const;
 
 export const generateMetadata = async ({ params }: CreatorPageProps): Promise<Metadata> => {
   const { handle } = await params;
@@ -31,21 +36,25 @@ export const generateMetadata = async ({ params }: CreatorPageProps): Promise<Me
 
   if (!creator) {
     return buildPageMetadata({
-      title: "Muse not found",
-      description: "This muse profile is not available on Outfiqe.",
+      title: "Profile not found",
+      description: "This profile is not available on Outfiqe.",
       path: `/creator/${handle}`,
       noIndex: true,
     });
   }
 
-  return buildPageMetadata({
+  const metadata = buildPageMetadata({
     title: `${creator.name}'s looks (@${creator.handle})`,
     description: describeCreator(creator),
     path: `/creator/${creator.handle}`,
     ogType: "profile",
     image: creator.avatarUrl ? { url: creator.avatarUrl, alt: creator.name } : undefined,
-    keywords: [creator.name, `@${creator.handle}`, "Nepali fashion muse", "muse looks"],
+    keywords: creator.isMuse
+      ? [creator.name, `@${creator.handle}`, "Nepali fashion muse", "muse looks"]
+      : [creator.name, `@${creator.handle}`],
   });
+
+  return creator.isMuse ? metadata : { ...metadata, robots: MEMBER_PROFILE_ROBOTS };
 };
 
 const CreatorPage = async ({ params }: CreatorPageProps) => {
@@ -63,7 +72,7 @@ const CreatorPage = async ({ params }: CreatorPageProps) => {
           <Breadcrumbs
             crumbs={[
               { name: "Home", path: "/" },
-              { name: "Muses", path: "/leaderboard/creators" },
+              ...(creator.isMuse ? [{ name: "Muses", path: "/leaderboard/creators" }] : []),
               { name: creator.name, path },
             ]}
           />

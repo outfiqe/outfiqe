@@ -77,6 +77,7 @@ const aPost = (overrides: Partial<FeedPost> = {}): FeedPost =>
     imageUrl: "",
     images: [],
     layout: "PORTRAIT",
+    category: "OUTFIT",
     caption: null,
     likeCount: 0,
     commentCount: 0,
@@ -141,6 +142,42 @@ describe("PostDetailModal photo pane", () => {
       "data-placeholder-lqips",
       JSON.stringify([lqip]),
     );
+  });
+});
+
+describe("PostDetailModal category and discovery note", () => {
+  it("shows the post's category", () => {
+    render(<PostDetailModal post={aPost({ category: "STYLING_IDEA" })} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Styling idea")).toBeInTheDocument();
+  });
+
+  it("explains a held post to its own author", () => {
+    render(
+      <PostDetailModal
+        post={aPost({
+          creator: {
+            id: "viewer-1",
+            handle: "viewer",
+            name: "Viewer",
+            isApproved: false,
+            heightCm: null,
+          },
+          discoveryStatus: "HELD_REVIEW",
+        })}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText("This post is being reviewed and is only visible to you."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no discovery note to other viewers", () => {
+    render(<PostDetailModal post={aPost({ discoveryStatus: "HELD_REVIEW" })} onClose={vi.fn()} />);
+
+    expect(screen.queryByText(/only visible to you/)).not.toBeInTheDocument();
   });
 });
 

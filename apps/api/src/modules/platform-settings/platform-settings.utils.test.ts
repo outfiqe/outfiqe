@@ -81,4 +81,9 @@ describe("findBrokenSettingRule", () => {
     const values = new Map([["outfit.maxPhotosPerBoard" as const, 2]]);
     expect(findBrokenSettingRule(values)).toMatch(/Photos per person/);
   });
+
+  it("refuses more active weeks than the weeks counted for activity", () => {
+    const values = new Map([["muse.eligibility.activeWeeksWindow" as const, 3]]);
+    expect(findBrokenSettingRule(values)).toMatch(/Active weeks to apply/);
+  });
 });

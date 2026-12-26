@@ -65,6 +65,11 @@ const searchAndSelectProduct = async (
   await user.click(await screen.findByRole("option", { name: optionName }));
 };
 
+const dropLookWithCategory = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.selectOptions(screen.getByLabelText("Category"), "Outfit");
+  await user.click(screen.getByRole("button", { name: "Drop look" }));
+};
+
 const renderModal = (initialPhotoFile?: File | null) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -92,10 +97,15 @@ beforeEach(() => {
   importFile.mockClear();
   resolvePendingPhotoAssets.mockReset();
   vi.mocked(useAuth).mockReturnValue({
-    state: { user: { id: "creator-1", name: "Ava Martinez" } },
+    isAuthenticated: true,
+    isShopper: true,
+    state: { user: { id: "creator-1", name: "Ava Martinez", creatorStatus: "APPROVED" } },
   } as ReturnType<typeof useAuth>);
   mockPending([]);
   mswServer.use(
+    http.get("/api/policies/me/status", () =>
+      HttpResponse.json({ success: true, message: "Status.", data: { pendingDocuments: [] } }),
+    ),
     http.get("/api/creator-looks/limits", () =>
       HttpResponse.json({ success: true, message: "Look limits.", data: { maxTaggedProducts: 3 } }),
     ),
@@ -153,7 +163,7 @@ describe("PostModal", () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(reset).toHaveBeenCalledOnce();
@@ -186,7 +196,7 @@ describe("PostModal", () => {
     const { queryClient } = renderModal();
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["creator-looks"] });
@@ -212,7 +222,7 @@ describe("PostModal", () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
     expect(await screen.findByText("Each image must be 5 MB or smaller.")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
@@ -227,7 +237,7 @@ describe("PostModal", () => {
     mswServer.use(
       http.post("/api/creator-looks", () =>
         HttpResponse.json(
-          { success: false, message: "Only approved muses can drop looks." },
+          { success: false, message: "Something went wrong on our side." },
           { status: 403 },
         ),
       ),
@@ -236,9 +246,9 @@ describe("PostModal", () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
-    expect(await screen.findByText("Only approved muses can drop looks.")).toBeInTheDocument();
+    expect(await screen.findByText("Something went wrong on our side.")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -363,7 +373,7 @@ describe("PostModal", () => {
 
     await user.click(screen.getByRole("button", { name: "Tag a product" }));
     await searchAndSelectProduct(user, "denim", /Denim Jacket/);
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
     expect(await screen.findByText(/size you.re wearing/i)).toBeInTheDocument();
     expect(resolvePendingPhotoAssets).not.toHaveBeenCalled();
@@ -485,7 +495,7 @@ describe("PostModal", () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
     expect(await screen.findByRole("button", { name: "Loading" })).toBeInTheDocument();
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
@@ -522,7 +532,7 @@ describe("PostModal", () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
     expect(await screen.findByRole("button", { name: "Loading" })).toBeInTheDocument();
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
@@ -590,8 +600,241 @@ describe("PostModal", () => {
 
     mockPending([buildExistingPhoto("p1")]);
     rerenderWith();
-    await user.click(screen.getByRole("button", { name: "Drop look" }));
+    await dropLookWithCategory(user);
 
     await waitFor(() => expect(requestedLayout).toBe("TALL"));
+  });
+
+  it("asks for a category before uploading any photo", async () => {
+    mockPending([buildExistingPhoto("p1")]);
+    const user = userEvent.setup();
+    renderModal();
+
+    await user.click(screen.getByRole("button", { name: "Drop look" }));
+
+    expect(await screen.findAllByText("Choose a category")).not.toHaveLength(0);
+    expect(resolvePendingPhotoAssets).not.toHaveBeenCalled();
+  });
+
+  it("sends the chosen category with the look", async () => {
+    resolvePendingPhotoAssets.mockResolvedValue({
+      urls: ["https://cdn.outfiqe.test/p1.jpg"],
+      imageAssetIds: [null],
+    });
+    mockPending([buildExistingPhoto("p1")]);
+    let requestedCategory: string | undefined;
+    mswServer.use(
+      http.post("/api/creator-looks", async ({ request }) => {
+        const body = (await request.json()) as { category?: string };
+        requestedCategory = body.category;
+        return HttpResponse.json({
+          success: true,
+          message: "Look dropped.",
+          data: {
+            id: "look-1",
+            imageUrl: "https://cdn.outfiqe.test/p1.jpg",
+            layout: "PORTRAIT",
+            caption: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            taggedProducts: [],
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderModal();
+
+    await user.selectOptions(screen.getByLabelText("Category"), "Review");
+    await user.click(screen.getByRole("button", { name: "Drop look" }));
+
+    await waitFor(() => expect(requestedCategory).toBe("REVIEW"));
+  });
+
+  describe("for a member who is not a muse", () => {
+    beforeEach(() => {
+      vi.mocked(useAuth).mockReturnValue({
+        isAuthenticated: true,
+        isShopper: true,
+        state: { user: { id: "member-1", name: "Mina Rai", creatorStatus: "NONE" } },
+      } as ReturnType<typeof useAuth>);
+    });
+
+    it("offers the product tag picker with a note on review and earning", () => {
+      renderModal();
+
+      expect(screen.getByRole("button", { name: "Tag a product" })).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Tags help people shop your look\. Some brands review tags first\. Earning from tags is for muses\./,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "See your path to muse" })).toHaveAttribute(
+        "href",
+        "/muse/apply",
+      );
+    });
+  });
+
+  describe("community guidelines", () => {
+    const guidelines = {
+      documentType: "COMMUNITY_GUIDELINES",
+      audience: "COMMUNITY",
+      versionId: "version-1",
+      versionNumber: 1,
+      title: "Community Guidelines",
+      effectiveAt: "2026-12-01T00:00:00.000Z",
+    };
+
+    const waitForGuidelinesStatus = (queryClient: QueryClient) =>
+      waitFor(() =>
+        expect(
+          queryClient.getQueryState(["policies", "community-agreement-status", "creator-1"])
+            ?.status,
+        ).toBe("success"),
+      );
+
+    const mockPendingGuidelines = () =>
+      mswServer.use(
+        http.get("/api/policies/me/status", ({ request }) => {
+          expect(new URL(request.url).searchParams.get("audience")).toBe("COMMUNITY");
+          return HttpResponse.json({
+            success: true,
+            message: "Status.",
+            data: { pendingDocuments: [guidelines] },
+          });
+        }),
+      );
+
+    it("asks for acceptance before the first publish, then publishes", async () => {
+      mockPendingGuidelines();
+      resolvePendingPhotoAssets.mockResolvedValue({
+        urls: ["https://cdn.outfiqe.test/p1.jpg"],
+        imageAssetIds: [null],
+      });
+      mockPending([buildExistingPhoto("p1")]);
+      let acceptedVersionIds: string[] = [];
+      mswServer.use(
+        http.post("/api/policies/me/acceptances", async ({ request }) => {
+          acceptedVersionIds = ((await request.json()) as { versionIds: string[] }).versionIds;
+          return HttpResponse.json({
+            success: true,
+            message: "Accepted.",
+            data: { pendingDocuments: [] },
+          });
+        }),
+        http.post("/api/creator-looks", () =>
+          HttpResponse.json({
+            success: true,
+            message: "Look dropped.",
+            data: {
+              id: "look-1",
+              imageUrl: "https://cdn.outfiqe.test/p1.jpg",
+              layout: "PORTRAIT",
+              caption: null,
+              createdAt: "2026-01-01T00:00:00.000Z",
+              taggedProducts: [],
+            },
+          }),
+        ),
+      );
+      const user = userEvent.setup();
+      const { queryClient } = renderModal();
+      await waitForGuidelinesStatus(queryClient);
+
+      await user.selectOptions(screen.getByLabelText("Category"), "Outfit");
+      await user.click(screen.getByRole("button", { name: "Drop look" }));
+
+      expect(await screen.findByText("Before you post")).toBeInTheDocument();
+      expect(resolvePendingPhotoAssets).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Accept and continue" })).toBeDisabled();
+
+      await user.click(screen.getByRole("checkbox"));
+      await user.click(screen.getByRole("button", { name: "Accept and continue" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(acceptedVersionIds).toEqual(["version-1"]);
+    });
+
+    it("keeps the post unpublished when the member says not now", async () => {
+      mockPendingGuidelines();
+      mockPending([buildExistingPhoto("p1")]);
+      const user = userEvent.setup();
+      const { queryClient } = renderModal();
+      await waitForGuidelinesStatus(queryClient);
+      await user.selectOptions(screen.getByLabelText("Category"), "Outfit");
+      await user.click(screen.getByRole("button", { name: "Drop look" }));
+
+      await user.click(await screen.findByRole("button", { name: "Not now" }));
+
+      expect(screen.queryByText("Before you post")).not.toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("publish errors", () => {
+    const failCreateWith = (status: number, code: string, message: string, details?: unknown) => {
+      resolvePendingPhotoAssets.mockResolvedValue({
+        urls: ["https://cdn.outfiqe.test/p1.jpg"],
+        imageAssetIds: [null],
+      });
+      mockPending([buildExistingPhoto("p1")]);
+      mswServer.use(
+        http.post("/api/creator-looks", () =>
+          HttpResponse.json({ success: false, message, code, details }, { status }),
+        ),
+      );
+    };
+
+    it("tells a restricted member when they can post again", async () => {
+      failCreateWith(403, "POSTING_RESTRICTED", "Posting is paused.", {
+        restrictedUntil: "2026-12-30T10:00:00.000Z",
+      });
+      const user = userEvent.setup();
+      renderModal();
+
+      await dropLookWithCategory(user);
+
+      expect(await screen.findByText("You can post again on 30 December 2026.")).toBeVisible();
+    });
+
+    it("tells a member who hit the daily limit", async () => {
+      failCreateWith(429, "POSTING_QUOTA_REACHED", "Limit.");
+      const user = userEvent.setup();
+      renderModal();
+
+      await dropLookWithCategory(user);
+
+      expect(await screen.findByText(/You've reached today's posting limit/)).toBeVisible();
+    });
+
+    it("asks an unverified member to verify their email", async () => {
+      failCreateWith(403, "EMAIL_NOT_VERIFIED", "Verify.");
+      const user = userEvent.setup();
+      renderModal();
+
+      await dropLookWithCategory(user);
+
+      expect(await screen.findByText(/Please verify your email address/)).toBeVisible();
+    });
+
+    it("explains an account that cannot post", async () => {
+      failCreateWith(403, "ACCOUNT_NOT_ACTIVE", "Inactive.");
+      const user = userEvent.setup();
+      renderModal();
+
+      await dropLookWithCategory(user);
+
+      expect(await screen.findByText(/Your account can't post right now/)).toBeVisible();
+    });
+
+    it("asks the member to accept the guidelines when the API still requires them", async () => {
+      failCreateWith(403, "AGREEMENT_REQUIRED", "Accept first.", { pendingDocuments: [] });
+      const user = userEvent.setup();
+      renderModal();
+
+      await dropLookWithCategory(user);
+
+      expect(await screen.findByText(/accept the community guidelines/)).toBeVisible();
+    });
   });
 });

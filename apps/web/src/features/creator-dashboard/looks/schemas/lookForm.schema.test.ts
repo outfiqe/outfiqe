@@ -6,6 +6,7 @@ describe("lookFormSchema", () => {
   const validInput = {
     imageUrls: ["https://cdn.outfiqe.test/a.jpg"],
     caption: "A great fit",
+    category: "OUTFIT",
     taggedProducts: [{ productId: "product-1", sizeWorn: "M" }],
   };
 
@@ -13,6 +14,17 @@ describe("lookFormSchema", () => {
     const result = lookFormSchema.safeParse(validInput);
 
     expect(result.success).toBe(true);
+  });
+
+  it("requires a category", () => {
+    const { category, ...withoutCategory } = validInput;
+    void category;
+
+    expect(lookFormSchema.safeParse(withoutCategory).success).toBe(false);
+  });
+
+  it("rejects an unknown category", () => {
+    expect(lookFormSchema.safeParse({ ...validInput, category: "MEME" }).success).toBe(false);
   });
 
   it("rejects an empty imageUrls array", () => {
@@ -82,6 +94,7 @@ describe("editLookFormSchema", () => {
   it("accepts a caption and tagged products without requiring imageUrls", () => {
     const result = editLookFormSchema.safeParse({
       caption: "Updated caption",
+      category: "REVIEW",
       taggedProducts: [{ productId: "product-1", sizeWorn: "L" }],
     });
 
@@ -90,6 +103,7 @@ describe("editLookFormSchema", () => {
 
   it("rejects more tagged products than the largest limit an admin can set", () => {
     const result = editLookFormSchema.safeParse({
+      category: "OUTFIT",
       taggedProducts: Array.from({ length: 31 }, (_, index) => ({
         productId: `product-${index}`,
         sizeWorn: "M",

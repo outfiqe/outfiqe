@@ -33,6 +33,7 @@ const WEB_ROUTES = {
   supportList: "/support",
   buildsList: "/builds",
   offers: "/offers",
+  museApplication: "/muse/apply",
 } as const;
 
 const ADMIN_ROUTES = {
@@ -61,7 +62,7 @@ const productReviewFormPath = (productId: string): string =>
   `/product/${productId}?review=write#reviews`;
 
 const followerProfileTarget = (follower: NotificationMetadata["actor"]): NotificationTarget => {
-  if (follower?.isCreator && follower.handle) return web(`/creator/${follower.handle}`);
+  if (follower?.handle && !follower.brandId) return web(`/creator/${follower.handle}`);
   if (follower?.brandId) return web(`/brand/${follower.brandId}`);
   return web(WEB_ROUTES.dashboardProfile);
 };
@@ -174,6 +175,10 @@ export const resolveNotificationTarget = ({
       return web(WEB_ROUTES.wallet);
     case NotificationType.ACCOUNT_APPROVED:
       return web(WEB_ROUTES.dashboardOverview);
+    case NotificationType.MUSE_APPLICATION_MORE_INFO_REQUESTED:
+    case NotificationType.MUSE_APPLICATION_INVITED:
+    case NotificationType.MUSE_ELIGIBILITY_REACHED:
+      return web(WEB_ROUTES.museApplication);
     case NotificationType.NEW_MESSAGE:
       return webEntityTarget(WEB_ROUTES.messagesList, entityId);
     case NotificationType.SUPPORT_TICKET_REPLY:

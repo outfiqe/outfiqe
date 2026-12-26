@@ -20,6 +20,7 @@ import { SUSPENSION_REDIS_TTL_PADDING_SECONDS } from "./platform-suspensions.con
 import { platformSuspensionsRepository } from "./platform-suspensions.repository.js";
 import type {
   BanUserInput,
+  ClearPostingRestrictionInput,
   LiftBrandSuspensionInput,
   LiftUserSuspensionInput,
   SuspendBrandInput,
@@ -230,6 +231,33 @@ export const platformSuspensionsService = {
     });
 
     await eventBus.publish(DomainEvents.USER_UNSUSPENDED, { userId: targetUserId });
+  },
+
+  async clearPostingRestriction(input: ClearPostingRestrictionInput): Promise<void> {
+    const { targetUserId, actorUserId } = input;
+    if (!(await userRepository.findById(targetUserId))) {
+      throw new AppError("USER_NOT_FOUND", USER_NOT_FOUND_MESSAGE, HTTP_STATUS.NOT_FOUND);
+    }
+
+    const changed = await platformSuspensionsRepository.clearPostingRestriction(
+      targetUserId,
+      new Date(),
+    );
+    if (!changed) {
+      throw new AppError(
+        "NOT_POSTING_RESTRICTED",
+        "This account is not currently restricted from posting.",
+        HTTP_STATUS.CONFLICT,
+      );
+    }
+
+    await platformAudit.record({
+      actorUserId,
+      action: PLATFORM_AUDIT_ACTION.USER_POSTING_RESTRICTION_CLEARED,
+      summary: `Cleared the posting restriction on user ${targetUserId}`,
+      targetType: TARGET_TYPE_USER,
+      targetId: targetUserId,
+    });
   },
 
   async suspendBrand(input: SuspendBrandInput): Promise<void> {

@@ -13,6 +13,7 @@ import {
   acceptPoliciesSchema,
   documentTypeParamSchema,
   ownAcceptancesQuerySchema,
+  ownStatusQuerySchema,
   publicVersionParamSchema,
   versionHistoryQuerySchema,
 } from "./policy.schemas.js";
@@ -28,7 +29,12 @@ const acceptanceRateLimit = rateLimit({
 export const policyRoutes = Router();
 
 policyRoutes.get("/current", policyController.listCurrent);
-policyRoutes.get("/me/status", requireAuth, policyController.getMyStatus);
+policyRoutes.get(
+  "/me/status",
+  requireAuth,
+  validate({ query: ownStatusQuerySchema }),
+  policyController.getMyStatus,
+);
 policyRoutes.get(
   "/me/acceptances",
   requireAuth,

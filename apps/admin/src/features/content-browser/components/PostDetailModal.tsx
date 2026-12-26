@@ -1,15 +1,27 @@
 import { Badge, Button, Modal } from "@outfiqe/design-system";
-import { formatDate, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
+import { formatDate, LOOK_CATEGORY_LABEL, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 
-import type { AdminLook } from "../api/contentBrowserSchemas";
+import {
+  LOOK_DISCOVERY_STATUS_LABEL,
+  LOOK_DISCOVERY_STATUS_TONE,
+} from "@/lib/lookDiscovery.constants";
+
+import type { AdminLook, LookDiscoveryStatusValue } from "../api/contentBrowserSchemas";
 import { PostCommentsPanel } from "./PostCommentsPanel";
 
 const WEB_URL = import.meta.env.VITE_WEB_URL ?? "http://localhost:3000";
+
+export type StaffSettableDiscoveryStatus = Extract<
+  LookDiscoveryStatusValue,
+  "ELIGIBLE" | "SUPPRESSED"
+>;
 
 type PostDetailModalProps = {
   look: AdminLook;
   onClose: () => void;
   onDeletePost: () => void;
+  canModerateDiscovery: boolean;
+  onChangeDiscovery: (nextStatus: StaffSettableDiscoveryStatus) => void;
   onDeleteComment: (commentId: string, preview: string) => void;
   deletingCommentId: string | null;
 };
@@ -18,11 +30,24 @@ export const PostDetailModal = ({
   look,
   onClose,
   onDeletePost,
+  canModerateDiscovery,
+  onChangeDiscovery,
   onDeleteComment,
   deletingCommentId,
 }: PostDetailModalProps) => {
-  const { id, imageUrl, layout, caption, creator, likeCount, commentCount, saveCount, createdAt } =
-    look;
+  const {
+    id,
+    imageUrl,
+    layout,
+    caption,
+    category,
+    discoveryStatus,
+    creator,
+    likeCount,
+    commentCount,
+    saveCount,
+    createdAt,
+  } = look;
 
   return (
     <Modal
@@ -67,6 +92,30 @@ export const PostDetailModal = ({
 
           <div className="px-4 py-3.5">
             {caption && <p className="text-[13.5px] leading-relaxed text-foreground">{caption}</p>}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Badge showDot={false} tone="neutral">
+                {LOOK_CATEGORY_LABEL[category]}
+              </Badge>
+              <Badge showDot={false} tone={LOOK_DISCOVERY_STATUS_TONE[discoveryStatus]}>
+                {LOOK_DISCOVERY_STATUS_LABEL[discoveryStatus]}
+              </Badge>
+            </div>
+
+            {canModerateDiscovery && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {discoveryStatus !== "ELIGIBLE" && (
+                  <Button variant="outline" onClick={() => onChangeDiscovery("ELIGIBLE")}>
+                    Show in Explore
+                  </Button>
+                )}
+                {discoveryStatus !== "SUPPRESSED" && (
+                  <Button variant="outline" onClick={() => onChangeDiscovery("SUPPRESSED")}>
+                    Hide from Explore
+                  </Button>
+                )}
+              </div>
+            )}
 
             <Button
               variant="outline"

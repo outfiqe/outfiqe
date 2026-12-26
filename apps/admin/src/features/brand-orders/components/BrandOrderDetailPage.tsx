@@ -82,7 +82,7 @@ const ItemsCard = ({ items }: { items: BrandShipmentItem[] }) => (
 );
 
 const ShipToCard = ({ shipTo }: { shipTo: NonNullable<BrandShipmentDetail["shipTo"]> }) => (
-  <section className="rounded-2xl border border-border p-4">
+  <section className="break-words rounded-2xl border border-border p-4">
     <h2 className="text-sm font-semibold text-foreground">Ship to</h2>
     <p className="mt-2 text-sm text-foreground">{shipTo.fullName}</p>
     <p className="text-sm text-muted-foreground">{shipTo.phone}</p>
@@ -215,7 +215,7 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
 
           {actionErrorMessage && <FormBanner>{actionErrorMessage}</FormBanner>}
           {shipment.trackingNumber && (
-            <p className="text-sm text-muted-foreground">
+            <p className="break-words text-sm text-muted-foreground">
               {shipment.carrier} · {shipment.trackingNumber}
             </p>
           )}

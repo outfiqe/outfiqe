@@ -11,5 +11,10 @@ export const POLICY_DOCUMENT_SLUGS = {
 
 export const SIGNUP_POLICY_DOCUMENT_TYPES = ["TERMS_OF_SERVICE", "PRIVACY_POLICY"] as const;
 
+export const SHOPPER_SIGNUP_POLICY_DOCUMENT_TYPES = [
+  ...SIGNUP_POLICY_DOCUMENT_TYPES,
+  "COMMUNITY_GUIDELINES",
+] as const;
+
 export const buildPolicyDocumentPath = (documentType: keyof typeof POLICY_DOCUMENT_SLUGS): string =>
   `/legal/${POLICY_DOCUMENT_SLUGS[documentType]}`;

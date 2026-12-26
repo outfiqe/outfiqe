@@ -1,5 +1,5 @@
 import { prisma } from "#db/prisma.js";
-import type { MembershipStatus } from "#generated/prisma/enums.js";
+import type { MembershipStatus, UserRole } from "#generated/prisma/enums.js";
 import type { DbClient } from "#types/db.types.js";
 
 import { roleWithPermissionsInclude, toRoleWithPermissions } from "./crm-access.query-helpers.js";
@@ -41,6 +41,14 @@ export const crmAccessRepository = {
       select: { userId: true },
     });
     return memberships.map(({ userId }) => userId);
+  },
+
+  async findMembershipUserRole(membershipId: string): Promise<UserRole | null> {
+    const membership = await prisma.membership.findUnique({
+      where: { id: membershipId },
+      select: { user: { select: { role: true } } },
+    });
+    return membership?.user.role ?? null;
   },
 
   async findHomeTenantSubdomain(userId: string): Promise<string | null> {

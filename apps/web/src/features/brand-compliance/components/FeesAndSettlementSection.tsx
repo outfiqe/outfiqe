@@ -20,7 +20,10 @@ export const FeesAndSettlementSection = ({
   const activeExemptions = exemptions.filter(({ isActive }) => isActive);
 
   return (
-    <ComplianceSection title="Commission and settlement">
+    <ComplianceSection
+      title="Commission and settlement"
+      description="What Outfiqe keeps from each sale, and how long payouts wait."
+    >
       {rule ? (
         <>
           <table className="w-full text-left text-sm">

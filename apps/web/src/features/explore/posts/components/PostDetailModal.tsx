@@ -1,7 +1,7 @@
 "use client";
 
 import { Modal } from "@outfiqe/design-system";
-import { ANALYTICS_EVENTS, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
+import { ANALYTICS_EVENTS, LOOK_CATEGORY_LABEL, POST_LAYOUT_ASPECT } from "@outfiqe/utils";
 import { type CSSProperties, useEffect } from "react";
 
 import { useTrackView } from "@/features/analytics/hooks/useTrackView";
@@ -10,6 +10,7 @@ import { getAvatarColor } from "@/shared/lib/avatarColor";
 import { PostCommentsSection } from "../../comments/components/PostCommentsSection";
 import type { FeedPost } from "../../feed/api/exploreFeedSchemas";
 import { usePostCardState } from "../hooks/usePostCardState";
+import { DiscoveryStatusNote } from "./DiscoveryStatusNote";
 import { PostActionsRow } from "./PostActionsRow";
 import { PostCardHeader } from "./PostCardHeader";
 import { PostCarousel } from "./PostCarousel";
@@ -38,6 +39,8 @@ export const PostDetailModal = ({
     images,
     photos,
     layout,
+    category,
+    discoveryStatus,
     isFollowingCreator,
     caption,
     isLiked,
@@ -156,7 +159,16 @@ export const PostDetailModal = ({
               </div>
             )}
 
+            <p className="mb-2 text-[11.5px] font-medium uppercase tracking-wide text-muted-foreground">
+              <span className="sr-only">Category: </span>
+              {LOOK_CATEGORY_LABEL[category]}
+            </p>
+
             {caption && <p className="text-[13.5px] leading-relaxed text-foreground">{caption}</p>}
+
+            {isOwnPost && (
+              <DiscoveryStatusNote discoveryStatus={discoveryStatus} className="mt-2" />
+            )}
 
             <PostActionsRow
               isLiked={isLiked}

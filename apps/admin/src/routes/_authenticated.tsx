@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/AppShell";
+import { CrmLockGuard } from "@/components/CrmLockGuard";
 import { PlatformSectionGuard } from "@/components/PlatformSectionGuard";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
@@ -10,7 +11,9 @@ export const Route = createFileRoute("/_authenticated")({
     <ProtectedRoute>
       <AppShell>
         <PlatformSectionGuard>
-          <Outlet />
+          <CrmLockGuard>
+            <Outlet />
+          </CrmLockGuard>
         </PlatformSectionGuard>
       </AppShell>
     </ProtectedRoute>

@@ -38,6 +38,12 @@ export const resolvePoolId = (): number =>
 export const allWorkerPoolIds = (): number[] =>
   Array.from({ length: INTEGRATION_WORKER_COUNT }, (_, index) => index + FIRST_POOL_ID);
 
+export const poolIdsInClaimOrder = (preferredPoolId: number): number[] => {
+  const poolIds = allWorkerPoolIds();
+  if (!poolIds.includes(preferredPoolId)) return poolIds;
+  return [preferredPoolId, ...poolIds.filter((poolId) => poolId !== preferredPoolId)];
+};
+
 const assertSafeDatabaseName = (name: string): string => {
   if (!SAFE_DATABASE_NAME.test(name)) {
     throw new Error(`Refusing to use an unsafe database name derived from a URL: "${name}"`);

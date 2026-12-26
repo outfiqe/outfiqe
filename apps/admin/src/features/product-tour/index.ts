@@ -11,3 +11,4 @@ export {
   PLATFORM_TOUR_REPLAY_TO,
 } from "./constants/platformDashboardTour";
 export { TOUR_REPLAY_LABEL } from "./constants/tourReplay";
+export { ADMIN_MENU_TOUR_ANCHOR } from "./utils/sidebarItemSelector";

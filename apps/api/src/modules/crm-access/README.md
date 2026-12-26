@@ -45,6 +45,10 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   plus the owner emails), `organization-trial.repository.ts` (the conditional updates and the seat
   trim transaction), `organization-trial.jobs.ts` (`runCrmTrialExpirySweep`) and
   `organization-trial.errors.ts`.
+- `organizations/organization-handoff.*` — sending a workspace that is still headed by Outfiqe
+  staff to its brand's owner: `organization-handoff.service.ts` (`sendWorkspaceToBrandOwner`) and
+  `organization-handoff.repository.ts` (the Admin role lookup, and one transaction that activates
+  the owner's Admin membership and revokes live transfer requests).
 - `roles/` — `role.service.ts` (custom roles: create/update/delete and the permission catalog) and
   `role.repository.ts`. `GET /crm/permissions` lists only `SELECTABLE_ROLE_PERMISSION_KEYS`, filtered
   in the query: the `permissions` table also holds the platform catalog (`seed-crm.ts` writes both),
@@ -88,7 +92,9 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
   `#middlewares/`, because they query this module's own repository/service — a shared middleware
   depending on a module would invert this codebase's module → shared dependency direction.
 - `crm-access.controller.ts` / `crm-access.routes.ts` — routes mounted at `/api/crm` in `app.ts`.
-  `GET /organization` also carries `activeImpersonation: { byName, since, targetUserName } | null`
+  `GET /organization` carries `isAwaitingBrandOwner` (brand-linked and still headed by a platform
+  ADMIN account, via `isAwaitingBrandOwner` in utils) so brand pages can say the owner hasn't taken
+  over yet, and also `activeImpersonation: { byName, since, targetUserName } | null`
   (from `platform-impersonation`'s `findActiveForOrganization`) and `viewerIsImpersonating`
   (`getAuthPrincipal(res)?.impersonation !== undefined` — is the _current_ request itself riding
   an impersonation token, as opposed to an ordinary tenant member merely seeing that one is
@@ -106,10 +112,15 @@ activities/tasks, support/ticketing, reporting, audit log) lives in the sibling 
 
 `apps/api/prisma/seed-crm.ts` seeds the permission catalog, the single Organization, the built-in
 roles, the `platform:access` grant on the built-in Admin role, the first SUPERADMIN membership (on
-whichever `User` holds `UserRole.ADMIN`), and a platform-org Membership for every other
+the oldest `UserRole.ADMIN` account), and a platform-org Membership for every other
 membership-less `UserRole.ADMIN` account. Those platform-level steps are grouped into
 `seedPlatformCrm`, which two entry points share: `seedCrmAccess` (invoked from `prisma/seed.ts`'s
-`main()`) runs `seedPlatformCrm` plus the demo tenant organizations and their subscriptions;
+`main()`) runs `seedPlatformCrm` plus the local demo accounts (two Outfiqe admins, two brand
+workspaces with an owner and shopper-account staff, a shopper with no workspace; listed in
+`docs/TESTING-CRM.md`) and Meridian's paid subscription. Each demo workspace is created through
+`crmOrganizationRepository.createOrganizationWithClient`, the same path a brand owner's one-click
+setup uses, so demo data has the real shape: the brand owner heads it and staff keep `CUSTOMER`
+accounts;
 `apps/api/prisma/bootstrap-platform-crm.ts` (`pnpm --filter @outfiqe/api db:bootstrap:crm`) runs
 `seedPlatformCrm` alone — no demo data — for provisioning a real deployment whose admin account
 was created (via `prisma/createAdmin.ts` or otherwise) after, or instead of, the full seed. The
@@ -175,6 +186,28 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   `.ended`, old and new values in the metadata). They are not written to the brand activity log,
   whose insert requires the actor to hold a brand membership and an Outfiqe admin does not.
   Only brand workspaces (`linkedBrandId` set, not the platform organization) can be given a trial.
+- **A brand's workspace is always created for the brand's owner.** `createOrganization` refuses a
+  `linkedBrandId` without a `targetOwnerUserId` (`createOrganizationSchema` rejects it with a 422,
+  the service re-checks and answers `BRAND_OWNER_REQUIRED`, or `BRAND_HAS_NO_OWNER` when the brand
+  has no owner account) and always checks the target is that brand's owner, so an Outfiqe admin can
+  no longer end up as the permanent head of a brand's workspace by creating it for themselves.
+- **Stuck hand-offs are visible and resendable.** Every item of `GET /crm/organizations` carries
+  `ownerHandoff`: `null` unless the workspace is brand-linked and its head membership belongs to an
+  `ADMIN` account; otherwise `NO_OWNER_INVITED` (no transfer request ever), `AWAITING_OWNER` (the
+  latest request is live; carries `expiresAt` and the recipient's name) or `HANDOFF_EXPIRED` (the
+  latest request expired, was declined or was revoked). `deriveOwnerHandoff` in `crm-access.utils.ts`
+  is the one rule; the repository reads only each workspace's latest request in the list query
+  (indexed on `organization_id`), so there are no per-row queries. Only the latest request matters
+  because a new one can't be created while another is live. The status values live in
+  `OWNER_HANDOFF_STATUS` in `@outfiqe/utils` so `apps/admin` shares them.
+  `POST /crm/organizations/:organizationId/owner-handoff` (`platform:organizations:manage`, rate
+  limited, audited as `workspace-owner-handoff.sent`) resends it: 409 `OWNER_HANDOFF_NOT_NEEDED` when
+  the workspace isn't in that state, 409 `BRAND_HAS_NO_OWNER` when the brand has no owner. It
+  activates (or creates, or reactivates) the owner's Admin membership and revokes any live request in
+  one transaction, then calls `createOwnershipTransfer` (which emails the owner). Those two steps are
+  not one transaction because the transfer service reads through its own client; if the second fails
+  the workspace is left with no live request, which shows as `HANDOFF_EXPIRED` and can simply be
+  resent.
 - **One trial per workspace, enforced by a conditional update rather than a read then a write.**
   The grant is `updateMany where trialEndsAt IS NULL AND no subscription`, so two admins clicking at
   once cannot both win: one gets 200, the other a 409 (`TRIAL_ALREADY_GIVEN`, or
@@ -372,9 +405,7 @@ falls back to the single seeded org) → `requireAuth` (existing JWT session) �
   until the moment they accepted an invite, if they ever did. Fixed as a deny-by-default default
   instead, with two companion changes so it doesn't regress real onboarding: `seed-crm.ts`'s
   `seedPlatformStaffMemberships` backfills every pre-existing zero-membership `UserRole.ADMIN`
-  account with a real platform-org Membership (one-time, idempotent, must run after
-  `seedDemoOrganizations` so tenant demo staff — who already have their own tenant membership by
-  then — aren't wrongly swept in); and `auth.service.ts`'s `registerAdmin` (the ongoing path that
+  account with a real platform-org Membership (one-time, idempotent; demo brand staff are `CUSTOMER` accounts, so it never sweeps them in); and `auth.service.ts`'s `registerAdmin` (the ongoing path that
   creates brand-new platform staff accounts via the admin-invite flow) now grants a platform-org
   Membership atomically in the same transaction as the user create and invite-accept, via
   `crmAccessService.grantPlatformStaffMembership`, so every future legitimate hire is explicitly

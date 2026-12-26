@@ -136,7 +136,7 @@ describe("posting a build as a Creator Look", () => {
     expect(matching.status).toBe(HTTP_STATUS.CREATED);
   });
 
-  it("needs a locked build, a size for every item, a member and an approved creator", async () => {
+  it("needs a locked build, a size for every item and the build owner", async () => {
     const owner = await makeApprovedCreator(await createOutfitUser("Sita"));
     const outsider = await makeApprovedCreator(await createOutfitUser("Hari"));
     const shopper = await createOutfitUser("Gita");
@@ -162,7 +162,7 @@ describe("posting a build as a Creator Look", () => {
     expect(missingSize.status).toBe(HTTP_STATUS.UNPROCESSABLE_ENTITY);
     expect(missingSize.body.code).toBe("SIZES_WORN_MISMATCH");
     expect(asOutsider.status).toBe(HTTP_STATUS.NOT_FOUND);
-    expect(asShopper.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(asShopper.status).toBe(HTTP_STATUS.CREATED);
 
     await writeAtCurrentVersion(owner, "post", outfitId, "/unlock");
     const whileUnlocked = await postLook(owner, outfitId, fullSizes);

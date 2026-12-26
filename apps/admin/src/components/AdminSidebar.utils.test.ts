@@ -4,11 +4,17 @@ import { describe, expect, it } from "vitest";
 import {
   groupPlatformNavItems,
   isAdminNavReady,
+  isBrandCrmLocked,
+  isBrandWorkspaceMember,
+  isBrandWorkspaceOwner,
   isCrmSubItemVisible,
   type PlatformNavItem,
   resolveAccountLabel,
+  resolveShellAreaLabel,
+  resolveWorkspaceBrandName,
   shouldRefetchCrmOrganizationOnFocus,
   shouldShowCrmSection,
+  shouldShowCrmSectionToMember,
   shouldShowPlatformSection,
 } from "./AdminSidebar.utils";
 
@@ -133,6 +139,16 @@ describe("resolveAccountLabel", () => {
     expect(resolveAccountLabel({ hasPlatformAccess: false, crmRoleName: "Admin" })).toBe("Admin");
   });
 
+  it("labels the owner of a brand workspace Owner instead of their CRM role", () => {
+    expect(
+      resolveAccountLabel({
+        hasPlatformAccess: false,
+        crmRoleName: "Admin",
+        isBrandWorkspaceOwner: true,
+      }),
+    ).toBe("Owner");
+  });
+
   it("falls back to the generic label when the CRM role has not resolved yet", () => {
     expect(resolveAccountLabel({ hasPlatformAccess: false, crmRoleName: undefined })).toBe(
       "Admin account",
@@ -230,5 +246,117 @@ describe("groupPlatformNavItems", () => {
     );
 
     expect(result).toEqual([]);
+  });
+});
+
+describe("isBrandWorkspaceOwner", () => {
+  it("is true for the super admin of a brand-linked organization", () => {
+    expect(isBrandWorkspaceOwner({ viewerIsSuperAdmin: true, linkedBrandId: "brand-1" })).toBe(
+      true,
+    );
+  });
+
+  it("is false for a member, for a plain organization and before the organization loads", () => {
+    expect(isBrandWorkspaceOwner({ viewerIsSuperAdmin: false, linkedBrandId: "brand-1" })).toBe(
+      false,
+    );
+    expect(isBrandWorkspaceOwner(brandlessOrg)).toBe(false);
+    expect(isBrandWorkspaceOwner(undefined)).toBe(false);
+  });
+});
+
+describe("shouldShowCrmSectionToMember", () => {
+  const withPermission = [{ permissionKey: "customers:read" }];
+  const overviewOnly = [{ permissionKey: null }];
+
+  it("always shows the section outside a brand workspace", () => {
+    expect(shouldShowCrmSectionToMember(brandlessOrg, overviewOnly)).toBe(true);
+    expect(shouldShowCrmSectionToMember(undefined, [])).toBe(true);
+  });
+
+  it("shows the owner the section", () => {
+    expect(
+      shouldShowCrmSectionToMember(
+        { viewerIsSuperAdmin: true, viewerPermissionKeys: [], linkedBrandId: "brand-1" },
+        overviewOnly,
+      ),
+    ).toBe(true);
+  });
+
+  it("shows a brand member the section only when a permissioned CRM page is open to them", () => {
+    expect(shouldShowCrmSectionToMember(brandLinkedOrg, withPermission)).toBe(true);
+    expect(shouldShowCrmSectionToMember(brandLinkedOrg, overviewOnly)).toBe(false);
+  });
+});
+
+describe("resolveShellAreaLabel", () => {
+  it("calls a workspace member's area Workspace", () => {
+    expect(resolveShellAreaLabel({ hasPlatformAccess: false, isOnTenantHost: true })).toBe(
+      "Workspace",
+    );
+  });
+
+  it("keeps Admin for platform staff and off tenant hosts", () => {
+    expect(resolveShellAreaLabel({ hasPlatformAccess: true, isOnTenantHost: true })).toBe("Admin");
+    expect(resolveShellAreaLabel({ hasPlatformAccess: false, isOnTenantHost: false })).toBe(
+      "Admin",
+    );
+  });
+
+  it("shows the brand's name instead of Workspace for a brand workspace member", () => {
+    expect(
+      resolveShellAreaLabel({
+        hasPlatformAccess: false,
+        isOnTenantHost: true,
+        brandName: "Meridian",
+      }),
+    ).toBe("Meridian");
+  });
+
+  it("keeps Admin for platform staff even when a brand name is known", () => {
+    expect(
+      resolveShellAreaLabel({
+        hasPlatformAccess: true,
+        isOnTenantHost: true,
+        brandName: "Meridian",
+      }),
+    ).toBe("Admin");
+  });
+});
+
+describe("resolveWorkspaceBrandName", () => {
+  it("returns the organization name only for a brand-linked workspace", () => {
+    expect(resolveWorkspaceBrandName({ name: "Meridian", linkedBrandId: "brand-1" })).toBe(
+      "Meridian",
+    );
+    expect(resolveWorkspaceBrandName({ name: "Plain Org", linkedBrandId: null })).toBeNull();
+    expect(resolveWorkspaceBrandName(undefined)).toBeNull();
+  });
+});
+
+describe("isBrandCrmLocked", () => {
+  const lapsedBrandOrg = { linkedBrandId: "brand-1", advancedFeaturesEnabled: false };
+
+  it("locks the CRM of a brand workspace whose add-on is not active", () => {
+    expect(isBrandCrmLocked(lapsedBrandOrg, false)).toBe(true);
+  });
+
+  it("does not lock an active add-on, an unlinked workspace, the platform org or platform staff", () => {
+    expect(isBrandCrmLocked({ ...lapsedBrandOrg, advancedFeaturesEnabled: true }, false)).toBe(
+      false,
+    );
+    expect(isBrandCrmLocked({ ...lapsedBrandOrg, linkedBrandId: null }, false)).toBe(false);
+    expect(isBrandCrmLocked({ ...lapsedBrandOrg, isPlatformOrg: true }, false)).toBe(false);
+    expect(isBrandCrmLocked(lapsedBrandOrg, true)).toBe(false);
+    expect(isBrandCrmLocked(undefined, false)).toBe(false);
+  });
+});
+
+describe("isBrandWorkspaceMember", () => {
+  it("is true only for non-platform viewers of a brand-linked workspace", () => {
+    expect(isBrandWorkspaceMember({ linkedBrandId: "brand-1" }, false)).toBe(true);
+    expect(isBrandWorkspaceMember({ linkedBrandId: "brand-1" }, true)).toBe(false);
+    expect(isBrandWorkspaceMember({ linkedBrandId: null }, false)).toBe(false);
+    expect(isBrandWorkspaceMember(undefined, false)).toBe(false);
   });
 });

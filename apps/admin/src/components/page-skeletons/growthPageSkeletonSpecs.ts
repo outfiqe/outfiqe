@@ -76,18 +76,27 @@ export const growthPageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = {
     sourceFiles: [`${FEATURES_DIR}/trending/components/TrendingDebugPage.tsx`],
   },
   "/creators": {
-    title: "Muses",
+    title: "Muse applications",
+    description: "Review who wants to become a muse. Open an application to read it and decide.",
     blocks: [
-      { kind: "filterTabs", labels: ["Pending", "Approved", "Rejected"] },
       {
-        kind: "cardRows",
-        count: ROW_COUNT,
-        hasBadge: false,
-        actionSize: "default",
-        actionLabels: ["Approve", "Reject"],
+        kind: "filterTabs",
+        labels: [
+          "Active",
+          "Pending review",
+          "Under review",
+          "More info required",
+          "Approved",
+          "Rejected",
+          "Withdrawn",
+        ],
       },
+      { kind: "cardRows", count: ROW_COUNT, hasBadge: true, actionLabels: [] },
     ],
-    sourceFiles: [`${FEATURES_DIR}/creators/components/CreatorsPage.tsx`],
+    sourceFiles: [
+      `${FEATURES_DIR}/creators/components/CreatorsPage.tsx`,
+      `${FEATURES_DIR}/creators/constants/museApplication.constants.ts`,
+    ],
   },
   "/announcements": {
     title: "Announcements",

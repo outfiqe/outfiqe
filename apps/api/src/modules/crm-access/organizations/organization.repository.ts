@@ -18,11 +18,25 @@ import type {
   OrganizationListItem,
   OrganizationRecord,
 } from "../crm-access.types.js";
+import { deriveOwnerHandoff } from "../crm-access.utils.js";
+
+const LATEST_TRANSFER_REQUEST_COUNT = 1;
 
 const organizationListInclude = {
   linkedBrand: { select: { name: true } },
   subscription: { select: { status: true } },
   _count: { select: { memberships: true } },
+  ownershipTransferRequests: {
+    orderBy: { createdAt: "desc" },
+    take: LATEST_TRANSFER_REQUEST_COUNT,
+    select: {
+      acceptedAt: true,
+      declinedAt: true,
+      revokedAt: true,
+      expiresAt: true,
+      toMembership: { select: { user: { select: { name: true } } } },
+    },
+  },
 } as const;
 
 const toOrganizationListItems = async (
@@ -36,17 +50,38 @@ const toOrganizationListItems = async (
         ),
       },
     },
-    select: { id: true, user: { select: { name: true } } },
+    select: { id: true, user: { select: { name: true, role: true } } },
   });
-  const ownerNameByMembershipId = new Map(ownerMemberships.map(({ id, user }) => [id, user.name]));
+  const ownerByMembershipId = new Map(ownerMemberships.map(({ id, user }) => [id, user]));
+  const now = new Date();
 
-  return organizations.map(({ linkedBrand, subscription, _count, ...organization }) => ({
-    ...organization,
-    linkedBrandName: linkedBrand?.name ?? null,
-    subscriptionStatus: subscription?.status ?? null,
-    memberCount: _count.memberships,
-    ownerName: ownerNameByMembershipId.get(organization.superAdminMembershipId ?? "") ?? null,
-  }));
+  return organizations.map(
+    ({ linkedBrand, subscription, _count, ownershipTransferRequests, ...organization }) => {
+      const headUser = ownerByMembershipId.get(organization.superAdminMembershipId ?? "");
+      const [latestRequest] = ownershipTransferRequests;
+      return {
+        ...organization,
+        linkedBrandName: linkedBrand?.name ?? null,
+        subscriptionStatus: subscription?.status ?? null,
+        memberCount: _count.memberships,
+        ownerName: headUser?.name ?? null,
+        ownerHandoff: deriveOwnerHandoff({
+          linkedBrandId: organization.linkedBrandId,
+          headUserRole: headUser?.role ?? null,
+          latestTransfer: latestRequest
+            ? {
+                acceptedAt: latestRequest.acceptedAt,
+                declinedAt: latestRequest.declinedAt,
+                revokedAt: latestRequest.revokedAt,
+                expiresAt: latestRequest.expiresAt,
+                recipientName: latestRequest.toMembership.user.name,
+              }
+            : null,
+          now,
+        }),
+      };
+    },
+  );
 };
 
 export const crmOrganizationRepository = {

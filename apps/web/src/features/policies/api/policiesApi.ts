@@ -2,6 +2,7 @@ import type {
   AgreementStatus,
   OwnPolicyAcceptancePage,
   PolicyAcceptanceSource,
+  PolicyAudience,
   PublicPolicyVersionSummary,
 } from "@outfiqe/types";
 
@@ -22,8 +23,10 @@ export const policiesApi = {
     return res.data.versions;
   },
 
-  async getAgreementStatus(): Promise<AgreementStatus> {
-    const res = await apiClient.get<AgreementStatus>("/policies/me/status");
+  async getAgreementStatus(audience?: PolicyAudience): Promise<AgreementStatus> {
+    const res = await apiClient.get<AgreementStatus>("/policies/me/status", {
+      params: { audience },
+    });
     return res.data;
   },
 

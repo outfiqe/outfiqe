@@ -43,7 +43,7 @@ const ReturnRow = ({ brandReturn, isConfirming, onConfirm }: ReturnRowProps) => 
           {describeReturnStatus(brandReturn)}
         </Badge>
       </div>
-      <ul className="text-sm text-muted-foreground">
+      <ul className="break-words text-sm text-muted-foreground">
         {lines.map((line, lineIndex) => (
           <li key={lineIndex}>{describeReturnLine(line)}</li>
         ))}

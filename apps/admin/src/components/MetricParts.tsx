@@ -33,7 +33,7 @@ type MetricRowProps = {
 
 const MetricRowContent = ({ label, detail, value, hasLongValue }: MetricRowProps) => (
   <>
-    <span className={hasLongValue ? "shrink-0" : "min-w-0"}>
+    <span className={hasLongValue ? "shrink-0" : "min-w-0 break-words"}>
       <span className="block font-medium text-foreground">{label}</span>
       {detail && <span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span>}
     </span>

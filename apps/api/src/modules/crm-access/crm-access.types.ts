@@ -1,3 +1,5 @@
+import type { OwnerHandoffStatus } from "@outfiqe/utils";
+
 import type { MembershipStatus } from "#generated/prisma/enums.js";
 
 export type OrganizationRecord = {
@@ -20,7 +22,22 @@ export type OrganizationWithBrandName = OrganizationRecord & {
   linkedBrandName: string | null;
 };
 
+export type OwnerHandoff = {
+  status: OwnerHandoffStatus;
+  expiresAt: Date | null;
+  ownerName: string | null;
+};
+
+export type LatestOwnershipTransferState = {
+  acceptedAt: Date | null;
+  declinedAt: Date | null;
+  revokedAt: Date | null;
+  expiresAt: Date;
+  recipientName: string;
+};
+
 export type OrganizationListItem = OrganizationWithBrandName & {
+  ownerHandoff: OwnerHandoff | null;
   memberCount: number;
   ownerName: string | null;
   subscriptionStatus: string | null;
@@ -80,6 +97,7 @@ export type PendingOwnershipTransferSummary = {
 export type OrganizationWithViewerContext = OrganizationRecord & {
   viewerIsSuperAdmin: boolean;
   viewerRoleName: string;
+  isAwaitingBrandOwner: boolean;
   viewerPermissionKeys: string[];
   pendingOwnershipTransfer: PendingOwnershipTransferSummary | null;
   advancedFeaturesEnabled: boolean;

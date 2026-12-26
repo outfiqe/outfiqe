@@ -155,7 +155,7 @@ describe("a signed-in account's agreements", () => {
     expect(attempt.status).toBe(400);
   });
 
-  it("shows creator terms to applicants and approved creators only", async () => {
+  it("shows creator terms to approved creators only, not to applicants under review", async () => {
     await publishPolicyVersion(PolicyDocumentType.CREATOR_TERMS);
     const { userId, authHeader } = await createSignedInUser();
 
@@ -165,9 +165,15 @@ describe("a signed-in account's agreements", () => {
       data: { creatorStatus: CreatorStatus.PENDING },
     });
     const asApplicant = await readStatus(authHeader);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { creatorStatus: CreatorStatus.APPROVED },
+    });
+    const asApprovedCreator = await readStatus(authHeader);
 
     expect(asShopper.body.data.pendingDocuments).toEqual([]);
-    expect(pendingTypes(asApplicant.body.data.pendingDocuments)).toEqual([
+    expect(asApplicant.body.data.pendingDocuments).toEqual([]);
+    expect(pendingTypes(asApprovedCreator.body.data.pendingDocuments)).toEqual([
       PolicyDocumentType.CREATOR_TERMS,
     ]);
   });
@@ -242,23 +248,28 @@ describe("the agreement gate", () => {
     expect(allowed.status).toBe(422);
   });
 
-  it("blocks a muse application and a new look until creator terms are accepted", async () => {
-    const terms = await publishPolicyVersion(PolicyDocumentType.CREATOR_TERMS);
+  it("keeps the community guidelines out of the general status until they are asked for", async () => {
+    const guidelines = await publishPolicyVersion(PolicyDocumentType.COMMUNITY_GUIDELINES);
     const { authHeader } = await createSignedInUser();
-    const apply = () =>
-      request(testApp).post("/api/creators/apply").set("Authorization", authHeader);
 
-    const blockedApplication = await apply();
-    const blockedLook = await request(testApp)
-      .post("/api/creator-looks")
-      .set("Authorization", authHeader)
-      .send({});
-    await accept(authHeader, { versionIds: [terms.id] });
-    const application = await apply();
+    const generalStatus = await readStatus(authHeader);
+    const communityStatus = await readStatus(authHeader).query({ audience: "COMMUNITY" });
+    await accept(authHeader, { versionIds: [guidelines.id] });
+    const acceptedStatus = await readStatus(authHeader).query({ audience: "COMMUNITY" });
 
-    expect(blockedApplication.body.code).toBe("AGREEMENT_REQUIRED");
-    expect(blockedLook.body.code).toBe("AGREEMENT_REQUIRED");
-    expect(application.status).toBe(200);
+    expect(generalStatus.body.data.pendingDocuments).toEqual([]);
+    expect(pendingTypes(communityStatus.body.data.pendingDocuments)).toEqual([
+      PolicyDocumentType.COMMUNITY_GUIDELINES,
+    ]);
+    expect(acceptedStatus.body.data.pendingDocuments).toEqual([]);
+  });
+
+  it("rejects an unknown audience filter", async () => {
+    const { authHeader } = await createSignedInUser();
+
+    const response = await readStatus(authHeader).query({ audience: "EVERYONE" });
+
+    expect(response.status).toBe(422);
   });
 
   it("blocks brand product changes until the brand has accepted the seller agreement", async () => {

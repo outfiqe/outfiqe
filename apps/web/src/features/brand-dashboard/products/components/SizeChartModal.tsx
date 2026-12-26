@@ -1,19 +1,19 @@
 "use client";
 
 import { Button, FormBanner, Modal, toast } from "@outfiqe/design-system";
+import {
+  findFitRangeDraftProblem,
+  findSizeChartWarnings,
+  type FitRangeDraft,
+  toFitRange,
+  toFitRangeDraft,
+} from "@outfiqe/utils";
 import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import type { BrandProduct } from "../api/brandProductsSchemas";
 import { useUpdateSizeChart } from "../hooks/useUpdateProduct";
-import {
-  findFitRangeDraftProblem,
-  type FitRangeDraft,
-  toFitRange,
-  toFitRangeDraft,
-} from "../schemas/sizeChart.schema";
-import { findSizeChartWarnings } from "../utils/sizeChartWarnings";
 import { FabricStretchField } from "./FabricStretchField";
 import { FitRangeInputs } from "./FitRangeInputs";
 

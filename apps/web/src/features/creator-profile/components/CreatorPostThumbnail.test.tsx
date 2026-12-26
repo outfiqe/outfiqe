@@ -26,6 +26,7 @@ const buildPost = (overrides: Partial<FeedPost> = {}): FeedPost => ({
   imageUrl: "https://cdn.test/post-1.jpg",
   images: ["https://cdn.test/post-1.jpg"],
   layout: "PORTRAIT",
+  category: "OUTFIT",
   caption: "Winter layers done right",
   likeCount: 0,
   commentCount: 0,
@@ -104,5 +105,32 @@ describe("CreatorPostThumbnail", () => {
 
     const button = screen.getByRole("button", { name: "Winter layers done right" });
     expect(button.parentElement).toHaveStyle({ aspectRatio });
+  });
+
+  it("explains a post held for a new account to its author on their own profile", () => {
+    render(
+      <CreatorPostThumbnail
+        post={buildPost({ discoveryStatus: "HELD_NEW_ACCOUNT" })}
+        onClick={vi.fn()}
+        isOwnProfile
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "Only your followers and profile visitors see this for now. New accounts join Explore after their first week.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show a discovery note on someone else's profile", () => {
+    render(
+      <CreatorPostThumbnail
+        post={buildPost({ discoveryStatus: "HELD_NEW_ACCOUNT" })}
+        onClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/join Explore/)).not.toBeInTheDocument();
   });
 });

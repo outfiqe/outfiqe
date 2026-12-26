@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
-import { CreatorStatus, FeatureFlagRollout, OutfitStatus } from "#generated/prisma/enums.js";
+import {
+  CreatorStatus,
+  FeatureFlagRollout,
+  LookCategory,
+  OutfitStatus,
+} from "#generated/prisma/enums.js";
 import { runOutfitOfferLifecycleSweep } from "#modules/outfit-offers/outfit-offer.lifecycle.js";
 import { platformSettingsService } from "#modules/platform-settings/platform-settings.service.js";
 import { redis } from "#redis/redis.client.js";
@@ -97,7 +102,11 @@ describe("the Outfit Build safety switch", () => {
     const look = await request(testApp)
       .post("/api/creator-looks")
       .set("Authorization", sender.auth)
-      .send({ ...(await buildUploadedPhotoFields(sender.id)), taggedProducts: [] });
+      .send({
+        category: LookCategory.OUTFIT,
+        ...(await buildUploadedPhotoFields(sender.id)),
+        taggedProducts: [],
+      });
     expect(look.status).toBe(HTTP_STATUS.CREATED);
   });
 });

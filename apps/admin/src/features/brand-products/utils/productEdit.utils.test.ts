@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { BrandProduct } from "../api/brandProductsSchemas";
+import type { ProductFormValues } from "../schemas/productForm.schema";
 import {
   buildProductUpdate,
   buildStockAdjustments,
@@ -20,9 +21,15 @@ const product: BrandProduct = {
   lowStock: false,
   isSoldOut: false,
   status: "APPROVED",
+  type: "shirt",
+  categorySlugs: ["men"],
+  isStretchable: true,
+  isThrift: false,
+  thriftConditionRating: null,
+  thriftConditionNotes: null,
   sizes: [
-    { id: "s-m", label: "M", stock: 4 },
-    { id: "s-l", label: "L", stock: 0 },
+    { id: "s-m", label: "M", stock: 4, fitRange: null },
+    { id: "s-l", label: "L", stock: 0, fitRange: null },
   ],
   description: "Soft",
   material: null,
@@ -31,13 +38,15 @@ const product: BrandProduct = {
 
 const savedImages = product.imageUrls.map((url) => ({ url, assetId: null }));
 
+const permissions = { canChangePrice: true, canChangeType: true, supportsFitRanges: true };
+
 describe("buildProductUpdate", () => {
   it("sends nothing when nothing changed", () => {
     const values = toProductEditFormValues(product);
 
-    expect(
-      buildProductUpdate({ product, values, images: savedImages, canChangePrice: true }),
-    ).toEqual({});
+    expect(buildProductUpdate({ product, values, images: savedImages, ...permissions })).toEqual(
+      {},
+    );
   });
 
   it("sends only the fields that changed", () => {
@@ -47,28 +56,33 @@ describe("buildProductUpdate", () => {
       material: "Linen",
     };
 
-    expect(
-      buildProductUpdate({ product, values, images: savedImages, canChangePrice: true }),
-    ).toEqual({ name: "Linen shirt v2", material: "Linen" });
+    expect(buildProductUpdate({ product, values, images: savedImages, ...permissions })).toEqual({
+      name: "Linen shirt v2",
+      material: "Linen",
+    });
   });
 
   it("includes the price only when the role may change prices", () => {
     const values = { ...toProductEditFormValues(product), price: "3000" };
 
+    expect(buildProductUpdate({ product, values, images: savedImages, ...permissions }).price).toBe(
+      3000,
+    );
     expect(
-      buildProductUpdate({ product, values, images: savedImages, canChangePrice: true }).price,
-    ).toBe(3000);
-    expect(
-      buildProductUpdate({ product, values, images: savedImages, canChangePrice: false }),
+      buildProductUpdate({
+        product,
+        values,
+        images: savedImages,
+        ...permissions,
+        canChangePrice: false,
+      }),
     ).toEqual({});
   });
 
   it("clears a saved detail by sending an empty string", () => {
     const values = { ...toProductEditFormValues(product), description: "" };
 
-    expect(
-      buildProductUpdate({ product, values, images: savedImages, canChangePrice: true }),
-    ).toEqual({
+    expect(buildProductUpdate({ product, values, images: savedImages, ...permissions })).toEqual({
       description: "",
     });
   });
@@ -77,10 +91,51 @@ describe("buildProductUpdate", () => {
     const images = [...savedImages, { url: "https://img.test/c.jpg", assetId: "asset-9" }];
     const values = toProductEditFormValues(product);
 
-    expect(buildProductUpdate({ product, values, images, canChangePrice: true })).toEqual({
+    expect(buildProductUpdate({ product, values, images, ...permissions })).toEqual({
       imageUrls: ["https://img.test/a.jpg", "https://img.test/b.jpg", "https://img.test/c.jpg"],
       imageAssetIds: [null, null, "asset-9"],
     });
+  });
+});
+
+describe("buildProductUpdate type and condition", () => {
+  const update = (changes: Partial<ProductFormValues>, canChangeType = true) =>
+    buildProductUpdate({
+      product,
+      values: { ...toProductEditFormValues(product), ...changes },
+      images: savedImages,
+      ...permissions,
+      canChangeType,
+    });
+
+  it("sends the new standard, sizes and cleared stretch with a type change", () => {
+    const changes = { type: "jacket", sizeStandardId: "ss-1", isStretchable: null };
+
+    expect(update(changes)).toEqual({
+      type: "jacket",
+      sizeStandardId: "ss-1",
+      sizes: [],
+      isStretchable: null,
+    });
+    expect(update(changes, false)).toEqual({});
+  });
+
+  it("sends only the condition field that changed on a thrift listing", () => {
+    const thriftProduct: BrandProduct = {
+      ...product,
+      isThrift: true,
+      thriftConditionRating: "GOOD",
+      thriftConditionNotes: "Small mark",
+    };
+
+    expect(
+      buildProductUpdate({
+        product: thriftProduct,
+        values: { ...toProductEditFormValues(thriftProduct), thriftConditionNotes: "Two marks" },
+        images: savedImages,
+        ...permissions,
+      }),
+    ).toEqual({ thriftConditionNotes: "Two marks" });
   });
 });
 

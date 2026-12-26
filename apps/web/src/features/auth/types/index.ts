@@ -39,6 +39,8 @@ export const userSessionSchema = z.object({
   brandId: z.string().optional(),
   hasPassword: z.boolean().optional(),
   hasCrmAccess: z.boolean().optional(),
+  crmHomeSubdomain: z.string().nullable().optional(),
+  accountSetupRequired: z.boolean().optional(),
 });
 export type UserSession = z.infer<typeof userSessionSchema>;
 

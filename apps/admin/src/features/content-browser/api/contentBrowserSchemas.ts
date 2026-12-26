@@ -1,5 +1,12 @@
-import { POST_LAYOUT_VALUES } from "@outfiqe/utils";
+import { LOOK_CATEGORY_VALUES, POST_LAYOUT_VALUES } from "@outfiqe/utils";
 import { z } from "zod";
+
+import { LOOK_DISCOVERY_STATUS_VALUES } from "@/lib/lookDiscovery.constants";
+
+export const lookDiscoveryStatusSchema = z.enum(LOOK_DISCOVERY_STATUS_VALUES);
+export type LookDiscoveryStatusValue = z.infer<typeof lookDiscoveryStatusSchema>;
+
+export const lookCategorySchema = z.enum(LOOK_CATEGORY_VALUES);
 
 export const adminLookCreatorSchema = z.object({
   id: z.string(),
@@ -13,6 +20,8 @@ export const adminLookSchema = z.object({
   imageUrl: z.string(),
   layout: z.enum(POST_LAYOUT_VALUES),
   caption: z.string().nullable(),
+  category: lookCategorySchema,
+  discoveryStatus: lookDiscoveryStatusSchema,
   creator: adminLookCreatorSchema,
   likeCount: z.number(),
   commentCount: z.number(),

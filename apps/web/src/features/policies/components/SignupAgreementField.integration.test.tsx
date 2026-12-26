@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { SHOPPER_SIGNUP_DOCUMENT_TYPES } from "../constants/policyDocuments";
 import { useSignupAgreement } from "../hooks/useSignupAgreement";
 import { SignupAgreementField } from "./SignupAgreementField";
 
@@ -12,6 +13,7 @@ const publishedVersions = [
   { id: "terms-version", documentType: "TERMS_OF_SERVICE", title: "Terms" },
   { id: "privacy-version", documentType: "PRIVACY_POLICY", title: "Privacy" },
   { id: "cookie-version", documentType: "COOKIE_POLICY", title: "Cookies" },
+  { id: "guidelines-version", documentType: "COMMUNITY_GUIDELINES", title: "Guidelines" },
 ];
 
 const stubCurrentPolicies = (versions: typeof publishedVersions) =>
@@ -21,8 +23,8 @@ const stubCurrentPolicies = (versions: typeof publishedVersions) =>
     ),
   );
 
-const Harness = () => {
-  const agreement = useSignupAgreement();
+const Harness = ({ shopper = false }: { shopper?: boolean }) => {
+  const agreement = useSignupAgreement(shopper ? SHOPPER_SIGNUP_DOCUMENT_TYPES : undefined);
   return (
     <>
       <SignupAgreementField agreement={agreement} />
@@ -55,5 +57,43 @@ describe("SignupAgreementField", () => {
     render(<Harness />, { wrapper: createQueryClientWrapper() });
 
     await waitFor(() => expect(screen.queryByRole("checkbox")).not.toBeInTheDocument());
+  });
+
+  it("asks shoppers for one checkbox covering the terms, the guidelines and the privacy policy", async () => {
+    stubCurrentPolicies(publishedVersions);
+    render(<Harness shopper />, { wrapper: createQueryClientWrapper() });
+
+    const checkbox = await screen.findByRole("checkbox", {
+      name: /I agree to the Terms of Use.* and the Community Guidelines.*read the Privacy Policy/,
+    });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Terms of Use/ })).toHaveAttribute(
+      "href",
+      "/legal/terms",
+    );
+    expect(screen.getByRole("link", { name: /Community Guidelines/ })).toHaveAttribute(
+      "href",
+      "/legal/community-guidelines",
+    );
+    expect(screen.getByRole("link", { name: /Privacy Policy/ })).toHaveAttribute(
+      "href",
+      "/legal/privacy",
+    );
+
+    await userEvent.click(checkbox);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "terms-version,privacy-version,guidelines-version",
+    );
+  });
+
+  it("falls back to the terms and privacy wording while no guidelines are published", async () => {
+    stubCurrentPolicies(publishedVersions.filter(({ id }) => id !== "guidelines-version"));
+    render(<Harness shopper />, { wrapper: createQueryClientWrapper() });
+
+    expect(await screen.findByRole("checkbox")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Community Guidelines/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox"));
+    expect(screen.getByRole("status")).toHaveTextContent("terms-version,privacy-version");
   });
 });

@@ -93,6 +93,7 @@ const buildProfile = (overrides: Partial<BrandProfile["brand"]> = {}): BrandProf
     madeInNepal: true,
     tagReviewPolicy: "TRUSTED_ONLY",
     autoApproveVerifiedBuyers: true,
+    memberTagAccess: "APPROVAL_REQUIRED",
     createdAt: "2026-01-01T00:00:00.000Z",
     ...overrides,
   },

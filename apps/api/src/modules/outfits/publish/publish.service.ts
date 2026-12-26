@@ -1,6 +1,6 @@
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import { OutfitStatus } from "#generated/prisma/enums.js";
+import { LookCategory, OutfitStatus } from "#generated/prisma/enums.js";
 import { creatorLookRepository } from "#modules/creator-looks/creator-look.repository.js";
 import { creatorLookService } from "#modules/creator-looks/creator-look.service.js";
 import type { CreatorLookSummary } from "#modules/creator-looks/creator-look.types.js";
@@ -81,7 +81,14 @@ export const outfitPublishService = {
     try {
       const look = await creatorLookService.create(
         userId,
-        { taggedProducts: sizesWorn, imageUrls, imageAssetIds, caption, layout },
+        {
+          taggedProducts: sizesWorn,
+          imageUrls,
+          imageAssetIds,
+          caption,
+          layout,
+          category: LookCategory.OUTFIT,
+        },
         { outfitId, outfitVersion: lockedVersion },
       );
       await outfitOfferService.recordPostedLook(prisma, {

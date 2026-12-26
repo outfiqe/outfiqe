@@ -9,11 +9,13 @@ import {
   toPlanLabel,
   toSubscriptionLabel,
 } from "@/features/platform-metrics/utils/tenantMetrics.utils";
+import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 
 import type { OrganizationListItem } from "../api/organizationsSchemas";
+import { OwnerHandoffRow } from "./OwnerHandoffRow";
 
-const CARD_CLASS_NAME =
-  "flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4";
+const CARD_CLASS_NAME = "rounded-xl border border-border bg-card";
+const CARD_BODY_CLASS_NAME = "flex items-center justify-between gap-3 p-4";
 const SINGLE_MEMBER = 1;
 
 const toMemberLabel = (memberCount: number) =>
@@ -50,23 +52,34 @@ const OrganizationSummary = ({ organization }: { organization: OrganizationListI
 
 export const OrganizationCard = ({ organization }: { organization: OrganizationListItem }) => {
   const { canUse } = usePlatformPermissions();
-
-  if (!canUse(VIEW_METRICS_PERMISSION)) {
-    return (
-      <div className={CARD_CLASS_NAME}>
-        <OrganizationSummary organization={organization} />
-      </div>
-    );
-  }
+  const { ownerHandoff } = organization;
+  const canOpenMetrics = canUse(VIEW_METRICS_PERMISSION);
 
   return (
-    <Link
-      to="/platform/metrics/$orgId"
-      params={{ orgId: organization.id }}
-      className={`${CARD_CLASS_NAME} cursor-pointer transition-colors hover:border-foreground/30`}
+    <div
+      className={`${CARD_CLASS_NAME} ${canOpenMetrics ? "transition-colors hover:border-foreground/30" : ""}`}
     >
-      <OrganizationSummary organization={organization} />
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-    </Link>
+      {canOpenMetrics ? (
+        <Link
+          to="/platform/metrics/$orgId"
+          params={{ orgId: organization.id }}
+          className={`${CARD_BODY_CLASS_NAME} cursor-pointer rounded-xl`}
+        >
+          <OrganizationSummary organization={organization} />
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      ) : (
+        <div className={CARD_BODY_CLASS_NAME}>
+          <OrganizationSummary organization={organization} />
+        </div>
+      )}
+      {ownerHandoff && (
+        <OwnerHandoffRow
+          organization={organization}
+          ownerHandoff={ownerHandoff}
+          canSend={canUse(PLATFORM_MANAGE_PERMISSION.ORGANIZATIONS)}
+        />
+      )}
+    </div>
   );
 };

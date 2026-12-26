@@ -15,8 +15,13 @@ export const BRAND_PERMISSION_CATALOG: PermissionRecord[] = [
   },
   { key: BrandPermission.PRODUCTS_VIEW, label: "View products", group: BRAND_PERMISSION_GROUP },
   {
+    key: BrandPermission.PRODUCTS_CREATE,
+    label: "Create products",
+    group: BRAND_PERMISSION_GROUP,
+  },
+  {
     key: BrandPermission.PRODUCTS_EDIT,
-    label: "Create and edit products",
+    label: "Edit products",
     group: BRAND_PERMISSION_GROUP,
   },
   {
@@ -185,6 +190,7 @@ export const BRAND_WORKSPACE_ROLE_PERMISSIONS: Record<BrandWorkspaceRoleName, st
     WORKSPACE_READ_PERMISSION_KEY,
     BrandPermission.OVERVIEW_VIEW,
     BrandPermission.PRODUCTS_VIEW,
+    BrandPermission.PRODUCTS_CREATE,
     BrandPermission.PRODUCTS_EDIT,
     BrandPermission.STOCK_MANAGE,
   ],
@@ -236,6 +242,9 @@ export const CRM_ROLE_RATE_LIMIT_MAX_REQUESTS = 40;
 
 export const CRM_TRIAL_RATE_LIMIT_WINDOW_MS = millisecondsInHour;
 export const CRM_TRIAL_RATE_LIMIT_MAX_REQUESTS = 30;
+
+export const CRM_OWNER_HANDOFF_RATE_LIMIT_WINDOW_MS = millisecondsInHour;
+export const CRM_OWNER_HANDOFF_RATE_LIMIT_MAX_REQUESTS = 30;
 
 export const TRIAL_EXPIRY_SWEEP_INTERVAL_MS = millisecondsInHour;
 export const TRIAL_EXPIRY_SWEEP_BATCH_SIZE = 50;

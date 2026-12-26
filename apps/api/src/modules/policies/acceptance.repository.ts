@@ -1,6 +1,6 @@
 import { prisma } from "#db/prisma.js";
 import type { Prisma } from "#generated/prisma/client.js";
-import { UserRole } from "#generated/prisma/enums.js";
+import { type PolicyDocumentType, UserRole } from "#generated/prisma/enums.js";
 import { buildCursorPage, CURSOR_ROW_SKIP, NEXT_PAGE_PROBE_ROWS } from "#lib/pagination.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
@@ -128,6 +128,18 @@ export const acceptanceRepository = {
     };
   },
 
+  async hasAcceptedAnyVersionOf(
+    userId: string,
+    documentType: PolicyDocumentType,
+    client: DbClient = prisma,
+  ): Promise<boolean> {
+    const acceptance = await client.policyAcceptance.findFirst({
+      where: { userId, brandId: null, policyVersion: { documentType } },
+      select: { id: true },
+    });
+    return acceptance !== null;
+  },
+
   async createMany(acceptances: NewPolicyAcceptance[], client: DbClient = prisma): Promise<void> {
     if (acceptances.length === 0) return;
     await client.policyAcceptance.createMany({ data: acceptances, skipDuplicates: true });
@@ -202,6 +214,8 @@ export const acceptanceRepository = {
           { role: UserRole.CUSTOMER, creatorStatus: { in: CREATOR_TERMS_SUBJECT_STATUSES } },
           satisfyingVersionIds,
         );
+      case POLICY_AUDIENCE.COMMUNITY:
+        return countUserSubjects({ role: UserRole.CUSTOMER }, satisfyingVersionIds);
       case POLICY_AUDIENCE.BRAND:
         return countBrandSubjects(satisfyingVersionIds);
     }

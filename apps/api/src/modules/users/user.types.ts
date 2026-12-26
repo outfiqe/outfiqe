@@ -28,6 +28,8 @@ export interface UserRecord {
   suspendedBy: string | null;
   suspensionReason: string | null;
   suspensionExpiresAt: Date | null;
+  postingRestrictedUntil: Date | null;
+  museEligibilityNotifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -71,6 +73,7 @@ export interface PublicUser {
   suspendedBy: string | null;
   suspensionReason: string | null;
   suspensionExpiresAt: string | null;
+  postingRestrictedUntil: string | null;
   createdAt: string;
 }
 
