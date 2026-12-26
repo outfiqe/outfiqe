@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { APP_ENV } from "@/shared/lib/appEnv";
+import { SENTRY_DATA_COLLECTION } from "@/shared/lib/sentryDataCollection";
 
 const SENTRY_TRACES_SAMPLE_RATE = 0.2;
 
@@ -11,6 +12,7 @@ export const register = () => {
     dsn: process.env.SENTRY_DSN,
     environment: APP_ENV,
     tracesSampleRate: SENTRY_TRACES_SAMPLE_RATE,
+    dataCollection: SENTRY_DATA_COLLECTION,
   });
 };
 

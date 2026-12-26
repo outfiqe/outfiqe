@@ -21,7 +21,7 @@
     "db:generate": "echo 'no database in admin app'"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.20",
+    "@hookform/resolvers": "^7.0.25",
     "@outfiqe/client": "workspace:*",
     "@outfiqe/components": "workspace:*",
     "@outfiqe/design-system": "workspace:*",
@@ -30,12 +30,12 @@
     "@outfiqe/types": "workspace:*",
     "@outfiqe/utils": "workspace:*",
     "@sentry/react": "^10.78.0",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
-    "lucide-react": "^1.92.0",
+    "lucide-react": "^1.95.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.93.0",
+    "react-hook-form": "^7.94.0",
     "react-rnd": "^10.5.6",
     "socket.io-client": "^4.8.4",
     "zod": "^4.6.6"
@@ -56,7 +56,7 @@
     "msw": "^2.11.6",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^4.1.12"
   }
 }
