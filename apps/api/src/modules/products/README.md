@@ -333,7 +333,9 @@ level and surfaces as `isSoldOut` on every public product shape; the web product
 to show "Sold — this one-of-a-kind piece is gone" in place of the ordinary "Out of stock" copy,
 reusing the exact same disabled-CTA mechanics either way. `listByBrandId` (the brand's own `/products
 /mine`) also never applies the exclusion, on purpose — a brand keeps seeing their own sold-out
-listings, marked `isSoldOut`, for their own record-keeping.
+listings, marked `isSoldOut`, for their own record-keeping. `getMineById` (`GET /products/mine/:id`)
+returns one product in that same owner shape for the brand's product detail pages: it includes
+products still in review and answers 404 for another brand's or a deleted product.
 
 **Naming note:** this is unrelated to the platform's gamification `Badge`/`UserBadge` system
 (`../badges`). Don't call the Thrift indicator a "badge" in code or conversation — it's a plain
