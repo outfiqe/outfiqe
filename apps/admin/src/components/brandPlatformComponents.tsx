@@ -1,7 +1,17 @@
 import type { BrandImageProps, BrandLinkProps, BrandPlatformComponents } from "@outfiqe/components";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 
 const ABSOLUTE_HTTP_URL_PATTERN = /^https?:\/\//;
+
+const InAppLink = ({ href, children, ...anchorProps }: BrandLinkProps) => {
+  const openedFromPath = useRouterState({ select: ({ location }) => location.pathname });
+
+  return (
+    <Link to={href} state={{ openedFromPath }} {...anchorProps}>
+      {children}
+    </Link>
+  );
+};
 
 const BrandLink = ({ href, children, ...anchorProps }: BrandLinkProps) =>
   ABSOLUTE_HTTP_URL_PATTERN.test(href) ? (
@@ -9,9 +19,9 @@ const BrandLink = ({ href, children, ...anchorProps }: BrandLinkProps) =>
       {children}
     </a>
   ) : (
-    <Link to={href} {...anchorProps}>
+    <InAppLink href={href} {...anchorProps}>
       {children}
-    </Link>
+    </InAppLink>
   );
 
 const BrandImage = ({ src, alt, sizes }: BrandImageProps) => (

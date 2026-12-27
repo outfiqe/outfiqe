@@ -9,7 +9,7 @@ called directly.
 
 ## Structure
 
-- `components/UsersPage.tsx` — the page: the shared record list with a search box (kept in the URL as `?q=`), a status badge
+- `components/UsersPage.tsx` — the page: the shared record list with a search box (kept in the page's history state by `@/lib/useRecordSearch`, never in the URL, because staff search by email), a status badge
   (`constants/accountStatus.constants.ts`) and inline
   suspend/ban/unsuspend/unban actions per row (hidden entirely for `ADMIN`-role accounts, which the
   API also refuses to moderate), and the two confirmation modals.

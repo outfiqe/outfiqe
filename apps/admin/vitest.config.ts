@@ -36,6 +36,7 @@ export default defineConfig({
         "src/features/content-reports/**/*.{ts,tsx}",
         "src/features/content-browser/**/*.{ts,tsx}",
         "src/features/tag-reviews/**/*.{ts,tsx}",
+        "src/components/BackLink.tsx",
         "src/components/brandPlatformComponents.tsx",
         "src/components/Logo.tsx",
         "src/features/gamification/utils/designConfig.utils.ts",

@@ -1,19 +1,27 @@
 import { useDebouncedValue } from "@outfiqe/hooks";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { rawTextFilter, useSearchFilter } from "./useSearchFilter";
-
-const SEARCH_URL_KEY = "q";
 const SEARCH_DEBOUNCE_MS = 300;
+const NO_SEARCH = "";
 
 export const useRecordSearch = () => {
-  const [searchInUrl, setSearchInUrl] = useSearchFilter(SEARCH_URL_KEY, rawTextFilter);
-  const [searchText, setSearchText] = useState(searchInUrl);
+  const navigate = useNavigate();
+  const savedSearch = useRouterState({
+    select: ({ location }) => location.state.recordSearch ?? NO_SEARCH,
+  });
+  const [searchText, setSearchText] = useState(savedSearch);
   const searchTerm = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS).trim();
 
   useEffect(() => {
-    if (searchTerm !== searchInUrl) setSearchInUrl(searchTerm);
-  }, [searchTerm, searchInUrl, setSearchInUrl]);
+    if (searchTerm === savedSearch) return;
+    void navigate({
+      to: ".",
+      search: true,
+      state: (previousState) => ({ ...previousState, recordSearch: searchTerm || undefined }),
+      replace: true,
+    });
+  }, [navigate, savedSearch, searchTerm]);
 
   return { searchText, setSearchText, searchTerm };
 };

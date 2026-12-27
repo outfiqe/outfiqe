@@ -150,22 +150,6 @@ describe("OrdersPage", () => {
     expect(await screen.findByText('No orders match "#00000000".')).toBeInTheDocument();
   });
 
-  it("keeps the search in the URL so it is still there after opening an order", async () => {
-    stubOrders();
-    const user = userEvent.setup();
-    const { router } = renderWithRouter(<OrdersPage />, {
-      path: "/orders",
-      initialEntry: "/orders?q=asha",
-    });
-
-    const searchBox = await screen.findByRole("textbox", { name: "Search orders" });
-    expect(searchBox).toHaveValue("asha");
-
-    await user.clear(searchBox);
-    await user.type(searchBox, "bina");
-    await waitFor(() => expect(router.state.location.search).toEqual({ q: "bina" }));
-  });
-
   it("links each order to its detail page", async () => {
     stubOrders();
     renderWithRouter(<OrdersPage />, { path: "/orders" });

@@ -77,14 +77,15 @@ describe("UsersPage", () => {
     expect(await screen.findByText("Start typing to find an account.")).toBeInTheDocument();
   });
 
-  it("keeps the search in the URL so the list can be reloaded or shared", async () => {
+  it("remembers the search for the way back without putting it in the URL", async () => {
     const user = userEvent.setup();
     mockUsersList([activeUser]);
 
     const { router } = renderPage();
     await user.type(await screen.findByPlaceholderText(/search by name/i), "ava");
 
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ q: "ava" }));
+    await waitFor(() => expect(router.state.location.state).toMatchObject({ recordSearch: "ava" }));
+    expect(router.state.location.search).toEqual({});
   });
 
   it("finds a user by search and suspends them with a reason", async () => {
