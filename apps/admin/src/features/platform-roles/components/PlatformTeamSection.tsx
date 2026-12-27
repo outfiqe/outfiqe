@@ -1,12 +1,11 @@
-import { Badge, Button, ConfirmModal, Select, toast } from "@outfiqe/design-system";
+import { RecordList, RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
+import { Button, ConfirmModal, Select, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { getErrorMessage } from "@/lib/errorMessages";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 
 import { platformRolesApi } from "../api/platformRolesApi";
 import type {
@@ -20,10 +19,11 @@ const ROLES_QUERY_KEY = ["platform-roles"];
 
 type PendingRoleChange = { member: PlatformTeamMember; nextRoleId: string };
 
-const STATUS_TONE: Record<PlatformMembershipStatusValue, "positive" | "negative"> = {
-  ACTIVE: "positive",
-  DEACTIVATED: "negative",
+const MEMBERSHIP_STATUS_DESCRIPTION: Record<PlatformMembershipStatusValue, StatusDescription> = {
+  ACTIVE: { label: "Active", tone: "positive" },
+  DEACTIVATED: { label: "Deactivated", tone: "negative" },
 };
+const TEAM_MEMBER_NOUN = { singular: "team member", plural: "team members" };
 
 export const PlatformTeamSection = () => {
   const { state: authState } = useAuth();
@@ -34,6 +34,7 @@ export const PlatformTeamSection = () => {
     data: members,
     isLoading,
     error,
+    refetch,
   } = useQuery({ queryKey: TEAM_QUERY_KEY, queryFn: platformRolesApi.listTeam });
   const { data: roles } = useQuery({
     queryKey: ROLES_QUERY_KEY,
@@ -84,81 +85,70 @@ export const PlatformTeamSection = () => {
         Every active platform staff member and the role they hold.
       </p>
 
-      <div className="mt-3 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <CardRowSkeleton
-              key={index}
-              textLineCount={1}
-              hasSelectAction
-              actions={[{ label: "Deactivate", size: "sm" }]}
+      <div className="mt-3">
+        <RecordList
+          label="Platform team"
+          noun={TEAM_MEMBER_NOUN}
+          records={members ?? []}
+          isLoading={isLoading}
+          errorMessage={error ? getErrorMessage(error) : null}
+          onRetry={() => void refetch()}
+          emptyMessage="No platform staff yet."
+          renderRecord={(member) => (
+            <RecordRow
+              title={member.userName}
+              details={
+                <>
+                  <span className="block break-all">{member.userEmail}</span>
+                  {isViewersOwnRow(member) && (
+                    <span className="block">
+                      You can&apos;t change your own role or access — ask another co-founder.
+                    </span>
+                  )}
+                </>
+              }
+              trailing={
+                <>
+                  {member.isSuperAdmin && <StatusBadge label="SUPERADMIN" tone="positive" />}
+                  <StatusBadge {...MEMBERSHIP_STATUS_DESCRIPTION[member.status]} />
+                </>
+              }
+              actions={
+                <>
+                  <Select
+                    aria-label={`Role for ${member.userName}`}
+                    value={member.roleId}
+                    disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
+                    onChange={(e) => requestRoleChange(member, e.target.value)}
+                    className="w-40"
+                  >
+                    {(roles ?? []).map((role: PlatformRole) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
+                    isLoading={
+                      toggleStatus.isPending && toggleStatus.variables?.membershipId === member.id
+                    }
+                    onClick={() =>
+                      toggleStatus.mutate({
+                        membershipId: member.id,
+                        status: member.status === "ACTIVE" ? "DEACTIVATED" : "ACTIVE",
+                      })
+                    }
+                  >
+                    {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
+                  </Button>
+                </>
+              }
             />
-          ))}
-        {error && <p className="text-sm text-destructive">{getErrorMessage(error)}</p>}
-        {!isLoading && !error && members?.length === 0 && (
-          <p className="text-sm text-muted-foreground">No platform staff yet.</p>
-        )}
-
-        {members?.map((member) => (
-          <div
-            key={member.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
-          >
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-base font-bold text-foreground">
-                  {member.userName}
-                </h3>
-                {member.isSuperAdmin && (
-                  <Badge tone="positive" showDot={false}>
-                    SUPERADMIN
-                  </Badge>
-                )}
-                <Badge tone={STATUS_TONE[member.status]} showDot={false}>
-                  {member.status}
-                </Badge>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">{member.userEmail}</p>
-              {isViewersOwnRow(member) && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  You can&apos;t change your own role or access — ask another co-founder.
-                </p>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Select
-                aria-label={`Role for ${member.userName}`}
-                value={member.roleId}
-                disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
-                onChange={(e) => requestRoleChange(member, e.target.value)}
-                className="w-40"
-              >
-                {(roles ?? []).map((role: PlatformRole) => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
-                  </option>
-                ))}
-              </Select>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={member.isSuperAdmin || isViewersOwnRow(member) || isActing}
-                isLoading={
-                  toggleStatus.isPending && toggleStatus.variables?.membershipId === member.id
-                }
-                onClick={() =>
-                  toggleStatus.mutate({
-                    membershipId: member.id,
-                    status: member.status === "ACTIVE" ? "DEACTIVATED" : "ACTIVE",
-                  })
-                }
-              >
-                {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
-              </Button>
-            </div>
-          </div>
-        ))}
+          )}
+        />
       </div>
 
       {pendingRoleChange && (

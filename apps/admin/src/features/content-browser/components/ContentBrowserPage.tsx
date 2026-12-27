@@ -1,5 +1,6 @@
-import { Button, ConfirmModal, Input, Select, Skeleton, toast } from "@outfiqe/design-system";
-import { useApiMutation, useDebouncedValue } from "@outfiqe/hooks";
+import { RecordFilterChips, RecordList, RecordToolbar } from "@outfiqe/components";
+import { ConfirmModal, Skeleton, toast } from "@outfiqe/design-system";
+import { useApiMutation } from "@outfiqe/hooks";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
@@ -9,20 +10,28 @@ import {
   LOOK_DISCOVERY_STATUS_VALUES,
 } from "@/lib/lookDiscovery.constants";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 
 import { contentBrowserApi } from "../api/contentBrowserApi";
-import {
-  type AdminLook,
-  lookDiscoveryStatusSchema,
-  type LookDiscoveryStatusValue,
-} from "../api/contentBrowserSchemas";
+import { type AdminLook, type LookDiscoveryStatusValue } from "../api/contentBrowserSchemas";
 import { useInfiniteAdminLooks } from "../hooks/useInfiniteAdminLooks";
 import { PostDetailModal, type StaffSettableDiscoveryStatus } from "./PostDetailModal";
 import { PostGridCard } from "./PostGridCard";
 
-const SEARCH_DEBOUNCE_MS = 300;
-
 const ALL_DISCOVERY_STATUSES = "ALL";
+const DISCOVERY_FILTER_OPTIONS: {
+  value: LookDiscoveryStatusValue | typeof ALL_DISCOVERY_STATUSES;
+  label: string;
+}[] = [
+  { value: ALL_DISCOVERY_STATUSES, label: "All" },
+  ...LOOK_DISCOVERY_STATUS_VALUES.map((status) => ({
+    value: status,
+    label: LOOK_DISCOVERY_STATUS_LABEL[status],
+  })),
+];
+const DROP_NOUN = { singular: "drop", plural: "drops" };
+const SKELETON_CARD_COUNT = 10;
+const GRID_CLASS_NAME = "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
 type DiscoveryChangeTarget = {
   look: AdminLook;
@@ -36,8 +45,7 @@ type DeleteCommentTarget = {
 };
 
 export const ContentBrowserPage = () => {
-  const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
   const { canUse } = usePlatformPermissions();
   const canModerateDiscovery = canUse(PLATFORM_MANAGE_PERMISSION.CONTENT_MODERATE);
   const [discoveryFilter, setDiscoveryFilter] = useState<LookDiscoveryStatusValue | undefined>();
@@ -52,10 +60,11 @@ export const ContentBrowserPage = () => {
     data: looksQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useInfiniteAdminLooks(debouncedQuery.trim(), discoveryFilter);
+  } = useInfiniteAdminLooks(searchTerm, discoveryFilter);
   const looks = looksQuery?.pages.flatMap((page) => page.items) ?? [];
   const detailPost = detailPostId ? (looks.find((look) => look.id === detailPostId) ?? null) : null;
 
@@ -103,35 +112,32 @@ export const ContentBrowserPage = () => {
         Search muse drops and chimes directly and take one down without waiting for a report.
       </p>
 
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Input
-          className="max-w-sm"
-          placeholder="Search by caption or muse…"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Select
-          aria-label="Filter by Explore visibility"
-          className="w-56"
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search drops",
+          placeholder: "Search by caption or muse…",
+        }}
+      >
+        <RecordFilterChips
+          label="Filter by Explore visibility"
+          options={DISCOVERY_FILTER_OPTIONS}
           value={discoveryFilter ?? ALL_DISCOVERY_STATUSES}
-          onChange={(event) => {
-            const parsedStatus = lookDiscoveryStatusSchema.safeParse(event.target.value);
-            setDiscoveryFilter(parsedStatus.success ? parsedStatus.data : undefined);
-          }}
-        >
-          <option value={ALL_DISCOVERY_STATUSES}>All visibility</option>
-          {LOOK_DISCOVERY_STATUS_VALUES.map((status) => (
-            <option key={status} value={status}>
-              {LOOK_DISCOVERY_STATUS_LABEL[status]}
-            </option>
-          ))}
-        </Select>
-      </div>
+          onChange={(chosenStatus) =>
+            setDiscoveryFilter(chosenStatus === ALL_DISCOVERY_STATUSES ? undefined : chosenStatus)
+          }
+        />
+      </RecordToolbar>
 
-      <div className="mt-6">
-        {isLoading && (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {Array.from({ length: 10 }).map((_, index) => (
+      <RecordList
+        label="Drops"
+        noun={DROP_NOUN}
+        records={looks}
+        isLoading={isLoading}
+        loadingPlaceholder={
+          <div role="status" aria-label="Loading drops" className={GRID_CLASS_NAME}>
+            {Array.from({ length: SKELETON_CARD_COUNT }).map((_, index) => (
               <div key={index} aria-hidden>
                 <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
                 <Skeleton className="mt-2 h-4 w-24" />
@@ -141,37 +147,27 @@ export const ContentBrowserPage = () => {
               </div>
             ))}
           </div>
-        )}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load drops.</p>}
-        {!isLoading && !error && looks.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            {debouncedQuery.trim()
-              ? `No drops match "${debouncedQuery.trim()}".`
-              : discoveryFilter
-                ? "No drops with this visibility."
-                : "No drops yet."}
-          </p>
-        )}
-
-        {looks.length > 0 && (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {looks.map((look) => (
+        }
+        errorMessage={error ? "Couldn't load drops." : null}
+        onRetry={() => void refetch()}
+        emptyMessage={
+          searchTerm
+            ? `No drops match "${searchTerm}".`
+            : discoveryFilter
+              ? "No drops with this visibility."
+              : "No drops yet."
+        }
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        renderRecords={(listedLooks) => (
+          <div className={GRID_CLASS_NAME}>
+            {listedLooks.map((look) => (
               <PostGridCard key={look.id} look={look} onClick={() => setDetailPostId(look.id)} />
             ))}
           </div>
         )}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto mt-6"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+      />
 
       {detailPost && (
         <PostDetailModal
@@ -206,7 +202,7 @@ export const ContentBrowserPage = () => {
             : undefined
         }
         confirmLabel={discoveryChangeTarget?.nextStatus === "SUPPRESSED" ? "Hide" : "Show"}
-        pendingLabel="Saving�"
+        pendingLabel="Saving…"
         destructive={discoveryChangeTarget?.nextStatus === "SUPPRESSED"}
         isPending={changeDiscovery.isPending}
         onConfirm={() => {
