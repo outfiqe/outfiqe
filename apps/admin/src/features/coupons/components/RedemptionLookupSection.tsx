@@ -1,16 +1,12 @@
-import { Badge, Button } from "@outfiqe/design-system";
+import { RecordList, RecordRow, StatusBadge } from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 import { formatDate } from "@outfiqe/utils";
 import { useState } from "react";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
-
+import { REDEMPTION_STATUS_DESCRIPTION } from "../constants/couponStatus.constants";
 import { useInfiniteRedemptions } from "../hooks/useInfiniteRedemptions";
 
-const STATUS_TONE = {
-  CONSUMED: "positive",
-  RELEASED: "negative",
-} as const;
+const REDEMPTION_NOUN = { singular: "redemption", plural: "redemptions" };
 
 export const RedemptionLookupSection = () => {
   const [codeInput, setCodeInput] = useState("");
@@ -21,6 +17,7 @@ export const RedemptionLookupSection = () => {
     data: redemptionsQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -67,63 +64,53 @@ export const RedemptionLookupSection = () => {
       </div>
 
       {filters !== null && (
-        <div className="space-y-3">
-          {isLoading &&
-            Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-              <CardRowSkeleton key={index} textLineCount={1} />
-            ))}
-          {error && <p className="text-sm text-destructive">Couldn&apos;t search redemptions.</p>}
-          {!isLoading && redemptions.length === 0 && (
-            <p className="text-sm text-muted-foreground">No matching redemptions.</p>
-          )}
-
-          {redemptions.map((redemption) => (
-            <div
-              key={redemption.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-display text-base font-bold text-foreground">
-                    {redemption.couponCode}
-                  </h3>
-                  <Badge tone={STATUS_TONE[redemption.status]} showDot={false}>
-                    {redemption.status}
-                  </Badge>
-                  {redemption.flaggedForReview && (
-                    <Badge tone="negative" showDot={false}>
-                      Flagged for review
-                    </Badge>
+        <RecordList
+          label="Redemptions"
+          noun={REDEMPTION_NOUN}
+          records={redemptions}
+          isLoading={isLoading}
+          errorMessage={error ? "Couldn't search redemptions." : null}
+          onRetry={() => void refetch()}
+          emptyMessage="No matching redemptions."
+          hasMore={hasNextPage}
+          isLoadingMore={isFetchingNextPage}
+          onLoadMore={() => void fetchNextPage()}
+          renderRecord={({
+            couponCode,
+            status,
+            flaggedForReview,
+            flagReason,
+            releasedReason,
+            userEmail,
+            orderId,
+            discountAmount,
+            createdAt,
+          }) => (
+            <RecordRow
+              title={couponCode}
+              details={
+                <>
+                  <span className="block">
+                    {userEmail} · Order {orderId} · Rs. {discountAmount.toLocaleString()} discount ·{" "}
+                    {formatDate(createdAt)}
+                  </span>
+                  {flaggedForReview && flagReason && (
+                    <span className="block text-destructive">Flag: {flagReason}</span>
                   )}
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {redemption.userEmail} · Order {redemption.orderId} · Rs.{" "}
-                  {redemption.discountAmount.toLocaleString()} discount ·{" "}
-                  {formatDate(redemption.createdAt)}
-                </p>
-                {redemption.flaggedForReview && redemption.flagReason && (
-                  <p className="mt-1 text-sm text-destructive">Flag: {redemption.flagReason}</p>
-                )}
-                {redemption.status === "RELEASED" && redemption.releasedReason && (
-                  <p className="mt-1 text-sm text-destructive">
-                    Refusal reason: {redemption.releasedReason}
-                  </p>
-                )}
-              </div>
-            </div>
-          ))}
-
-          {hasNextPage && (
-            <Button
-              variant="outline"
-              onClick={() => void fetchNextPage()}
-              isLoading={isFetchingNextPage}
-              className="mx-auto"
-            >
-              Load more
-            </Button>
+                  {status === "RELEASED" && releasedReason && (
+                    <span className="block text-destructive">Refusal reason: {releasedReason}</span>
+                  )}
+                </>
+              }
+              trailing={
+                <>
+                  <StatusBadge {...REDEMPTION_STATUS_DESCRIPTION[status]} />
+                  {flaggedForReview && <StatusBadge label="Flagged for review" tone="negative" />}
+                </>
+              }
+            />
           )}
-        </div>
+        />
       )}
     </div>
   );

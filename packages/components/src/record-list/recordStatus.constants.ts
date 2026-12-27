@@ -1,4 +1,4 @@
-import type { PaymentStatus, WithdrawRequestStatus } from "@outfiqe/types";
+import type { CommissionStatus, PaymentStatus, WithdrawRequestStatus } from "@outfiqe/types";
 
 import type { StatusDescription } from "./recordList.types";
 
@@ -19,3 +19,11 @@ export const WITHDRAW_REQUEST_STATUS_DESCRIPTION: Record<WithdrawRequestStatus, 
     PAID: { label: "Paid", tone: "positive" },
     REJECTED: { label: "Rejected", tone: "negative" },
   };
+
+export const COMMISSION_STATUS_DESCRIPTION: Record<CommissionStatus, StatusDescription> = {
+  PENDING: { label: "Pending", tone: "neutral" },
+  APPROVED: { label: "Approved", tone: "positive" },
+  AVAILABLE: { label: "Available", tone: "positive" },
+  PAID: { label: "Paid", tone: "positive" },
+  VOIDED: { label: "Voided", tone: "negative" },
+};

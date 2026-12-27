@@ -42,7 +42,7 @@ describe("CommissionsListSection", () => {
 
     renderSection();
 
-    expect(await screen.findByText("Nothing here right now.")).toBeInTheDocument();
+    expect(await screen.findByText("No pending commissions.")).toBeInTheDocument();
   });
 
   it("shows an error when loading commissions fails", async () => {
@@ -87,7 +87,7 @@ describe("CommissionsListSection", () => {
 
     renderSection();
 
-    expect(await screen.findByRole("heading", { name: "Studio Nine" })).toBeInTheDocument();
+    expect(await screen.findByText("Studio Nine")).toBeInTheDocument();
     expect(screen.getByText("Brand")).toBeInTheDocument();
     expect(screen.getByText(/Build$/)).toBeInTheDocument();
   });
@@ -120,7 +120,7 @@ describe("CommissionsListSection", () => {
 
     const { router } = renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "VOIDED" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Voided" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ status: "VOIDED" }));
     await waitFor(() => expect(requestedStatuses).toContain("VOIDED"));

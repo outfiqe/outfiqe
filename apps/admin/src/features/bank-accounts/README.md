@@ -16,8 +16,8 @@ the first place.
   status, reason and verification method), `RevealedBankAccount`, the pending/verified filter
   values.
 - `hooks/useInfiniteBankAccounts.ts` — the paginated, owner-type- and filter-scoped queue.
-- `components/BankAccountsListSection.tsx` — the queue: an owner-type tab (Creator/Business), a
-  pending/verified tab, and per-row Reveal/Verify actions.
+- `components/BankAccountsListSection.tsx` — the queue: owner-type filter chips (Muse/Business),
+  pending/verified filter chips, and per-row Reveal/Verify actions on the shared record list.
 - `constants/bankQrCheckLabels.ts` / `utils/bankQrCheck.utils.ts` — the badge label ("Verified by
   QR", "Verified", "Pending verification") and the note that says why a pending account's QR
   wasn't matched.

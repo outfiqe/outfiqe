@@ -59,6 +59,6 @@ describe("EarningsLedgerRow", () => {
   it("renders the commission's status badge", () => {
     render(<EarningsLedgerRow commission={buildCommission({ status: CommissionStatus.PAID })} />);
 
-    expect(screen.getByText("PAID")).toBeInTheDocument();
+    expect(screen.getByText("Paid")).toBeInTheDocument();
   });
 });

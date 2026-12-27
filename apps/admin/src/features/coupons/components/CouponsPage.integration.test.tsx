@@ -130,7 +130,7 @@ describe("CouponsPage", () => {
     renderPage();
     await screen.findByText("WELCOME300");
 
-    await userEvent.click(screen.getByRole("button", { name: "PAUSED" }));
+    await userEvent.click(screen.getByRole("button", { name: "Paused" }));
 
     expect(await screen.findByText("PAUSEDCODE")).toBeInTheDocument();
   });
