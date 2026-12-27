@@ -26,6 +26,8 @@ activities with the subject's live order/payment history at read time.
 - `crm-activities.controller.ts` / `crm-activities.routes.ts` — `GET /api/crm/timeline`,
   `GET|POST|DELETE /api/crm/activities`, `GET|POST|PATCH|DELETE /api/crm/tasks`, all behind the
   tenant / auth / advanced-features chain and `activities:*` / `tasks:*` permissions.
+  `GET /api/crm/tasks/assignees` (`tasks:write`) lists active members by id and name only, so a role
+  can assign a task without `members:read`, which also shows emails and roles.
 - `crm-activities.schemas.ts` — Zod validation; `subjectType` and `subjectId` must be given
   together on a task.
 - `crm-activities.integration.test.ts` — the merged timeline, the `partial` fallback (the raw

@@ -112,7 +112,7 @@ export default defineConfig({
         "src/components/useTanStackSidebarNavigation.ts",
         "src/lib/isPathWithin.ts",
         "src/features/crm/constants/blockedReasons.ts",
-        "src/features/crm/hooks/useNewTaskBlockedReason.ts",
+        "src/features/crm/activities/hooks/useTaskAssignees.ts",
         "src/features/crm/billing/constants/billingPermissions.ts",
         "src/components/AdminNavMenu.tsx",
         "src/components/AdminNavMenuContent.tsx",

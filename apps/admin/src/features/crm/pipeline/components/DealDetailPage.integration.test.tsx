@@ -150,7 +150,7 @@ describe("DealDetailPage", () => {
     mockDealPage();
     let taskBody: unknown;
     mswServer.use(
-      http.get(`${API_BASE}/crm/members`, () =>
+      http.get(`${API_BASE}/crm/tasks/assignees`, () =>
         HttpResponse.json({
           success: true,
           data: [

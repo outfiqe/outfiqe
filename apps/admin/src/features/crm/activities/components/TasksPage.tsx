@@ -10,14 +10,13 @@ import { CompactRowSkeleton } from "../../components/CompactRowSkeleton";
 import { CrmMemberFilter } from "../../components/CrmMemberFilter";
 import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
-import { useCrmMembers } from "../../hooks/useCrmMembers";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { useNewRecordModal } from "../../hooks/useNewRecordModal";
-import { useNewTaskBlockedReason } from "../../hooks/useNewTaskBlockedReason";
 import { formatDate } from "../../utils/format.utils";
 import { crmActivitiesApi } from "../api/activitiesApi";
 import type { Task } from "../api/activitiesSchemas";
 import { TASKS_QUERY_KEY } from "../constants/tasksQueryKeys";
+import { useTaskAssignees } from "../hooks/useTaskAssignees";
 import { TASK_DUE_FILTERS, type TaskDueFilter, toTaskDueRange } from "../utils/taskDue.utils";
 import { NewTaskModal } from "./NewTaskModal";
 
@@ -37,8 +36,7 @@ const isOverdue = (task: Task) => task.status === "OPEN" && new Date(task.dueAt)
 
 export const TasksPage = () => {
   const { organization, hasPermission } = useCrmPermissions();
-  const newTaskBlockedReason = useNewTaskBlockedReason();
-  const members = useCrmMembers();
+  const { assignees, newTaskBlockedReason } = useTaskAssignees();
   const [dueFilter, setDueFilter] = useSearchFilter("due", DUE_FILTER);
   const [assigneeFilter, setAssigneeFilter] = useSearchFilter("assignee", rawTextFilter);
 
@@ -73,7 +71,7 @@ export const TasksPage = () => {
       <CrmPageHeader
         {...CRM_PAGE_TEXT.tasks}
         actions={
-          (newTaskBlockedReason || (members && members.length > 0)) && (
+          (newTaskBlockedReason || (assignees && assignees.length > 0)) && (
             <Button size="sm" disabledReason={newTaskBlockedReason} onClick={openNewRecordModal}>
               New task
             </Button>
@@ -143,12 +141,8 @@ export const TasksPage = () => {
         )}
       </div>
 
-      {!newTaskBlockedReason && isNewRecordModalOpen && members && (
-        <NewTaskModal
-          open
-          onClose={closeNewRecordModal}
-          members={members.map((member) => ({ id: member.id, userName: member.userName }))}
-        />
+      {!newTaskBlockedReason && isNewRecordModalOpen && assignees && (
+        <NewTaskModal open onClose={closeNewRecordModal} assignees={assignees} />
       )}
     </div>
   );

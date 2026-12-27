@@ -1,5 +1,4 @@
 import { Button } from "@outfiqe/design-system";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
@@ -10,9 +9,7 @@ import {
 } from "@/components/MetricParts";
 
 import { NewTaskModal } from "../../activities/components/NewTaskModal";
-import { crmApi } from "../../api/crmApi";
-import { useCrmPermissions } from "../../hooks/useCrmPermissions";
-import { useNewTaskBlockedReason } from "../../hooks/useNewTaskBlockedReason";
+import { useTaskAssignees } from "../../activities/hooks/useTaskAssignees";
 import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
 import type { ConnectionSubject } from "../api/connectionsApi";
 import type { CrmConnections } from "../api/connectionsSchemas";
@@ -63,15 +60,8 @@ const ConnectedTasks = ({
   tasks: NonNullable<CrmConnections["tasks"]>;
   subject: ConnectionSubject;
 }) => {
-  const { hasPermission } = useCrmPermissions();
-  const newTaskBlockedReason = useNewTaskBlockedReason();
+  const { assignees, newTaskBlockedReason } = useTaskAssignees();
   const [isAddingTask, setIsAddingTask] = useState(false);
-  const canReadMembers = hasPermission("members:read");
-  const { data: members } = useQuery({
-    queryKey: ["crm-members"],
-    queryFn: crmApi.listMembers,
-    enabled: canReadMembers,
-  });
   const { subjectType, subjectId } = subject;
   const taskSubject = subjectType === TICKET_SUBJECT_TYPE ? null : { subjectType, subjectId };
 
@@ -89,7 +79,7 @@ const ConnectedTasks = ({
           />
         ))
       )}
-      {taskSubject && (members || newTaskBlockedReason) && (
+      {taskSubject && (assignees || newTaskBlockedReason) && (
         <>
           <Button
             size="sm"
@@ -100,11 +90,11 @@ const ConnectedTasks = ({
           >
             Add a task
           </Button>
-          {isAddingTask && members && (
+          {isAddingTask && assignees && (
             <NewTaskModal
               open={isAddingTask}
               onClose={() => setIsAddingTask(false)}
-              members={members}
+              assignees={assignees}
               subject={taskSubject}
             />
           )}

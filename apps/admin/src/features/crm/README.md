@@ -428,7 +428,7 @@ success and surfaces the API's error message via `getErrorMessage`/`toast.error`
 
 **Detail data has its own query key, away from the list.** A key under the list's prefix would be refetched by the delete's list invalidation while the page is still open, and the visitor would see a "not found" flash before moving back to the list. So each save refreshes both keys, and a delete refreshes only the list.
 
-**Actions the viewer can see but not use are shown disabled, never hidden.** `hooks/useCrmPermissions.ts` gives `getBlockedReason(permission)`, passed to the design-system `Button` as `disabledReason`; the wording lives in `constants/blockedReasons.ts`. A page or quick action the viewer can't even read stays hidden. Adding a task also needs `members:read`, because the form must list people to assign (`hooks/useNewTaskBlockedReason.ts`). The API still enforces every permission.
+**Actions the viewer can see but not use are shown disabled, never hidden.** `hooks/useCrmPermissions.ts` gives `getBlockedReason(permission)`, passed to the design-system `Button` as `disabledReason`; the wording lives in `constants/blockedReasons.ts`. A page or quick action the viewer can't even read stays hidden. Adding a task needs only `tasks:write`: `activities/hooks/useTaskAssignees.ts` loads teammates' names from `GET /crm/tasks/assignees`, not the full member list. The API still enforces every permission.
 
 ## Connected records
 

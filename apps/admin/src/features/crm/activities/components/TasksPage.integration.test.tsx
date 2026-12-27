@@ -38,6 +38,9 @@ const mockCommon = (viewer: Record<string, unknown> = {}) => {
         },
       }),
     ),
+    http.get(`${API_BASE}/crm/tasks/assignees`, () =>
+      HttpResponse.json({ success: true, data: [{ id: "mem-1", userName: "Bipin Karki" }] }),
+    ),
     http.get(`${API_BASE}/crm/members`, () =>
       HttpResponse.json({
         success: true,
@@ -232,11 +235,20 @@ describe("TasksPage", () => {
     expect(await screen.findByText("Task created.")).toBeInTheDocument();
   });
 
-  it.each([
-    { missing: "tasks:write", viewerPermissionKeys: ["tasks:read", "members:read"] },
-    { missing: "members:read", viewerPermissionKeys: ["tasks:read", "tasks:write"] },
-  ])("disables New task for a role without $missing", async ({ viewerPermissionKeys }) => {
-    mockCommon({ viewerIsSuperAdmin: false, viewerPermissionKeys });
+  it("lets a role without the team list add a task and pick a teammate", async () => {
+    mockCommon({ viewerIsSuperAdmin: false, viewerPermissionKeys: ["tasks:read", "tasks:write"] });
+    mswServer.use(
+      http.get(`${API_BASE}/crm/tasks`, () => HttpResponse.json({ success: true, data: [] })),
+    );
+    renderTasksPage();
+
+    await userEvent.click(await findUsableButton("New task"));
+
+    expect(await screen.findByRole("option", { name: "Bipin Karki" })).toBeInTheDocument();
+  });
+
+  it("disables New task for a role that can only read tasks", async () => {
+    mockCommon({ viewerIsSuperAdmin: false, viewerPermissionKeys: ["tasks:read", "members:read"] });
     mswServer.use(
       http.get(`${API_BASE}/crm/tasks`, () => HttpResponse.json({ success: true, data: [] })),
     );
