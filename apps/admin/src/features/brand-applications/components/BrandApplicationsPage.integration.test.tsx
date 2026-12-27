@@ -429,7 +429,7 @@ describe("BrandApplicationsPage", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Nothing here right now.")).toBeInTheDocument();
+    expect(await screen.findByText("No applications waiting for review.")).toBeInTheDocument();
   });
 
   it("shows a view-only role pending applications without approve or reject", async () => {

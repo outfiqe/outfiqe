@@ -9,7 +9,7 @@ export type RecordLinkProps = {
 
 export type RecordLinkComponent = ComponentType<RecordLinkProps>;
 
-export type BadgeTone = "neutral" | "positive" | "negative";
+export type BadgeTone = "neutral" | "positive" | "success" | "negative";
 
 export type StatusDescription = { label: string; tone: BadgeTone };
 

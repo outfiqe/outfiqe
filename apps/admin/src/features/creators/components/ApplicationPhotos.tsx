@@ -4,7 +4,10 @@ import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import type { MuseApplicationDetail } from "../api/creatorsSchemas";
-import { MUSE_APPLICATION_STATUS_LABEL, NOTHING } from "../constants/museApplication.constants";
+import {
+  MUSE_APPLICATION_STATUS_DESCRIPTION,
+  NOTHING,
+} from "../constants/museApplication.constants";
 import { MuseApplicationSection } from "./MuseApplicationSection";
 
 const PHOTO_NUMBER_OFFSET = 1;
@@ -52,7 +55,7 @@ export const ApplicationPhotos = ({ detail }: { detail: MuseApplicationDetail })
                           className="underline underline-offset-2"
                         >
                           {otherApplication.applicantName} (
-                          {MUSE_APPLICATION_STATUS_LABEL[otherApplication.status]})
+                          {MUSE_APPLICATION_STATUS_DESCRIPTION[otherApplication.status].label})
                         </Link>
                       </li>
                     ))}

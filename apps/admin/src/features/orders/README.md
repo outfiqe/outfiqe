@@ -47,7 +47,7 @@ couldn't go back automatically, and review items a brand says it can't supply.
   details. A bank account shows its last 4 digits until "Show full account number" (that call is
   audit-logged on the API). "Mark as paid" asks for the transfer reference and is disabled until
   the customer has added their details (a hint under the button says why); it is hidden from staff
-  without `platform:orders:manage`. The card heading names the order (`#4C9B4DF8`) and "Open order" is
+  without `platform:orders:manage`. Each row names the order (`#4C9B4DF8`) under the amount and "Open order" is
   an outline button just left of "Mark as paid", visible to every viewer.
 - `hooks/useOrderRefunds.ts`, `useInfiniteRefundQueue.ts`, `useMarkRefundPaid.ts`,
   `api/refundsApi.ts`, `api/refundsSchemas.ts`, `constants/refundLabels.ts`,

@@ -49,7 +49,7 @@ describe("UnavailableItemsPage", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Nothing here right now.")).toBeInTheDocument();
+    expect(await screen.findByText("No reports waiting for review.")).toBeInTheDocument();
   });
 
   it("approves a report so the customer is refunded", async () => {

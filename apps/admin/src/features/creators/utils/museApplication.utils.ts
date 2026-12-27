@@ -14,7 +14,7 @@ import type {
 } from "../api/creatorsSchemas";
 import {
   ACTIVE_TAB,
-  MUSE_APPLICATION_STATUS_LABEL,
+  MUSE_APPLICATION_STATUS_DESCRIPTION,
   MUSE_REVIEW_ACTION,
   MUSE_REVIEW_ACTIONS_BY_STATUS,
   type MuseApplicationTab,
@@ -78,8 +78,8 @@ export const toHistoryEventLabel = ({
   toStatus,
 }: Pick<MuseApplicationEvent, "fromStatus" | "toStatus">): string =>
   fromStatus === null
-    ? MUSE_APPLICATION_STATUS_LABEL[toStatus]
-    : `${MUSE_APPLICATION_STATUS_LABEL[fromStatus]} → ${MUSE_APPLICATION_STATUS_LABEL[toStatus]}`;
+    ? MUSE_APPLICATION_STATUS_DESCRIPTION[toStatus].label
+    : `${MUSE_APPLICATION_STATUS_DESCRIPTION[fromStatus].label} → ${MUSE_APPLICATION_STATUS_DESCRIPTION[toStatus].label}`;
 
 export const toStyleInterestLabel = (styleInterestValue: string): string =>
   MUSE_STYLE_INTERESTS.find(({ value }) => value === styleInterestValue)?.label ??
