@@ -1,4 +1,5 @@
 import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
@@ -6,8 +7,11 @@ import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 import { HubPicker } from "../../components/HubPicker";
 import { NoOpenHubsNotice } from "../../components/NoOpenHubsNotice";
 import { useSelectedHub } from "../../hooks/useSelectedHub";
+import { useBagLookup } from "../hooks/useBagLookup";
 import { useInfiniteOrdersToPack } from "../hooks/useInfiniteOrdersToPack";
+import { BagScanner } from "./BagScanner";
 import { OrderToPackCard } from "./OrderToPackCard";
+import { ScannedBagResult } from "./ScannedBagResult";
 
 const LOADING_CARD_COUNT = 3;
 const NO_ORDERS = 0;
@@ -20,6 +24,15 @@ export const PackingPage = () => {
   const ordersQuery = useInfiniteOrdersToPack(selectedHub?.id ?? null);
   const orders = ordersQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const isLoading = isLoadingHubs || (selectedHub !== null && ordersQuery.isPending);
+  const [scannedBagCode, setScannedBagCode] = useState<string | null>(null);
+  const bagLookup = useBagLookup(selectedHub?.id ?? null, scannedBagCode);
+  const scannedOrderId = scannedBagCode === null ? null : bagLookup.data?.orderToPack?.orderId;
+  const otherOrders = orders.filter((order) => order.orderId !== scannedOrderId);
+
+  const switchHub = (hubId: string) => {
+    setScannedBagCode(null);
+    selectHub(hubId);
+  };
 
   return (
     <div className="space-y-6">
@@ -34,7 +47,17 @@ export const PackingPage = () => {
         <NoOpenHubsNotice hasHubsError={hasHubsError} onRetry={retryHubs} />
       )}
       {selectedHub && (
-        <HubPicker openHubs={openHubs} selectedHubId={selectedHub.id} onSelectHub={selectHub} />
+        <>
+          <HubPicker openHubs={openHubs} selectedHubId={selectedHub.id} onSelectHub={switchHub} />
+          <BagScanner onBagCode={setScannedBagCode} />
+          {scannedBagCode !== null && (
+            <ScannedBagResult
+              lookup={bagLookup}
+              canManage={canManage}
+              onClear={() => setScannedBagCode(null)}
+            />
+          )}
+        </>
       )}
 
       {ordersQuery.isError && (
@@ -65,7 +88,7 @@ export const PackingPage = () => {
       )}
 
       <div className="space-y-3">
-        {orders.map((order) => (
+        {otherOrders.map((order) => (
           <OrderToPackCard key={order.orderId} order={order} canManage={canManage} />
         ))}
       </div>

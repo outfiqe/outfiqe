@@ -10,7 +10,6 @@ export type CollectScanRequest = {
   scanId: string;
   taskId: string;
   pickupCode: string;
-  bagTagCode: string;
   scannedAt: string;
 };
 
@@ -25,10 +24,17 @@ export const riderApi = {
     return riderTaskSchema.parse(res.data);
   },
 
-  async collectBag({ scanId, taskId, ...scan }: CollectScanRequest): Promise<RiderTask> {
-    const res = await apiClient.post(`${RIDER_TASKS_PATH}/${taskId}/collect-scans`, scan, {
-      headers: { [IDEMPOTENCY_HEADER]: scanId },
-    });
+  async collectBag({
+    scanId,
+    taskId,
+    pickupCode,
+    scannedAt,
+  }: CollectScanRequest): Promise<RiderTask> {
+    const res = await apiClient.post(
+      `${RIDER_TASKS_PATH}/${taskId}/collect-scans`,
+      { pickupCode, scannedAt },
+      { headers: { [IDEMPOTENCY_HEADER]: scanId } },
+    );
     return riderTaskSchema.parse(res.data);
   },
 

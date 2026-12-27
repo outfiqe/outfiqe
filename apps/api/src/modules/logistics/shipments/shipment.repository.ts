@@ -121,6 +121,7 @@ const orderToPackSelect = {
   fullName: true,
   city: true,
   paymentMethod: true,
+  shelfSpots: { select: { hubId: true, spotNumber: true } },
   fulfilmentGroups: {
     where: { pickupStatus: { not: null } },
     orderBy: { createdAt: "asc" },
@@ -130,6 +131,7 @@ const orderToPackSelect = {
       pickupStatus: true,
       shipmentId: true,
       brand: { select: { name: true } },
+      bagTag: { select: { code: true } },
       items: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -166,6 +168,10 @@ export const logisticsShipmentRepository = {
 
   async findShipmentDetail(shipmentId: string): Promise<ShipmentDetailRecord | null> {
     return prisma.shipment.findUnique({ where: { id: shipmentId }, select: shipmentDetailSelect });
+  },
+
+  async findOrderToPack(orderId: string): Promise<OrderToPackRecord | null> {
+    return prisma.order.findUnique({ where: { id: orderId }, select: orderToPackSelect });
   },
 
   async listOrdersToPack(params: {

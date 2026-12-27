@@ -19,6 +19,7 @@ export default defineConfig({
         "src/sidebar/SidebarNavItemView.tsx",
         "src/sidebar/LockIcon.tsx",
         "src/size-chart/*.{ts,tsx}",
+        "src/pickup-slip/*.{ts,tsx}",
         "src/qr-code/*.{ts,tsx}",
         "src/qr-scanner/*.{ts,tsx}",
         "src/photo-upload/*.{ts,tsx}",

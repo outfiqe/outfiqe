@@ -28,8 +28,8 @@ export const BagTagsPage = () => {
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Bag stickers</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Print sheets of QR stickers for riders. Each sticker goes on one bag when it&apos;s
-          collected.
+          Print sheets of QR stickers for the hub. Each sticker goes on one bag when it&apos;s
+          checked in.
         </p>
       </div>
 
