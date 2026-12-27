@@ -51,16 +51,18 @@ export const crmBillingRepository = {
     seats: number;
     unpaidPeriodEnd: Date;
   }): Promise<SubscriptionRecord> {
-    return prisma.subscription.upsert({
-      where: { organizationId: input.organizationId },
-      update: {},
-      create: {
+    await prisma.subscription.createMany({
+      data: {
         organizationId: input.organizationId,
         plan: input.plan,
         seats: input.seats,
         status: SubscriptionStatus.TRIALING,
         currentPeriodEnd: input.unpaidPeriodEnd,
       },
+      skipDuplicates: true,
+    });
+    return prisma.subscription.findUniqueOrThrow({
+      where: { organizationId: input.organizationId },
     });
   },
 
