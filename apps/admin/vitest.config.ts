@@ -96,6 +96,7 @@ export default defineConfig({
         "src/features/auth/utils/adminAppAccess.utils.ts",
         "src/components/RedirectingToLogin.tsx",
         "src/lib/bootLoader.ts",
+        "src/lib/isPathWithin.ts",
         "src/components/PagePendingSkeleton.tsx",
         "src/components/TableSkeleton.tsx",
         "src/components/CardRowSkeleton.tsx",
