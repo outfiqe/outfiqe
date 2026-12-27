@@ -95,6 +95,7 @@ export default defineConfig({
         "src/components/ProtectedRoute.tsx",
         "src/components/RedirectingToLogin.tsx",
         "src/lib/bootLoader.ts",
+        "src/lib/useFeatureFlags.ts",
         "src/components/PagePendingSkeleton.tsx",
         "src/components/TableSkeleton.tsx",
         "src/components/CardRowSkeleton.tsx",

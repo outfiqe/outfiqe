@@ -87,6 +87,16 @@ describe("SidebarNavItemView", () => {
   });
 
   describe("plain link", () => {
+    it("shows the address the app resolves while navigating with the plain href", () => {
+      const navigate = vi.fn();
+      renderNavItem({ navigation: { navigate, toLinkHref: (href) => `/admin${href}` } });
+
+      const link = screen.getByRole("link", { name: "Products" });
+      expect(link).toHaveAttribute("href", "/admin/products");
+      fireEvent.click(link);
+      expect(navigate).toHaveBeenCalledWith("/products");
+    });
+
     it("navigates in-app on a plain left click instead of following the href", () => {
       const { navigate, wasLastClickPreventedByItem } = renderNavItem();
 

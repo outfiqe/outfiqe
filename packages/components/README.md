@@ -24,7 +24,7 @@ and without the flag they were bundled into every page that showed the notificat
   `useSidebarCollapse.ts`). The
   `SidebarNavigationAdapter` an app passes carries `pathname` + `isActive` and either lets the
   widget render a plain `<a>` that calls `navigate(href)` on click, or supplies a `LinkComponent`
-  the widget renders instead (see rationale below). Every nav row's `<li>` carries
+  the widget renders instead (see rationale below). An app served under a base path (admin at `/admin`) passes `toLinkHref`, so a row opened in a new tab has the full address. Every nav row's `<li>` carries
   `data-sidebar-item-id` set to the item's `id`, so other UI can point at a specific row without
   depending on its label or href — used by the guided tours in both `apps/web`'s and
   `apps/admin`'s own `features/product-tour`. An item can carry an optional `badge` (a short

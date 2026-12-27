@@ -11,7 +11,17 @@ const ActiveHrefs = ({ hrefs }: { hrefs: string[] }) => {
 
 const SIDEBAR_HREFS = ["/brand", "/brand/products", "/brand/orders"];
 
+const LinkAddress = ({ href }: { href: string }) => (
+  <p>{useTanStackSidebarNavigation().toLinkHref?.(href)}</p>
+);
+
 describe("useTanStackSidebarNavigation", () => {
+  it("puts the app's base path in link addresses so they open in a new tab", async () => {
+    renderWithRouter(<LinkAddress href="/brand/returns" />, { path: "/brand", basepath: "/admin" });
+
+    expect(await screen.findByText("/admin/brand/returns")).toBeInTheDocument();
+  });
+
   it.each([
     ["/brand", "/brand"],
     ["/brand/products", "/brand/products"],

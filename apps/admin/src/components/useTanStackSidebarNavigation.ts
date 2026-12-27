@@ -1,5 +1,5 @@
 import type { SidebarNavigationAdapter } from "@outfiqe/components";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { resolveSidebarPathname } from "@/features/crm/upgrade/utils/crmFeature.utils";
@@ -17,13 +17,15 @@ export const useTanStackSidebarNavigation = (): SidebarNavigationAdapter => {
       resolveSidebarPathname(locationPathname, "feature" in search ? search.feature : undefined),
   });
   const navigate = useNavigate();
+  const router = useRouter();
 
   return useMemo(
     () => ({
       pathname,
       navigate: (href: string) => navigate({ href }),
+      toLinkHref: (href: string) => router.buildLocation({ to: href }).publicHref,
       isActive: isHrefActive,
     }),
-    [pathname, navigate],
+    [pathname, navigate, router],
   );
 };

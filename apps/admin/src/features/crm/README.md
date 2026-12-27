@@ -256,7 +256,7 @@ Brand tools are free; the CRM is a paid add-on. A brand workspace member (platfo
 sees one grouped sidebar section that mixes both (`components/brandWorkspaceNavSection.ts`):
 Overview and Orders, then Catalogue, Fulfilment, Creators, Finance, Team, Customers and Sales. The
 order is the same whether or not the CRM is paid for. With `advancedFeaturesEnabled` false the owner
-sees paid pages locked (a "CRM" badge on a fully locked group, or on the locked item in a mixed
+sees paid pages locked (a "Pro" badge on a fully locked group, or on the locked item in a mixed
 group) and staff do not see them at all. Roles, Audit and Billing stay free. The CRM's own `/crm`
 page is listed as "CRM overview" at the top of Sales, only while the CRM is active.
 

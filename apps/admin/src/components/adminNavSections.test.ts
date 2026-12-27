@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AdminUser } from "@/features/auth/api/authSchemas";
+import { OUTFIT_OFFERS_FEATURE_FLAG } from "@/features/brand-outfit-offers/constants/outfitOffersFeature.constants";
 import type { Organization } from "@/features/crm/api/crmSchemas";
 
 import { buildAdminNavSections } from "./adminNavSections";
@@ -32,14 +33,24 @@ const platformStaff: AdminUser = {
   crmHomeSubdomain: null,
 };
 
-const workspaceLabels = (crmOrganization: Organization): string[] | undefined =>
-  buildAdminNavSections(null, crmOrganization)
+const workspaceLabels = (
+  crmOrganization: Organization,
+  enabledFeatureKeys: readonly string[] = [OUTFIT_OFFERS_FEATURE_FLAG],
+): string[] | undefined =>
+  buildAdminNavSections(null, crmOrganization, enabledFeatureKeys)
     .find(({ id }) => id === "workspace")
     ?.items.flatMap(({ label, items }) => (items ? items.map((child) => child.label) : [label]));
 
 describe("buildAdminNavSections", () => {
   it("shows no sections for a viewer with no platform access and no CRM organization", () => {
-    expect(buildAdminNavSections(null, undefined)).toEqual([]);
+    expect(buildAdminNavSections(null, undefined, [])).toEqual([]);
+  });
+
+  it("hides outfit offers from a brand workspace while the feature is switched off", () => {
+    const crmOrganization = organization({ viewerIsSuperAdmin: true });
+
+    expect(workspaceLabels(crmOrganization, [])).not.toContain("Outfit offers");
+    expect(workspaceLabels(crmOrganization)).toContain("Outfit offers");
   });
 
   it("adds a Workspace section with only the pages the member's role allows", () => {
@@ -134,11 +145,13 @@ describe("buildAdminNavSections", () => {
 
 describe("sections outside a brand workspace member's view", () => {
   const sectionsFor = (user: AdminUser | null, crmOrganization: Organization) =>
-    buildAdminNavSections(user, crmOrganization).map(({ id, items }) => ({
-      id,
-      labels: items.map(({ label }) => label),
-      isFlat: items.every((item) => !item.items),
-    }));
+    buildAdminNavSections(user, crmOrganization, [OUTFIT_OFFERS_FEATURE_FLAG]).map(
+      ({ id, items }) => ({
+        id,
+        labels: items.map(({ label }) => label),
+        isFlat: items.every((item) => !item.items),
+      }),
+    );
 
   it("keeps the CRM, Brand and Platform sections for platform staff in a brand workspace", () => {
     const [crm, brand, platform] = sectionsFor(

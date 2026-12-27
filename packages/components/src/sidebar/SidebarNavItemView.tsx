@@ -5,7 +5,9 @@ import { cx } from "./cx";
 import { isNavItemActive } from "./isNavItemActive";
 import { LockIcon } from "./LockIcon";
 import {
+  navBadgeActiveClass,
   navBadgeClass,
+  navBadgeRestingClass,
   navLinkActiveClass,
   navLinkAncestorActiveClass,
   navLinkBaseClass,
@@ -69,17 +71,24 @@ export const SidebarNavItemView = ({
     <>
       {Icon && <Icon className="size-[18px] shrink-0" />}
       <span className={cx("truncate", collapsed && "sr-only")}>{label}</span>
-      {badge && !collapsed && <span className={navBadgeClass}>{badge}</span>}
+      {badge && !collapsed && (
+        <span
+          className={cx(navBadgeClass, isCurrentPage ? navBadgeActiveClass : navBadgeRestingClass)}
+        >
+          {badge}
+        </span>
+      )}
       {showsLockIcon && <LockIcon className={badge ? undefined : "ml-auto"} />}
       {isLocked && <span className="sr-only">, locked</span>}
     </>
   );
 
-  const { LinkComponent } = navigation;
+  const { LinkComponent, toLinkHref } = navigation;
+  const linkHref = toLinkHref ? toLinkHref(href) : href;
 
   const link = LinkComponent ? (
     <LinkComponent
-      href={href}
+      href={linkHref}
       isActive={isCurrentPage}
       isAncestorActive={descendantActive}
       collapsed={collapsed}
@@ -95,7 +104,7 @@ export const SidebarNavItemView = ({
     </LinkComponent>
   ) : (
     <a
-      href={href}
+      href={linkHref}
       onClick={handleLinkClick}
       aria-current={isCurrentPage ? "page" : undefined}
       title={collapsed ? collapsedTitle : undefined}

@@ -6,18 +6,21 @@ import { buildBrandWorkspaceSection } from "@/components/brandWorkspaceNavSectio
 
 import { CRM_DASHBOARD_TOUR_STEPS } from "../constants/crmDashboardTour";
 
-const activeOwnerSection = buildBrandWorkspaceSection({
-  id: "org-1",
-  name: "Meridian",
-  plan: "GROWTH",
-  trialEndsAt: null,
-  linkedBrandId: "brand-1",
-  superAdminMembershipId: "member-1",
-  viewerIsSuperAdmin: true,
-  viewerPermissionKeys: [],
-  pendingOwnershipTransfer: null,
-  advancedFeaturesEnabled: true,
-});
+const activeOwnerSection = buildBrandWorkspaceSection(
+  {
+    id: "org-1",
+    name: "Meridian",
+    plan: "GROWTH",
+    trialEndsAt: null,
+    linkedBrandId: "brand-1",
+    superAdminMembershipId: "member-1",
+    viewerIsSuperAdmin: true,
+    viewerPermissionKeys: [],
+    pendingOwnershipTransfer: null,
+    advancedFeaturesEnabled: true,
+  },
+  [],
+);
 
 const SECTIONS: SidebarNavSection[] = activeOwnerSection ? [activeOwnerSection] : [];
 

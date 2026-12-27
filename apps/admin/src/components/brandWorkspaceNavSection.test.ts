@@ -1,6 +1,7 @@
 import type { SidebarNavItem } from "@outfiqe/components";
 import { describe, expect, it } from "vitest";
 
+import { OUTFIT_OFFERS_FEATURE_FLAG } from "@/features/brand-outfit-offers/constants/outfitOffersFeature.constants";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
 import type { Organization } from "@/features/crm/api/crmSchemas";
 
@@ -34,7 +35,7 @@ const EVERY_PERMISSION_KEY = [...BRAND_SUB_ITEMS, ...CRM_SUB_ITEMS].flatMap(
 );
 
 const itemsOf = (crmOrganization: Organization): readonly SidebarNavItem[] =>
-  buildBrandWorkspaceSection(crmOrganization)?.items ?? [];
+  buildBrandWorkspaceSection(crmOrganization, [OUTFIT_OFFERS_FEATURE_FLAG])?.items ?? [];
 
 const outline = (items: readonly SidebarNavItem[]) =>
   items.map(({ label, items: children }) =>
@@ -89,7 +90,7 @@ describe("buildBrandWorkspaceSection", () => {
     for (const label of ["Customers", "Sales"]) {
       const group = itemsOf(owner(false)).find((item) => item.label === label);
 
-      expect(group).toMatchObject({ badge: "CRM", isLocked: true });
+      expect(group).toMatchObject({ badge: "Pro", isLocked: true });
       expect(group?.items?.every(({ isLocked, badge }) => isLocked && !badge)).toBe(true);
     }
   });
@@ -100,7 +101,7 @@ describe("buildBrandWorkspaceSection", () => {
     expect(creators?.badge).toBeUndefined();
     expect(creators?.isLocked).toBeUndefined();
     expect(findItem(itemsOf(owner(false)), "Partners")).toMatchObject({
-      badge: "CRM",
+      badge: "Pro",
       isLocked: true,
       href: "/crm/partners",
     });
@@ -158,7 +159,7 @@ describe("buildBrandWorkspaceSection", () => {
   });
 
   it("returns no section when the role allows nothing", () => {
-    expect(buildBrandWorkspaceSection(organization())).toBeNull();
+    expect(buildBrandWorkspaceSection(organization(), [])).toBeNull();
   });
 
   it("names the group that holds a page", () => {

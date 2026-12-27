@@ -125,7 +125,7 @@ describe("AppShell navigation", () => {
       within(menu).getByRole("combobox", { name: "Search admin modules" }),
     ).toBeInTheDocument();
     expect(within(menu).getByRole("link", { name: /^Team/ })).toBeInTheDocument();
-    expect(within(menu).getByRole("link", { name: /Customers.*CRM.*locked/ })).toHaveAttribute(
+    expect(within(menu).getByRole("link", { name: /Customers.*Pro.*locked/ })).toHaveAttribute(
       "href",
       "/crm/customers",
     );
@@ -151,7 +151,7 @@ describe("AppShell navigation", () => {
     expect(within(menu).getByRole("link", { name: "Orders" })).toBeInTheDocument();
     expect(within(menu).queryByRole("link", { name: "Products" })).not.toBeInTheDocument();
     expect(within(menu).queryByRole("link", { name: "Staff" })).not.toBeInTheDocument();
-    expect(within(menu).queryByRole("link", { name: /CRM/ })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("link", { name: /locked/ })).not.toBeInTheDocument();
   });
 
   it("opens the group of the feature the upgrade page is explaining", async () => {

@@ -196,6 +196,11 @@ export const isBrandWorkspaceMember = (
 ): boolean =>
   !hasPlatformAccess && crmOrganization !== undefined && crmOrganization.linkedBrandId !== null;
 
+export const isFeatureOnForItem = (
+  { featureFlag }: { featureFlag?: string },
+  enabledFeatureKeys: readonly string[],
+): boolean => featureFlag === undefined || enabledFeatureKeys.includes(featureFlag);
+
 const CRM_ITEM_HIDDEN = false;
 const CRM_ITEM_VISIBLE = true;
 

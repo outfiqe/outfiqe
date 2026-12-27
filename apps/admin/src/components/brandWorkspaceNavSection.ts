@@ -7,6 +7,7 @@ import { findCrmFeatureForPath } from "@/features/crm/upgrade/utils/crmFeature.u
 import {
   isBrandCrmLocked,
   isCrmSubItemVisible,
+  isFeatureOnForItem,
   shouldShowCrmSectionToMember,
 } from "./AdminSidebar.utils";
 import { BRAND_SUB_ITEMS, CRM_SUB_ITEMS, toNavItem } from "./adminSidebarNavItems";
@@ -15,7 +16,7 @@ export const BRAND_WORKSPACE_SECTION_ID = "workspace";
 const BRAND_WORKSPACE_SECTION_LABEL = "Workspace";
 const CRM_OVERVIEW_ITEM_ID = "crm-overview";
 const CRM_OVERVIEW_WORKSPACE_LABEL = "CRM overview";
-const CRM_LOCK_BADGE = "CRM";
+const PAID_FEATURE_BADGE = "Pro";
 const SINGLE_ITEM = 1;
 
 export const BRAND_WORKSPACE_UNGROUPED_ITEM_IDS: readonly string[] = [
@@ -79,10 +80,15 @@ export const findBrandWorkspaceGroupNodeId = (itemId: string): string | undefine
 
 type WorkspaceEntry = { navItem: SidebarNavItem; isLocked: boolean };
 
-const listVisibleBrandEntries = (crmOrganization: Organization): WorkspaceEntry[] =>
-  BRAND_SUB_ITEMS.filter((brandItem) => isCrmSubItemVisible(brandItem, crmOrganization)).map(
-    (brandItem) => ({ navItem: toNavItem(brandItem), isLocked: false }),
-  );
+const listVisibleBrandEntries = (
+  crmOrganization: Organization,
+  enabledFeatureKeys: readonly string[],
+): WorkspaceEntry[] =>
+  BRAND_SUB_ITEMS.filter(
+    (brandItem) =>
+      isFeatureOnForItem(brandItem, enabledFeatureKeys) &&
+      isCrmSubItemVisible(brandItem, crmOrganization),
+  ).map((brandItem) => ({ navItem: toNavItem(brandItem), isLocked: false }));
 
 const listVisibleCrmEntries = (crmOrganization: Organization): WorkspaceEntry[] => {
   const isLocked = isBrandCrmLocked(crmOrganization, false);
@@ -106,7 +112,7 @@ const listVisibleCrmEntries = (crmOrganization: Organization): WorkspaceEntry[] 
 };
 
 const toStandaloneNavItem = ({ navItem, isLocked }: WorkspaceEntry): SidebarNavItem =>
-  isLocked ? { ...navItem, isLocked, badge: CRM_LOCK_BADGE } : navItem;
+  isLocked ? { ...navItem, isLocked, badge: PAID_FEATURE_BADGE } : navItem;
 
 const toGroupNodes = (
   { key, label, icon }: BrandWorkspaceGroup,
@@ -123,7 +129,7 @@ const toGroupNodes = (
       label,
       icon,
       href: firstEntry.navItem.href,
-      ...(isWholeGroupLocked && { isLocked: true, badge: CRM_LOCK_BADGE }),
+      ...(isWholeGroupLocked && { isLocked: true, badge: PAID_FEATURE_BADGE }),
       items: isWholeGroupLocked
         ? entries.map(({ navItem, isLocked }) => ({ ...navItem, isLocked }))
         : entries.map(toStandaloneNavItem),
@@ -133,11 +139,13 @@ const toGroupNodes = (
 
 export const buildBrandWorkspaceSection = (
   crmOrganization: Organization,
+  enabledFeatureKeys: readonly string[],
 ): SidebarNavSection | null => {
   const entriesById = new Map(
-    [...listVisibleBrandEntries(crmOrganization), ...listVisibleCrmEntries(crmOrganization)].map(
-      (entry) => [entry.navItem.id, entry],
-    ),
+    [
+      ...listVisibleBrandEntries(crmOrganization, enabledFeatureKeys),
+      ...listVisibleCrmEntries(crmOrganization),
+    ].map((entry) => [entry.navItem.id, entry]),
   );
   const pickEntries = (itemIds: readonly string[]): WorkspaceEntry[] =>
     itemIds.flatMap((itemId) => entriesById.get(itemId) ?? []);

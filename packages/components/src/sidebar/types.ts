@@ -38,6 +38,7 @@ export type SidebarLinkComponent = ComponentType<SidebarLinkRenderProps>;
 export type SidebarNavigationAdapter = {
   readonly pathname: string;
   readonly navigate: (href: string) => void;
+  readonly toLinkHref?: (href: string) => string;
   readonly isActive?: (href: string, pathname: string) => boolean;
   readonly LinkComponent?: SidebarLinkComponent;
 };

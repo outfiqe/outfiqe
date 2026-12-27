@@ -71,7 +71,9 @@ import {
   Zap,
 } from "lucide-react";
 
+import { OUTFIT_OFFERS_FEATURE_FLAG } from "@/features/brand-outfit-offers/constants/outfitOffersFeature.constants";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
+import type { FeatureFlagKey } from "@/lib/useFeatureFlags";
 
 import { type PlatformNavGroupKey, type PlatformNavItem } from "./AdminSidebar.utils";
 
@@ -79,6 +81,7 @@ export type CrmSubItem = SidebarNavItem & {
   permissionKey: string | null;
   requiresLinkedBrand?: boolean;
   requiresWorkspaceOwner?: boolean;
+  featureFlag?: FeatureFlagKey;
 };
 
 export const CRM_SUB_ITEMS: CrmSubItem[] = [
@@ -232,6 +235,7 @@ export const BRAND_SUB_ITEMS: CrmSubItem[] = [
     icon: Handshake,
     permissionKey: BRAND_PERMISSION.OUTFIT_OFFERS_MANAGE,
     requiresLinkedBrand: true,
+    featureFlag: OUTFIT_OFFERS_FEATURE_FLAG,
   },
   {
     id: "brand-earnings",
@@ -264,6 +268,7 @@ export const toNavItem = ({
   permissionKey: _permissionKey,
   requiresLinkedBrand: _requiresLinkedBrand,
   requiresWorkspaceOwner: _requiresWorkspaceOwner,
+  featureFlag: _featureFlag,
   ...item
 }: CrmSubItem): SidebarNavItem => item;
 
