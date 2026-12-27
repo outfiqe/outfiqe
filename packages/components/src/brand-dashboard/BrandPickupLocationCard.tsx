@@ -1,6 +1,7 @@
 import { Badge, Button, cn } from "@outfiqe/design-system";
 
-import { BRAND_CARD_CLASS_NAME, PICKUP_COVERAGE_MESSAGE } from "./brandDashboard.constants";
+import { RECORD_CARD_CLASS_NAME } from "../record-list/recordList.constants";
+import { PICKUP_COVERAGE_MESSAGE } from "./brandDashboard.constants";
 import type { BrandPickupLocationCardLocation } from "./brandDashboard.types";
 import { buildMapPinHref } from "./brandDashboard.utils";
 
@@ -35,7 +36,7 @@ export const BrandPickupLocationCard = ({
   const mapPinHref = buildMapPinHref(pickupLocation);
 
   return (
-    <div className={cn(BRAND_CARD_CLASS_NAME, "break-words p-4")}>
+    <div className={cn(RECORD_CARD_CLASS_NAME, "break-words p-4")}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold text-foreground">{label}</h2>
         {isDefault && (

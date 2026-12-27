@@ -3,8 +3,10 @@ import { formatDateTime } from "@outfiqe/utils";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
 
 import {
-  BRAND_CARD_CLASS_NAME,
-  BRAND_FOCUS_CLASS_NAME,
+  RECORD_CARD_CLASS_NAME,
+  RECORD_FOCUS_CLASS_NAME,
+} from "../record-list/recordList.constants";
+import {
   DESTRUCTIVE_OUTLINE_CLASS_NAME,
   TAG_APPROVAL_SOURCE_LABEL,
 } from "./brandDashboard.constants";
@@ -46,12 +48,12 @@ export const BrandTagReviewCard = ({
   } = tagReview;
 
   return (
-    <div className={cn(BRAND_CARD_CLASS_NAME, "flex gap-3 p-3 sm:gap-4 sm:p-4")}>
+    <div className={cn(RECORD_CARD_CLASS_NAME, "flex gap-3 p-3 sm:gap-4 sm:p-4")}>
       <LinkComponent
         href={lookHref}
         className={cn(
           "relative size-20 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-muted sm:size-24",
-          BRAND_FOCUS_CLASS_NAME,
+          RECORD_FOCUS_CLASS_NAME,
         )}
       >
         <ImageComponent

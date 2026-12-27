@@ -1,6 +1,6 @@
 "use client";
 
-import { describeShipmentStatus } from "@outfiqe/components";
+import { describeShipmentStatus, PAYMENT_STATUS_DESCRIPTION } from "@outfiqe/components";
 import { Badge, Button, FormBanner, Skeleton, toast } from "@outfiqe/design-system";
 import { formatDate, formatOrderReference } from "@outfiqe/utils";
 import { Shirt } from "lucide-react";
@@ -25,7 +25,6 @@ import {
   isDeliveredByOutfiqe,
   nextShipmentStatus,
   ORDER_SUMMARY_LABEL,
-  PAYMENT_STATUS_LABEL,
   unitsStillToSend,
 } from "../utils/shipmentStatus";
 import { MarkShipmentShippedModal } from "./MarkShipmentShippedModal";
@@ -247,7 +246,7 @@ export const BrandShipmentDetail = ({ groupId }: BrandShipmentDetailProps) => {
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Placed {formatDate(shipment.orderCreatedAt)} ·{" "}
-                  {PAYMENT_STATUS_LABEL[shipment.orderPaymentStatus]} ·{" "}
+                  {PAYMENT_STATUS_DESCRIPTION[shipment.orderPaymentStatus].label} ·{" "}
                   {ORDER_SUMMARY_LABEL[shipment.orderFulfilmentSummary]}
                 </p>
               </div>

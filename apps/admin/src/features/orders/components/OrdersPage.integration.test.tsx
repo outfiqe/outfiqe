@@ -90,7 +90,7 @@ describe("OrdersPage", () => {
     const user = userEvent.setup();
     const { router } = renderWithRouter(<OrdersPage />, { path: "/orders" });
 
-    await user.click(await screen.findByRole("button", { name: "Placed" }));
+    await user.click(await screen.findByRole("button", { name: "To pack" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ status: "PLACED" }));
     await waitFor(() => expect(requestedStatuses).toContain("PLACED"));
@@ -124,7 +124,7 @@ describe("OrdersPage", () => {
     const user = userEvent.setup();
     renderWithRouter(<OrdersPage />, { path: "/orders", initialEntry: "/orders?status=PLACED" });
 
-    await user.type(await screen.findByRole("searchbox", { name: "Search orders" }), " #28a55bf3 ");
+    await user.type(await screen.findByRole("textbox", { name: "Search orders" }), " #28a55bf3 ");
 
     await waitFor(() => expect(requestedSearches).toContain("PLACED|#28a55bf3"));
     expect(requestedSearches.filter((entry) => entry?.includes("#28a55bf3"))).toHaveLength(1);
@@ -145,8 +145,34 @@ describe("OrdersPage", () => {
     const user = userEvent.setup();
     renderWithRouter(<OrdersPage />, { path: "/orders" });
 
-    await user.type(await screen.findByRole("searchbox", { name: "Search orders" }), "#00000000");
+    await user.type(await screen.findByRole("textbox", { name: "Search orders" }), "#00000000");
 
     expect(await screen.findByText('No orders match "#00000000".')).toBeInTheDocument();
+  });
+
+  it("keeps the search in the URL so it is still there after opening an order", async () => {
+    stubOrders();
+    const user = userEvent.setup();
+    const { router } = renderWithRouter(<OrdersPage />, {
+      path: "/orders",
+      initialEntry: "/orders?q=asha",
+    });
+
+    const searchBox = await screen.findByRole("textbox", { name: "Search orders" });
+    expect(searchBox).toHaveValue("asha");
+
+    await user.clear(searchBox);
+    await user.type(searchBox, "bina");
+    await waitFor(() => expect(router.state.location.search).toEqual({ q: "bina" }));
+  });
+
+  it("links each order to its detail page", async () => {
+    stubOrders();
+    renderWithRouter(<OrdersPage />, { path: "/orders" });
+
+    expect(await screen.findByRole("link", { name: /Asha Rai/ })).toHaveAttribute(
+      "href",
+      `/orders/${buildOrder().id}`,
+    );
   });
 });

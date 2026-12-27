@@ -1,8 +1,8 @@
 import { Badge } from "@outfiqe/design-system";
 
+import { StatusBadge } from "../record-list/StatusBadge";
 import { PRODUCT_STATUS_DESCRIPTION } from "./brandDashboard.constants";
 import type { BrandProductCardProduct } from "./brandDashboard.types";
-import { StatusBadge } from "./StatusBadge";
 
 type BrandProductBadgesProps = {
   product: Pick<BrandProductCardProduct, "status" | "isSoldOut" | "lowStock">;

@@ -1,3 +1,8 @@
+import {
+  PAYMENT_STATUS_DESCRIPTION,
+  SHIPMENT_STATUS_DESCRIPTION,
+  StatusBadge,
+} from "@outfiqe/components";
 import { Badge, Button, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { formatDateTime } from "@outfiqe/utils";
@@ -19,7 +24,6 @@ import type {
 import { useOrder } from "../hooks/useOrder";
 import { OrderRefundsCard } from "../refunds/components/OrderRefundsCard";
 import { RefundItemsModal } from "../refunds/components/RefundItemsModal";
-import { FULFILMENT_STATUS_TONE, PAYMENT_STATUS_TONE } from "../utils/orderStatusTone";
 import { OrderDetailSkeleton } from "./OrderDetailSkeleton";
 
 const NEXT_FULFILMENT_STATUS: Partial<Record<FulfilmentStatusValue, FulfilmentStatusValue>> = {
@@ -124,12 +128,8 @@ export const OrderDetailPage = ({ orderId }: OrderDetailPageProps) => {
               Needs manual refund
             </Badge>
           )}
-          <Badge tone={PAYMENT_STATUS_TONE[paymentStatus]} showDot={false}>
-            {paymentStatus}
-          </Badge>
-          <Badge tone={FULFILMENT_STATUS_TONE[fulfilmentStatus]} showDot={false}>
-            {fulfilmentStatus}
-          </Badge>
+          <StatusBadge {...PAYMENT_STATUS_DESCRIPTION[paymentStatus]} />
+          <StatusBadge {...SHIPMENT_STATUS_DESCRIPTION[fulfilmentStatus]} />
         </div>
       </div>
 

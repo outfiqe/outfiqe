@@ -1,12 +1,9 @@
 import type { FitRange } from "@outfiqe/utils";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 
-export type BrandLinkProps = {
-  href: string;
-  className?: string;
-  children: ReactNode;
-  "aria-label"?: string;
-};
+import type { RecordLinkProps } from "../record-list/recordList.types";
+
+export type BrandLinkProps = RecordLinkProps;
 
 export type BrandImageProps = {
   src: string;
@@ -18,10 +15,6 @@ export type BrandPlatformComponents = {
   LinkComponent: ComponentType<BrandLinkProps>;
   ImageComponent: ComponentType<BrandImageProps>;
 };
-
-export type BadgeTone = "neutral" | "positive" | "negative";
-
-export type StatusDescription = { label: string; tone: BadgeTone };
 
 export type BrandProductStatus = "PENDING" | "APPROVED" | "REJECTED";
 

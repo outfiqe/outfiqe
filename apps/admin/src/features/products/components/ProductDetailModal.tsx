@@ -1,14 +1,13 @@
-import { SizeChartTable, StretchBadge } from "@outfiqe/components";
-import { Badge, Button, Modal } from "@outfiqe/design-system";
+import {
+  PRODUCT_STATUS_DESCRIPTION,
+  SizeChartTable,
+  StatusBadge,
+  StretchBadge,
+} from "@outfiqe/components";
+import { Button, Modal } from "@outfiqe/design-system";
 import { formatDate, THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
 
-import type { Product, ProductStatusValue } from "../api/productsSchemas";
-
-const STATUS_TONE: Record<ProductStatusValue, "neutral" | "positive" | "negative"> = {
-  PENDING: "neutral",
-  APPROVED: "positive",
-  REJECTED: "negative",
-};
+import type { Product } from "../api/productsSchemas";
 
 type ProductDetailModalProps = {
   product: Product;
@@ -67,14 +66,8 @@ export const ProductDetailModal = ({
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-lg font-bold text-foreground">{name}</h2>
-            <Badge tone={STATUS_TONE[status]} showDot={false}>
-              {status}
-            </Badge>
-            {lowStock && (
-              <Badge tone="negative" showDot={false}>
-                Low stock
-              </Badge>
-            )}
+            <StatusBadge {...PRODUCT_STATUS_DESCRIPTION[status]} />
+            {lowStock && <StatusBadge label="Low stock" tone="negative" />}
           </div>
 
           <p className="mt-1 text-sm text-muted-foreground">{brand.name}</p>

@@ -133,7 +133,7 @@ describe("ProductsPage", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Nothing here right now.")).toBeInTheDocument();
+    expect(await screen.findByText("No products waiting for review.")).toBeInTheDocument();
   });
 
   it("reads the status filter from the URL on load", async () => {
@@ -167,7 +167,7 @@ describe("ProductsPage", () => {
 
     const { router } = renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Rejected" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Not approved" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ status: "REJECTED" }));
     await waitFor(() => expect(requestedStatuses).toContain("REJECTED"));

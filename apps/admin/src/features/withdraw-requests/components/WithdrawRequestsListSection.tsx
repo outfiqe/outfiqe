@@ -1,9 +1,17 @@
-import { Badge, Button, ConfirmModal, toast } from "@outfiqe/design-system";
+import {
+  formatRupees,
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+  WITHDRAW_REQUEST_STATUS_DESCRIPTION,
+} from "@outfiqe/components";
+import { Button, ConfirmModal, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { formatDate } from "@outfiqe/utils";
 import { useState } from "react";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { TextPromptModal } from "@/components/TextPromptModal";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { bankAccountsAdminApi } from "@/features/bank-accounts/api/bankAccountsApi";
@@ -11,7 +19,6 @@ import type { RevealedBankAccount } from "@/features/bank-accounts/api/bankAccou
 import { ApiClientError } from "@/lib/apiClient";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { withdrawRequestsApi } from "../api/withdrawRequestsApi";
@@ -27,13 +34,11 @@ const TABS: WithdrawRequestStatusValue[] = [
 ];
 const WITHDRAW_REQUESTS_STATUS_FILTER = oneOfFilter<WithdrawRequestStatusValue>(TABS, "PENDING");
 
-const STATUS_TONE: Record<WithdrawRequestStatusValue, "neutral" | "positive" | "negative"> = {
-  PENDING: "neutral",
-  UNDER_REVIEW: "neutral",
-  APPROVED: "positive",
-  PAID: "positive",
-  REJECTED: "negative",
-};
+const STATUS_FILTER_OPTIONS = TABS.map((status) => ({
+  value: status,
+  label: WITHDRAW_REQUEST_STATUS_DESCRIPTION[status].label,
+}));
+const WITHDRAW_REQUEST_NOUN = { singular: "request", plural: "requests" };
 
 const OWNER_TYPE_LABEL: Record<string, string> = {
   CREATOR: "Person",
@@ -56,6 +61,7 @@ export const WithdrawRequestsListSection = () => {
     data: requestsQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -117,96 +123,79 @@ export const WithdrawRequestsListSection = () => {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((status) => (
-          <button
-            key={status}
-            onClick={() => setTab(status)}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-              tab === status
-                ? "bg-foreground text-background"
-                : "border border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {status.replace("_", " ")}
-          </button>
-        ))}
-      </div>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by status"
+          options={STATUS_FILTER_OPTIONS}
+          value={tab}
+          onChange={setTab}
+        />
+      </RecordToolbar>
 
-      <div className="mt-4 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <CardRowSkeleton
-              key={index}
-              textLineCount={1}
-              actions={[
-                { label: "Approve", size: "sm", variant: "default" },
-                { label: "Reject", size: "sm" },
-              ]}
-            />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load requests.</p>}
-        {!isLoading && !error && requests.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing here right now.</p>
-        )}
-
-        {requests.map((request) => {
-          const {
-            id,
-            ownerType,
-            ownerName,
-            source,
-            bankAccountId,
-            bankAccountLast4,
-            qrCodeImageUrl,
-            amount,
-            status,
-            rejectionReason,
-            referenceNote,
-            requiresSecondSignOff,
-            firstApprovedById,
-            createdAt,
-          } = request;
+      <RecordList
+        label="Withdraw requests"
+        noun={WITHDRAW_REQUEST_NOUN}
+        records={requests}
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load requests." : null}
+        onRetry={() => void refetch()}
+        emptyMessage="Nothing here right now."
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        renderRecord={({
+          id,
+          ownerType,
+          ownerName,
+          source,
+          bankAccountId,
+          bankAccountLast4,
+          qrCodeImageUrl,
+          amount,
+          status,
+          rejectionReason,
+          referenceNote,
+          requiresSecondSignOff,
+          firstApprovedById,
+          createdAt,
+        }) => {
           const revealed = revealedById[bankAccountId];
 
           return (
-            <div key={id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-display text-base font-bold text-foreground">
-                      {OWNER_TYPE_LABEL[ownerType]}: {ownerName}
-                    </h3>
-                    <Badge tone={STATUS_TONE[status]} showDot={false}>
-                      {status.replace("_", " ")}
-                    </Badge>
-                    {source === "ACCOUNT_CLOSURE" && (
-                      <Badge tone="neutral" showDot={false}>
-                        Account closure
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Rs. {amount.toLocaleString()} · Bank account ••••{" "}
+            <RecordRow
+              title={`${OWNER_TYPE_LABEL[ownerType]}: ${ownerName}`}
+              details={
+                <>
+                  <span className="block">
+                    {formatRupees(amount)} · Bank account ••••{" "}
                     {revealed?.accountNumber ?? bankAccountLast4} · {formatDate(createdAt)}
-                  </p>
+                  </span>
                   {status === "UNDER_REVIEW" && requiresSecondSignOff && (
-                    <p className="mt-1 text-sm text-amber-700">
+                    <span className="block font-medium text-foreground">
                       {firstApprovedById
                         ? "Signed off once — needs a different admin to approve."
                         : "Above the standard limit — needs sign-off from two admins."}
-                    </p>
+                    </span>
                   )}
                   {status === "REJECTED" && rejectionReason && (
-                    <p className="mt-1 text-sm text-destructive">Reason: {rejectionReason}</p>
+                    <span className="block text-destructive">Reason: {rejectionReason}</span>
                   )}
                   {status === "PAID" && referenceNote && (
-                    <p className="mt-1 text-sm text-muted-foreground">Reference: {referenceNote}</p>
+                    <span className="block">Reference: {referenceNote}</span>
                   )}
-                </div>
-
-                {canManageWithdrawals && (
-                  <div className="flex gap-2">
+                </>
+              }
+              trailing={
+                <>
+                  <StatusBadge {...WITHDRAW_REQUEST_STATUS_DESCRIPTION[status]} />
+                  {source === "ACCOUNT_CLOSURE" && (
+                    <StatusBadge label="Account closure" tone="neutral" />
+                  )}
+                </>
+              }
+              actions={
+                canManageWithdrawals && (
+                  <>
                     <Button
                       variant="outline"
                       size="sm"
@@ -243,39 +232,29 @@ export const WithdrawRequestsListSection = () => {
                         Mark paid
                       </Button>
                     )}
-                  </div>
-                )}
-              </div>
-
-              {qrCodeImageUrl && (
-                <a
-                  href={qrCodeImageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-block"
-                >
-                  <img
-                    src={qrCodeImageUrl}
-                    alt={`${ownerName}'s bank QR code`}
-                    className="size-32 rounded-lg border border-border object-cover"
-                  />
-                </a>
-              )}
-            </div>
+                  </>
+                )
+              }
+              footer={
+                qrCodeImageUrl && (
+                  <a
+                    href={qrCodeImageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block"
+                  >
+                    <img
+                      src={qrCodeImageUrl}
+                      alt={`${ownerName}'s bank QR code`}
+                      className="size-32 rounded-lg border border-border object-cover"
+                    />
+                  </a>
+                )
+              }
+            />
           );
-        })}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+        }}
+      />
 
       <ConfirmModal
         open={crossCheckTargetId !== null}

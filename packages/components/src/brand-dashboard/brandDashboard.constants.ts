@@ -1,3 +1,4 @@
+import type { StatusDescription } from "../record-list/recordList.types";
 import type {
   BrandEarningsTotals,
   BrandPayoutStatusValue,
@@ -9,12 +10,8 @@ import type {
   BrandTagAuthorFilter,
   BrandTagRejectionReason,
   BrandTagStatusTab,
-  StatusDescription,
 } from "./brandDashboard.types";
 
-export const BRAND_CARD_CLASS_NAME = "rounded-2xl border border-border";
-export const BRAND_FOCUS_CLASS_NAME =
-  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 export const BRAND_PRODUCT_GRID_CLASS_NAME = "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4";
 export const DESTRUCTIVE_OUTLINE_CLASS_NAME =
   "border-destructive/40 text-destructive hover:bg-destructive hover:text-white";

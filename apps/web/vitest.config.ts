@@ -294,7 +294,6 @@ export default defineConfig({
         "src/features/muse-application/**/*.{ts,tsx}",
         "src/features/delivery-zones/utils/formatDeliveryWindow.ts",
         "src/features/withdraw/components/WithdrawRequestForm.tsx",
-        "src/features/withdraw/components/WithdrawRequestStatusBadge.tsx",
         "src/features/withdraw/utils/preselectedBankAccountId.ts",
         "src/features/withdraw/components/WithdrawSectionSkeleton.tsx",
         "src/features/withdraw/components/WithdrawPolicyPanel.tsx",

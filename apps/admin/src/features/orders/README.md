@@ -28,7 +28,7 @@ couldn't go back automatically, and review items a brand says it can't supply.
   `cancel(id, reason)`, `markReturned(id, reason)`, each parsing the response through a Zod schema.
 - `api/ordersSchemas.ts` — Zod mirrors: `adminOrderSchema` (full), `adminOrderSummarySchema` (list row) and
   `orderReturnOutcomeSchema` (what a return voided and whether anything was already paid out).
-- `utils/orderStatusTone.ts` — payment/fulfilment status → `Badge` tone maps.
+- Payment and order status wording and colours come from `@outfiqe/components`, so an order reads the same here and on the brand pages.
 
 ### `refunds/` topic
 

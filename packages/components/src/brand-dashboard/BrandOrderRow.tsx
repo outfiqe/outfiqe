@@ -1,9 +1,9 @@
 import { formatDate, formatOrderReference } from "@outfiqe/utils";
 
+import { StatusBadge } from "../record-list/StatusBadge";
 import type { BrandOrderRowShipment, BrandPlatformComponents } from "./brandDashboard.types";
 import { describeItemCount, describeShipmentStatus } from "./brandDashboard.utils";
 import { BrandListRow } from "./BrandListRow";
-import { StatusBadge } from "./StatusBadge";
 
 const FIRST_ITEM = 1;
 const NO_OTHER_ITEMS = 0;

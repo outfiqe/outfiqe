@@ -1,7 +1,7 @@
 import { cn } from "@outfiqe/design-system";
 import type { ReactNode } from "react";
 
-import { BRAND_FOCUS_CLASS_NAME } from "./brandDashboard.constants";
+import { RECORD_FOCUS_CLASS_NAME } from "../record-list/recordList.constants";
 import type { BrandPlatformComponents } from "./brandDashboard.types";
 
 const ROW_IMAGE_SIZES = "40px";
@@ -60,7 +60,7 @@ export const OverviewListRow = ({
       href={href}
       className={cn(
         ROW_CLASS_NAME,
-        BRAND_FOCUS_CLASS_NAME,
+        RECORD_FOCUS_CLASS_NAME,
         "cursor-pointer transition-colors hover:bg-muted/60",
       )}
     >

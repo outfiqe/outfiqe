@@ -1,7 +1,7 @@
+import { StatusBadge, WITHDRAW_REQUEST_STATUS_DESCRIPTION } from "@outfiqe/components";
 import { formatDate } from "@outfiqe/utils";
 
 import { RequestStatus, type WithdrawRequest } from "../api/withdrawSchemas";
-import { WithdrawRequestStatusBadge } from "./WithdrawRequestStatusBadge";
 
 type WithdrawRequestRowProps = {
   request: WithdrawRequest;
@@ -19,7 +19,7 @@ export const WithdrawRequestRow = ({ request }: WithdrawRequestRowProps) => {
           </p>
           <p className="mt-1 text-xs text-muted-foreground">Requested {formatDate(createdAt)}</p>
         </div>
-        <WithdrawRequestStatusBadge status={status} />
+        <StatusBadge {...WITHDRAW_REQUEST_STATUS_DESCRIPTION[status]} />
       </div>
 
       {status === RequestStatus.UNDER_REVIEW && requiresSecondSignOff && (

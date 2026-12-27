@@ -1,4 +1,4 @@
-import type { FulfilmentStatusValue, PaymentStatusValue } from "@/features/orders";
+import type { FulfilmentStatusValue } from "@/features/orders";
 
 import type { FulfilmentModeValue } from "../../pickups/api/brandPickupSchemas";
 import type { OrderFulfilmentSummary } from "../api/brandFulfilmentSchemas";
@@ -10,15 +10,6 @@ export const ORDER_SUMMARY_LABEL: Record<OrderFulfilmentSummary, string> = {
   FULFILLED: "All parcels delivered",
   CANCELLED: "Order cancelled",
   RETURNED: "Order returned",
-};
-
-export const PAYMENT_STATUS_LABEL: Record<PaymentStatusValue, string> = {
-  INITIATED: "Payment pending",
-  PAID: "Paid",
-  DUE: "Cash on delivery",
-  FAILED: "Payment failed",
-  REFUNDED: "Refunded",
-  PARTIALLY_REFUNDED: "Partly refunded",
 };
 
 const NEXT_STATUS: Partial<Record<FulfilmentStatusValue, FulfilmentStatusValue>> = {
