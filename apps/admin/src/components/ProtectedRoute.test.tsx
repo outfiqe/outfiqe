@@ -7,11 +7,13 @@ vi.mock("@/features/auth/components/AuthContext", () => ({
   useAuth: () => useAuthMock(),
 }));
 
+import type { SignedOutReason } from "@/features/auth/components/AuthContext";
+
 import { ProtectedRoute } from "./ProtectedRoute";
 
 const authState = (
   status: "loading" | "signed-out" | "signed-in",
-  reason: "session-ended" | "user-signed-out" | "impersonation-code-invalid" = "session-ended",
+  reason: SignedOutReason = "session-ended",
 ) => ({
   state: status === "signed-out" ? { status, reason } : { status },
 });
@@ -96,6 +98,30 @@ describe("admin ProtectedRoute", () => {
 
     expect(fakeLocation.href).toMatch(/^https?:\/\/[^/]+\/login$/);
     expect(screen.getByRole("status")).toHaveTextContent("Redirecting to login…");
+    expect(screen.queryByText("Secret dashboard")).not.toBeInTheDocument();
+  });
+
+  it("explains missing workspace access instead of looping through the web login", () => {
+    const fakeLocation = {
+      href: "http://studio.outfiqe.local:3000/admin",
+      pathname: "/admin",
+      search: "",
+      hostname: "studio.outfiqe.local",
+    };
+    vi.stubGlobal("location", fakeLocation);
+    useAuthMock.mockReturnValue(authState("signed-out", "no-workspace-access"));
+
+    render(
+      <ProtectedRoute>
+        <p>Secret dashboard</p>
+      </ProtectedRoute>,
+    );
+
+    expect(fakeLocation.href).toBe("http://studio.outfiqe.local:3000/admin");
+    expect(
+      screen.getByText("Your account doesn't have access to a workspace."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Outfiqe" })).toBeInTheDocument();
     expect(screen.queryByText("Secret dashboard")).not.toBeInTheDocument();
   });
 

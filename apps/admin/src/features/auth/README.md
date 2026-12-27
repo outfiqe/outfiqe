@@ -15,7 +15,8 @@ exposes, and clears the resulting session.
   `window.history.replaceState`. It holds the `AuthState` (`loading` | `signed-out` |
   `signed-in`), and exposes `logout`, `updateUser`, `setSession` through `useAuth()`. The
   `signed-out` state carries a `reason` (`"session-ended"` | `"user-signed-out"` |
-  `"impersonation-code-invalid"`) — see rationale below.
+  `"impersonation-code-invalid"` | `"no-workspace-access"`) — see rationale below.
+- `utils/adminAppAccess.utils.ts` — `canOpenAdminApp`: who may open this app at all.
 - `api/authApi.ts` — `authApi`: refresh, me, logout, profile/password updates, the admin- and
   CRM-invite registration calls, and `redeemImpersonationCode`.
 - `api/authSchemas.ts` — Zod schemas / types for the admin user (including `platformPermissionKeys` and
@@ -47,6 +48,11 @@ token on `@/lib/apiClient`, `authApi.me()` loads the user → `useAuth()` state 
 
 ## Non-obvious rationale
 
+- **Brand staff are ordinary shopper accounts**, so the role alone can't decide who gets in.
+  `canOpenAdminApp` also accepts anyone with `hasCrmAccess` from the session, and lets a signed-in
+  shopper reach the invite acceptance page, because access only exists after accepting.
+- **A signed-in account without access is never sent to `/login`.** The web login returns signed-in
+  visitors straight back, which would loop. `ProtectedRoute` shows `NoWorkspaceAccess` instead.
 - **The admin app follows the server's permissions, it never decides them.** After sign-in,
   `components/AdminHomeRedirect.tsx` sends platform staff to the platform overview if they can
   read cross-tenant metrics, otherwise to their first allowed section; tenant staff on the bare

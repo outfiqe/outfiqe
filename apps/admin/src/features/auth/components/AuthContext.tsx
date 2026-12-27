@@ -5,11 +5,10 @@ import { IMPERSONATION_CODE_QUERY_PARAM } from "@/lib/impersonationHandoff";
 
 import { authApi } from "../api/authApi";
 import type { AdminUser } from "../api/authSchemas";
+import { canOpenAdminApp } from "../utils/adminAppAccess.utils";
 
-const canAccessAdminApp = (role: AdminUser["role"]): boolean =>
-  role === "ADMIN" || role === "BRAND_OWNER" || role === "TENANT_STAFF";
-
-export type SignedOutReason = "session-ended" | "user-signed-out" | "impersonation-code-invalid";
+export type SignedOutReason =
+  "session-ended" | "user-signed-out" | "impersonation-code-invalid" | "no-workspace-access";
 
 type AuthState =
   | { status: "loading" }
@@ -44,9 +43,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const user = await authApi.me();
         stripImpersonationCodeFromUrl();
         setState(
-          canAccessAdminApp(user.role)
+          canOpenAdminApp(user, window.location.pathname)
             ? { status: "signed-in", user }
-            : { status: "signed-out", reason: "session-ended" },
+            : { status: "signed-out", reason: "no-workspace-access" },
         );
       } catch {
         stripImpersonationCodeFromUrl();
@@ -68,9 +67,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setAccessToken(accessToken);
         const user = await authApi.me();
         setState(
-          canAccessAdminApp(user.role)
+          canOpenAdminApp(user, window.location.pathname)
             ? { status: "signed-in", user }
-            : { status: "signed-out", reason: "session-ended" },
+            : { status: "signed-out", reason: "no-workspace-access" },
         );
       } catch {
         setState({ status: "signed-out", reason: "session-ended" });
