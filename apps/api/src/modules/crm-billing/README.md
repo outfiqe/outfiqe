@@ -77,6 +77,22 @@ after a grace window, `CANCELED` — at which point advanced CRM features are ga
   advances the subscription — the same rule `orders`/`payments` already follow. The reconciliation
   sweep re-runs that verify for invoices stuck `OPEN`, and voids them after the 60-minute expiry
   window (mirrors `payment.reconciliation.ts`).
+- **Only a confirmed payment changes what a tenant can use.** `isWithinPaidPeriod` (status `ACTIVE`
+  and `currentPeriodEnd` in the future) is the one rule for paid access, shared by the feature gate
+  and by `resolveSeatLimit` in `crm-access`. It reads the date, so access ends on time even when the
+  renewal sweep is late. `isAdvancedCrmEnabled` adds a running organization trial and the platform
+  organization to it.
+- **A `TRIALING` subscription means checkout was started and nothing has been paid.** An invoice
+  needs a `Subscription` row, so `findOrCreateUnpaidSubscription` creates one at checkout; it grants
+  no features and no seats. For an existing subscription, checkout changes only the invoice: the new
+  plan and seats apply when `settleInvoiceAsPaid` runs.
+- **A payment link is stored only if its invoice is unchanged.** `markInvoiceInitiatedIfUnchanged`
+  matches the plan, seats and amount the link was created for, so a link can't be attached to an
+  invoice that another tab has since changed; that request gets `409 CHECKOUT_CHANGED`.
+- **Every subscription leaves `ACTIVE` when its period ends.** The renewal sweep marks it `PAST_DUE`
+  whether or not its renewal invoice is already open (renewals open 3 days early), or `CANCELED` when
+  the owner chose not to renew. Cancelling also voids a renewal invoice nobody started paying, so a
+  returning customer goes through checkout and gets a full new period.
 - **`settleInvoiceAsPaid` is claim-first.** It flips the invoice `OPEN → PAID` with a
   status-guarded `updateMany` and bails if that claimed zero rows, so a double verify (user + the
   reconciliation sweep racing) advances the subscription exactly once.
@@ -105,9 +121,8 @@ after a grace window, `CANCELED` — at which point advanced CRM features are ga
 - **`GET /billing/invoices` leaves voided invoices out unless `includeVoided=true`.** A checkout whose provider call fails ends up `VOID` (the gateway was unreachable, the charge failed, or the 60-minute expiry passed). Those rows are an audit trail, not something a customer needs in their history, so the default list shows only open and paid invoices. The admin billing page has a "Show voided invoices" checkbox that sends the flag. The unpaid-invoice banner only looks at open invoices, so it is unaffected.
 - **A brand workspace starts with no trial and one free staff seat.** `POST /brands/me/workspace`
   creates it with `trialEndsAt` null, so the advanced features stay locked until the owner picks a
-  plan here. Until a `Subscription` exists, `crm-access` limits the workspace to the owner plus
-  `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat; once one exists, `subscription.seats` applies
-  as for every tenant. Checkout still never sells fewer seats than the active members.
+  plan here. Outside a paid period, `crm-access` limits the workspace to the owner plus
+  `BRAND_WORKSPACE_FREE_STAFF_SEATS` (1) staff seat; within one, `subscription.seats` applies. Checkout still never sells fewer seats than the active members.
 - **An admin can give a brand workspace a free trial of the premium features.** There is no
   brand-facing way to start one; `crm-access` owns the grant, the early end, the seat rule and the
   expiry sweep (see its README). This module's gate is unchanged: `isAdvancedCrmEnabled` reads

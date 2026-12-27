@@ -41,28 +41,39 @@ describe("isAdvancedCrmEnabled", () => {
     expect(isAdvancedCrmEnabled({ isPlatformOrg: true, trialEndsAt: past }, null)).toBe(true);
   });
 
-  it("follows an active subscription regardless of period end", () => {
+  it("keeps an active subscription enabled only until its paid period ends", () => {
+    expect(
+      isAdvancedCrmEnabled(
+        { isPlatformOrg: false, trialEndsAt: null },
+        { status: SubscriptionStatus.ACTIVE, currentPeriodEnd: future },
+      ),
+    ).toBe(true);
     expect(
       isAdvancedCrmEnabled(
         { isPlatformOrg: false, trialEndsAt: null },
         { status: SubscriptionStatus.ACTIVE, currentPeriodEnd: past },
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
-  it("keeps a trialing subscription enabled only until its period ends", () => {
+  it("never enables a subscription that has not been paid for", () => {
+    for (const currentPeriodEnd of [future, past]) {
+      expect(
+        isAdvancedCrmEnabled(
+          { isPlatformOrg: false, trialEndsAt: null },
+          { status: SubscriptionStatus.TRIALING, currentPeriodEnd },
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it("keeps a running organization trial enabled after checkout has been started", () => {
     expect(
       isAdvancedCrmEnabled(
-        { isPlatformOrg: false, trialEndsAt: null },
+        { isPlatformOrg: false, trialEndsAt: future },
         { status: SubscriptionStatus.TRIALING, currentPeriodEnd: future },
       ),
     ).toBe(true);
-    expect(
-      isAdvancedCrmEnabled(
-        { isPlatformOrg: false, trialEndsAt: null },
-        { status: SubscriptionStatus.TRIALING, currentPeriodEnd: past },
-      ),
-    ).toBe(false);
   });
 
   it("falls back to the organization trial window when there is no subscription", () => {
@@ -71,11 +82,11 @@ describe("isAdvancedCrmEnabled", () => {
     expect(isAdvancedCrmEnabled({ isPlatformOrg: false, trialEndsAt: null }, null)).toBe(false);
   });
 
-  it("denies a past-due or canceled subscription", () => {
+  it("denies a past-due or canceled subscription once no trial is running", () => {
     for (const status of [SubscriptionStatus.PAST_DUE, SubscriptionStatus.CANCELED]) {
       expect(
         isAdvancedCrmEnabled(
-          { isPlatformOrg: false, trialEndsAt: future },
+          { isPlatformOrg: false, trialEndsAt: past },
           { status, currentPeriodEnd: future },
         ),
       ).toBe(false);

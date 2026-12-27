@@ -80,11 +80,12 @@ const startProviderPaymentForInvoice = async (
     );
   }
 
-  await crmBillingRepository.markInvoiceInitiated(
-    invoice.id,
+  const isInvoiceUnchanged = await crmBillingRepository.markInvoiceInitiatedIfUnchanged(
+    invoice,
     provider,
     redirect.providerRef ?? null,
   );
+  if (!isInvoiceUnchanged) throw crmBillingErrors.checkoutChanged();
 
   return redirect.mode === "FORM_POST"
     ? {
@@ -195,11 +196,11 @@ export const crmBillingService = {
     const periodStart = new Date();
     const periodEnd = addMonths(periodStart, BILLING_PERIOD_MONTHS);
 
-    const subscription = await crmBillingRepository.upsertSubscriptionPlan({
+    const subscription = await crmBillingRepository.findOrCreateUnpaidSubscription({
       organizationId: organization.id,
       plan: input.planId,
       seats,
-      fallbackCurrentPeriodEnd: periodEnd,
+      unpaidPeriodEnd: organization.trialEndsAt ?? periodStart,
     });
 
     const invoiceInput = { plan: input.planId, seats, amount, periodStart, periodEnd };
