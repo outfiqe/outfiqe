@@ -40,7 +40,7 @@ const BrandProductsPageContent = () => {
   const [searchText, setSearchText] = useState("");
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const search = useDebouncedValue(searchText, SEARCH_DEBOUNCE_MS).trim();
-  const { can } = useBrandWorkspaceAccess();
+  const { can, getBlockedReason } = useBrandWorkspaceAccess();
   const canCreateProducts = can(BRAND_PERMISSION.PRODUCTS_CREATE);
   const uploadReadiness = useProductUploadReadiness();
   const { productAction, closeAction, buildActions, isMissingSizeChart } = useBrandProductActions();
@@ -58,15 +58,14 @@ const BrandProductsPageContent = () => {
             <Button asChild variant="outline">
               <Link to="/brand/size-standards">Size standards</Link>
             </Button>
-            {canCreateProducts && (
-              <Button
-                disabled={uploadReadiness.isUploadBlocked}
-                onClick={() => setIsAddingProduct(true)}
-              >
-                <Plus className="size-4" aria-hidden />
-                Add product
-              </Button>
-            )}
+            <Button
+              disabledReason={getBlockedReason(BRAND_PERMISSION.PRODUCTS_CREATE)}
+              disabled={uploadReadiness.isUploadBlocked}
+              onClick={() => setIsAddingProduct(true)}
+            >
+              <Plus className="size-4" aria-hidden />
+              Add product
+            </Button>
           </>
         }
       />

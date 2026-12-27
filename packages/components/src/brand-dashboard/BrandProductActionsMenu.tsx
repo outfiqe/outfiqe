@@ -1,6 +1,11 @@
-import { cn, Popover, PopoverContent, PopoverTrigger } from "@outfiqe/design-system";
+import { cn, Popover, PopoverContent, PopoverTrigger, Tooltip } from "@outfiqe/design-system";
 import { Boxes, MoreVertical, Pencil, Ruler, Tag, Trash2 } from "lucide-react";
 import { useState } from "react";
+
+type BrandProductActionName =
+  "onEdit" | "onManageStock" | "onManageDiscount" | "onEditSizeChart" | "onDelete";
+
+export type BrandProductBlockedReasons = Partial<Record<BrandProductActionName, string>>;
 
 export type BrandProductActions = {
   onEdit?: () => void;
@@ -8,6 +13,7 @@ export type BrandProductActions = {
   onManageDiscount?: () => void;
   onEditSizeChart?: () => void;
   onDelete?: () => void;
+  blockedReasons?: BrandProductBlockedReasons;
 };
 
 type BrandProductActionsMenuProps = BrandProductActions & {
@@ -24,15 +30,37 @@ export const BrandProductActionsMenu = ({
   onManageDiscount,
   onEditSizeChart,
   onDelete,
+  blockedReasons = {},
   className,
 }: BrandProductActionsMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const menuActions = [
-    { label: "Edit", icon: Pencil, run: onEdit },
-    { label: "Manage stock", icon: Boxes, run: onManageStock },
-    { label: "Sale price", icon: Tag, run: onManageDiscount },
-    { label: "Size chart", icon: Ruler, run: onEditSizeChart },
-    { label: "Delete", icon: Trash2, run: onDelete, isDestructive: true },
+    { label: "Edit", icon: Pencil, run: onEdit, blockedReason: blockedReasons.onEdit },
+    {
+      label: "Manage stock",
+      icon: Boxes,
+      run: onManageStock,
+      blockedReason: blockedReasons.onManageStock,
+    },
+    {
+      label: "Sale price",
+      icon: Tag,
+      run: onManageDiscount,
+      blockedReason: blockedReasons.onManageDiscount,
+    },
+    {
+      label: "Size chart",
+      icon: Ruler,
+      run: onEditSizeChart,
+      blockedReason: blockedReasons.onEditSizeChart,
+    },
+    {
+      label: "Delete",
+      icon: Trash2,
+      run: onDelete,
+      blockedReason: blockedReasons.onDelete,
+      isDestructive: true,
+    },
   ].flatMap(({ run, ...menuAction }) => (run ? [{ ...menuAction, run }] : []));
 
   if (menuActions.length === NO_ACTIONS) return null;
@@ -52,26 +80,38 @@ export const BrandProductActionsMenu = ({
         </PopoverTrigger>
 
         <PopoverContent role="menu" sideOffset={6} className="w-40 overflow-hidden rounded-xl py-1">
-          {menuActions.map(({ label, icon: ActionIcon, run, isDestructive }) => (
-            <button
-              key={label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setIsOpen(false);
-                run();
-              }}
-              className={cn(
-                "flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm outline-none",
-                isDestructive
-                  ? "text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10"
-                  : "text-foreground hover:bg-muted focus-visible:bg-muted",
-              )}
-            >
-              <ActionIcon className="size-3.5" aria-hidden />
-              {label}
-            </button>
-          ))}
+          {menuActions.map(({ label, icon: ActionIcon, run, blockedReason, isDestructive }) => {
+            const menuItem = (
+              <button
+                key={label}
+                type="button"
+                role="menuitem"
+                aria-disabled={blockedReason ? true : undefined}
+                onClick={() => {
+                  if (blockedReason) return;
+                  setIsOpen(false);
+                  run();
+                }}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm outline-none",
+                  isDestructive
+                    ? "text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10"
+                    : "text-foreground hover:bg-muted focus-visible:bg-muted",
+                  blockedReason && "cursor-not-allowed opacity-50",
+                )}
+              >
+                <ActionIcon className="size-3.5" aria-hidden />
+                {label}
+              </button>
+            );
+            return blockedReason ? (
+              <Tooltip key={label} content={blockedReason} side="left">
+                {menuItem}
+              </Tooltip>
+            ) : (
+              menuItem
+            );
+          })}
         </PopoverContent>
       </Popover>
     </div>

@@ -13,6 +13,7 @@ import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
 import { useCrmMembers } from "../../hooks/useCrmMembers";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { useNewRecordModal } from "../../hooks/useNewRecordModal";
+import { useNewTaskBlockedReason } from "../../hooks/useNewTaskBlockedReason";
 import { formatDate } from "../../utils/format.utils";
 import { crmActivitiesApi } from "../api/activitiesApi";
 import type { Task } from "../api/activitiesSchemas";
@@ -20,6 +21,7 @@ import { TASKS_QUERY_KEY } from "../constants/tasksQueryKeys";
 import { TASK_DUE_FILTERS, type TaskDueFilter, toTaskDueRange } from "../utils/taskDue.utils";
 import { NewTaskModal } from "./NewTaskModal";
 
+const TASKS_WRITE_PERMISSION = "tasks:write";
 const OPEN_TASK_STATUS = "OPEN";
 const ALL_TASKS = "";
 const DUE_FILTER = oneOfFilter<TaskDueFilter | typeof ALL_TASKS>(TASK_DUE_FILTERS, ALL_TASKS);
@@ -34,7 +36,8 @@ const DUE_CHIPS: { value: TaskDueFilter | typeof ALL_TASKS; label: string; empty
 const isOverdue = (task: Task) => task.status === "OPEN" && new Date(task.dueAt) < new Date();
 
 export const TasksPage = () => {
-  const { organization } = useCrmPermissions();
+  const { organization, hasPermission } = useCrmPermissions();
+  const newTaskBlockedReason = useNewTaskBlockedReason();
   const members = useCrmMembers();
   const [dueFilter, setDueFilter] = useSearchFilter("due", DUE_FILTER);
   const [assigneeFilter, setAssigneeFilter] = useSearchFilter("assignee", rawTextFilter);
@@ -70,9 +73,8 @@ export const TasksPage = () => {
       <CrmPageHeader
         {...CRM_PAGE_TEXT.tasks}
         actions={
-          members &&
-          members.length > 0 && (
-            <Button size="sm" onClick={openNewRecordModal}>
+          (newTaskBlockedReason || (members && members.length > 0)) && (
+            <Button size="sm" disabledReason={newTaskBlockedReason} onClick={openNewRecordModal}>
               New task
             </Button>
           )
@@ -121,8 +123,9 @@ export const TasksPage = () => {
                     type="checkbox"
                     aria-label={`Mark ${task.title} ${task.status === "OPEN" ? "done" : "open"}`}
                     checked={task.status === "DONE"}
+                    disabled={!hasPermission(TASKS_WRITE_PERMISSION)}
                     onChange={() => toggleTask.mutate(task)}
-                    className="cursor-pointer"
+                    className="cursor-pointer disabled:cursor-not-allowed"
                   />
                   <span
                     className={task.status === "DONE" ? "text-muted-foreground line-through" : ""}
@@ -140,7 +143,7 @@ export const TasksPage = () => {
         )}
       </div>
 
-      {isNewRecordModalOpen && members && (
+      {!newTaskBlockedReason && isNewRecordModalOpen && members && (
         <NewTaskModal
           open
           onClose={closeNewRecordModal}

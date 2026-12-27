@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import {
   buildBrandProductResponse,
   CATEGORIES_URL,
@@ -83,22 +84,22 @@ const fillRequiredFields = async () => {
 };
 
 describe("New product", () => {
-  it("is offered only to roles that can create products", async () => {
+  it("is disabled for a role that can only view products", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view"] });
     serveFormOptions();
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     expect(await screen.findByText(/No products yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add product" })).not.toBeInTheDocument();
+    expectBlocked("Add product");
   });
 
-  it("is not offered to a role that can only edit products", async () => {
+  it("is disabled for a role that can only edit products", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view", "products:edit"] });
     serveFormOptions();
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     expect(await screen.findByText(/No products yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add product" })).not.toBeInTheDocument();
+    expectBlocked("Add product");
   });
 
   it("is offered to a role that can create products", async () => {

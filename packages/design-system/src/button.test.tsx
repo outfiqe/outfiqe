@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "./button";
 
@@ -29,6 +29,28 @@ describe("Button", () => {
     );
 
     expect(screen.getByRole("button", { name: "Loading" })).toBeDisabled();
+  });
+
+  it("ignores clicks and form submits when blocked, and explains why on focus", async () => {
+    const save = vi.fn();
+    const submitForm = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <form onSubmit={submitForm}>
+        <Button type="submit" disabledReason="Ask the owner." onClick={save}>
+          Save
+        </Button>
+      </form>,
+    );
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+
+    fireEvent.click(button);
+    expect(save).not.toHaveBeenCalled();
+    expect(submitForm).not.toHaveBeenCalled();
+
+    fireEvent.focus(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Ask the owner.");
   });
 
   it("does not swap children for a spinner when used with asChild", () => {

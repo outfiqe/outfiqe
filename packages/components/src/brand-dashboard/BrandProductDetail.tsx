@@ -83,12 +83,25 @@ export const BrandProductDetail = ({
     { label: "Warranty", value: warrantyTerms },
     { label: "Manufacturer", value: manufacturerName },
   ].filter(({ value }) => value);
+  const { blockedReasons = {} } = actions;
   const actionButtons = [
-    { label: "Edit", run: actions.onEdit },
-    { label: "Manage stock", run: actions.onManageStock },
-    { label: "Sale price", run: actions.onManageDiscount },
-    { label: "Size chart", run: actions.onEditSizeChart },
-    { label: "Delete", run: actions.onDelete },
+    { label: "Edit", run: actions.onEdit, blockedReason: blockedReasons.onEdit },
+    {
+      label: "Manage stock",
+      run: actions.onManageStock,
+      blockedReason: blockedReasons.onManageStock,
+    },
+    {
+      label: "Sale price",
+      run: actions.onManageDiscount,
+      blockedReason: blockedReasons.onManageDiscount,
+    },
+    {
+      label: "Size chart",
+      run: actions.onEditSizeChart,
+      blockedReason: blockedReasons.onEditSizeChart,
+    },
+    { label: "Delete", run: actions.onDelete, blockedReason: blockedReasons.onDelete },
   ].filter(({ run }) => run);
 
   return (
@@ -137,8 +150,14 @@ export const BrandProductDetail = ({
 
         {actionButtons.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {actionButtons.map(({ label, run }) => (
-              <Button key={label} variant="outline" size="sm" onClick={run}>
+            {actionButtons.map(({ label, run, blockedReason }) => (
+              <Button
+                key={label}
+                variant="outline"
+                size="sm"
+                disabledReason={blockedReason}
+                onClick={run}
+              >
                 {label}
               </Button>
             ))}

@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { renderWithRouter } from "@test/renderWithRouter";
 import { screen, waitFor } from "@testing-library/react";
@@ -40,12 +41,13 @@ describe("CrmQuickActions", () => {
     expect(screen.getByRole("link", { name: "New task" })).toBeInTheDocument();
   });
 
-  it("only offers what the viewer is allowed to add", async () => {
-    mockViewer(false, ["tickets:write"]);
+  it("disables what the viewer can see but not add, and hides what they can't see", async () => {
+    mockViewer(false, ["tickets:read", "tickets:write", "contacts:read"]);
     renderWithRouter(<CrmQuickActions />);
 
     expect(await screen.findByRole("link", { name: "New ticket" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "New contact" })).not.toBeInTheDocument();
+    expectBlocked("New contact");
+    expect(screen.queryByRole("button", { name: "New opportunity" })).not.toBeInTheDocument();
   });
 
   it("shows nothing to a viewer who can't add anything", async () => {

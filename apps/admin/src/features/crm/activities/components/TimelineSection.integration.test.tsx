@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { expectBlocked } from "@test/blockedControls";
+import { mockBrandWorkspace } from "@test/brandWorkspaceMock";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,6 +16,8 @@ const wrapper = ({ children }: { children: ReactNode }) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 };
+
+const mockViewer = (permissionKeys: string[]) => mockBrandWorkspace({ permissionKeys });
 
 describe("TimelineSection", () => {
   it("renders merged activity and order entries", async () => {
@@ -54,7 +58,22 @@ describe("TimelineSection", () => {
     expect(screen.getByText(/Rs\. 3,000/)).toBeInTheDocument();
   });
 
+  it("disables logging for a role that can only read activity", async () => {
+    mockViewer(["activities:read"]);
+    mswServer.use(
+      http.get(`${API_BASE}/crm/timeline`, () =>
+        HttpResponse.json({ success: true, data: { partial: false, entries: [] } }),
+      ),
+    );
+    render(<TimelineSection subjectType="customer" subjectId="c-1" />, { wrapper });
+
+    await screen.findByText("No activity yet.");
+    expect(screen.getByLabelText("Activity note")).toBeDisabled();
+    expectBlocked("Log");
+  });
+
   it("shows the partial notice when live history is unavailable and lets a note be logged", async () => {
+    mockViewer(["activities:write"]);
     let posted: unknown;
     mswServer.use(
       http.get(`${API_BASE}/crm/timeline`, () =>
@@ -73,6 +92,7 @@ describe("TimelineSection", () => {
       await screen.findByText(/live order history is temporarily unavailable/i),
     ).toBeInTheDocument();
 
+    await waitFor(() => expect(screen.getByLabelText("Activity note")).toBeEnabled());
     await user.type(screen.getByLabelText("Activity note"), "Following up");
     await user.click(screen.getByRole("button", { name: "Log" }));
 

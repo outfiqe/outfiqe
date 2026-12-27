@@ -7,6 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { expectBlocked, findUsableButton } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -17,7 +18,7 @@ import { TasksPage } from "./TasksPage";
 
 const API_BASE = "http://localhost:3000/api";
 
-const mockCommon = () => {
+const mockCommon = (viewer: Record<string, unknown> = {}) => {
   mswServer.use(
     http.get(`${API_BASE}/crm/organization`, () =>
       HttpResponse.json({
@@ -33,6 +34,7 @@ const mockCommon = () => {
           viewerPermissionKeys: [],
           pendingOwnershipTransfer: null,
           advancedFeaturesEnabled: true,
+          ...viewer,
         },
       }),
     ),
@@ -230,6 +232,20 @@ describe("TasksPage", () => {
     expect(await screen.findByText("Task created.")).toBeInTheDocument();
   });
 
+  it.each([
+    { missing: "tasks:write", viewerPermissionKeys: ["tasks:read", "members:read"] },
+    { missing: "members:read", viewerPermissionKeys: ["tasks:read", "tasks:write"] },
+  ])("disables New task for a role without $missing", async ({ viewerPermissionKeys }) => {
+    mockCommon({ viewerIsSuperAdmin: false, viewerPermissionKeys });
+    mswServer.use(
+      http.get(`${API_BASE}/crm/tasks`, () => HttpResponse.json({ success: true, data: [] })),
+    );
+    renderTasksPage();
+
+    await screen.findByText(/No tasks yet/);
+    expectBlocked("New task");
+  });
+
   it("shows an inline message, not a browser popup, when a task has no title", async () => {
     mockCommon();
     const createRequested = vi.fn();
@@ -244,7 +260,7 @@ describe("TasksPage", () => {
     renderTasksPage();
     const user = userEvent.setup({ delay: null });
 
-    await user.click(await screen.findByRole("button", { name: "New task" }));
+    await user.click(await findUsableButton("New task"));
     await user.click(await screen.findByRole("button", { name: "Create task" }));
 
     expect(await screen.findByText("Enter a title for the task.")).toBeInTheDocument();

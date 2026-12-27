@@ -15,6 +15,8 @@ component/hook/util, so they live here instead of being duplicated across test f
   tests register per-test request handlers against via `mswServer.use(...)`.
 - `brandWorkspaceMock.ts`, `brandProductMocks.ts` — request handlers for a brand workspace and its
   product pages.
+- `blockedControls.ts` — `expectBlocked` (a control is shown but disabled by permission) and
+  `findUsableButton` (waits until the viewer's permissions have loaded).
 - `productPhotoMocks.ts`, `CropSurfaceStub.tsx` — choose a photo in a test and finish its crop,
   which jsdom cannot do by itself.
 

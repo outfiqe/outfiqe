@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 
 import { getErrorMessage } from "@/lib/errorMessages";
 
+import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { formatDateTime, formatRupees, toPlainWords } from "../../utils/format.utils";
 import { crmActivitiesApi } from "../api/activitiesApi";
 import {
@@ -30,6 +31,7 @@ type TimelineSectionProps = {
   subjectId: string;
 };
 
+const ACTIVITIES_WRITE_PERMISSION = "activities:write";
 const TIMELINE_SKELETON_ROW_COUNT = 4;
 
 const TimelineSkeleton = () => (
@@ -48,6 +50,8 @@ const TimelineSkeleton = () => (
 
 export const TimelineSection = ({ subjectType, subjectId }: TimelineSectionProps) => {
   const subject = { subjectType, subjectId };
+  const { getBlockedReason } = useCrmPermissions();
+  const blockedReason = getBlockedReason(ACTIVITIES_WRITE_PERMISSION);
   const queryKey = ["crm-timeline", subjectType, subjectId];
 
   const {
@@ -81,6 +85,7 @@ export const TimelineSection = ({ subjectType, subjectId }: TimelineSectionProps
       <form onSubmit={submit} className="mt-2 flex flex-wrap items-end gap-2">
         <Select
           aria-label="Activity type"
+          disabled={Boolean(blockedReason)}
           value={activityType}
           onChange={(event) => setActivityType(toActivityType(event.target.value))}
           className="w-32"
@@ -93,14 +98,16 @@ export const TimelineSection = ({ subjectType, subjectId }: TimelineSectionProps
         </Select>
         <input
           aria-label="Activity note"
+          disabled={Boolean(blockedReason)}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           placeholder="Log a note, call, message or email…"
-          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3.5 py-2 text-sm text-foreground"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3.5 py-2 text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-50"
         />
         <Button
           type="submit"
           size="sm"
+          disabledReason={blockedReason}
           disabled={body.trim().length === 0}
           isLoading={logActivity.isPending}
         >

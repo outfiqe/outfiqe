@@ -35,6 +35,7 @@ import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
 import { crmApi } from "../../api/crmApi";
 import type { Permission, Role } from "../../api/crmSchemas";
+import { NO_PERMISSION_REASON, OWNER_ONLY_REASON } from "../../constants/blockedReasons";
 import {
   organizationNameFormSchema,
   type OrganizationNameFormValues,
@@ -284,7 +285,13 @@ const DeleteRoleModal = ({ role, onClose }: { role: Role; onClose: () => void })
   );
 };
 
-const OrganizationNameCard = ({ currentName }: { currentName: string }) => {
+const OrganizationNameCard = ({
+  currentName,
+  blockedReason,
+}: {
+  currentName: string;
+  blockedReason: string | undefined;
+}) => {
   const form = useForm<OrganizationNameFormValues>({
     resolver: zodResolver(organizationNameFormSchema),
     defaultValues: { name: currentName },
@@ -318,7 +325,7 @@ const OrganizationNameCard = ({ currentName }: { currentName: string }) => {
                 Organization name
               </FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input {...field} readOnly={Boolean(blockedReason)} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -326,6 +333,7 @@ const OrganizationNameCard = ({ currentName }: { currentName: string }) => {
         />
         <Button
           type="submit"
+          disabledReason={blockedReason}
           disabled={isUnchanged}
           isLoading={rename.isPending}
           className="mt-[22px]"
@@ -353,6 +361,8 @@ export const RolesSection = ({
   const canManageRoles = isBrandWorkspace
     ? viewerIsSuperAdmin
     : viewerIsSuperAdmin || viewerPermissionKeys.includes(ROLES_MANAGE_PERMISSION_KEY);
+  const manageBlockedReason = isBrandWorkspace ? OWNER_ONLY_REASON : NO_PERMISSION_REASON;
+  const rolesBlockedReason = canManageRoles ? undefined : manageBlockedReason;
   const canRenameOrganization =
     viewerIsSuperAdmin || viewerPermissionKeys.includes(ORGANIZATION_UPDATE_PERMISSION_KEY);
 
@@ -384,13 +394,16 @@ export const RolesSection = ({
 
   return (
     <div className="space-y-8">
-      {canRenameOrganization && <OrganizationNameCard currentName={organizationName} />}
+      <OrganizationNameCard
+        currentName={organizationName}
+        blockedReason={canRenameOrganization ? undefined : NO_PERMISSION_REASON}
+      />
 
       <div>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-foreground">Roles</h2>
-          {canManageRoles && hasSelectablePermissions && (
-            <Button size="sm" onClick={() => setCreating(true)}>
+          {(rolesBlockedReason || hasSelectablePermissions) && (
+            <Button size="sm" disabledReason={rolesBlockedReason} onClick={() => setCreating(true)}>
               New role
             </Button>
           )}
@@ -429,12 +442,22 @@ export const RolesSection = ({
                 </p>
               </div>
 
-              {canManageRoles && !role.isBuiltIn && (
+              {!role.isBuiltIn && (
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setEditingRole(role)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabledReason={rolesBlockedReason}
+                    onClick={() => setEditingRole(role)}
+                  >
                     Edit
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setDeletingRole(role)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabledReason={rolesBlockedReason}
+                    onClick={() => setDeletingRole(role)}
+                  >
                     Delete
                   </Button>
                 </div>

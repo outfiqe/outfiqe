@@ -12,6 +12,7 @@ import {
 import { NewTaskModal } from "../../activities/components/NewTaskModal";
 import { crmApi } from "../../api/crmApi";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
+import { useNewTaskBlockedReason } from "../../hooks/useNewTaskBlockedReason";
 import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
 import type { ConnectionSubject } from "../api/connectionsApi";
 import type { CrmConnections } from "../api/connectionsSchemas";
@@ -63,6 +64,7 @@ const ConnectedTasks = ({
   subject: ConnectionSubject;
 }) => {
   const { hasPermission } = useCrmPermissions();
+  const newTaskBlockedReason = useNewTaskBlockedReason();
   const [isAddingTask, setIsAddingTask] = useState(false);
   const canReadMembers = hasPermission("members:read");
   const { data: members } = useQuery({
@@ -87,17 +89,18 @@ const ConnectedTasks = ({
           />
         ))
       )}
-      {taskSubject && members && hasPermission("tasks:write") && (
+      {taskSubject && (members || newTaskBlockedReason) && (
         <>
           <Button
             size="sm"
             variant="outline"
             className="mt-3"
+            disabledReason={newTaskBlockedReason}
             onClick={() => setIsAddingTask(true)}
           >
             Add a task
           </Button>
-          {isAddingTask && (
+          {isAddingTask && members && (
             <NewTaskModal
               open={isAddingTask}
               onClose={() => setIsAddingTask(false)}

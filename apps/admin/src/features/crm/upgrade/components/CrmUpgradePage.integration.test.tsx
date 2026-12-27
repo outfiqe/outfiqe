@@ -1,3 +1,4 @@
+import { findUsableButton } from "@test/blockedControls";
 import {
   API_BASE,
   mockBrandWorkspace,
@@ -74,7 +75,7 @@ describe("CrmUpgradePage", () => {
     mockBillingOverview([PLAN]);
     renderUpgradePage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "See plans and subscribe" }));
+    await userEvent.click(await findUsableButton("See plans and subscribe"));
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });

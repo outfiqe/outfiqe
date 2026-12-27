@@ -14,8 +14,8 @@ import { SizeStandardFormModal } from "./SizeStandardFormModal";
 const ROW_SKELETON_COUNT = 3;
 
 const BrandSizeStandardsPageContent = () => {
-  const { can } = useBrandWorkspaceAccess();
-  const canEditSizeStandards = can(BRAND_PERMISSION.PRODUCTS_EDIT);
+  const { getBlockedReason } = useBrandWorkspaceAccess();
+  const editBlockedReason = getBlockedReason(BRAND_PERMISSION.PRODUCTS_EDIT);
   const { data: sizeStandards, isLoading, error } = useSizeStandards();
   const [isAdding, setIsAdding] = useState(false);
 
@@ -25,9 +25,9 @@ const BrandSizeStandardsPageContent = () => {
         title="Size standards"
         description="Your own size scales. Each product's sizes come from one of them, and products keep their sizes if you change a standard later."
         actions={
-          canEditSizeStandards ? (
-            <Button onClick={() => setIsAdding(true)}>New size standard</Button>
-          ) : undefined
+          <Button disabledReason={editBlockedReason} onClick={() => setIsAdding(true)}>
+            New size standard
+          </Button>
         }
       />
 
@@ -43,7 +43,7 @@ const BrandSizeStandardsPageContent = () => {
         {sizeStandards && sizeStandards.length === 0 && (
           <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No size standards yet.
-            {canEditSizeStandards ? " Create one to start adding products." : ""}
+            {editBlockedReason ? "" : " Create one to start adding products."}
           </p>
         )}
         {sizeStandards && sizeStandards.length > 0 && (
@@ -52,7 +52,7 @@ const BrandSizeStandardsPageContent = () => {
               <SizeStandardCard
                 key={sizeStandard.id}
                 sizeStandard={sizeStandard}
-                canEdit={canEditSizeStandards}
+                editBlockedReason={editBlockedReason}
               />
             ))}
           </ul>

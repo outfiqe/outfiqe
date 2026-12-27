@@ -15,7 +15,6 @@ import {
   Select,
 } from "@outfiqe/design-system";
 import { useApiMutation, useInfiniteCursorPage } from "@outfiqe/hooks";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -25,12 +24,12 @@ import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 import { oneOfFilter, rawTextFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { toDayRange } from "../../activities/utils/taskDue.utils";
-import { crmApi } from "../../api/crmApi";
 import { PlanGateBanner } from "../../billing/components/PlanGateBanner";
 import { CompactRowSkeleton } from "../../components/CompactRowSkeleton";
 import { CrmMemberFilter, UNASSIGNED_FILTER } from "../../components/CrmMemberFilter";
 import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
+import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { useNewRecordModal } from "../../hooks/useNewRecordModal";
 import {
   CustomerSearchField,
@@ -179,15 +178,10 @@ const NewTicketModal = ({ open, onClose }: { open: boolean; onClose: () => void 
   );
 };
 
-export const TicketsPage = () => {
-  const { data: organization } = useQuery({
-    queryKey: ["crm-organization"],
-    queryFn: crmApi.getOrganization,
-  });
+const TICKETS_WRITE_PERMISSION = "tickets:write";
 
-  const canWriteTickets =
-    organization?.viewerIsSuperAdmin ||
-    organization?.viewerPermissionKeys.includes("tickets:write");
+export const TicketsPage = () => {
+  const { organization, hasPermission, getBlockedReason } = useCrmPermissions();
 
   const [statusFilter, setStatusFilter] = useSearchFilter("status", TICKET_STATUS_FILTER);
   const [assigneeFilter, setAssigneeFilter] = useSearchFilter("assignee", rawTextFilter);
@@ -256,11 +250,13 @@ export const TicketsPage = () => {
               onChange={(event) => setDateTo(event.target.value)}
               className="w-40"
             />
-            {canWriteTickets && (
-              <Button size="sm" onClick={openNewRecordModal}>
-                New ticket
-              </Button>
-            )}
+            <Button
+              size="sm"
+              disabledReason={getBlockedReason(TICKETS_WRITE_PERMISSION)}
+              onClick={openNewRecordModal}
+            >
+              New ticket
+            </Button>
           </div>
         }
       />
@@ -314,7 +310,9 @@ export const TicketsPage = () => {
         )}
       </div>
 
-      {isNewRecordModalOpen && <NewTicketModal open onClose={closeNewRecordModal} />}
+      {hasPermission(TICKETS_WRITE_PERMISSION) && isNewRecordModalOpen && (
+        <NewTicketModal open onClose={closeNewRecordModal} />
+      )}
     </div>
   );
 };

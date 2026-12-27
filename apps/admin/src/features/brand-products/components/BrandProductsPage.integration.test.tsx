@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import { buildBrandProductResponse, serveProductOptions } from "@test/brandProductMocks";
 import {
   API_BASE,
@@ -151,15 +152,16 @@ describe("BrandProductsPage", () => {
     expect(screen.getByText("2 products listed")).toBeInTheDocument();
   });
 
-  it("offers no row actions at all to a view-only role", async () => {
+  it("shows every row action as disabled to a view-only role", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view"] });
     serveProducts([buildBrandProductResponse()]);
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await screen.findByText("Linen shirt");
+    await openProductOptions();
 
-    expect(screen.queryByRole("button", { name: /^Edit/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Product options/ })).not.toBeInTheDocument();
+    ["Edit", "Manage stock", "Sale price", "Delete"].forEach((name) =>
+      expectBlocked(name, "menuitem"),
+    );
   });
 
   it("keeps the price read-only for a role without price permission and omits it from the update", async () => {
@@ -608,16 +610,20 @@ describe("Deleting a product", () => {
     expect(screen.getByRole("heading", { name: "Delete Linen shirt?" })).toBeInTheDocument();
   });
 
-  it("is not offered to a role that can only manage stock", async () => {
+  it("is disabled for a role that can only manage stock", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view", "stock:manage"] });
     serveProducts([buildBrandProductResponse()]);
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     await openProductOptions();
 
-    expect(screen.getByRole("menuitem", { name: "Manage stock" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Edit" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Sale price" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Manage stock" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+    expectBlocked("Delete", "menuitem");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(screen.queryByRole("dialog", { name: /delete/i })).not.toBeInTheDocument();
+    expectBlocked("Edit", "menuitem");
+    expectBlocked("Sale price", "menuitem");
   });
 });

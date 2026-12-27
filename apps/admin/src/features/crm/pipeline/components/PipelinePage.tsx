@@ -9,13 +9,13 @@ import { SkeletonButton } from "@/components/SkeletonControls";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { rawTextFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
-import { crmApi } from "../../api/crmApi";
 import { PlanGateBanner } from "../../billing/components/PlanGateBanner";
 import { CrmMemberFilter } from "../../components/CrmMemberFilter";
 import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { CsvExportButton } from "../../components/CsvExportButton";
 import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
 import { useCrmCsvExport } from "../../hooks/useCrmCsvExport";
+import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { useNewRecordModal } from "../../hooks/useNewRecordModal";
 import { formatRupees } from "../../utils/format.utils";
 import { crmPipelineApi } from "../api/pipelineApi";
@@ -32,10 +32,7 @@ const EXPORT_FILE_NAME = "opportunities.csv";
 const EXPORT_FAILURE_MESSAGE = "Couldn't export your opportunities. Try filtering by owner.";
 
 export const PipelinePage = () => {
-  const { data: organization } = useQuery({
-    queryKey: ["crm-organization"],
-    queryFn: crmApi.getOrganization,
-  });
+  const { organization, hasPermission, getBlockedReason } = useCrmPermissions();
 
   const {
     data: stages,
@@ -69,12 +66,7 @@ export const PipelinePage = () => {
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 
-  const canConfigure =
-    organization?.viewerIsSuperAdmin ||
-    organization?.viewerPermissionKeys.includes(PIPELINE_CONFIGURE_PERMISSION);
-  const canWriteDeals =
-    organization?.viewerIsSuperAdmin ||
-    organization?.viewerPermissionKeys.includes(DEALS_WRITE_PERMISSION);
+  const canWriteDeals = hasPermission(DEALS_WRITE_PERMISSION);
 
   const columns = (stages ?? []).map((stage) => ({
     id: stage.id,
@@ -110,14 +102,21 @@ export const PipelinePage = () => {
               onChange={setOwnerFilter}
             />
             <CsvExportButton isExporting={isExporting} onExport={() => void exportCsv()} />
-            {canConfigure && (
-              <Button size="sm" variant="outline" onClick={() => setStageModalOpen(true)}>
-                Edit stages
-              </Button>
-            )}
-            {canWriteDeals && stagesLoading && <SkeletonButton size="sm" label="New opportunity" />}
-            {canWriteDeals && stages && stages.length > 0 && (
-              <Button size="sm" onClick={openNewRecordModal}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabledReason={getBlockedReason(PIPELINE_CONFIGURE_PERMISSION)}
+              onClick={() => setStageModalOpen(true)}
+            >
+              Edit stages
+            </Button>
+            {stagesLoading && <SkeletonButton size="sm" label="New opportunity" />}
+            {stages && stages.length > 0 && (
+              <Button
+                size="sm"
+                disabledReason={getBlockedReason(DEALS_WRITE_PERMISSION)}
+                onClick={openNewRecordModal}
+              >
                 New opportunity
               </Button>
             )}
@@ -173,7 +172,7 @@ export const PipelinePage = () => {
         )}
       </div>
 
-      {stages && isNewRecordModalOpen && (
+      {stages && canWriteDeals && isNewRecordModalOpen && (
         <DealFormModal open onClose={closeNewRecordModal} stages={stages} deal={null} />
       )}
 

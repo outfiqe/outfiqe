@@ -8,10 +8,12 @@ import { getErrorMessage } from "@/lib/errorMessages";
 import { crmBillingApi } from "../../billing/api/billingApi";
 import { PlanCheckoutModal } from "../../billing/components/PlanCheckoutModal";
 import { PlanComparison } from "../../billing/components/PlanComparison";
+import { BILLING_MANAGE_PERMISSION } from "../../billing/constants/billingPermissions";
 import { BILLING_OVERVIEW_KEY } from "../../billing/constants/billingQueryKeys";
 import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { BillingSkeleton } from "../../components/CrmSkeletons";
 import { useCrmOrganizationQuery } from "../../hooks/useCrmOrganizationQuery";
+import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { readCrmFeature } from "../utils/crmFeature.utils";
 import { hasHadCrmBefore, toUpgradePageText } from "../utils/upgradePageText.utils";
 import { CrmBenefitList } from "./CrmBenefitList";
@@ -25,6 +27,8 @@ export const CrmUpgradePage = () => {
     error,
   } = useQuery({ queryKey: BILLING_OVERVIEW_KEY, queryFn: crmBillingApi.getOverview });
   const { data: organization, isPending: isOrganizationPending } = useCrmOrganizationQuery();
+  const { getBlockedReason } = useCrmPermissions();
+  const blockedReason = getBlockedReason(BILLING_MANAGE_PERMISSION);
   const search = useSearch({ strict: false });
   const featuredFeature = readCrmFeature("feature" in search ? search.feature : undefined);
   const isChoosingWording = isLoading || isOrganizationPending;
@@ -66,7 +70,9 @@ export const CrmUpgradePage = () => {
         {overview && overview.planCatalog.length > 0 && (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => openCheckout()}>See plans and subscribe</Button>
+              <Button disabledReason={blockedReason} onClick={() => openCheckout()}>
+                See plans and subscribe
+              </Button>
               <Link to="/crm/billing" className="text-sm font-medium text-foreground underline">
                 View billing and invoices
               </Link>
@@ -75,6 +81,7 @@ export const CrmUpgradePage = () => {
             <PlanComparison
               plans={overview.planCatalog}
               currentPlanId={null}
+              blockedReason={blockedReason}
               onChoosePlan={openCheckout}
             />
 

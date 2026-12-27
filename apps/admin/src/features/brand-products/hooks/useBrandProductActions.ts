@@ -15,10 +15,9 @@ export type BrandProductAction = {
 
 export const useBrandProductActions = () => {
   const [productAction, setProductAction] = useState<BrandProductAction | null>(null);
-  const { can } = useBrandWorkspaceAccess();
+  const { can, getBlockedReason } = useBrandWorkspaceAccess();
   const canEditProducts = can(BRAND_PERMISSION.PRODUCTS_EDIT);
-  const canManageStock = can(BRAND_PERMISSION.STOCK_MANAGE);
-  const canManagePrices = can(BRAND_PERMISSION.PRICES_MANAGE);
+  const editBlockedReason = getBlockedReason(BRAND_PERMISSION.PRODUCTS_EDIT);
   const { data: productTypes } = useAssignableProductTypes(canEditProducts);
   const fitTypeSlugs = toFitTypeSlugs(productTypes);
 
@@ -34,12 +33,18 @@ export const useBrandProductActions = () => {
       setProductAction({ kind, product });
 
     return {
-      onEdit: canEditProducts ? openAction("edit") : undefined,
-      onManageStock: canManageStock ? openAction("stock") : undefined,
-      onManageDiscount: canManagePrices ? openAction("sale") : undefined,
-      onEditSizeChart:
-        canEditProducts && takesSizeChart(product) ? openAction("sizeChart") : undefined,
-      onDelete: canEditProducts ? openAction("delete") : undefined,
+      onEdit: openAction("edit"),
+      onManageStock: openAction("stock"),
+      onManageDiscount: openAction("sale"),
+      onEditSizeChart: takesSizeChart(product) ? openAction("sizeChart") : undefined,
+      onDelete: openAction("delete"),
+      blockedReasons: {
+        onEdit: editBlockedReason,
+        onManageStock: getBlockedReason(BRAND_PERMISSION.STOCK_MANAGE),
+        onManageDiscount: getBlockedReason(BRAND_PERMISSION.PRICES_MANAGE),
+        onEditSizeChart: editBlockedReason,
+        onDelete: editBlockedReason,
+      },
     };
   };
 

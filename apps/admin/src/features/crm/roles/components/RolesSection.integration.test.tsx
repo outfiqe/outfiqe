@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { expectBlocked } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -74,14 +75,14 @@ describe("RolesSection", () => {
     expect(within(supportRow).getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
 
-  it("hides every mutating control from a viewer without roles:manage", async () => {
+  it("disables every mutating control for a viewer without roles:manage", async () => {
     mockLists();
     renderRolesSection({ viewerPermissionKeys: ["roles:read"] });
 
     await screen.findByText("Support agent");
-    expect(screen.queryByRole("button", { name: "New role" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expectBlocked("New role");
+    expectBlocked("Edit");
+    expectBlocked("Delete");
   });
 
   it("omits the withheld platform permission from the matrix and sends the picked subset", async () => {
@@ -476,8 +477,8 @@ describe("RolesSection in a brand workspace", () => {
     });
 
     await screen.findByText("Packer");
-    expect(screen.queryByRole("button", { name: "New role" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expectBlocked("New role");
+    expectBlocked("Edit");
   });
 
   it("leaves a non-brand workspace without the owner-only note", async () => {

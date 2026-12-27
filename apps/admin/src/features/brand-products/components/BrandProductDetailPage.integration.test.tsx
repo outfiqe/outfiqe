@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import { buildBrandProductResponse, serveProductOptions } from "@test/brandProductMocks";
 import {
   API_BASE,
@@ -49,15 +50,15 @@ describe("BrandProductDetailPage", () => {
     expect(await screen.findByRole("button", { name: "Size chart" })).toBeInTheDocument();
   });
 
-  it("hides the actions and the public link from a viewer of an unapproved product", async () => {
+  it("disables the actions and hides the public link for a viewer of an unapproved product", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view"] });
     serveProduct({ status: "PENDING" });
     renderDetail();
 
     await screen.findByRole("heading", { name: "Linen shirt" });
 
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expectBlocked("Edit");
+    expectBlocked("Delete");
     expect(screen.queryByRole("link", { name: "See it on Outfiqe" })).not.toBeInTheDocument();
   });
 

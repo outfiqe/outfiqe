@@ -29,7 +29,7 @@ Technical flow: page route -> `BrandPermissionGate` -> `useBrandWorkspaceAccess`
 
 ## Non-obvious rationale
 
-- Hiding navigation and buttons is convenience only. Every brand endpoint enforces the same permissions server-side.
+- A page the role can't view is hidden. On a page it can view, actions it can't take are shown disabled with the reason (`getBlockedReason` from `useBrandWorkspaceAccess`). Both are convenience only. Every brand endpoint enforces the same permissions server-side.
 - The workspace owner (super admin) passes every permission check, mirroring the API.
 - Staff, role and invite writes are owner-only in the API (`BRAND_OWNER_ONLY`), so brand mode shows controls only to the super admin even when a staff role holds `members:manage`, `members:invite` or `roles:manage`.
 - `GET /crm/permissions` already returns brand keys only in brand workspaces, so the UI doesn't filter them by workspace type. In brand mode the role builder shows the Brand and CRM areas and leaves out owner-only keys (`roles:*`, `members:*`, `org:update`, `org:transfer_ownership`, `billing:manage`). CRM areas can be granted before the CRM add-on is active; the form says those pages need it. Ticking a write key also ticks its view key, and unticking a view key unticks the keys that need it. `org:read` is added on save because without it a staff member can't open the workspace at all (the ready-made roles carry it too).

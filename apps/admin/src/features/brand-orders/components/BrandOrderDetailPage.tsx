@@ -159,7 +159,7 @@ const PayoutCard = ({ payout }: { payout: BrandShipmentDetail["payout"] }) => (
 
 const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
   const { data: shipment, isLoading, error } = useBrandShipment(groupId);
-  const { can } = useBrandWorkspaceAccess();
+  const { can, getBlockedReason } = useBrandWorkspaceAccess();
   const {
     advance,
     markReadyForPickup,
@@ -186,8 +186,7 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
         </FormBanner>
       );
     }
-    if (!can(BRAND_PERMISSION.ORDERS_HANDLE)) return null;
-
+    const blockedReason = getBlockedReason(BRAND_PERMISSION.ORDERS_HANDLE);
     const nextStatus = nextShipmentStatus(status);
     const isOutfiqeCollecting = fulfilmentMode === FULFILMENT_MODE.OUTFIQE_LOGISTICS;
     const canMarkReady = isOutfiqeCollecting && pickupStatus === PICKUP_STATUS.AWAITING_BRAND;
@@ -197,6 +196,7 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
       <div className="flex flex-wrap items-center gap-2">
         {canMarkReady && (
           <Button
+            disabledReason={blockedReason}
             isLoading={markReadyForPickup.isPending}
             onClick={() => markReadyForPickup.mutate()}
           >
@@ -204,10 +204,13 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
           </Button>
         )}
         {canAdvance && nextStatus === "SHIPPED" && (
-          <Button onClick={() => setIsShippedModalOpen(true)}>{NEXT_ACTION_LABEL.SHIPPED}</Button>
+          <Button disabledReason={blockedReason} onClick={() => setIsShippedModalOpen(true)}>
+            {NEXT_ACTION_LABEL.SHIPPED}
+          </Button>
         )}
         {canAdvance && nextStatus !== null && nextStatus !== "SHIPPED" && (
           <Button
+            disabledReason={blockedReason}
             isLoading={advance.isPending}
             onClick={() => advance.mutate({ status: nextStatus })}
           >
@@ -215,12 +218,20 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
           </Button>
         )}
         {currentShipment.canReportUnavailable && (
-          <Button variant="outline" onClick={() => setIsReportModalOpen(true)}>
+          <Button
+            variant="outline"
+            disabledReason={blockedReason}
+            onClick={() => setIsReportModalOpen(true)}
+          >
             Can&apos;t supply an item
           </Button>
         )}
         {canRequestCancellation(status) && (
-          <Button variant="outline" onClick={() => setIsCancellationModalOpen(true)}>
+          <Button
+            variant="outline"
+            disabledReason={blockedReason}
+            onClick={() => setIsCancellationModalOpen(true)}
+          >
             Request cancellation
           </Button>
         )}
