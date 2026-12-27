@@ -93,6 +93,8 @@ export default defineConfig({
         "src/features/auth/components/SignupAgreementField.tsx",
         "src/features/profile/**/*.{ts,tsx}",
         "src/components/ProtectedRoute.tsx",
+        "src/components/NoWorkspaceAccess.tsx",
+        "src/features/auth/utils/adminAppAccess.utils.ts",
         "src/components/RedirectingToLogin.tsx",
         "src/lib/bootLoader.ts",
         "src/lib/useFeatureFlags.ts",
