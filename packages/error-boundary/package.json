@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@outfiqe/design-system": "workspace:*",
-    "lucide-react": "^1.92.0",
+    "lucide-react": "^1.95.0",
     "react-error-boundary": "^6.1.7"
   },
   "peerDependencies": {

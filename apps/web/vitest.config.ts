@@ -266,6 +266,7 @@ export default defineConfig({
         "src/features/wishlist/components/WishlistGrid.tsx",
         "src/shared/lib/responsiveImage.ts",
         "src/shared/lib/contentSecurityPolicy.ts",
+        "src/shared/lib/sentryDataCollection.ts",
         "src/shared/lib/serverApiClient.ts",
         "src/features/policies/api/policiesServer.ts",
         "src/features/policies/components/PolicyPage.tsx",
