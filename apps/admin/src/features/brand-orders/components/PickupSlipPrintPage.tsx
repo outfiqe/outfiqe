@@ -1,5 +1,6 @@
 import { PickupSlipSheet } from "@outfiqe/components";
 import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { formatOrderReference } from "@outfiqe/utils";
 
 import { BackLink } from "@/components/BackLink";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
@@ -8,7 +9,7 @@ import { getErrorMessage } from "@/lib/errorMessages";
 
 import { FULFILMENT_MODE } from "../api/brandOrdersSchemas";
 import { useBrandShipment } from "../hooks/useBrandShipment";
-import { formatShortOrderId, unitsStillToSend } from "../utils/shipmentStatus.utils";
+import { unitsStillToSend } from "../utils/shipmentStatus.utils";
 
 const NO_UNITS_LEFT = 0;
 
@@ -52,7 +53,7 @@ const PickupSlipContent = ({ groupId }: { groupId: string }) => {
           <Button onClick={() => window.print()}>Print</Button>
         </div>
         <PickupSlipSheet
-          orderLabel={formatShortOrderId(shipment.orderId)}
+          orderLabel={formatOrderReference(shipment.orderId)}
           pickupCode={shipment.pickupCode}
           items={bagItems}
           className="bg-white"
