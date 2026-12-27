@@ -162,15 +162,15 @@ support reports, and review the organization's audit log — against the `/api/c
 - `relationships/api/relationshipsApi.ts` / `relationships/api/relationshipsSchemas.ts` — `crmRelationshipsApi`
   (`listPartners`/`getPartner`/`listCustomers`/`getCustomer`) + Zod mirrors of
   `/api/crm/partners*` and `/api/crm/customers*`.
-- `relationships/components/PartnersPage.tsx` / `relationships/components/CustomersPage.tsx` — searchable, offset-paginated tables with a loading
-  skeleton, an error banner, a distinct "not linked to a brand" empty state, and a plain "no
+- `relationships/components/PartnersPage.tsx` / `relationships/components/CustomersPage.tsx` — searchable, offset-paginated tables drawn inside the shared `RecordList` (`renderRecords`) with a loading
+  skeleton, an error banner with "Try again", a distinct "not linked to a brand" empty state, and a plain "no
   partners/customers yet" empty state. Search is debounced via `useDebouncedValue`
   (`@outfiqe/hooks`).
 - `contacts/api/contactsApi.ts` / `contacts/api/contactsSchemas.ts` — `crmContactsApi`
   (`listContacts`/`getContact`/`createContact`/`updateContact`/`deleteContact`) + Zod mirrors of
   `/api/crm/contacts*`.
 - `contacts/components/ContactsPage.tsx` / `contacts/components/ContactFormModal.tsx` — the manually-managed contact list (search +
-  lifecycle-stage filter + offset pagination) and the create/edit modal (name, email, phone,
+  lifecycle-stage filter chips + offset pagination, in a table inside the shared `RecordList`) and the create/edit modal (name, email, phone,
   company, title, stage, source, comma-separated tags, owner from the members list, notes). The
   modal mounts only while open, so its form always starts from the current contact. Unlike
   Partners/Customers, Contacts is not brand-scoped, so its sidebar item has no `requiresLinkedBrand`.
@@ -208,7 +208,7 @@ support reports, and review the organization's audit log — against the `/api/c
   buttons, assignee `<Select>`) and `TicketCommentsSection.tsx` (internal comment thread).
 - `tickets/components/TicketsPage.tsx` — the Customer tickets page (route `/crm/support`, titled
   "Customer tickets" so it isn't confused with the support requests brands send to Outfiqe): a
-  status-filtered ticket list; clicking a
+  ticket list on the shared record list, with status filter chips, assignee and date filters; clicking a
   row opens that ticket's page. "New ticket" modal collects type / title / description / a customer
   picked via `CustomerSearchField` (the same debounced-search pattern as `PartnerSearchField`, over
   `crmRelationshipsApi.listCustomers`). "New ticket", the status buttons, and the comment form are
