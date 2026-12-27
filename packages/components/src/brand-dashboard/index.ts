@@ -1,6 +1,8 @@
 export {
   BRAND_PAGE_COPY,
   BRAND_PRODUCT_GRID_CLASS_NAME,
+  PRODUCT_STATUS_DESCRIPTION,
+  SHIPMENT_STATUS_DESCRIPTION,
   TAG_AUTHOR_FILTER_ALL,
   TAG_AUTHOR_FILTERS,
   TAG_REVIEW_EMPTY_COPY,
@@ -15,7 +17,12 @@ export type {
   BrandTagRejection,
   BrandTagStatusTab,
 } from "./brandDashboard.types";
-export { describeDiscountSize, describeShipmentStatus } from "./brandDashboard.utils";
+export {
+  describeDiscountSize,
+  describeItemCount,
+  describeShipmentStatus,
+  formatRupees,
+} from "./brandDashboard.utils";
 export * from "./BrandDiscountRow";
 export * from "./BrandEarningsTiles";
 export * from "./BrandListRow";
@@ -24,6 +31,7 @@ export * from "./BrandPickupLocationCard";
 export * from "./BrandProductActionsMenu";
 export * from "./BrandProductCard";
 export * from "./BrandProductDetail";
+export * from "./BrandProductImage";
 export * from "./BrandRejectTagModal";
 export * from "./BrandReturnRow";
 export * from "./BrandSaleRow";

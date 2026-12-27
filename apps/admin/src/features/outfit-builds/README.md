@@ -7,8 +7,8 @@ with a reason, and read the weekly Outfit Build numbers.
 
 ## Structure
 
-- `components/OutfitBuildsPage.tsx` — two tabs. "Builds": search by title or owner, filter by status and who
-  can see it, a paged list linking to each build, empty/loading/error states. "Metrics":
+- `components/OutfitBuildsPage.tsx` — two tabs. "Builds": search by title or owner, status and visibility chips
+  (all kept in the URL), and the shared record list linking to each build. "Metrics":
   `BuildMetricsSection`.
 - `components/OutfitBuildDetailPage.tsx` — people, items on the board, locked versions, what viewers see,
   looks posted from the build, photos, open reports, the history (paged, newest first), and

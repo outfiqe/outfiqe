@@ -200,7 +200,7 @@ describe("TicketsPage", () => {
     const user = userEvent.setup({ delay: null });
 
     await screen.findByRole("link", { name: /Damaged package/ });
-    await user.selectOptions(screen.getByLabelText("Filter by status"), "RESOLVED");
+    await user.click(screen.getByRole("button", { name: "Resolved" }));
 
     await waitFor(() => expect(lastStatusParam).toBe("RESOLVED"));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ status: "RESOLVED" }));

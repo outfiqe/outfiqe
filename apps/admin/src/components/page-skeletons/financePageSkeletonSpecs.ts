@@ -77,7 +77,7 @@ export const financePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = {
         kind: "section",
         title: "Commissions earned",
         blocks: [
-          { kind: "filterTabs", labels: ["PENDING", "APPROVED", "AVAILABLE", "PAID", "VOIDED"] },
+          { kind: "filterTabs", labels: ["Pending", "Approved", "Available", "Paid", "Voided"] },
           { kind: "cardRows", count: ROW_COUNT, actionLabels: ["Approve", "Mark paid"] },
         ],
       },
@@ -93,7 +93,7 @@ export const financePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = {
     title: "Withdrawal requests",
     spacing: "loose",
     blocks: [
-      { kind: "filterTabs", labels: ["PENDING", "UNDER_REVIEW", "APPROVED", "PAID", "REJECTED"] },
+      { kind: "filterTabs", labels: ["Pending", "Under review", "Approved", "Paid", "Rejected"] },
       { kind: "cardRows", count: ROW_COUNT, actionLabels: ["Approve", "Mark paid"] },
     ],
     sourceFiles: [

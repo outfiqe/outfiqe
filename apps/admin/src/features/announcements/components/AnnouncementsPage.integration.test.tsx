@@ -114,7 +114,7 @@ describe("AnnouncementsPage", () => {
     renderPage();
     await screen.findByText("Livestream tomorrow");
 
-    await userEvent.click(screen.getByRole("button", { name: "SENT" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sent" }));
 
     expect(await screen.findByText("Already sent")).toBeInTheDocument();
   });

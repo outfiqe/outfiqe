@@ -123,7 +123,7 @@ describe("ContactsPage", () => {
     renderContactsPage();
     await screen.findByText("Anisha Gurung");
 
-    await userEvent.selectOptions(screen.getByLabelText("Filter by lifecycle stage"), "CUSTOMER");
+    await userEvent.click(screen.getByRole("button", { name: "Customer" }));
 
     await waitFor(() => expect(seenStages).toContain("CUSTOMER"));
   });
@@ -159,10 +159,7 @@ describe("ContactsPage", () => {
 
     renderContactsPage();
 
-    await userEvent.selectOptions(
-      await screen.findByLabelText("Filter by lifecycle stage"),
-      "PARTNER",
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Partner" }));
 
     expect(await screen.findByText("No contacts match your filters.")).toBeInTheDocument();
   });
@@ -200,7 +197,7 @@ describe("ContactsPage", () => {
     const router = renderContactsPage();
     await screen.findByText("Anisha Gurung");
 
-    await userEvent.selectOptions(screen.getByLabelText("Filter by lifecycle stage"), "CUSTOMER");
+    await userEvent.click(screen.getByRole("button", { name: "Customer" }));
     await userEvent.type(screen.getByPlaceholderText("Search contacts"), "anisha");
 
     await waitFor(() =>

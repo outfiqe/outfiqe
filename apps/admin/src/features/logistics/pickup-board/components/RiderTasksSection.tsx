@@ -1,10 +1,9 @@
-import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
 
 import { useInfiniteRiderTasks } from "../hooks/useInfiniteRiderTasks";
 import { RiderTaskRow } from "./RiderTaskRow";
 
-const LOADING_ROW_COUNT = 3;
-const NO_TASKS = 0;
+const RIDER_VISIT_NOUN = { singular: "rider visit", plural: "rider visits" };
 
 type RiderTasksSectionProps = {
   hubId: string;
@@ -21,37 +20,19 @@ export const RiderTasksSection = ({ hubId, canManage }: RiderTasksSectionProps) 
         Rider visits
       </h2>
 
-      {tasksQuery.isError && <FormBanner>We couldn&apos;t load the rider visits.</FormBanner>}
-
-      {tasksQuery.isPending && (
-        <div className="space-y-2" aria-busy="true" aria-label="Loading rider visits">
-          {Array.from({ length: LOADING_ROW_COUNT }).map((_, index) => (
-            <Skeleton key={index} className="h-16 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
-
-      {!tasksQuery.isPending && !tasksQuery.isError && tasks.length === NO_TASKS && (
-        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No rider visits yet.
-        </p>
-      )}
-
-      <ul className="space-y-2">
-        {tasks.map((task) => (
-          <RiderTaskRow key={task.id} task={task} canManage={canManage} />
-        ))}
-      </ul>
-
-      {tasksQuery.hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void tasksQuery.fetchNextPage()}
-          isLoading={tasksQuery.isFetchingNextPage}
-        >
-          Load more
-        </Button>
-      )}
+      <RecordList
+        label="Rider visits"
+        noun={RIDER_VISIT_NOUN}
+        records={tasks}
+        isLoading={tasksQuery.isPending}
+        errorMessage={tasksQuery.isError ? "We couldn't load the rider visits." : null}
+        onRetry={() => void tasksQuery.refetch()}
+        emptyMessage="No rider visits yet."
+        hasMore={tasksQuery.hasNextPage}
+        isLoadingMore={tasksQuery.isFetchingNextPage}
+        onLoadMore={() => void tasksQuery.fetchNextPage()}
+        renderRecord={(task) => <RiderTaskRow task={task} canManage={canManage} />}
+      />
     </section>
   );
 };

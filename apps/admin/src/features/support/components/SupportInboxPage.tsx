@@ -1,12 +1,13 @@
-import { Badge, Button, Checkbox, Input, Select, Skeleton } from "@outfiqe/design-system";
+import { RecordList, RecordRow, RecordToolbar, StatusBadge } from "@outfiqe/components";
+import { Checkbox, Select, Skeleton } from "@outfiqe/design-system";
 import { formatDate } from "@outfiqe/utils";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 
-import { SkeletonBadge } from "@/components/SkeletonControls";
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import type {
@@ -18,9 +19,8 @@ import {
   CATEGORY_FILTER_VALUES,
   CATEGORY_LABELS,
   SEGMENT_LABELS,
+  STATUS_DESCRIPTION,
   STATUS_FILTER_VALUES,
-  STATUS_LABELS,
-  STATUS_TONE,
 } from "../constants/support.constants";
 import { useSupportAgents } from "../hooks/useSupportAgents";
 import { useSupportInbox } from "../hooks/useSupportInbox";
@@ -60,22 +60,6 @@ const StatCard = ({ label, value }: { label: string; value: ReactNode }) => (
   </div>
 );
 
-const TICKET_ROW_SKELETON_COUNT = 6;
-const TICKET_ROW_CLASS = "block rounded-xl border border-border bg-card p-4";
-
-const TicketRowSkeleton = () => (
-  <div className={TICKET_ROW_CLASS} aria-hidden>
-    <div className="flex flex-wrap items-center gap-2">
-      <Skeleton className="h-4 w-20" />
-      <SkeletonBadge />
-      <SkeletonBadge />
-      <Skeleton className="h-4 w-16" />
-    </div>
-    <Skeleton className="mt-1.5 h-6 w-72 max-w-full" />
-    <Skeleton className="mt-1 h-5 w-64 max-w-full" />
-  </div>
-);
-
 export const SupportInboxPage = () => {
   const { state } = useAuth();
   const meId = state.status === "signed-in" ? state.user.id : undefined;
@@ -85,7 +69,7 @@ export const SupportInboxPage = () => {
   const [assigneeMode, setAssigneeMode] = useSearchFilter("assignee", ASSIGNEE_MODE_FILTER);
   const [status, setStatus] = useSearchFilter("status", SUPPORT_STATUS_FILTER);
   const [category, setCategory] = useSearchFilter("category", SUPPORT_CATEGORY_FILTER);
-  const [search, setSearch] = useState("");
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
   const [overdueMode, setOverdueMode] = useSearchFilter("overdue", OVERDUE_FILTER);
   const isOverdueOnly = overdueMode === "overdue";
 
@@ -96,12 +80,12 @@ export const SupportInboxPage = () => {
       assigneeUserId: assigneeMode === "me" ? meId : undefined,
       unassigned: assigneeMode === "unassigned" ? true : undefined,
       overdue: isOverdueOnly ? true : undefined,
-      search: search.trim() || undefined,
+      search: searchTerm || undefined,
     }),
-    [status, category, assigneeMode, meId, search, isOverdueOnly],
+    [status, category, assigneeMode, meId, searchTerm, isOverdueOnly],
   );
 
-  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isLoading, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useSupportInbox(filters);
   const stats = useSupportStats({ isEnabled: canViewSupportStats });
   const agents = useSupportAgents();
@@ -111,11 +95,11 @@ export const SupportInboxPage = () => {
   const tickets = data?.pages.flatMap((page) => page.tickets) ?? [];
 
   return (
-    <div className="space-y-6">
+    <div>
       <h1 className="font-display text-2xl font-bold text-foreground">Support requests</h1>
 
       {canViewSupportStats && stats.isLoading && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden>
           {STAT_CARD_LABELS.map((label) => (
             <StatCard key={label} label={label} value={<Skeleton className="h-7 w-10" />} />
           ))}
@@ -123,7 +107,7 @@ export const SupportInboxPage = () => {
       )}
 
       {stats.data && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="Open" value={stats.data.open} />
           <StatCard label="Unassigned" value={stats.data.unassigned} />
           <StatCard label="Awaiting us" value={stats.data.awaitingUs} />
@@ -138,115 +122,101 @@ export const SupportInboxPage = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={assigneeMode}
-          onChange={(event) => setAssigneeMode(event.target.value as typeof assigneeMode)}
-          className="w-40"
-          aria-label="Filter by assignee"
-        >
-          <option value="all">All assignees</option>
-          <option value="me">Assigned to me</option>
-          <option value="unassigned">Unassigned</option>
-        </Select>
-        <Select
-          value={status}
-          onChange={(event) => setStatus(event.target.value as SupportStatusValue | "")}
-          className="w-44"
-          aria-label="Filter by status"
-        >
-          <option value="">All statuses</option>
-          {STATUS_FILTER_VALUES.map((value) => (
-            <option key={value} value={value}>
-              {STATUS_LABELS[value]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          value={category}
-          onChange={(event) => setCategory(event.target.value as SupportCategoryValue | "")}
-          className="w-44"
-          aria-label="Filter by category"
-        >
-          <option value="">All categories</option>
-          {CATEGORY_FILTER_VALUES.map((value) => (
-            <option key={value} value={value}>
-              {CATEGORY_LABELS[value]}
-            </option>
-          ))}
-        </Select>
-        <Input
-          type="search"
-          placeholder="Search subject"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="w-56"
-        />
-        <label className="flex items-center gap-2 text-sm text-foreground">
-          <Checkbox
-            checked={isOverdueOnly}
-            onChange={(event) => setOverdueMode(event.target.checked ? "overdue" : "all")}
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search subject",
+          placeholder: "Search subject",
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={assigneeMode}
+            onChange={(event) => setAssigneeMode(event.target.value as typeof assigneeMode)}
+            className="w-40"
+            aria-label="Filter by assignee"
+          >
+            <option value="all">All assignees</option>
+            <option value="me">Assigned to me</option>
+            <option value="unassigned">Unassigned</option>
+          </Select>
+          <Select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as SupportStatusValue | "")}
+            className="w-44"
+            aria-label="Filter by status"
+          >
+            <option value="">All statuses</option>
+            {STATUS_FILTER_VALUES.map((value) => (
+              <option key={value} value={value}>
+                {STATUS_DESCRIPTION[value].label}
+              </option>
+            ))}
+          </Select>
+          <Select
+            value={category}
+            onChange={(event) => setCategory(event.target.value as SupportCategoryValue | "")}
+            className="w-44"
+            aria-label="Filter by category"
+          >
+            <option value="">All categories</option>
+            {CATEGORY_FILTER_VALUES.map((value) => (
+              <option key={value} value={value}>
+                {CATEGORY_LABELS[value]}
+              </option>
+            ))}
+          </Select>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <Checkbox
+              checked={isOverdueOnly}
+              onChange={(event) => setOverdueMode(event.target.checked ? "overdue" : "all")}
+            />
+            Overdue responses only
+          </label>
+        </div>
+      </RecordToolbar>
+
+      <RecordList
+        label="Support requests"
+        noun={{ singular: "request", plural: "requests" }}
+        records={tickets}
+        renderRecord={(ticket) => (
+          <RecordRow
+            href={`/support/${ticket.id}`}
+            LinkComponent={brandPlatformComponents.LinkComponent}
+            title={ticket.subject}
+            details={
+              <>
+                <span className="block">
+                  <span className="font-mono">{ticket.reference}</span> ·{" "}
+                  {SEGMENT_LABELS[ticket.segment]} · {CATEGORY_LABELS[ticket.category]}
+                </span>
+                <span className="block">
+                  {ticket.requesterName} · {agentName(ticket.assigneeUserId) ?? "Unassigned"} ·{" "}
+                  {relativeTime(ticket.lastCustomerAt ?? ticket.updatedAt)}
+                  {ticket.responseDueAt && ` · Response due ${formatDate(ticket.responseDueAt)}`}
+                </span>
+              </>
+            }
+            trailing={
+              <>
+                <StatusBadge {...STATUS_DESCRIPTION[ticket.status]} />
+                {ticket.isResponseOverdue && (
+                  <StatusBadge label="Response overdue" tone="negative" />
+                )}
+              </>
+            }
           />
-          Overdue responses only
-        </label>
-      </div>
-
-      <div className="space-y-3">
-        {isLoading &&
-          Array.from({ length: TICKET_ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-            <TicketRowSkeleton key={rowIndex} />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load support requests.</p>}
-        {!isLoading && tickets.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing matches these filters.</p>
         )}
-
-        {tickets.map((ticket) => (
-          <Link
-            key={ticket.id}
-            to="/support/$ticketId"
-            params={{ ticketId: ticket.id }}
-            className="block rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-muted-foreground">{ticket.reference}</span>
-              <Badge tone={STATUS_TONE[ticket.status]} showDot={false}>
-                {STATUS_LABELS[ticket.status]}
-              </Badge>
-              <Badge tone="neutral" showDot={false}>
-                {SEGMENT_LABELS[ticket.segment]}
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                {CATEGORY_LABELS[ticket.category]}
-              </span>
-              {ticket.isResponseOverdue && (
-                <Badge tone="negative" showDot={false}>
-                  Response overdue
-                </Badge>
-              )}
-            </div>
-            <p className="mt-1.5 font-display text-base font-bold text-foreground">
-              {ticket.subject}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {ticket.requesterName} · {agentName(ticket.assigneeUserId) ?? "Unassigned"} ·{" "}
-              {relativeTime(ticket.lastCustomerAt ?? ticket.updatedAt)}
-              {ticket.responseDueAt && ` · Response due ${formatDate(ticket.responseDueAt)}`}
-            </p>
-          </Link>
-        ))}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+        emptyMessage="Nothing matches these filters."
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load support requests." : null}
+        onRetry={() => void refetch()}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+      />
     </div>
   );
 };

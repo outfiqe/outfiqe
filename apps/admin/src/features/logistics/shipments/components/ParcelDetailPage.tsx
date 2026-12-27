@@ -8,7 +8,7 @@ import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermiss
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 
 import type { ShipmentStatusValue } from "../../hub-operations/api/hubOperationsSchemas";
-import { PARCEL_STATUS_LABELS, RETURN_OUTCOME_LABELS } from "../constants/parcelLabels";
+import { PARCEL_STATUS_DESCRIPTION, RETURN_OUTCOME_LABELS } from "../constants/parcelLabels";
 import { useParcel } from "../hooks/useParcel";
 import { describeParcelEventCode } from "../utils/parcelEvent.utils";
 import { isParcelWaitingForBooking } from "../utils/parcelNextStep.utils";
@@ -83,7 +83,7 @@ export const ParcelDetailPage = ({ shipmentId }: ParcelDetailPageProps) => {
           </p>
         </div>
         <Badge tone="neutral" showDot={false}>
-          {PARCEL_STATUS_LABELS[parcel.status]}
+          {PARCEL_STATUS_DESCRIPTION[parcel.status].label}
         </Badge>
       </div>
 

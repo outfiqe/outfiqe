@@ -1,6 +1,6 @@
 import { formatDate } from "@outfiqe/utils";
 
-import { PARCEL_STATUS_LABELS } from "../../shipments/constants/parcelLabels";
+import { PARCEL_STATUS_DESCRIPTION } from "../../shipments/constants/parcelLabels";
 import type { BagLookup } from "../api/hubOperationsSchemas";
 import { PICKUP_STATUS_LABELS } from "../constants/hubOperationLabels";
 
@@ -37,7 +37,7 @@ export const BagDetailsPanel = ({ bag }: BagDetailsPanelProps) => {
             <dt className="text-muted-foreground">Parcel</dt>
             <dd className="text-foreground">
               <span className="font-mono">{parcel.displayTrackingCode}</span> ·{" "}
-              {PARCEL_STATUS_LABELS[parcel.status]}
+              {PARCEL_STATUS_DESCRIPTION[parcel.status].label}
               {parcel.deliveredAt && ` · delivered ${formatDate(parcel.deliveredAt)}`}
             </dd>
           </>

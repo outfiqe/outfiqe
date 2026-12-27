@@ -1,4 +1,11 @@
-import { Badge, Button, FilterChip, FormBanner, toast } from "@outfiqe/design-system";
+import {
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Button, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 
@@ -6,7 +13,6 @@ import { getErrorMessage } from "@/lib/errorMessages";
 import { oneOfFilter, rawTextFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { PlanGateBanner } from "../../billing/components/PlanGateBanner";
-import { CompactRowSkeleton } from "../../components/CompactRowSkeleton";
 import { CrmMemberFilter } from "../../components/CrmMemberFilter";
 import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
@@ -32,6 +38,8 @@ const DUE_CHIPS: { value: TaskDueFilter | typeof ALL_TASKS; label: string; empty
   { value: "upcoming", label: "Upcoming", empty: "Nothing is coming up yet." },
 ];
 
+const TASK_NOUN = { singular: "task", plural: "tasks" };
+
 const isOverdue = (task: Task) => task.status === "OPEN" && new Date(task.dueAt) < new Date();
 
 export const TasksPage = () => {
@@ -44,6 +52,7 @@ export const TasksPage = () => {
     data: tasks,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: [...TASKS_QUERY_KEY, dueFilter, assigneeFilter],
     queryFn: () =>
@@ -79,67 +88,55 @@ export const TasksPage = () => {
         }
       />
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        {DUE_CHIPS.map(({ value, label }) => (
-          <FilterChip
-            key={label}
-            isSelected={dueFilter === value}
-            onClick={() => setDueFilter(value)}
-          >
-            {label}
-          </FilterChip>
-        ))}
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by due date"
+          options={DUE_CHIPS}
+          value={dueFilter}
+          onChange={setDueFilter}
+        />
         <CrmMemberFilter
           label="Filter by assignee"
           allLabel="Everyone"
           value={assigneeFilter}
           onChange={setAssigneeFilter}
         />
-      </div>
+      </RecordToolbar>
 
-      <div className="mt-4">
-        {isLoading && <CompactRowSkeleton hasCheckbox />}
-        {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
-
-        {tasks && tasks.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            {assigneeFilter
-              ? "No tasks for this person here."
-              : DUE_CHIPS.find(({ value }) => value === dueFilter)?.empty}
-          </p>
+      <RecordList
+        label="Tasks"
+        noun={TASK_NOUN}
+        records={tasks ?? []}
+        isLoading={isLoading}
+        errorMessage={error ? getErrorMessage(error) : null}
+        onRetry={() => void refetch()}
+        emptyMessage={
+          assigneeFilter
+            ? "No tasks for this person here."
+            : DUE_CHIPS.find(({ value }) => value === dueFilter)?.empty
+        }
+        renderRecord={(task) => (
+          <RecordRow
+            media={
+              <input
+                type="checkbox"
+                aria-label={`Mark ${task.title} ${task.status === "OPEN" ? "done" : "open"}`}
+                checked={task.status === "DONE"}
+                disabled={!hasPermission(TASKS_WRITE_PERMISSION)}
+                onChange={() => toggleTask.mutate(task)}
+                className="cursor-pointer disabled:cursor-not-allowed"
+              />
+            }
+            title={
+              <span className={task.status === "DONE" ? "text-muted-foreground line-through" : ""}>
+                {task.title}
+              </span>
+            }
+            details={`${task.assigneeName ?? "Unassigned"} · due ${formatDate(task.dueAt)}`}
+            trailing={isOverdue(task) && <StatusBadge label="Overdue" tone="negative" />}
+          />
         )}
-
-        {tasks && tasks.length > 0 && (
-          <ul className="space-y-2">
-            {tasks.map((task) => (
-              <li
-                key={task.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm"
-              >
-                <span className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    aria-label={`Mark ${task.title} ${task.status === "OPEN" ? "done" : "open"}`}
-                    checked={task.status === "DONE"}
-                    disabled={!hasPermission(TASKS_WRITE_PERMISSION)}
-                    onChange={() => toggleTask.mutate(task)}
-                    className="cursor-pointer disabled:cursor-not-allowed"
-                  />
-                  <span
-                    className={task.status === "DONE" ? "text-muted-foreground line-through" : ""}
-                  >
-                    {task.title}
-                  </span>
-                  {isOverdue(task) && <Badge tone="negative">overdue</Badge>}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {task.assigneeName ?? "Unassigned"} · due {formatDate(task.dueAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      />
 
       {!newTaskBlockedReason && isNewRecordModalOpen && assignees && (
         <NewTaskModal open onClose={closeNewRecordModal} assignees={assignees} />

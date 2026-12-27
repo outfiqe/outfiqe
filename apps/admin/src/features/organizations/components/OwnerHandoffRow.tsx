@@ -66,7 +66,7 @@ export const OwnerHandoffRow = ({
   const { status } = ownerHandoff;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <Badge tone={OWNER_HANDOFF_BADGE_TONE[status]} showDot={false}>
         {toOwnerHandoffBadgeLabel(ownerHandoff)}
       </Badge>

@@ -1,58 +1,20 @@
-import { Badge, Button, ConfirmModal, Input, Skeleton } from "@outfiqe/design-system";
-import { useDebouncedValue } from "@outfiqe/hooks";
+import { RecordList, RecordRow, RecordToolbar, StatusBadge } from "@outfiqe/components";
+import { Button, ConfirmModal } from "@outfiqe/design-system";
 import { formatDate } from "@outfiqe/utils";
-import { useState } from "react";
 
-import { SkeletonBadge, SkeletonButton } from "@/components/SkeletonControls";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 
 import type { AccountStatusValue } from "../api/usersSchemas";
+import { ACCOUNT_STATUS_DESCRIPTION } from "../constants/accountStatus.constants";
 import { useAccountModeration } from "../hooks/useAccountModeration";
 import { useInfiniteUsers } from "../hooks/useInfiniteUsers";
 import { isPostingRestricted } from "../utils/postingRestriction.utils";
 import { BanAccountModal } from "./BanAccountModal";
 import { SuspendAccountModal } from "./SuspendAccountModal";
 
-const SEARCH_DEBOUNCE_MS = 300;
-const USER_ROW_SKELETON_COUNT = 6;
-const USER_ROW_CLASS = "rounded-xl border border-border bg-card p-4";
-
-const UserRowSkeleton = () => (
-  <div className={USER_ROW_CLASS} aria-hidden>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-6 w-36" />
-          <SkeletonBadge />
-        </div>
-        <Skeleton className="mt-1 h-5 w-80 max-w-full" />
-      </div>
-      <div className="flex gap-2">
-        <SkeletonButton label="Suspend" />
-        <SkeletonButton label="Ban" />
-      </div>
-    </div>
-  </div>
-);
-
-const STATUS_TONE: Record<AccountStatusValue, "success" | "neutral" | "negative"> = {
-  ACTIVE: "success",
-  SUSPENDED: "neutral",
-  BANNED: "negative",
-  CLOSURE_REQUESTED: "neutral",
-  ERASURE_PENDING: "neutral",
-  ERASED: "neutral",
-};
-
-const STATUS_LABELS: Record<AccountStatusValue, string> = {
-  ACTIVE: "Active",
-  SUSPENDED: "Suspended",
-  BANNED: "Banned",
-  CLOSURE_REQUESTED: "Closure requested",
-  ERASURE_PENDING: "Erasure pending",
-  ERASED: "Erased",
-};
+const MODERATABLE_STATUSES: AccountStatusValue[] = ["ACTIVE", "SUSPENDED", "BANNED"];
 
 const formatExpiry = (expiresAt: string | null): string =>
   expiresAt ? `until ${formatDate(expiresAt)}` : "indefinitely";
@@ -60,17 +22,17 @@ const formatExpiry = (expiresAt: string | null): string =>
 export const UsersPage = () => {
   const { canUse } = usePlatformPermissions();
   const canModerateAccounts = canUse(PLATFORM_MANAGE_PERMISSION.SUSPENSIONS);
-  const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
 
   const {
     data: usersQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useInfiniteUsers(debouncedQuery.trim());
+  } = useInfiniteUsers(searchTerm);
   const users = usersQuery?.pages.flatMap((page) => page.items) ?? [];
   const {
     suspendTargetId,
@@ -99,145 +61,138 @@ export const UsersPage = () => {
         Search for an account to suspend, ban, or restore it.
       </p>
 
-      <Input
-        className="mt-5 max-w-sm"
-        placeholder="Search by name, username, or email…"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search accounts",
+          placeholder: "Search by name, username, or email…",
+        }}
       />
 
-      <div className="mt-6 space-y-3">
-        {!debouncedQuery.trim() && !isLoading && users.length === 0 && (
-          <p className="text-sm text-muted-foreground">Start typing to find an account.</p>
-        )}
-        {isLoading &&
-          Array.from({ length: USER_ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-            <UserRowSkeleton key={rowIndex} />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load users.</p>}
-        {debouncedQuery.trim() && !isLoading && users.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            No accounts match &ldquo;{debouncedQuery.trim()}&rdquo;.
-          </p>
-        )}
-
-        {users.map((user) => {
-          const actionError = actionErrorFor(user.id);
-          const isAdmin = user.role === "ADMIN";
+      <RecordList
+        label="Accounts"
+        noun={{ singular: "account", plural: "accounts" }}
+        records={users}
+        renderRecord={(user) => {
+          const { id, name, handle, email, role, accountStatus, suspensionReason } = user;
+          const { suspensionExpiresAt, postingRestrictedUntil } = user;
+          const actionError = actionErrorFor(id);
+          const isRestricted = isPostingRestricted(postingRestrictedUntil);
+          const isSuspendedOrBanned = accountStatus === "SUSPENDED" || accountStatus === "BANNED";
+          const hasActions =
+            canModerateAccounts &&
+            role !== "ADMIN" &&
+            (isRestricted || MODERATABLE_STATUSES.includes(accountStatus));
+          const isUnsuspendingThis = unsuspend.isPending && unsuspend.variables === id;
+          const isUnbanningThis = unban.isPending && unban.variables === id;
 
           return (
-            <div key={user.id} className={USER_ROW_CLASS}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-base font-bold text-foreground">
-                      {user.name}
-                    </h2>
-                    <Badge tone={STATUS_TONE[user.accountStatus]} showDot={false}>
-                      {STATUS_LABELS[user.accountStatus]}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    @{user.handle} &middot; {user.email} &middot; {user.role.toLowerCase()}
-                  </p>
-                  {(user.accountStatus === "SUSPENDED" || user.accountStatus === "BANNED") &&
-                    user.suspensionReason && (
-                      <p className="mt-2 text-sm text-foreground">
-                        {user.suspensionReason}
-                        <span className="text-muted-foreground">
-                          {" "}
-                          — {user.accountStatus === "BANNED" ? "banned" : "suspended"}{" "}
-                          {formatExpiry(user.suspensionExpiresAt)}
-                        </span>
-                      </p>
-                    )}
-                  {isPostingRestricted(user.postingRestrictedUntil) && (
-                    <p className="mt-2 text-sm text-foreground">
-                      Posting restricted until {formatDate(user.postingRestrictedUntil)}
-                    </p>
+            <RecordRow
+              title={name}
+              details={
+                <>
+                  <span className="block">
+                    @{handle} &middot; {email} &middot; {role.toLowerCase()}
+                  </span>
+                  {isSuspendedOrBanned && suspensionReason && (
+                    <span className="block text-foreground">
+                      {suspensionReason}
+                      <span className="text-muted-foreground">
+                        {" "}
+                        — {accountStatus === "BANNED" ? "banned" : "suspended"}{" "}
+                        {formatExpiry(suspensionExpiresAt)}
+                      </span>
+                    </span>
                   )}
-                </div>
-
-                {canModerateAccounts && !isAdmin && (
-                  <div className="flex gap-2">
-                    {isPostingRestricted(user.postingRestrictedUntil) && (
+                  {isRestricted && (
+                    <span className="block text-foreground">
+                      Posting restricted until {formatDate(postingRestrictedUntil)}
+                    </span>
+                  )}
+                </>
+              }
+              trailing={<StatusBadge {...ACCOUNT_STATUS_DESCRIPTION[accountStatus]} />}
+              actions={
+                hasActions && (
+                  <>
+                    {isRestricted && (
                       <Button
+                        size="sm"
                         variant="outline"
-                        onClick={() => setLiftRestrictionTargetId(user.id)}
+                        onClick={() => setLiftRestrictionTargetId(id)}
                         disabled={anyActionPending}
                       >
                         Lift posting restriction
                       </Button>
                     )}
-                    {user.accountStatus === "ACTIVE" && (
+                    {accountStatus === "ACTIVE" && (
                       <>
                         <Button
+                          size="sm"
                           variant="outline"
-                          onClick={() => setSuspendTargetId(user.id)}
+                          onClick={() => setSuspendTargetId(id)}
                           disabled={anyActionPending}
                         >
                           Suspend
                         </Button>
                         <Button
+                          size="sm"
                           variant="outline"
-                          onClick={() => setBanTargetId(user.id)}
+                          onClick={() => setBanTargetId(id)}
                           disabled={anyActionPending}
                         >
                           Ban
                         </Button>
                       </>
                     )}
-                    {user.accountStatus === "SUSPENDED" && (
+                    {accountStatus === "SUSPENDED" && (
                       <>
                         <Button
-                          onClick={() => unsuspend.mutate(user.id)}
+                          size="sm"
+                          onClick={() => unsuspend.mutate(id)}
                           disabled={anyActionPending}
-                          isLoading={unsuspend.isPending && unsuspend.variables === user.id}
+                          isLoading={isUnsuspendingThis}
                         >
-                          {unsuspend.isPending && unsuspend.variables === user.id
-                            ? "Unsuspending…"
-                            : "Unsuspend"}
+                          {isUnsuspendingThis ? "Unsuspending…" : "Unsuspend"}
                         </Button>
                         <Button
+                          size="sm"
                           variant="outline"
-                          onClick={() => setBanTargetId(user.id)}
+                          onClick={() => setBanTargetId(id)}
                           disabled={anyActionPending}
                         >
                           Ban
                         </Button>
                       </>
                     )}
-                    {user.accountStatus === "BANNED" && (
+                    {accountStatus === "BANNED" && (
                       <Button
-                        onClick={() => unban.mutate(user.id)}
+                        size="sm"
+                        onClick={() => unban.mutate(id)}
                         disabled={anyActionPending}
-                        isLoading={unban.isPending && unban.variables === user.id}
+                        isLoading={isUnbanningThis}
                       >
-                        {unban.isPending && unban.variables === user.id
-                          ? "Lifting ban…"
-                          : "Lift ban"}
+                        {isUnbanningThis ? "Lifting ban…" : "Lift ban"}
                       </Button>
                     )}
-                  </div>
-                )}
-              </div>
-
-              {actionError && <p className="mt-3 text-sm text-destructive">{actionError}</p>}
-            </div>
+                  </>
+                )
+              }
+              footer={actionError && <p className="text-destructive">{actionError}</p>}
+            />
           );
-        })}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+        }}
+        emptyMessage={
+          searchTerm ? `No accounts match “${searchTerm}”.` : "Start typing to find an account."
+        }
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load users." : null}
+        onRetry={() => void refetch()}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+      />
 
       <SuspendAccountModal
         open={suspendTargetId !== null}

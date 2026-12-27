@@ -123,7 +123,7 @@ Say which parts you read and which you only searched. **Stop and wait for approv
 ## Phase 2: standards and enforcement
 
 1. Write the approved standards and reference pages to `docs/UI-PATTERNS.md`.
-2. Add the strict rules to `CLAUDE.md` with real paths and components, and link `docs/UI-PATTERNS.md`. Include: "Before building a page, state its type and reference page, then follow that structure. If it needs to differ, stop and ask." `CLAUDE.md` is not tracked in git here, so everything the team must follow also has to be in `docs/UI-PATTERNS.md`. Check for rules that are already there and extend them instead of repeating them.
+2. Add the strict rules to `CLAUDE.md` with real paths and components, and link `docs/UI-PATTERNS.md`. Include: "Before building a page, state its type and reference page, then follow that structure. If it needs to differ, stop and ask." Check for rules that are already there and extend them instead of repeating them.
 3. Where missing, propose shared layouts composed from existing components, such as a page header, list page, detail page, form page, filter bar, empty state and error state. Check first what `DashboardShell`, `BackLink` and `LoadErrorNotice` already cover. Build only the ones the user approves.
 4. Add ESLint rules to the root `eslint.config.mjs`, for `apps/web/src` only, that block raw elements, inline styles, arbitrary Tailwind values and hardcoded colors outside the shared component folders. Each message names the replacement.
    - `no-restricted-syntax` is already used for all files. A later block replaces its options instead of adding to them, so repeat the existing `as unknown as` entry in the new block and prove it still fires.

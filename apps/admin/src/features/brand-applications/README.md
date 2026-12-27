@@ -7,7 +7,7 @@ infinite-scrolling list filtered by status, with approve/reject actions.
 
 ## Structure
 
-- `components/BrandApplicationsPage.tsx` — the page: status tabs (Pending/Approved/Rejected), the application
+- `components/BrandApplicationsPage.tsx` — the page: status filter chips (Pending/Approved/Rejected), the application
   list, and the approve/reject actions.
 - `api/brandApplicationsApi.ts` — `brandApplicationsApi`, the typed client for `GET /brand-applications`,
   `POST /brand-applications/:id/approve`, `POST /brand-applications/:id/reject`.
@@ -28,7 +28,7 @@ infinite-scrolling list filtered by status, with approve/reject actions.
 tabs, scrolls to load more, and approves or rejects a pending application (rejecting can include
 an optional reason, prompted inline). If an action fails — e.g. the API rejects the approval
 because the applicant email already belongs to an account — the server's message shows inline
-under that card and the application stays put.
+under that row and the application stays put.
 
 **Technical:** `components/BrandApplicationsPage.tsx` → `useInfiniteBrandApplications` (or a direct
 `brandApplicationsApi` call for approve/reject) → `brandApplicationsApi` → the API client

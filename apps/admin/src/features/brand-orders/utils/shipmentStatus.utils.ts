@@ -1,7 +1,4 @@
-import type {
-  FulfilmentStatusValue,
-  PaymentStatusValue,
-} from "@/features/orders/api/ordersSchemas";
+import type { FulfilmentStatusValue } from "@/features/orders/api/ordersSchemas";
 
 import type { OrderFulfilmentSummary } from "../api/brandOrdersSchemas";
 
@@ -12,15 +9,6 @@ export const ORDER_SUMMARY_LABEL: Record<OrderFulfilmentSummary, string> = {
   FULFILLED: "All parcels delivered",
   CANCELLED: "Order cancelled",
   RETURNED: "Order returned",
-};
-
-export const PAYMENT_STATUS_LABEL: Record<PaymentStatusValue, string> = {
-  INITIATED: "Payment pending",
-  PAID: "Paid",
-  DUE: "Cash on delivery",
-  FAILED: "Payment failed",
-  REFUNDED: "Refunded",
-  PARTIALLY_REFUNDED: "Partly refunded",
 };
 
 type AdvanceableStatus = "PACKED" | "SHIPPED" | "DELIVERED";

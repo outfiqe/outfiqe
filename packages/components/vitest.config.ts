@@ -10,6 +10,7 @@ export default defineConfig({
       provider: "v8",
       include: [
         "src/brand-dashboard/*.{ts,tsx}",
+        "src/record-list/*.{ts,tsx}",
         "src/header/HeaderBar.tsx",
         "src/header/useHeaderHeightVar.ts",
         "src/notifications/NotificationBell.tsx",

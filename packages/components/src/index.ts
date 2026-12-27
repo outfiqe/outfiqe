@@ -6,5 +6,6 @@ export * from "./photo-upload";
 export * from "./pickup-slip";
 export * from "./qr-code";
 export * from "./qr-scanner";
+export * from "./record-list";
 export * from "./sidebar";
 export * from "./size-chart";

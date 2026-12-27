@@ -1,10 +1,10 @@
+import { RecordList, RecordRow } from "@outfiqe/components";
 import { Badge, Button, ConfirmModal, SearchInput, Skeleton, toast } from "@outfiqe/design-system";
 import { useApiMutation, useDebouncedValue } from "@outfiqe/hooks";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ImageOff, Star, X } from "lucide-react";
 import { useState } from "react";
 
-import { SkeletonBadge, SkeletonButton } from "@/components/SkeletonControls";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { productReviewsApi } from "../api/productReviewsApi";
@@ -40,7 +40,7 @@ const SelectedProductBanner = ({ product, onChangeProduct }: SelectedProductBann
   );
 };
 
-const REVIEW_SKELETON_COUNT = 2;
+const REVIEW_NOUN = { singular: "review", plural: "reviews" };
 
 const ProductSuggestionSkeleton = () => (
   <div
@@ -51,22 +51,6 @@ const ProductSuggestionSkeleton = () => (
     <div className="min-w-0 flex-1">
       <Skeleton className="h-5 w-40" />
       <Skeleton className="h-4 w-24" />
-    </div>
-  </div>
-);
-
-const ReviewCardSkeleton = () => (
-  <div className="rounded-xl border border-border bg-card p-4">
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-5 w-28" />
-          <SkeletonBadge label="5" />
-        </div>
-        <Skeleton className="mt-1 h-5 w-48" />
-        <Skeleton className="mt-1 h-5 w-96 max-w-full" />
-      </div>
-      <SkeletonButton label="Delete" className="shrink-0" />
     </div>
   </div>
 );
@@ -89,6 +73,7 @@ export const ProductReviewsPage = () => {
     data: reviewPages,
     isLoading: isLoadingReviews,
     error: reviewsError,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -99,7 +84,7 @@ export const ProductReviewsPage = () => {
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: selectedProduct !== null,
   });
-  const reviews = reviewPages?.pages.flatMap((page) => page.reviews);
+  const reviews = reviewPages?.pages.flatMap((page) => page.reviews) ?? [];
 
   const removeReview = useApiMutation({
     successMessage: "Review deleted.",
@@ -169,60 +154,48 @@ export const ProductReviewsPage = () => {
       )}
 
       {selectedProduct && (
-        <div className="mt-6 space-y-3">
-          {isLoadingReviews && (
-            <div className="space-y-3" role="status" aria-label="Loading reviews">
-              {Array.from({ length: REVIEW_SKELETON_COUNT }, (_unused, reviewIndex) => (
-                <ReviewCardSkeleton key={reviewIndex} />
-              ))}
-            </div>
-          )}
+        <div className="mt-6">
+          <RecordList
+            label="Product reviews"
+            noun={REVIEW_NOUN}
+            records={reviews}
+            isLoading={isLoadingReviews}
+            errorMessage={reviewsError ? "Couldn't load reviews." : null}
+            onRetry={() => void refetch()}
+            emptyMessage="This product has no reviews yet."
+            hasMore={hasNextPage}
+            isLoadingMore={isFetchingNextPage}
+            onLoadMore={() => void fetchNextPage()}
+            renderRecord={(review) => {
+              const { author, rating, title, body } = review;
 
-          {reviewsError && <p className="text-sm text-destructive">Couldn&apos;t load reviews.</p>}
-
-          {!isLoadingReviews && reviews?.length === 0 && (
-            <p className="text-sm text-muted-foreground">This product has no reviews yet.</p>
-          )}
-
-          {reviews?.map((review) => {
-            const { id, author, rating, title, body } = review;
-
-            return (
-              <div key={id} className="rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">{author.name}</span>
-                      <Badge tone="neutral" showDot={false}>
-                        <Star className="size-3 fill-current" />
-                        {rating}
-                      </Badge>
-                    </div>
-                    {title && <p className="mt-1 text-sm font-medium text-foreground">{title}</p>}
-                    <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={() => setDeleteTarget(review)}
-                    className="shrink-0 border-destructive text-destructive hover:bg-destructive hover:text-white"
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-
-          {hasNextPage && (
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isFetchingNextPage}
-              onClick={() => fetchNextPage()}
-            >
-              Load more
-            </Button>
-          )}
+              return (
+                <RecordRow
+                  title={author.name}
+                  details={
+                    title && <span className="block font-medium text-foreground">{title}</span>
+                  }
+                  trailing={
+                    <Badge tone="neutral" showDot={false}>
+                      <Star className="size-3 fill-current" />
+                      {rating}
+                    </Badge>
+                  }
+                  actions={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDeleteTarget(review)}
+                      className="border-destructive text-destructive hover:bg-destructive hover:text-white"
+                    >
+                      Delete
+                    </Button>
+                  }
+                  footer={<p className="text-muted-foreground">{body}</p>}
+                />
+              );
+            }}
+          />
         </div>
       )}
 

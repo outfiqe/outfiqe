@@ -8,9 +8,9 @@ brands. Backed by `apps/api/src/modules/tag-reports`.
 
 ## Structure
 
-- `components/TagReportsPage.tsx` — the `/tag-reports` route. Open / Actioned / Dismissed tabs
-  (`useInfiniteTagReports` per status), an open-count line + tab badge (`tagReportsApi.openCount`),
-  one card per report (look thumbnail, product + brand, reason, source, the reporter's note, and
+- `components/TagReportsPage.tsx` — the `/tag-reports` route. Open / Actioned / Dismissed filter chips
+  (`useInfiniteTagReports` per status), an open-count line + count on the Open chip (`tagReportsApi.openCount`),
+  one row per report (look thumbnail, product + brand, reason, source, the reporter's note, and
   the creator's counterfeit-flag count when non-zero), and a "Resolve" action on open reports.
 - `components/ResolveReportModal.tsx` — pick Actioned vs Dismissed, an optional resolution note, and — only
   when the tag is still live and the outcome is Actioned — a "Remove this tag" checkbox that sets
@@ -23,7 +23,7 @@ brands. Backed by `apps/api/src/modules/tag-reports`.
 
 Sidebar → **Tag reports** (`tag-reports` is a nav-only `PLATFORM_NAV_KEYS` entry, gated by
 `requirePlatformAccess` server-side, same as Support requests / Product reviews). A reviewer works
-the Open tab, opens a report, reads the note, and resolves it — dismiss if it's nothing, or action
+the Open filter, opens a report, reads the note, and resolves it — dismiss if it's nothing, or action
 it (with "Remove this tag" to revoke a still-live tag immediately; the creator is notified through
 the normal `PRODUCT_TAG_REVOKED` path). Resolving invalidates the `["tag-reports"]` query family so
 the counts and lists refresh.

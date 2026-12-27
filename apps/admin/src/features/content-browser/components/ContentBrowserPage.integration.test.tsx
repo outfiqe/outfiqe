@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mswServer } from "@test/integration/msw/server";
 import { grantOnlyPlatformPermissions } from "@test/platformPermissionsMock";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { renderWithRouter } from "@test/renderWithRouter";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -76,15 +75,7 @@ const stubComments = (lookId: string, comments: LookComment[]) => {
   );
 };
 
-const renderPage = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-  return render(<ContentBrowserPage />, { wrapper });
-};
+const renderPage = () => renderWithRouter(<ContentBrowserPage />);
 
 const openDetail = async (look: AdminLook) => {
   await userEvent.click(await screen.findByRole("button", { name: look.caption ?? "" }));
@@ -244,10 +235,7 @@ describe("ContentBrowserPage", () => {
       }),
     );
 
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Filter by Explore visibility" }),
-      "HELD_REVIEW",
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Held: under review" }));
 
     await waitFor(() => expect(requestedStatus).toBe("HELD_REVIEW"));
     expect(await screen.findByText("No drops with this visibility.")).toBeInTheDocument();
@@ -258,7 +246,8 @@ describe("ContentBrowserPage", () => {
     stubLooks([heldLook]);
     renderPage();
 
-    expect(await screen.findByText("Held: under review")).toBeInTheDocument();
+    await screen.findByRole("button", { name: heldLook.caption ?? "" });
+    expect(screen.getAllByText("Held: under review")).toHaveLength(2);
     const dialog = await openDetail(heldLook);
     expect(within(dialog).getByText("Review")).toBeInTheDocument();
     expect(within(dialog).getByText("Held: under review")).toBeInTheDocument();

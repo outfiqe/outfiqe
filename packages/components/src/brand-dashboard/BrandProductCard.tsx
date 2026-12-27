@@ -1,6 +1,9 @@
 import { cn } from "@outfiqe/design-system";
 
-import { BRAND_CARD_CLASS_NAME, BRAND_FOCUS_CLASS_NAME } from "./brandDashboard.constants";
+import {
+  RECORD_CARD_CLASS_NAME,
+  RECORD_FOCUS_CLASS_NAME,
+} from "../record-list/recordList.constants";
 import type { BrandPlatformComponents, BrandProductCardProduct } from "./brandDashboard.types";
 import { type BrandProductActions, BrandProductActionsMenu } from "./BrandProductActionsMenu";
 import { BrandProductBadges } from "./BrandProductBadges";
@@ -29,13 +32,13 @@ export const BrandProductCard = ({
   return (
     <div
       className={cn(
-        BRAND_CARD_CLASS_NAME,
+        RECORD_CARD_CLASS_NAME,
         "relative overflow-hidden transition-colors hover:border-foreground/30",
       )}
     >
       <LinkComponent
         href={href}
-        className={cn("block h-full cursor-pointer rounded-2xl", BRAND_FOCUS_CLASS_NAME)}
+        className={cn("block h-full cursor-pointer rounded-2xl", RECORD_FOCUS_CLASS_NAME)}
       >
         <BrandProductImage
           ImageComponent={ImageComponent}

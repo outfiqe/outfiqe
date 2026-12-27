@@ -8,8 +8,14 @@ const routerState = vi.hoisted(() => ({ pathname: "/" }));
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
-  useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => string }) =>
-    select({ location: { pathname: routerState.pathname } }),
+  useRouter: () => ({ history: { back: vi.fn() } }),
+  useRouterState: ({
+    select,
+  }: {
+    select: (state: {
+      location: { pathname: string; state: { openedFromPath?: string } };
+    }) => string | undefined;
+  }) => select({ location: { pathname: routerState.pathname, state: {} } }),
 }));
 
 beforeEach(() => {

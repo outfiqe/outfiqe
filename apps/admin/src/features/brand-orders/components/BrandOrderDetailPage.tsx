@@ -1,4 +1,4 @@
-import { describeShipmentStatus } from "@outfiqe/components";
+import { describeShipmentStatus, PAYMENT_STATUS_DESCRIPTION } from "@outfiqe/components";
 import { Badge, Button, FormBanner, Skeleton } from "@outfiqe/design-system";
 import { formatDate, formatOrderReference } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
@@ -25,7 +25,6 @@ import {
   canRequestCancellation,
   nextShipmentStatus,
   ORDER_SUMMARY_LABEL,
-  PAYMENT_STATUS_LABEL,
   unitsStillToSend,
 } from "../utils/shipmentStatus.utils";
 import { MarkShippedModal } from "./MarkShippedModal";
@@ -255,7 +254,7 @@ const BrandOrderDetailContent = ({ groupId }: { groupId: string }) => {
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 Placed {formatDate(shipment.orderCreatedAt)} ·{" "}
-                {PAYMENT_STATUS_LABEL[shipment.orderPaymentStatus]} ·{" "}
+                {PAYMENT_STATUS_DESCRIPTION[shipment.orderPaymentStatus].label} ·{" "}
                 {ORDER_SUMMARY_LABEL[shipment.orderFulfilmentSummary]}
               </p>
             </div>

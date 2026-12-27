@@ -1,6 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Badge,
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import {
   Button,
   DateInput,
   Form,
@@ -15,17 +21,16 @@ import {
   Select,
 } from "@outfiqe/design-system";
 import { useApiMutation, useInfiniteCursorPage } from "@outfiqe/hooks";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 import { oneOfFilter, rawTextFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { toDayRange } from "../../activities/utils/taskDue.utils";
 import { PlanGateBanner } from "../../billing/components/PlanGateBanner";
-import { CompactRowSkeleton } from "../../components/CompactRowSkeleton";
 import { CrmMemberFilter, UNASSIGNED_FILTER } from "../../components/CrmMemberFilter";
 import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
@@ -39,7 +44,7 @@ import { formatDate, toPlainWords } from "../../utils/format.utils";
 import { crmTicketsApi } from "../api/ticketsApi";
 import { TICKET_STATUSES, TICKET_TYPES, type TicketStatusValue } from "../api/ticketsSchemas";
 import { TICKETS_QUERY_KEY } from "../constants/ticketQueryKeys";
-import { TICKET_STATUS_TONE } from "../constants/ticketStatusTone";
+import { TICKET_STATUS_DESCRIPTION } from "../constants/ticketStatus";
 import { ticketFormSchema, type TicketFormValues } from "../schemas/ticketForm.schema";
 
 const NO_STATUS_FILTER = "";
@@ -50,6 +55,16 @@ const TICKET_STATUS_FILTER = oneOfFilter<TicketStatusFilter>(
   [...TICKET_STATUSES, STILL_OPEN_FILTER],
   NO_STATUS_FILTER,
 );
+
+const STATUS_FILTER_OPTIONS: { value: TicketStatusFilter; label: string }[] = [
+  { value: NO_STATUS_FILTER, label: "All" },
+  { value: STILL_OPEN_FILTER, label: "Still open" },
+  ...TICKET_STATUSES.map((status) => ({
+    value: status,
+    label: TICKET_STATUS_DESCRIPTION[status].label,
+  })),
+];
+const TICKET_NOUN = { singular: "ticket", plural: "tickets" };
 
 const toStatusParams = (statusFilter: TicketStatusFilter) => {
   if (statusFilter === STILL_OPEN_FILTER) return { activeOnly: "true" } as const;
@@ -189,19 +204,26 @@ export const TicketsPage = () => {
   const [dateTo, setDateTo] = useSearchFilter("to", rawTextFilter);
   const hasFilters = Boolean(statusFilter || assigneeFilter || dateFrom || dateTo);
 
-  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useInfiniteCursorPage(
-      [...TICKETS_QUERY_KEY, statusFilter, assigneeFilter, dateFrom, dateTo],
-      (cursor) =>
-        crmTicketsApi.listTickets({
-          ...toStatusParams(statusFilter),
-          ...toAssigneeParams(assigneeFilter),
-          createdFrom: toDayRange(dateFrom, "start"),
-          createdTo: toDayRange(dateTo, "end"),
-          cursor,
-        }),
-    );
-  const tickets = data?.pages.flatMap((page) => page.tickets);
+  const {
+    data: ticketPages,
+    isLoading,
+    error,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteCursorPage(
+    [...TICKETS_QUERY_KEY, statusFilter, assigneeFilter, dateFrom, dateTo],
+    (cursor) =>
+      crmTicketsApi.listTickets({
+        ...toStatusParams(statusFilter),
+        ...toAssigneeParams(assigneeFilter),
+        createdFrom: toDayRange(dateFrom, "start"),
+        createdTo: toDayRange(dateTo, "end"),
+        cursor,
+      }),
+  );
+  const tickets = ticketPages?.pages.flatMap((page) => page.tickets) ?? [];
 
   const { isNewRecordModalOpen, openNewRecordModal, closeNewRecordModal } = useNewRecordModal();
 
@@ -214,101 +236,73 @@ export const TicketsPage = () => {
       <CrmPageHeader
         {...CRM_PAGE_TEXT.tickets}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              aria-label="Filter by status"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(TICKET_STATUS_FILTER.parse(event.target.value))}
-              className="w-40"
-            >
-              <option value="">All statuses</option>
-              <option value={STILL_OPEN_FILTER}>Still open</option>
-              {TICKET_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {toPlainWords(status)}
-                </option>
-              ))}
-            </Select>
-            <CrmMemberFilter
-              label="Filter by assignee"
-              allLabel="Everyone"
-              unassignedLabel="No one yet"
-              value={assigneeFilter}
-              onChange={setAssigneeFilter}
-            />
-            <DateInput
-              aria-label="From date"
-              max={dateTo}
-              value={dateFrom}
-              onChange={(event) => setDateFrom(event.target.value)}
-              className="w-40"
-            />
-            <DateInput
-              aria-label="To date"
-              min={dateFrom}
-              value={dateTo}
-              onChange={(event) => setDateTo(event.target.value)}
-              className="w-40"
-            />
-            <Button
-              size="sm"
-              disabledReason={getBlockedReason(TICKETS_WRITE_PERMISSION)}
-              onClick={openNewRecordModal}
-            >
-              New ticket
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            disabledReason={getBlockedReason(TICKETS_WRITE_PERMISSION)}
+            onClick={openNewRecordModal}
+          >
+            New ticket
+          </Button>
         }
       />
 
-      <div className="mt-6 space-y-4">
-        {isLoading && <CompactRowSkeleton hasTrailingBadge />}
-        {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by status"
+          options={STATUS_FILTER_OPTIONS}
+          value={statusFilter}
+          onChange={setStatusFilter}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <CrmMemberFilter
+            label="Filter by assignee"
+            allLabel="Everyone"
+            unassignedLabel="No one yet"
+            value={assigneeFilter}
+            onChange={setAssigneeFilter}
+          />
+          <DateInput
+            aria-label="From date"
+            max={dateTo}
+            value={dateFrom}
+            onChange={(event) => setDateFrom(event.target.value)}
+            className="w-40"
+          />
+          <DateInput
+            aria-label="To date"
+            min={dateFrom}
+            value={dateTo}
+            onChange={(event) => setDateTo(event.target.value)}
+            className="w-40"
+          />
+        </div>
+      </RecordToolbar>
 
-        {tickets && tickets.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            {hasFilters
-              ? "No tickets match your filters."
-              : "No tickets yet. When a customer has a problem, add it here so your team can follow it."}
-          </p>
+      <RecordList
+        label="Tickets"
+        noun={TICKET_NOUN}
+        records={tickets}
+        isLoading={isLoading}
+        errorMessage={error ? getErrorMessage(error) : null}
+        onRetry={() => void refetch()}
+        emptyMessage={
+          hasFilters
+            ? "No tickets match your filters."
+            : "No tickets yet. When a customer has a problem, add it here so your team can follow it."
+        }
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        renderRecord={({ id, title, type, status, assigneeName, createdAt }) => (
+          <RecordRow
+            href={`/crm/support/${id}`}
+            LinkComponent={brandPlatformComponents.LinkComponent}
+            title={title}
+            details={`${toPlainWords(type)} · ${assigneeName ?? "Unassigned"} · ${formatDate(createdAt)}`}
+            trailing={<StatusBadge {...TICKET_STATUS_DESCRIPTION[status]} />}
+          />
         )}
-
-        {tickets && tickets.length > 0 && (
-          <ul className="space-y-2">
-            {tickets.map((ticket) => (
-              <li key={ticket.id}>
-                <Link
-                  to="/crm/support/$ticketId"
-                  params={{ ticketId: ticket.id }}
-                  className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-border p-3 text-left text-sm transition-colors hover:bg-muted/60"
-                >
-                  <span>
-                    {ticket.title}
-                    <span className="ml-2 text-muted-foreground">{toPlainWords(ticket.type)}</span>
-                  </span>
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {ticket.assigneeName ?? "unassigned"} · {formatDate(ticket.createdAt)}
-                    <Badge tone={TICKET_STATUS_TONE[ticket.status]}>
-                      {toPlainWords(ticket.status)}
-                    </Badge>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+      />
 
       {hasPermission(TICKETS_WRITE_PERMISSION) && isNewRecordModalOpen && (
         <NewTicketModal open onClose={closeNewRecordModal} />

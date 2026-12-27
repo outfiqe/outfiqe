@@ -1,11 +1,11 @@
 import { Button } from "@outfiqe/design-system";
 import { formatDateTime, formatOrderReference } from "@outfiqe/utils";
 
+import { StatusBadge } from "../record-list/StatusBadge";
 import { RETURN_SOURCE_LABEL } from "./brandDashboard.constants";
 import type { BrandPlatformComponents, BrandReturnRowReturn } from "./brandDashboard.types";
 import { describeReturnLine, describeReturnStatus } from "./brandDashboard.utils";
 import { BrandListRow } from "./BrandListRow";
-import { StatusBadge } from "./StatusBadge";
 
 type BrandReturnRowProps = BrandPlatformComponents & {
   brandReturn: BrandReturnRowReturn;

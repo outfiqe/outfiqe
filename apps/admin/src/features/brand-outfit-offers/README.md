@@ -8,7 +8,8 @@ Shows the offers a brand sent to muses to drop its outfit builds as looks, and l
 
 - `api/`: schemas and client for `GET /outfit-offers/sent` and `POST /outfit-offers/:id/cancel`.
 - `hooks/`: cursor-paginated list and the cancel mutation.
-- `constants/brandOutfitOffers.constants.ts`: status wording and badge tones, refund wording.
+- `constants/brandOutfitOffers.constants.ts`: refund wording. Status wording and tones are
+  `OUTFIT_OFFER_STATUS_DESCRIPTION` in `@outfiqe/components`, shared with the staff offers list.
 - `constants/outfitOffersFeature.constants.ts`: the feature switch this page follows.
 - `utils/brandOutfitOffers.utils.ts`: when an offer can be cancelled, its deadline and refund lines.
 - `components/`: `BrandOutfitOffersPage` (list, load more, cancel confirmation) and `BrandOutfitOfferCard`.

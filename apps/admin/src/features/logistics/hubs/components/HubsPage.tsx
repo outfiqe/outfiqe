@@ -1,4 +1,5 @@
-import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
@@ -8,8 +9,7 @@ import { useHubs } from "../hooks/useHubs";
 import { HubCard } from "./HubCard";
 import { HubFormModal } from "./HubFormModal";
 
-const LOADING_CARD_COUNT = 2;
-const NO_HUBS = 0;
+const HUB_NOUN = { singular: "hub", plural: "hubs" };
 
 export const HubsPage = () => {
   const { canUse } = usePlatformPermissions();
@@ -33,34 +33,16 @@ export const HubsPage = () => {
         )}
       </div>
 
-      {isError && (
-        <FormBanner>
-          We couldn&apos;t load the hubs.{" "}
-          <button type="button" className="cursor-pointer underline" onClick={() => refetch()}>
-            Try again
-          </button>
-        </FormBanner>
-      )}
-
-      {isPending && (
-        <div className="space-y-3" aria-busy="true" aria-label="Loading hubs">
-          {Array.from({ length: LOADING_CARD_COUNT }).map((_, index) => (
-            <Skeleton key={index} className="h-36 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
-
-      {!isPending && !isError && (hubs?.length ?? NO_HUBS) === NO_HUBS && (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No hubs yet.
-        </p>
-      )}
-
-      <div className="space-y-3">
-        {hubs?.map((hub) => (
-          <HubCard key={hub.id} hub={hub} canManage={canManageHubs} />
-        ))}
-      </div>
+      <RecordList
+        label="Hubs"
+        noun={HUB_NOUN}
+        records={hubs ?? []}
+        isLoading={isPending}
+        errorMessage={isError ? "We couldn't load the hubs." : null}
+        onRetry={() => void refetch()}
+        emptyMessage="No hubs yet."
+        renderRecord={(hub) => <HubCard hub={hub} canManage={canManageHubs} />}
+      />
 
       {isAddOpen && <HubFormModal onClose={() => setIsAddOpen(false)} />}
     </div>

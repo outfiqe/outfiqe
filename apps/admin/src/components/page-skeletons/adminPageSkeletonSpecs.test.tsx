@@ -1,3 +1,7 @@
+import {
+  COMMISSION_STATUS_DESCRIPTION,
+  WITHDRAW_REQUEST_STATUS_DESCRIPTION,
+} from "@outfiqe/components";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +15,11 @@ const PAGE_SOURCES_BY_PATH = import.meta.glob("/src/features/**/*.{ts,tsx}", {
   import: "default",
   eager: true,
 }) as Record<string, string>;
+
+const SHARED_STATUS_LABELS = [
+  ...Object.values(COMMISSION_STATUS_DESCRIPTION),
+  ...Object.values(WITHDRAW_REQUEST_STATUS_DESCRIPTION),
+].map(({ label }) => label);
 
 const normalizeSourceText = (source: string): string =>
   source
@@ -76,7 +85,7 @@ const sourceFor = (file: string): string => {
 };
 
 const readSources = (spec: AdminPageSkeletonSpec): string =>
-  normalizeSourceText(spec.sourceFiles.map(sourceFor).join("\n"));
+  normalizeSourceText([...spec.sourceFiles.map(sourceFor), ...SHARED_STATUS_LABELS].join("\n"));
 
 describe("admin page skeleton specs", () => {
   it.each(Object.entries(ADMIN_PAGE_SKELETON_SPECS))(

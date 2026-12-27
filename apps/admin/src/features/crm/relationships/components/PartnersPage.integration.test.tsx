@@ -86,7 +86,7 @@ describe("PartnersPage", () => {
 
     expect(await screen.findByText("Aasha Muse")).toBeInTheDocument();
     expect(screen.getByText("Rs. 4,500")).toBeInTheDocument();
-    expect(screen.getByText("1 total")).toBeInTheDocument();
+    expect(screen.getByText("1 partner")).toBeInTheDocument();
   });
 
   it("shows the not-linked banner when the organization has no brand", async () => {

@@ -11,6 +11,10 @@ pickups, parcels and delivery partners. The behaviour is described in
 The feature is built in steps. Each topic folder has its own layer folders, following the admin
 feature layout.
 
+The lists here are drawn with the shared record list (`@outfiqe/components`, `record-list/`), so
+loading, error with "Try again", empty, count and "Load more" behave the same on every page.
+Status wording and colours are `StatusDescription` maps in each topic's `constants/`.
+
 - `hubs/` — the Hubs page (`/logistics/hubs`).
   - `api/hubsApi.ts` — list, create, update and set pickup coverage (`PUT .../pickup-coverage`), against
     `/api/logistics/admin/hubs`. `api/hubsSchemas.ts` holds the matching Zod schemas.

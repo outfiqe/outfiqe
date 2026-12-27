@@ -69,7 +69,7 @@ describe("MuseInvitesPage", () => {
     expect(screen.getByText("Note: Loved her look")).toBeInTheDocument();
     expect(requestedStatuses[0]).toBe("ACTIVE");
 
-    await userEvent.click(screen.getByRole("tab", { name: "Used" }));
+    await userEvent.click(screen.getByRole("button", { name: "Used" }));
     expect(await screen.findByText("BINA")).toBeInTheDocument();
     expect(screen.queryByText("AVA")).not.toBeInTheDocument();
     expect(requestedStatuses).toContain("USED");

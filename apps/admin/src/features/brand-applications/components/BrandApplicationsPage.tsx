@@ -1,32 +1,37 @@
-import { Badge, Button, toast } from "@outfiqe/design-system";
+import {
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Button, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { useState } from "react";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { TextPromptModal } from "@/components/TextPromptModal";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { ApiClientError } from "@/lib/apiClient";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { brandApplicationsApi } from "../api/brandApplicationsApi";
 import type { BrandApplicationStatusValue } from "../api/brandApplicationsSchemas";
+import { BRAND_APPLICATION_STATUS_DESCRIPTION } from "../constants/brandApplicationStatus.constants";
 import { useInfiniteBrandApplications } from "../hooks/useInfiniteBrandApplications";
 
 const TABS: BrandApplicationStatusValue[] = ["PENDING", "APPROVED", "REJECTED"];
 const BRAND_APPLICATIONS_STATUS_FILTER = oneOfFilter<BrandApplicationStatusValue>(TABS, "PENDING");
 
-const STATUS_TONE: Record<BrandApplicationStatusValue, "neutral" | "positive" | "negative"> = {
-  PENDING: "neutral",
-  APPROVED: "positive",
-  REJECTED: "negative",
-};
-
-const STATUS_LABEL: Record<BrandApplicationStatusValue, string> = {
-  PENDING: "Pending",
-  APPROVED: "Approved",
-  REJECTED: "Rejected",
+const STATUS_FILTER_OPTIONS = TABS.map((status) => ({
+  value: status,
+  label: BRAND_APPLICATION_STATUS_DESCRIPTION[status].label,
+}));
+const APPLICATION_NOUN = { singular: "application", plural: "applications" };
+const EMPTY_MESSAGE: Record<BrandApplicationStatusValue, string> = {
+  PENDING: "No applications waiting for review.",
+  APPROVED: "No approved applications yet.",
+  REJECTED: "No rejected applications.",
 };
 
 const INVITE_NOT_DELIVERED_MESSAGE =
@@ -45,6 +50,7 @@ export const BrandApplicationsPage = () => {
     data: applicationsQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -96,120 +102,96 @@ export const BrandApplicationsPage = () => {
     <div>
       <h1 className="font-display text-2xl font-bold text-foreground">Brand applications</h1>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {TABS.map((status) => (
-          <button
-            key={status}
-            onClick={() => setTab(status)}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-              tab === status
-                ? "bg-foreground text-background"
-                : "border border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {STATUS_LABEL[status]}
-          </button>
-        ))}
-      </div>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by status"
+          options={STATUS_FILTER_OPTIONS}
+          value={tab}
+          onChange={setTab}
+        />
+      </RecordToolbar>
 
-      <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <CardRowSkeleton
-              key={index}
-              textLineCount={2}
-              actions={[
-                { label: "Approve", size: "default", variant: "default" },
-                { label: "Reject", size: "default" },
-              ]}
-            />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load applications.</p>}
-        {!isLoading && !error && applications.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing here right now.</p>
-        )}
-
-        {applications.map((application) => {
-          const {
-            id,
-            brandName,
-            status,
-            contactName,
-            makesOwnPieces,
-            email,
-            phone,
-            instagram,
-            isAwaitingBrandSetup,
-          } = application;
-
+      <RecordList
+        label="Brand applications"
+        noun={APPLICATION_NOUN}
+        records={applications}
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load applications." : null}
+        onRetry={() => void refetch()}
+        emptyMessage={EMPTY_MESSAGE[tab]}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        renderRecord={({
+          id,
+          brandName,
+          status,
+          contactName,
+          makesOwnPieces,
+          email,
+          phone,
+          instagram,
+          isAwaitingBrandSetup,
+        }) => {
           const summaryLine = [contactName, makesOwnPieces].filter(Boolean).join(" · ");
           const actionError = actionErrorFor(id);
+          const canResendInvite = canReviewBrands && isAwaitingBrandSetup;
+          const canDecide = canReviewBrands && status === "PENDING";
 
           return (
-            <div key={id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-base font-bold text-foreground">
-                      {brandName}
-                    </h2>
-                    <Badge tone={STATUS_TONE[status]} showDot={false}>
-                      {STATUS_LABEL[status]}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{summaryLine}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {email || "No email on file"} &middot; {phone} &middot; {instagram}
-                  </p>
-                </div>
-
-                {canReviewBrands && isAwaitingBrandSetup && (
-                  <Button
-                    variant="outline"
-                    onClick={() => resendInvite.mutate(id)}
-                    isLoading={resendInvite.isPending && resendInvite.variables === id}
-                    disabled={resendInvite.isPending}
-                  >
-                    Resend invite
-                  </Button>
-                )}
-
-                {canReviewBrands && status === "PENDING" && (
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={() => approve.mutate(id)}
-                      isLoading={approve.isPending && approve.variables === id}
-                      disabled={approve.isPending || reject.isPending}
-                    >
-                      Approve
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setRejectTargetId(id)}
-                      disabled={approve.isPending || reject.isPending}
-                    >
-                      Reject
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {actionError && <p className="mt-3 text-sm text-destructive">{actionError}</p>}
-            </div>
+            <RecordRow
+              title={brandName}
+              details={
+                <>
+                  <span className="block">{summaryLine}</span>
+                  <span className="block">
+                    {email || "No email on file"} · {phone} · {instagram}
+                  </span>
+                </>
+              }
+              trailing={<StatusBadge {...BRAND_APPLICATION_STATUS_DESCRIPTION[status]} />}
+              actions={
+                (canResendInvite || canDecide) && (
+                  <>
+                    {canResendInvite && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => resendInvite.mutate(id)}
+                        isLoading={resendInvite.isPending && resendInvite.variables === id}
+                        disabled={resendInvite.isPending}
+                      >
+                        Resend invite
+                      </Button>
+                    )}
+                    {canDecide && (
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => approve.mutate(id)}
+                          isLoading={approve.isPending && approve.variables === id}
+                          disabled={approve.isPending || reject.isPending}
+                        >
+                          Approve
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setRejectTargetId(id)}
+                          disabled={approve.isPending || reject.isPending}
+                        >
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                  </>
+                )
+              }
+              footer={actionError && <p className="text-destructive">{actionError}</p>}
+            />
           );
-        })}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+        }}
+      />
 
       <TextPromptModal
         open={rejectTargetId !== null}

@@ -1,8 +1,19 @@
-import { Badge, Button, Skeleton, toast } from "@outfiqe/design-system";
+import {
+  BrandProductImage,
+  formatRupees,
+  PRODUCT_STATUS_DESCRIPTION,
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Button, FilterChip, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
 import { useState } from "react";
 
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
@@ -19,26 +30,17 @@ const THRIFT_FILTER_VALUES = ["all", "true"] as const;
 type ThriftFilterValue = (typeof THRIFT_FILTER_VALUES)[number];
 const PRODUCTS_THRIFT_FILTER = oneOfFilter<ThriftFilterValue>(THRIFT_FILTER_VALUES, "all");
 
-const STATUS_TONE: Record<ProductStatusValue, "neutral" | "positive" | "negative"> = {
-  PENDING: "neutral",
-  APPROVED: "positive",
-  REJECTED: "negative",
+const PRODUCT_NOUN = { singular: "product", plural: "products" };
+const ROW_IMAGE_SIZES = "56px";
+const STATUS_FILTER_OPTIONS = TABS.map((status) => ({
+  value: status,
+  label: PRODUCT_STATUS_DESCRIPTION[status].label,
+}));
+const EMPTY_MESSAGE: Record<ProductStatusValue, string> = {
+  PENDING: "No products waiting for review.",
+  APPROVED: "No live products yet.",
+  REJECTED: "No products have been turned down.",
 };
-
-const PRODUCT_ROW_SKELETON_COUNT = 6;
-const PRODUCT_ROW_CLASS =
-  "flex flex-wrap items-start gap-4 rounded-xl border border-border bg-card p-4";
-
-const ProductRowSkeleton = () => (
-  <div className={PRODUCT_ROW_CLASS} aria-hidden>
-    <Skeleton className="size-16 shrink-0 rounded-lg" />
-    <div className="flex-1">
-      <Skeleton className="h-6 w-48" />
-      <Skeleton className="mt-1 h-5 w-40" />
-      <Skeleton className="mt-1 h-5 w-56" />
-    </div>
-  </div>
-);
 
 export const ProductsPage = () => {
   const { canUse } = usePlatformPermissions();
@@ -51,6 +53,7 @@ export const ProductsPage = () => {
     data: productsQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -78,113 +81,89 @@ export const ProductsPage = () => {
     <div>
       <h1 className="font-display text-2xl font-bold text-foreground">Products</h1>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((status) => (
-            <button
-              key={status}
-              onClick={() => setTab(status)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                tab === status
-                  ? "bg-foreground text-background"
-                  : "border border-border text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {status[0]}
-              {status.slice(1).toLowerCase()}
-            </button>
-          ))}
-        </div>
-
-        <button
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by status"
+          options={STATUS_FILTER_OPTIONS}
+          value={tab}
+          onChange={setTab}
+        />
+        <FilterChip
+          isSelected={thriftFilter === "true"}
           onClick={() => setThriftFilter(thriftFilter === "true" ? "all" : "true")}
-          aria-pressed={thriftFilter === "true"}
-          className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-            thriftFilter === "true"
-              ? "bg-thrift text-thrift-foreground"
-              : "border border-border text-muted-foreground hover:text-thrift-strong"
-          }`}
         >
           Thrift
-        </button>
-      </div>
+        </FilterChip>
+      </RecordToolbar>
 
-      <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: PRODUCT_ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-            <ProductRowSkeleton key={rowIndex} />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load products.</p>}
-        {!isLoading && !error && products.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing here right now.</p>
-        )}
-
-        {products.map((product) => {
-          const {
-            id,
-            imageUrl,
-            name,
-            status,
-            lowStock,
-            brand,
-            price,
-            productType,
-            categories,
-            isThrift,
-            thriftConditionRating,
-            thriftConditionNotes,
-          } = product;
-
-          return (
-            <div key={id} className={PRODUCT_ROW_CLASS}>
-              <button
-                type="button"
-                onClick={() => setDetailProductId(id)}
-                aria-label={`View ${name}`}
-                className="flex flex-1 items-start gap-4 text-left"
-              >
-                {imageUrl ? (
-                  <img src={imageUrl} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
-                ) : (
-                  <div className="size-16 shrink-0 rounded-lg bg-muted" />
+      <RecordList
+        label="Products"
+        noun={PRODUCT_NOUN}
+        records={products}
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load products." : null}
+        onRetry={() => void refetch()}
+        emptyMessage={EMPTY_MESSAGE[tab]}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        hasMedia
+        renderRecord={({
+          id,
+          imageUrl,
+          name,
+          status,
+          lowStock,
+          brand,
+          price,
+          productType,
+          categories,
+          isThrift,
+          thriftConditionRating,
+          thriftConditionNotes,
+        }) => (
+          <RecordRow
+            onOpen={() => setDetailProductId(id)}
+            openLabel={`View ${name}`}
+            media={
+              <BrandProductImage
+                ImageComponent={brandPlatformComponents.ImageComponent}
+                src={imageUrl}
+                sizes={ROW_IMAGE_SIZES}
+                className="aspect-3/4 w-14 rounded-lg"
+              />
+            }
+            title={name}
+            details={
+              <>
+                <span className="block">
+                  {brand.name} · {formatRupees(price)}
+                </span>
+                <span className="block">{[productType.label, ...categories].join(" · ")}</span>
+                {isThrift && (
+                  <span className="block font-medium text-thrift-strong">
+                    {thriftConditionRating
+                      ? `Thrift · ${THRIFT_CONDITION_LABEL[thriftConditionRating]}`
+                      : "Thrift"}
+                  </span>
                 )}
-
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-base font-bold text-foreground">{name}</h2>
-                    <Badge tone={STATUS_TONE[status]} showDot={false}>
-                      {status}
-                    </Badge>
-                    {lowStock && (
-                      <Badge tone="negative" showDot={false}>
-                        Low stock
-                      </Badge>
-                    )}
-                    {isThrift && (
-                      <span className="rounded-full bg-thrift/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-thrift-strong">
-                        Thrift
-                        {thriftConditionRating &&
-                          ` · ${THRIFT_CONDITION_LABEL[thriftConditionRating]}`}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {brand.name} &middot; Rs. {price.toLocaleString()}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {productType.label} &middot; {categories.join(", ")}
-                  </p>
-                  {isThrift && thriftConditionNotes && (
-                    <p className="mt-1.5 text-sm text-foreground">
-                      <span className="font-medium">Condition notes:</span> {thriftConditionNotes}
-                    </p>
-                  )}
-                </div>
-              </button>
-
-              {canReviewProducts && status === "PENDING" && (
-                <div className="flex gap-2">
+                {isThrift && thriftConditionNotes && (
+                  <span className="block">Condition notes: {thriftConditionNotes}</span>
+                )}
+              </>
+            }
+            trailing={
+              <>
+                <StatusBadge {...PRODUCT_STATUS_DESCRIPTION[status]} />
+                {lowStock && <StatusBadge label="Low stock" tone="negative" />}
+              </>
+            }
+            actions={
+              canReviewProducts &&
+              status === "PENDING" && (
+                <>
                   <Button
+                    size="sm"
                     onClick={() => approve.mutate(id)}
                     disabled={approve.isPending || reject.isPending}
                     isLoading={approve.isPending && approve.variables === id}
@@ -192,6 +171,7 @@ export const ProductsPage = () => {
                     Approve
                   </Button>
                   <Button
+                    size="sm"
                     variant="outline"
                     onClick={() => reject.mutate(id)}
                     disabled={approve.isPending || reject.isPending}
@@ -199,23 +179,12 @@ export const ProductsPage = () => {
                   >
                     Reject
                   </Button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
+                </>
+              )
+            }
+          />
         )}
-      </div>
+      />
 
       {detailProduct && (
         <ProductDetailModal

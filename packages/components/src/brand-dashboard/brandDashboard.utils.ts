@@ -1,3 +1,4 @@
+import type { StatusDescription } from "../record-list/recordList.types";
 import {
   OUTFIQE_FULFILMENT_MODE,
   PICKUP_STATUS_DESCRIPTION,
@@ -13,7 +14,6 @@ import type {
   BrandSaleRowSale,
   BrandShipmentStatusSource,
   BrandTagRejection,
-  StatusDescription,
 } from "./brandDashboard.types";
 
 const BASIS_POINTS_PER_PERCENT = 100;

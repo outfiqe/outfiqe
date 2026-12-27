@@ -1,10 +1,10 @@
 import { formatDate } from "@outfiqe/utils";
 
+import { StatusBadge } from "../record-list/StatusBadge";
 import { PAYOUT_STATUS_DESCRIPTION } from "./brandDashboard.constants";
 import type { BrandPlatformComponents, BrandSaleRowSale } from "./brandDashboard.types";
 import { describeSaleBreakdown } from "./brandDashboard.utils";
 import { BrandListRow } from "./BrandListRow";
-import { StatusBadge } from "./StatusBadge";
 
 type BrandSaleRowProps = BrandPlatformComponents & {
   sale: BrandSaleRowSale;

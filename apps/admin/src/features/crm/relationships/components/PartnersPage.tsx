@@ -1,4 +1,5 @@
-import { Avatar, FormBanner, SearchInput, Table, type TableColumn } from "@outfiqe/design-system";
+import { RecordList, RecordToolbar } from "@outfiqe/components";
+import { Avatar, FormBanner, Table, type TableColumn } from "@outfiqe/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
@@ -16,6 +17,7 @@ import { crmRelationshipsApi } from "../api/relationshipsApi";
 import type { PartnerSummary } from "../api/relationshipsSchemas";
 
 const PAGE_SIZE = 25;
+const PARTNER_NOUN = { singular: "partner", plural: "partners" };
 
 const PARTNER_COLUMNS: TableColumn<PartnerSummary>[] = [
   {
@@ -67,6 +69,7 @@ export const PartnersPage = () => {
     data: partnerPage,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ["crm-partners", search, page],
     queryFn: () => crmRelationshipsApi.listPartners({ q: search, page, pageSize: PAGE_SIZE }),
@@ -74,56 +77,56 @@ export const PartnersPage = () => {
 
   return (
     <div>
-      <CrmPageHeader
-        {...CRM_PAGE_TEXT.partners}
-        actions={
-          <SearchInput
-            placeholder="Search muses"
-            value={searchText}
-            onValueChange={changeSearchText}
-            className="w-64"
-          />
-        }
+      <CrmPageHeader {...CRM_PAGE_TEXT.partners} />
+
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: changeSearchText,
+          label: "Search muses",
+          placeholder: "Search muses",
+        }}
       />
 
-      <div className="mt-6">
-        {isLoading && <TableSkeleton headers={PARTNER_TABLE_HEADERS} />}
-        {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
-
-        {partnerPage && partnerPage.reason === "ORGANIZATION_NOT_LINKED_TO_BRAND" && (
-          <FormBanner tone="neutral">
-            This organization isn&apos;t linked to a brand yet, so it has no partners.
-          </FormBanner>
-        )}
-
-        {partnerPage && partnerPage.reason === null && partnerPage.items.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            {search
-              ? "No partners match your search. Try a shorter name."
-              : "No partners yet. Muses appear here once they link or tag your products, or bring in an order."}
-          </p>
-        )}
-
-        {partnerPage && partnerPage.items.length > 0 && (
-          <>
-            <Table
-              caption="Partners"
-              columns={PARTNER_COLUMNS}
-              rows={partnerPage.items}
-              rowKey={({ creatorId }) => creatorId}
-              onRowClick={({ creatorId }) =>
-                void navigate({ to: "/crm/partners/$creatorId", params: { creatorId } })
-              }
-            />
-            <CrmPagination
-              total={partnerPage.total}
-              page={page}
-              hasMore={partnerPage.hasMore}
-              onPageChange={goToPage}
-            />
-          </>
-        )}
-      </div>
+      {partnerPage?.reason === "ORGANIZATION_NOT_LINKED_TO_BRAND" ? (
+        <FormBanner tone="neutral">
+          This organization isn&apos;t linked to a brand yet, so it has no partners.
+        </FormBanner>
+      ) : (
+        <>
+          <RecordList
+            label="Partners"
+            noun={PARTNER_NOUN}
+            records={
+              partnerPage?.items.map((summary) => ({ ...summary, id: summary.creatorId })) ?? []
+            }
+            totalCount={partnerPage?.total}
+            isLoading={isLoading}
+            loadingPlaceholder={<TableSkeleton headers={PARTNER_TABLE_HEADERS} />}
+            errorMessage={error ? getErrorMessage(error) : null}
+            onRetry={() => void refetch()}
+            emptyMessage={
+              search
+                ? "No partners match your search. Try a shorter name."
+                : "No partners yet. Muses appear here once they link or tag your products, or bring in an order."
+            }
+            renderRecords={(partners) => (
+              <Table
+                caption="Partners"
+                columns={PARTNER_COLUMNS}
+                rows={partners}
+                rowKey={({ creatorId }) => creatorId}
+                onRowClick={({ creatorId }) =>
+                  void navigate({ to: "/crm/partners/$creatorId", params: { creatorId } })
+                }
+              />
+            )}
+          />
+          {partnerPage && partnerPage.items.length > 0 && (
+            <CrmPagination page={page} hasMore={partnerPage.hasMore} onPageChange={goToPage} />
+          )}
+        </>
+      )}
     </div>
   );
 };

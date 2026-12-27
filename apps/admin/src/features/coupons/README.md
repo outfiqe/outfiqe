@@ -16,7 +16,7 @@ per-coupon performance report, and look up a redemption for support.
   wrappers, same pattern as `withdraw-requests`.
 - `hooks/useCouponPerformance.ts` — a plain `useQuery`, enabled only once a coupon is selected.
 - `components/CouponsPage.tsx` — the routed page (`/coupons`), two tabs: Coupons and Redemption lookup.
-- `components/CouponsListSection.tsx` — the coupon list: status tabs (URL-bound via `@/lib/useSearchFilter`
+- `components/CouponsListSection.tsx` — the coupon list on the shared record list: status filter chips (URL-bound via `@/lib/useSearchFilter`
   as `?status=`, so a filtered view survives a refresh and is shareable; the default `ACTIVE` is
   omitted from the URL — `_authenticated.coupons.tsx` declares the `validateSearch`), budget
   progress bar, and the approve/pause-activate/archive/edit-budget/performance actions.

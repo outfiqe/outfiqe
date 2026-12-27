@@ -80,9 +80,8 @@ describe("OutfitBuildsPage", () => {
     expect(screen.getByText(/started in a chat/)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Title or owner"), "dashain");
-    await user.selectOptions(screen.getByLabelText("Status"), "LOCKED");
-    await user.selectOptions(screen.getByLabelText("Who can see it"), "PUBLIC");
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.click(screen.getByRole("button", { name: "Locked" }));
+    await user.click(screen.getByRole("button", { name: "Public" }));
 
     await waitFor(() =>
       expect(requestedQueries.at(-1)).toBe("?search=dashain&status=LOCKED&visibility=PUBLIC"),

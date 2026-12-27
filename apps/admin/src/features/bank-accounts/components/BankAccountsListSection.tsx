@@ -1,13 +1,18 @@
-import { Badge, Button, Select, toast } from "@outfiqe/design-system";
+import {
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Button, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { formatDate } from "@outfiqe/utils";
 import { useState } from "react";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { bankAccountsAdminApi } from "../api/bankAccountsApi";
@@ -30,6 +35,19 @@ const VERIFIED_FILTER_LABEL: Record<VerifiedFilterValue, string> = {
   pending: "Pending",
   verified: "Verified",
 };
+const OWNER_FILTER_OPTIONS = OWNER_TABS.map((owner) => ({
+  value: owner,
+  label: OWNER_TAB_LABEL[owner],
+}));
+const VERIFIED_FILTER_OPTIONS = VERIFIED_FILTER_VALUES.map((filter) => ({
+  value: filter,
+  label: VERIFIED_FILTER_LABEL[filter],
+}));
+const BANK_ACCOUNT_NOUN = { singular: "bank account", plural: "bank accounts" };
+const EMPTY_MESSAGE: Record<VerifiedFilterValue, string> = {
+  pending: "No bank accounts waiting for verification.",
+  verified: "No verified bank accounts yet.",
+};
 const OWNER_TYPE_FILTER = oneOfFilter<OwnerTypeValue>(OWNER_TABS, "CREATOR");
 const VERIFIED_TYPE_FILTER = oneOfFilter<VerifiedFilterValue>(VERIFIED_FILTER_VALUES, "pending");
 
@@ -44,6 +62,7 @@ export const BankAccountsListSection = () => {
     data: accountsQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -67,68 +86,33 @@ export const BankAccountsListSection = () => {
 
   return (
     <div>
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-        <div>
-          <span className="mb-2 block text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Account type
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {OWNER_TABS.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setOwnerType(tab)}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                  ownerType === tab
-                    ? "bg-foreground text-background"
-                    : "border border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {OWNER_TAB_LABEL[tab]}
-              </button>
-            ))}
-          </div>
-        </div>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Account type"
+          options={OWNER_FILTER_OPTIONS}
+          value={ownerType}
+          onChange={setOwnerType}
+        />
+        <RecordFilterChips
+          label="Status"
+          options={VERIFIED_FILTER_OPTIONS}
+          value={verifiedFilter}
+          onChange={setVerifiedFilter}
+        />
+      </RecordToolbar>
 
-        <div>
-          <label
-            htmlFor="bank-accounts-status-filter"
-            className="mb-2 block text-xs font-medium uppercase tracking-wide text-muted-foreground"
-          >
-            Status
-          </label>
-          <Select
-            id="bank-accounts-status-filter"
-            className="h-9 w-40"
-            value={verifiedFilter}
-            onChange={(event) => setVerifiedFilter(event.target.value as VerifiedFilterValue)}
-          >
-            {VERIFIED_FILTER_VALUES.map((filter) => (
-              <option key={filter} value={filter}>
-                {VERIFIED_FILTER_LABEL[filter]}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-
-      <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <CardRowSkeleton
-              key={index}
-              textLineCount={1}
-              actions={[
-                { label: "Reveal", size: "sm", variant: "outline" },
-                { label: "Verify", size: "sm" },
-              ]}
-            />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load bank accounts.</p>}
-        {!isLoading && !error && accounts.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing here right now.</p>
-        )}
-
-        {accounts.map((account) => {
+      <RecordList
+        label="Bank accounts"
+        noun={BANK_ACCOUNT_NOUN}
+        records={accounts}
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load bank accounts." : null}
+        onRetry={() => void refetch()}
+        emptyMessage={EMPTY_MESSAGE[verifiedFilter]}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        renderRecord={(account) => {
           const {
             id,
             ownerName,
@@ -144,31 +128,27 @@ export const BankAccountsListSection = () => {
           const qrCheckNote = describeQrCheckNote(account);
 
           return (
-            <div key={id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-display text-base font-bold text-foreground">
-                      {ownerName}
-                    </h3>
-                    <Badge tone={isVerified ? "positive" : "neutral"} showDot={false}>
-                      {describeVerificationBadge(account)}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
+            <RecordRow
+              title={ownerName}
+              details={
+                <>
+                  <span className="block">
                     {bankName} •••• {revealed?.accountNumber ?? accountNumberLast4} · {accountName}{" "}
                     · {branchName}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Added {formatDate(createdAt)}
-                  </p>
-                  {qrCheckNote && (
-                    <p className="mt-1 text-xs text-muted-foreground">{qrCheckNote}</p>
-                  )}
-                </div>
-
-                {canManageWithdrawals && (
-                  <div className="flex gap-2">
+                  </span>
+                  <span className="block">Added {formatDate(createdAt)}</span>
+                  {qrCheckNote && <span className="block">{qrCheckNote}</span>}
+                </>
+              }
+              trailing={
+                <StatusBadge
+                  label={describeVerificationBadge(account)}
+                  tone={isVerified ? "positive" : "neutral"}
+                />
+              }
+              actions={
+                canManageWithdrawals && (
+                  <>
                     <Button
                       variant="outline"
                       size="sm"
@@ -188,39 +168,29 @@ export const BankAccountsListSection = () => {
                         Verify
                       </Button>
                     )}
-                  </div>
-                )}
-              </div>
-
-              {qrCodeImageUrl && (
-                <a
-                  href={qrCodeImageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-block"
-                >
-                  <img
-                    src={qrCodeImageUrl}
-                    alt={`${ownerName}'s bank QR code`}
-                    className="size-32 rounded-lg border border-border object-cover"
-                  />
-                </a>
-              )}
-            </div>
+                  </>
+                )
+              }
+              footer={
+                qrCodeImageUrl && (
+                  <a
+                    href={qrCodeImageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block"
+                  >
+                    <img
+                      src={qrCodeImageUrl}
+                      alt={`${ownerName}'s bank QR code`}
+                      className="size-32 rounded-lg border border-border object-cover"
+                    />
+                  </a>
+                )
+              }
+            />
           );
-        })}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+        }}
+      />
     </div>
   );
 };
