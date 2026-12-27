@@ -246,7 +246,8 @@ describe("ContentBrowserPage", () => {
     stubLooks([heldLook]);
     renderPage();
 
-    expect(await screen.findAllByText("Held: under review")).toHaveLength(2);
+    await screen.findByRole("button", { name: heldLook.caption ?? "" });
+    expect(screen.getAllByText("Held: under review")).toHaveLength(2);
     const dialog = await openDetail(heldLook);
     expect(within(dialog).getByText("Review")).toBeInTheDocument();
     expect(within(dialog).getByText("Held: under review")).toBeInTheDocument();
