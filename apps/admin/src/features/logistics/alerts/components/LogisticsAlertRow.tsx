@@ -1,3 +1,4 @@
+import { RecordRow } from "@outfiqe/components";
 import { Button } from "@outfiqe/design-system";
 import { LOGISTICS_ALERT_LABELS } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
@@ -40,27 +41,36 @@ const AlertSubjectLink = ({ alert }: { alert: LogisticsAlert }) => {
 export const LogisticsAlertRow = ({ alert, canResolve, onResolve }: LogisticsAlertRowProps) => {
   const place = [alert.brandName, alert.hubName].filter(Boolean).join(" · ");
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 p-4">
-      <div className="min-w-0 space-y-1">
-        <p className="font-medium text-foreground">{LOGISTICS_ALERT_LABELS[alert.alertType]}</p>
-        <p className="text-sm text-muted-foreground">
-          {place ? `${place} · ` : ""}raised {formatAlertTime(alert.raisedAt)}
-        </p>
-        {alert.detail && <p className="text-sm text-muted-foreground">{alert.detail}</p>}
-        {alert.resolvedAt && (
-          <p className="text-sm text-muted-foreground">
+    <RecordRow
+      title={LOGISTICS_ALERT_LABELS[alert.alertType]}
+      details={
+        <>
+          <span className="block">
+            {place ? `${place} · ` : ""}raised {formatAlertTime(alert.raisedAt)}
+          </span>
+          {alert.detail && <span className="block">{alert.detail}</span>}
+          <span className="block">
+            <AlertSubjectLink alert={alert} />
+          </span>
+        </>
+      }
+      actions={
+        canResolve &&
+        !alert.resolvedAt && (
+          <Button size="sm" variant="outline" onClick={() => onResolve(alert)}>
+            Resolve
+          </Button>
+        )
+      }
+      footer={
+        alert.resolvedAt && (
+          <p className="text-muted-foreground">
             {alert.isAutoResolved
               ? `Cleared on its own ${formatAlertTime(alert.resolvedAt)}`
               : `Resolved by ${alert.resolvedByName ?? "a removed account"}: ${alert.resolutionNote ?? ""}`}
           </p>
-        )}
-        <AlertSubjectLink alert={alert} />
-      </div>
-      {canResolve && !alert.resolvedAt && (
-        <Button size="sm" variant="outline" onClick={() => onResolve(alert)}>
-          Resolve
-        </Button>
-      )}
-    </div>
+        )
+      }
+    />
   );
 };

@@ -1,4 +1,4 @@
-import { Button, FilterChip, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { RecordFilterChips, RecordList, RecordToolbar } from "@outfiqe/components";
 import { LOGISTICS_ALERT_LABELS, type LogisticsAlertType } from "@outfiqe/utils";
 import { useState } from "react";
 
@@ -12,12 +12,13 @@ import { useResolveLogisticsAlert } from "../hooks/useResolveLogisticsAlert";
 import { LogisticsAlertRow } from "./LogisticsAlertRow";
 
 const NO_ALERTS = 0;
-const SKELETON_ROW_COUNT = 4;
+const EVERY_ALERT_TYPE = "ALL";
+const ALERT_NOUN = { singular: "alert", plural: "alerts" };
 const MIN_NOTE_LENGTH = 3;
 
-const STATUS_FILTERS: { status: AlertListStatus; label: string }[] = [
-  { status: "OPEN", label: "Open" },
-  { status: "RESOLVED", label: "Resolved" },
+const STATUS_FILTER_OPTIONS: { value: AlertListStatus; label: string }[] = [
+  { value: "OPEN", label: "Open" },
+  { value: "RESOLVED", label: "Resolved" },
 ];
 
 export const LogisticsAlertsPage = () => {
@@ -31,6 +32,15 @@ export const LogisticsAlertsPage = () => {
   const pages = alertsQuery.data?.pages ?? [];
   const alerts = pages.flatMap((page) => page.items);
   const openCounts = pages[0]?.openCounts ?? [];
+  const alertTypeOptions: { value: LogisticsAlertType | typeof EVERY_ALERT_TYPE; label: string }[] =
+    [
+      { value: EVERY_ALERT_TYPE, label: "All" },
+      ...openCounts.map(({ alertType: countedType, openCount }) => ({
+        value: countedType,
+        label: LOGISTICS_ALERT_LABELS[countedType],
+        count: openCount,
+      })),
+    ];
 
   return (
     <div className="space-y-6">
@@ -42,70 +52,42 @@ export const LogisticsAlertsPage = () => {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Open or resolved alerts">
-        {STATUS_FILTERS.map((filter) => (
-          <FilterChip
-            key={filter.status}
-            isSelected={status === filter.status}
-            onClick={() => setStatus(filter.status)}
-          >
-            {filter.label}
-          </FilterChip>
-        ))}
-      </div>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Open or resolved alerts"
+          options={STATUS_FILTER_OPTIONS}
+          value={status}
+          onChange={setStatus}
+        />
+        {openCounts.length > NO_ALERTS && (
+          <RecordFilterChips
+            label="Filter by alert"
+            options={alertTypeOptions}
+            value={alertType ?? EVERY_ALERT_TYPE}
+            onChange={(chosenType) =>
+              setAlertType(chosenType === EVERY_ALERT_TYPE ? null : chosenType)
+            }
+          />
+        )}
+      </RecordToolbar>
 
-      {openCounts.length > NO_ALERTS && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by alert">
-          <FilterChip isSelected={alertType === null} onClick={() => setAlertType(null)}>
-            All
-          </FilterChip>
-          {openCounts.map(({ alertType: countedType, openCount }) => (
-            <FilterChip
-              key={countedType}
-              isSelected={alertType === countedType}
-              onClick={() => setAlertType(countedType)}
-            >
-              {LOGISTICS_ALERT_LABELS[countedType]} ({openCount})
-            </FilterChip>
-          ))}
-        </div>
-      )}
-
-      {alertsQuery.isError && <FormBanner>We couldn&apos;t load delivery alerts.</FormBanner>}
-      {alertsQuery.isPending && (
-        <div className="space-y-2" aria-busy="true" aria-label="Loading delivery alerts">
-          {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
-            <Skeleton key={index} className="h-20 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
-      {!alertsQuery.isPending && !alertsQuery.isError && alerts.length === NO_ALERTS && (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          {status === "OPEN" ? "Nothing needs attention right now." : "No resolved alerts yet."}
-        </p>
-      )}
-      {alerts.length > NO_ALERTS && (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-          {alerts.map((alert) => (
-            <li key={alert.id}>
-              <LogisticsAlertRow
-                alert={alert}
-                canResolve={canResolve}
-                onResolve={setAlertToResolve}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {alertsQuery.hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void alertsQuery.fetchNextPage()}
-          isLoading={alertsQuery.isFetchingNextPage}
-        >
-          Show more alerts
-        </Button>
-      )}
+      <RecordList
+        label="Delivery alerts"
+        noun={ALERT_NOUN}
+        records={alerts}
+        isLoading={alertsQuery.isPending}
+        errorMessage={alertsQuery.isError ? "We couldn't load delivery alerts." : null}
+        onRetry={() => void alertsQuery.refetch()}
+        emptyMessage={
+          status === "OPEN" ? "Nothing needs attention right now." : "No resolved alerts yet."
+        }
+        hasMore={alertsQuery.hasNextPage}
+        isLoadingMore={alertsQuery.isFetchingNextPage}
+        onLoadMore={() => void alertsQuery.fetchNextPage()}
+        renderRecord={(alert) => (
+          <LogisticsAlertRow alert={alert} canResolve={canResolve} onResolve={setAlertToResolve} />
+        )}
+      />
 
       <TextPromptModal
         open={alertToResolve !== null}

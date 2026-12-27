@@ -13,7 +13,7 @@ import {
 const ORDER_NOUN = { singular: "order", plural: "orders" };
 
 type OrderListOverrides = Partial<
-  Omit<Parameters<typeof RecordList>[0], "renderRecord" | "renderTable">
+  Omit<Parameters<typeof RecordList>[0], "renderRecord" | "renderRecords">
 >;
 
 const renderOrderList = (overrides: OrderListOverrides = {}) => {
@@ -89,7 +89,7 @@ describe("RecordList with a table", () => {
         noun={{ singular: "contact", plural: "contacts" }}
         records={[{ id: "c-1" }]}
         totalCount={40}
-        renderTable={(contacts) => <table aria-label="Contacts">{contacts.length}</table>}
+        renderRecords={(contacts) => <table aria-label="Contacts">{contacts.length}</table>}
         emptyMessage="No contacts yet."
         isLoading={false}
         onRetry={vi.fn()}

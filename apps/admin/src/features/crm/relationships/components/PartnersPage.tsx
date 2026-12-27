@@ -110,7 +110,7 @@ export const PartnersPage = () => {
                 ? "No partners match your search. Try a shorter name."
                 : "No partners yet. Muses appear here once they link or tag your products, or bring in an order."
             }
-            renderTable={(partners) => (
+            renderRecords={(partners) => (
               <Table
                 caption="Partners"
                 columns={PARTNER_COLUMNS}

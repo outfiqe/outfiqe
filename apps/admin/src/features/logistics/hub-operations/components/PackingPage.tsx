@@ -1,4 +1,4 @@
-import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
@@ -13,8 +13,8 @@ import { BagScanner } from "./BagScanner";
 import { OrderToPackCard } from "./OrderToPackCard";
 import { ScannedBagResult } from "./ScannedBagResult";
 
-const LOADING_CARD_COUNT = 3;
 const NO_ORDERS = 0;
+const ORDER_TO_PACK_NOUN = { singular: "order to pack", plural: "orders to pack" };
 
 export const PackingPage = () => {
   const { canUse } = usePlatformPermissions();
@@ -28,6 +28,7 @@ export const PackingPage = () => {
   const bagLookup = useBagLookup(selectedHub?.id ?? null, scannedBagCode);
   const scannedOrderId = scannedBagCode === null ? null : bagLookup.data?.orderToPack?.orderId;
   const otherOrders = orders.filter((order) => order.orderId !== scannedOrderId);
+  const isOnlyOrderScanned = orders.length > NO_ORDERS && otherOrders.length === NO_ORDERS;
 
   const switchHub = (hubId: string) => {
     setScannedBagCode(null);
@@ -60,48 +61,20 @@ export const PackingPage = () => {
         </>
       )}
 
-      {ordersQuery.isError && (
-        <FormBanner>
-          We couldn&apos;t load the orders to pack.{" "}
-          <button
-            type="button"
-            className="cursor-pointer underline"
-            onClick={() => void ordersQuery.refetch()}
-          >
-            Try again
-          </button>
-        </FormBanner>
-      )}
-
-      {isLoading && (
-        <div className="space-y-3" aria-busy="true" aria-label="Loading orders to pack">
-          {Array.from({ length: LOADING_CARD_COUNT }).map((_, index) => (
-            <Skeleton key={index} className="h-40 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
-
-      {selectedHub && !isLoading && !ordersQuery.isError && orders.length === NO_ORDERS && (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          Nothing to pack. Bags show up here once they&apos;re checked in.
-        </p>
-      )}
-
-      <div className="space-y-3">
-        {otherOrders.map((order) => (
-          <OrderToPackCard key={order.orderId} order={order} canManage={canManage} />
-        ))}
-      </div>
-
-      {ordersQuery.hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void ordersQuery.fetchNextPage()}
-          isLoading={ordersQuery.isFetchingNextPage}
-          className="mx-auto"
-        >
-          Load more
-        </Button>
+      {(isLoading || selectedHub) && !isOnlyOrderScanned && (
+        <RecordList
+          label="Orders to pack"
+          noun={ORDER_TO_PACK_NOUN}
+          records={otherOrders.map((order) => ({ ...order, id: order.orderId }))}
+          isLoading={isLoading}
+          errorMessage={ordersQuery.isError ? "We couldn't load the orders to pack." : null}
+          onRetry={() => void ordersQuery.refetch()}
+          emptyMessage="Nothing to pack. Bags show up here once they're checked in."
+          hasMore={ordersQuery.hasNextPage}
+          isLoadingMore={ordersQuery.isFetchingNextPage}
+          onLoadMore={() => void ordersQuery.fetchNextPage()}
+          renderRecord={(order) => <OrderToPackCard order={order} canManage={canManage} />}
+        />
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { RecordRow } from "@outfiqe/components";
 import { Button, Checkbox } from "@outfiqe/design-system";
 import { useState } from "react";
 
@@ -39,59 +40,58 @@ export const PickupLocationCard = ({ hub, location, canManage }: PickupLocationC
   const toggleStop = (id: string) => setUnchosenIds((current) => toggleInSet(current, id));
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-medium text-foreground">{brandName}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {label} · {address}, {city}
-          </p>
-        </div>
-        {canManage && (
-          <Button
-            size="sm"
-            onClick={() => setIsAssignOpen(true)}
-            disabled={chosenStopCount === NO_STOPS_CHOSEN}
-          >
-            Assign rider
-          </Button>
-        )}
-      </div>
-
-      <ul className="mt-3 space-y-1.5">
-        {pickups.map(({ fulfilmentGroupId, orderId, itemCount, readyForPickupAt }) => (
-          <li key={fulfilmentGroupId}>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-              {canManage && (
-                <Checkbox
-                  checked={!unchosenIds.has(fulfilmentGroupId)}
-                  onChange={() => toggleStop(fulfilmentGroupId)}
-                />
-              )}
-              <span>
-                Collect order #{shortOrderId(orderId)} · {itemCount} item(s)
-                {readyForPickupAt ? ` · ready since ${formatRoundStart(readyForPickupAt)}` : ""}
-              </span>
-            </label>
-          </li>
-        ))}
-        {returns.map(({ brandReturnId, orderId, source, unitCount }) => (
-          <li key={brandReturnId}>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-              {canManage && (
-                <Checkbox
-                  checked={!unchosenIds.has(brandReturnId)}
-                  onChange={() => toggleStop(brandReturnId)}
-                />
-              )}
-              <span>
-                Take back order #{shortOrderId(orderId)} · {unitCount} unit(s) ·{" "}
-                {BOARD_RETURN_SOURCE_LABELS[source]}
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
+    <>
+      <RecordRow
+        title={brandName}
+        details={`${label} · ${address}, ${city}`}
+        actions={
+          canManage && (
+            <Button
+              size="sm"
+              onClick={() => setIsAssignOpen(true)}
+              disabled={chosenStopCount === NO_STOPS_CHOSEN}
+            >
+              Assign rider
+            </Button>
+          )
+        }
+        footer={
+          <ul className="space-y-1.5">
+            {pickups.map(({ fulfilmentGroupId, orderId, itemCount, readyForPickupAt }) => (
+              <li key={fulfilmentGroupId}>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  {canManage && (
+                    <Checkbox
+                      checked={!unchosenIds.has(fulfilmentGroupId)}
+                      onChange={() => toggleStop(fulfilmentGroupId)}
+                    />
+                  )}
+                  <span>
+                    Collect order #{shortOrderId(orderId)} · {itemCount} item(s)
+                    {readyForPickupAt ? ` · ready since ${formatRoundStart(readyForPickupAt)}` : ""}
+                  </span>
+                </label>
+              </li>
+            ))}
+            {returns.map(({ brandReturnId, orderId, source, unitCount }) => (
+              <li key={brandReturnId}>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  {canManage && (
+                    <Checkbox
+                      checked={!unchosenIds.has(brandReturnId)}
+                      onChange={() => toggleStop(brandReturnId)}
+                    />
+                  )}
+                  <span>
+                    Take back order #{shortOrderId(orderId)} · {unitCount} unit(s) ·{" "}
+                    {BOARD_RETURN_SOURCE_LABELS[source]}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        }
+      />
 
       {isAssignOpen && (
         <AssignRiderModal
@@ -102,6 +102,6 @@ export const PickupLocationCard = ({ hub, location, canManage }: PickupLocationC
           onClose={() => setIsAssignOpen(false)}
         />
       )}
-    </div>
+    </>
   );
 };

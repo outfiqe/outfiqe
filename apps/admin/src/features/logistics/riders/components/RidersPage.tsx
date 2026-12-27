@@ -1,4 +1,5 @@
-import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
@@ -12,8 +13,7 @@ import { InviteRiderModal } from "./InviteRiderModal";
 import { PendingRiderInvites } from "./PendingRiderInvites";
 import { RiderCard } from "./RiderCard";
 
-const LOADING_CARD_COUNT = 3;
-const NO_RIDERS = 0;
+const RIDER_NOUN = { singular: "rider", plural: "riders" };
 
 export const RidersPage = () => {
   const { canUse } = usePlatformPermissions();
@@ -51,47 +51,20 @@ export const RidersPage = () => {
 
       <PendingRiderInvites />
 
-      {ridersQuery.isError && (
-        <FormBanner>
-          We couldn&apos;t load the riders.{" "}
-          <button
-            type="button"
-            className="cursor-pointer underline"
-            onClick={() => void ridersQuery.refetch()}
-          >
-            Try again
-          </button>
-        </FormBanner>
-      )}
-
-      {isLoading && (
-        <div className="space-y-3" aria-busy="true" aria-label="Loading riders">
-          {Array.from({ length: LOADING_CARD_COUNT }).map((_, index) => (
-            <Skeleton key={index} className="h-24 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
-
-      {selectedHub && !isLoading && !ridersQuery.isError && riders.length === NO_RIDERS && (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No riders at this hub yet.
-        </p>
-      )}
-
-      <div className="space-y-3">
-        {riders.map((rider) => (
-          <RiderCard key={rider.id} rider={rider} canManage={canManageRiders} />
-        ))}
-      </div>
-
-      {ridersQuery.hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void ridersQuery.fetchNextPage()}
-          isLoading={ridersQuery.isFetchingNextPage}
-        >
-          Load more
-        </Button>
+      {(isLoading || selectedHub) && (
+        <RecordList
+          label="Riders"
+          noun={RIDER_NOUN}
+          records={riders}
+          isLoading={isLoading}
+          errorMessage={ridersQuery.isError ? "We couldn't load the riders." : null}
+          onRetry={() => void ridersQuery.refetch()}
+          emptyMessage="No riders at this hub yet."
+          hasMore={ridersQuery.hasNextPage}
+          isLoadingMore={ridersQuery.isFetchingNextPage}
+          onLoadMore={() => void ridersQuery.fetchNextPage()}
+          renderRecord={(rider) => <RiderCard rider={rider} canManage={canManageRiders} />}
+        />
       )}
 
       {isInviteOpen && selectedHub && (

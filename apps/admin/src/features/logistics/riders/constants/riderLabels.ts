@@ -1,3 +1,5 @@
+import type { StatusDescription } from "@outfiqe/components";
+
 import {
   IDENTITY_DOCUMENT_TYPE,
   type IdentityDocumentType,
@@ -7,20 +9,11 @@ import {
   type RiderStatus,
 } from "../api/ridersSchemas";
 
-type BadgeTone = "neutral" | "positive" | "success" | "negative";
-
-export const RIDER_STATUS_LABELS: Record<RiderStatus, string> = {
-  [RIDER_STATUS.PENDING_VERIFICATION]: "Needs ID check",
-  [RIDER_STATUS.ACTIVE]: "Active",
-  [RIDER_STATUS.SUSPENDED]: "Suspended",
-  [RIDER_STATUS.OFFBOARDED]: "Offboarded",
-};
-
-export const RIDER_STATUS_TONES: Record<RiderStatus, BadgeTone> = {
-  [RIDER_STATUS.PENDING_VERIFICATION]: "positive",
-  [RIDER_STATUS.ACTIVE]: "success",
-  [RIDER_STATUS.SUSPENDED]: "negative",
-  [RIDER_STATUS.OFFBOARDED]: "neutral",
+export const RIDER_STATUS_DESCRIPTION: Record<RiderStatus, StatusDescription> = {
+  [RIDER_STATUS.PENDING_VERIFICATION]: { label: "Needs ID check", tone: "positive" },
+  [RIDER_STATUS.ACTIVE]: { label: "Active", tone: "success" },
+  [RIDER_STATUS.SUSPENDED]: { label: "Suspended", tone: "negative" },
+  [RIDER_STATUS.OFFBOARDED]: { label: "Offboarded", tone: "neutral" },
 };
 
 export const RIDER_EMPLOYMENT_TYPE_LABELS: Record<RiderEmploymentType, string> = {

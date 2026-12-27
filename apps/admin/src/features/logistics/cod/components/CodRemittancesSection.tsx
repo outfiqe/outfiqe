@@ -1,10 +1,13 @@
-import { Button, FormBanner, Table, type TableColumn } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
+import { Table, type TableColumn } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import type { CodRemittanceSummary } from "../api/codSchemas";
 import { useInfiniteCodRemittances } from "../hooks/useInfiniteCodRemittances";
 import { formatCashAmount, formatCashDate } from "../utils/codRemittance.utils";
 import { CodRemittanceDetailModal } from "./CodRemittanceDetailModal";
+
+const PAYMENT_NOUN = { singular: "payment", plural: "payments" };
 
 type CodRemittancesSectionProps = { partnerId: string };
 
@@ -46,24 +49,26 @@ export const CodRemittancesSection = ({ partnerId }: CodRemittancesSectionProps)
       <h2 id="cod-remittances-heading" className="text-lg font-semibold text-foreground">
         Payments received
       </h2>
-      {remittancesQuery.isError && <FormBanner>We couldn&apos;t load the payments.</FormBanner>}
-      <Table
-        caption="Payments this partner has made to Outfiqe"
-        columns={remittanceColumns}
-        rows={remittances}
-        rowKey={({ id }) => id}
+      <RecordList
+        label="Payments received"
+        noun={PAYMENT_NOUN}
+        records={remittances}
         isLoading={remittancesQuery.isPending}
-        emptyState="No payments recorded from this partner yet."
+        errorMessage={remittancesQuery.isError ? "We couldn't load the payments." : null}
+        onRetry={() => void remittancesQuery.refetch()}
+        emptyMessage="No payments recorded from this partner yet."
+        hasMore={remittancesQuery.hasNextPage}
+        isLoadingMore={remittancesQuery.isFetchingNextPage}
+        onLoadMore={() => void remittancesQuery.fetchNextPage()}
+        renderRecords={(payments) => (
+          <Table
+            caption="Payments this partner has made to Outfiqe"
+            columns={remittanceColumns}
+            rows={payments}
+            rowKey={({ id }) => id}
+          />
+        )}
       />
-      {remittancesQuery.hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void remittancesQuery.fetchNextPage()}
-          isLoading={remittancesQuery.isFetchingNextPage}
-        >
-          Show more payments
-        </Button>
-      )}
       {openRemittanceId && (
         <CodRemittanceDetailModal
           remittanceId={openRemittanceId}

@@ -20,8 +20,8 @@ type RecordListProps<TRecord extends { id: string }> = {
   onLoadMore?: () => void;
   hasMedia?: boolean;
 } & (
-  | { renderRecord: (record: TRecord) => ReactNode; renderTable?: never }
-  | { renderTable: (records: TRecord[]) => ReactNode; renderRecord?: never }
+  | { renderRecord: (record: TRecord) => ReactNode; renderRecords?: never }
+  | { renderRecords: (records: TRecord[]) => ReactNode; renderRecord?: never }
 );
 
 export const RecordList = <TRecord extends { id: string }>({
@@ -31,7 +31,7 @@ export const RecordList = <TRecord extends { id: string }>({
   totalCount,
   loadingPlaceholder,
   renderRecord,
-  renderTable,
+  renderRecords,
   emptyMessage,
   isLoading,
   errorMessage,
@@ -73,8 +73,8 @@ export const RecordList = <TRecord extends { id: string }>({
               ? describeRecordCount(records.length, hasMore, noun)
               : describeRecordCount(totalCount, false, noun)}
           </p>
-          {renderTable ? (
-            renderTable(records)
+          {renderRecords ? (
+            renderRecords(records)
           ) : (
             <ul aria-label={label} className="space-y-3">
               {records.map((record) => (

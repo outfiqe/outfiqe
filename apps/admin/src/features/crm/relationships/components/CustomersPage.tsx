@@ -92,7 +92,7 @@ export const CustomersPage = () => {
                 ? "No customers match your search. Try a shorter name."
                 : "No customers yet. Shoppers appear here after their first order for your products."
             }
-            renderTable={(customers) => (
+            renderRecords={(customers) => (
               <Table
                 caption="Customers"
                 columns={CUSTOMER_COLUMNS}

@@ -1,3 +1,5 @@
+import type { StatusDescription } from "@outfiqe/components";
+
 import {
   type BoardReturn,
   RIDER_TASK_STATUS,
@@ -9,20 +11,10 @@ export const BOARD_RETURN_SOURCE_LABELS: Record<BoardReturn["source"], string> =
   FAILED_INSPECTION: "failed our quality check",
 };
 
-type BadgeTone = "neutral" | "positive" | "success" | "negative";
-
-export const RIDER_TASK_STATUS_LABELS: Record<RiderTaskStatus, string> = {
-  [RIDER_TASK_STATUS.ASSIGNED]: "Assigned",
-  [RIDER_TASK_STATUS.IN_PROGRESS]: "Collecting",
-  [RIDER_TASK_STATUS.COMPLETED]: "Done",
-  [RIDER_TASK_STATUS.WASTED]: "Wasted visit",
-  [RIDER_TASK_STATUS.CANCELLED]: "Cancelled",
-};
-
-export const RIDER_TASK_STATUS_TONES: Record<RiderTaskStatus, BadgeTone> = {
-  [RIDER_TASK_STATUS.ASSIGNED]: "neutral",
-  [RIDER_TASK_STATUS.IN_PROGRESS]: "positive",
-  [RIDER_TASK_STATUS.COMPLETED]: "success",
-  [RIDER_TASK_STATUS.WASTED]: "negative",
-  [RIDER_TASK_STATUS.CANCELLED]: "neutral",
+export const RIDER_TASK_STATUS_DESCRIPTION: Record<RiderTaskStatus, StatusDescription> = {
+  [RIDER_TASK_STATUS.ASSIGNED]: { label: "Assigned", tone: "neutral" },
+  [RIDER_TASK_STATUS.IN_PROGRESS]: { label: "Collecting", tone: "positive" },
+  [RIDER_TASK_STATUS.COMPLETED]: { label: "Done", tone: "success" },
+  [RIDER_TASK_STATUS.WASTED]: { label: "Wasted visit", tone: "negative" },
+  [RIDER_TASK_STATUS.CANCELLED]: { label: "Cancelled", tone: "neutral" },
 };

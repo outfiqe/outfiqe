@@ -185,7 +185,7 @@ export const ContactsPage = () => {
             ? "No contacts match your filters."
             : "No contacts yet. Add the first person you work with, like a buyer or a supplier."
         }
-        renderTable={(contacts) => (
+        renderRecords={(contacts) => (
           <Table
             caption="Contacts"
             columns={toContactColumns(

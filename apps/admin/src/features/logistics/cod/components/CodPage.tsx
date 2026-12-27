@@ -1,4 +1,5 @@
-import { FormBanner, Skeleton } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
+import { Skeleton } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
@@ -9,13 +10,13 @@ import { CodPartnerSummaryList } from "./CodPartnerSummaryList";
 import { CodRemittancesSection } from "./CodRemittancesSection";
 import { UnremittedParcelsSection } from "./UnremittedParcelsSection";
 
-const NO_PARTNERS = 0;
+const PARTNER_NOUN = { singular: "partner", plural: "partners" };
 const SKELETON_CARD_COUNT = 3;
 
 export const CodPage = () => {
   const { canUse } = usePlatformPermissions();
   const canManage = canUse(PLATFORM_MANAGE_PERMISSION.LOGISTICS);
-  const { data: partners, isPending, isError } = useCodSummary();
+  const { data: partners, isPending, isError, refetch } = useCodSummary();
   const [chosenPartnerId, setChosenPartnerId] = useState<string | null>(null);
   const selectedPartner =
     partners?.find(({ partnerId }) => partnerId === chosenPartnerId) ?? partners?.[0] ?? null;
@@ -31,30 +32,37 @@ export const CodPage = () => {
         </p>
       </div>
 
-      {isError && <FormBanner>We couldn&apos;t load partner cash.</FormBanner>}
-      {isPending && (
-        <div
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-          aria-busy="true"
-          aria-label="Loading partner cash"
-        >
-          {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
-            <Skeleton key={index} className="h-32 w-full rounded-xl" />
-          ))}
-        </div>
-      )}
-      {partners && partners.length === NO_PARTNERS && (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No partner is holding cash for us right now.
-        </p>
-      )}
-      {partners && selectedPartner && (
+      <RecordList
+        label="Partners holding cash"
+        noun={PARTNER_NOUN}
+        records={partners?.map((partner) => ({ ...partner, id: partner.partnerId })) ?? []}
+        isLoading={isPending}
+        loadingPlaceholder={
+          <div
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            aria-busy="true"
+            aria-label="Loading partner cash"
+          >
+            {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
+              <Skeleton key={index} className="h-32 w-full rounded-xl" />
+            ))}
+          </div>
+        }
+        errorMessage={isError ? "We couldn't load partner cash." : null}
+        onRetry={() => void refetch()}
+        emptyMessage="No partner is holding cash for us right now."
+        renderRecords={(cashHoldingPartners) =>
+          selectedPartner && (
+            <CodPartnerSummaryList
+              partners={cashHoldingPartners}
+              selectedPartnerId={selectedPartner.partnerId}
+              onSelectPartner={setChosenPartnerId}
+            />
+          )
+        }
+      />
+      {selectedPartner && (
         <>
-          <CodPartnerSummaryList
-            partners={partners}
-            selectedPartnerId={selectedPartner.partnerId}
-            onSelectPartner={setChosenPartnerId}
-          />
           <UnremittedParcelsSection
             key={selectedPartner.partnerId}
             partner={selectedPartner}

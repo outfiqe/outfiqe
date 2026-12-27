@@ -1,3 +1,5 @@
+import type { StatusDescription } from "@outfiqe/components";
+
 import type { ShipmentStatusValue } from "../../hub-operations/api/hubOperationsSchemas";
 import type { ParcelEventCode, ParcelQueue, ParcelReturnOutcome } from "../api/parcelsSchemas";
 
@@ -23,17 +25,17 @@ export const PARCEL_QUEUE_LABELS: Record<ParcelQueue, string> = {
   FINISHED: "Finished",
 };
 
-export const PARCEL_STATUS_LABELS: Record<ShipmentStatusValue, string> = {
-  PACKED: "Packed",
-  HANDED_TO_PARTNER: "Handed to partner",
-  IN_TRANSIT: "In transit",
-  OUT_FOR_DELIVERY: "Out for delivery",
-  DELIVERY_FAILED: "Delivery attempt failed",
-  DELIVERED: "Delivered",
-  RETURNING: "Coming back",
-  RETURNED_TO_HUB: "Back at the hub",
-  CANCELLED: "Cancelled",
-  LOST: "Lost",
+export const PARCEL_STATUS_DESCRIPTION: Record<ShipmentStatusValue, StatusDescription> = {
+  PACKED: { label: "Packed", tone: "neutral" },
+  HANDED_TO_PARTNER: { label: "Handed to partner", tone: "neutral" },
+  IN_TRANSIT: { label: "In transit", tone: "neutral" },
+  OUT_FOR_DELIVERY: { label: "Out for delivery", tone: "neutral" },
+  DELIVERY_FAILED: { label: "Delivery attempt failed", tone: "neutral" },
+  DELIVERED: { label: "Delivered", tone: "positive" },
+  RETURNING: { label: "Coming back", tone: "neutral" },
+  RETURNED_TO_HUB: { label: "Back at the hub", tone: "neutral" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  LOST: { label: "Lost", tone: "neutral" },
 };
 
 export const PARCEL_EVENT_CODE_LABELS: Record<ParcelEventCode, string> = {
