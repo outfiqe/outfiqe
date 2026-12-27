@@ -22,7 +22,10 @@ const FALLBACK_USER: AdminUser = {
   crmHomeSubdomain: null,
 };
 
-const mockSessionFor = (role: "ADMIN" | "BRAND_OWNER" | "CUSTOMER") => {
+const mockSessionFor = (
+  role: "ADMIN" | "BRAND_OWNER" | "CUSTOMER",
+  { hasCrmAccess = false }: { hasCrmAccess?: boolean } = {},
+) => {
   mswServer.use(
     http.post(`${API_BASE}/auth/refresh`, () =>
       HttpResponse.json({ success: true, message: "Refreshed.", data: { accessToken: "token" } }),
@@ -38,6 +41,7 @@ const mockSessionFor = (role: "ADMIN" | "BRAND_OWNER" | "CUSTOMER") => {
           avatarUrl: null,
           role,
           hasPlatformAccess: false,
+          hasCrmAccess,
           isCoFounder: false,
           hiddenPlatformNavKeys: [],
         },
@@ -108,11 +112,22 @@ describe("AuthProvider", () => {
     expect(await screen.findByText("signed-in")).toBeInTheDocument();
   });
 
-  it("signs out a CUSTOMER account", async () => {
-    mockSessionFor("CUSTOMER");
+  it("signs in a CUSTOMER account that works as brand staff", async () => {
+    mockSessionFor("CUSTOMER", { hasCrmAccess: true });
     renderAuthProvider();
 
-    expect(await screen.findByText("signed-out")).toBeInTheDocument();
+    expect(await screen.findByText("signed-in")).toBeInTheDocument();
+  });
+
+  it("keeps out a CUSTOMER account with no workspace and says why", async () => {
+    mockSessionFor("CUSTOMER");
+    render(
+      <AuthProvider>
+        <SignedOutReasonProbe />
+      </AuthProvider>,
+    );
+
+    expect(await screen.findByText("reason:no-workspace-access")).toBeInTheDocument();
   });
 
   it("renames the current user in place, injects a session, and clears it on logout", async () => {
