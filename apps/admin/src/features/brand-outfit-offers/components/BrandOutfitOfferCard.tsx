@@ -1,9 +1,9 @@
-import { Badge, Button } from "@outfiqe/design-system";
+import { OUTFIT_OFFER_STATUS_DESCRIPTION, StatusBadge } from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 
 import { formatRupees } from "@/features/crm/utils/format.utils";
 
 import type { BrandOutfitOffer } from "../api/brandOutfitOffersSchemas";
-import { OFFER_STATUS_LABEL, OFFER_STATUS_TONE } from "../constants/brandOutfitOffers.constants";
 import {
   canCancelOffer,
   describeOfferDeadline,
@@ -35,9 +35,7 @@ export const BrandOutfitOfferCard = ({
           <h2 className="text-sm font-semibold text-foreground">To {creator.name}</h2>
           <p className="font-display text-lg font-bold text-foreground">{formatRupees(amount)}</p>
         </div>
-        <Badge tone={OFFER_STATUS_TONE[status]} showDot={false}>
-          {OFFER_STATUS_LABEL[status]}
-        </Badge>
+        <StatusBadge {...OUTFIT_OFFER_STATUS_DESCRIPTION[status]} />
       </div>
       <p className="text-sm text-muted-foreground">{outfitTitle ?? UNTITLED_BUILD}</p>
       {note && <p className="text-sm text-muted-foreground">“{note}”</p>}

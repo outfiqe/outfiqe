@@ -15,13 +15,13 @@ first-party support requests raised by shoppers, creators and brands. Backed by
   `useSupportAgents`, and the reply/status/assign/priority mutations (each applies its change to
   the cached ticket optimistically, then caches the server's actual response, invalidates the
   inbox + stats, and toasts — see Non-obvious rationale for the rollback).
-- `constants/support.constants.ts` — status/category/segment/priority label maps and status `Badge` tones.
-- `components/SupportInboxPage.tsx` — stat cards, the filter row, and the cursor-paginated list. Each row
+- `constants/support.constants.ts` — status/category/segment/priority label maps and status descriptions (label and tone).
+- `components/SupportInboxPage.tsx` — stat cards, the toolbar (search and filters), and the shared record list. Each row
   links to the ticket. The three fixed-set filters — assignee (`all` / `me` / `unassigned`),
   status and category — are URL-bound via `@/lib/useSearchFilter` (`?assignee=` / `?status=` /
   `?category=`, defaults omitted; `_authenticated.support.index.tsx` declares the `validateSearch`),
-  so a filtered inbox survives a refresh and is a shareable link. The subject search box stays
-  local component state for now. Complaint tickets show their response due date and an overdue
+  so a filtered inbox survives a refresh and is a shareable link. The subject search is kept in the
+  URL as `?q=`. Complaint tickets show their response due date and an overdue
   badge (also on the ticket page), and "Overdue responses only" (`?overdue=`) lists just the late
   ones. The date and the overdue flag come from the API.
 - `components/SupportTicketPage.tsx` — the thread (customer / staff / internal-note styled distinctly), the

@@ -8,7 +8,7 @@ API). Every action needs a reason and is written to the platform audit log by th
 
 ## Structure
 
-- `components/OffersSection.tsx` — shown on the Commissions page: filter tabs (waiting on creator, accepted,
+- `components/OffersSection.tsx` — shown on the Commissions page: filter chips over the shared record list (waiting on creator, accepted,
   posted, released, needs manual refund), one row per offer, and the actions allowed for its
   state, each confirmed with a reason in `TextPromptModal`.
 - `hooks/useInfiniteOffers.ts` — cursor-paged list per filter.

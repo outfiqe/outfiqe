@@ -15,9 +15,10 @@ still-pending one.
 - `hooks/useInfiniteAnnouncements.ts` — `useInfiniteCursorPage` wrapper, same pattern as `coupons`/
   `withdraw-requests`.
 - `components/AnnouncementsPage.tsx` — the routed page (`/announcements`).
-- `components/AnnouncementsListSection.tsx` — status tabs (URL-bound via `@/lib/useSearchFilter` as `?status=`,
+- `components/AnnouncementsListSection.tsx` — status chips over the shared record list (URL-bound via `@/lib/useSearchFilter` as `?status=`,
   default `DRAFT`), the announcement list, and the per-status actions (Edit/Send/Discard for a draft,
-  Cancel for a scheduled one).
+  Cancel for a scheduled one). Status wording and tones are in
+  `constants/announcementStatus.constants.ts`.
 - `components/ComposeAnnouncementModal.tsx` — the draft composer: title, body, an `@outfiqe/design-system`
   `MultiSelect` over the five audience segments, a call-to-action mode (none/internal/external), and an
   optional expiry date. Shows the `resolvedAudienceCount` the last save returned.

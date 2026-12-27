@@ -1,14 +1,19 @@
-import { Badge, Button, toast } from "@outfiqe/design-system";
+import {
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Button, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { formatDateTime } from "@outfiqe/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { announcementsApi } from "../api/announcementsApi";
@@ -19,6 +24,7 @@ import {
   AnnouncementStatus,
   type AnnouncementStatusValue,
 } from "../api/announcementsSchemas";
+import { ANNOUNCEMENT_STATUS_DESCRIPTION } from "../constants/announcementStatus.constants";
 import { useInfiniteAnnouncements } from "../hooks/useInfiniteAnnouncements";
 import { ComposeAnnouncementModal } from "./ComposeAnnouncementModal";
 import { SendConfirmationModal } from "./SendConfirmationModal";
@@ -39,14 +45,6 @@ const ANNOUNCEMENT_STATUS_FILTER = oneOfFilter<AnnouncementStatusValue>(
   DEFAULT_ANNOUNCEMENT_STATUS,
 );
 
-const STATUS_TONE: Record<AnnouncementStatusValue, "neutral" | "positive" | "negative"> = {
-  [AnnouncementStatus.DRAFT]: "neutral",
-  [AnnouncementStatus.SCHEDULED]: "positive",
-  [AnnouncementStatus.SENDING]: "positive",
-  [AnnouncementStatus.SENT]: "positive",
-  [AnnouncementStatus.CANCELED]: "negative",
-};
-
 const AUDIENCE_LABELS: Record<AnnouncementAudienceValue, string> = {
   [AnnouncementAudience.EVERYONE]: "Everyone",
   [AnnouncementAudience.CUSTOMERS]: "Customers",
@@ -54,6 +52,11 @@ const AUDIENCE_LABELS: Record<AnnouncementAudienceValue, string> = {
   [AnnouncementAudience.BRAND_OWNERS]: "Brand owners",
   [AnnouncementAudience.STAFF]: "Staff",
 };
+
+const STATUS_OPTIONS = TABS.map((status) => ({
+  value: status,
+  label: ANNOUNCEMENT_STATUS_DESCRIPTION[status].label,
+}));
 
 const describeAudience = (announcement: Announcement): string =>
   announcement.audiences.map((audience) => AUDIENCE_LABELS[audience]).join(", ");
@@ -70,6 +73,7 @@ export const AnnouncementsListSection = () => {
     data: announcementsQuery,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -90,133 +94,88 @@ export const AnnouncementsListSection = () => {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((status) => (
-            <button
-              key={status}
-              onClick={() => setTab(status)}
-              className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                tab === status
-                  ? "bg-foreground text-background"
-                  : "border border-border text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {status}
-            </button>
-          ))}
-        </div>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Announcement status"
+          options={STATUS_OPTIONS}
+          value={tab}
+          onChange={setTab}
+        />
         {canManageAnnouncements && (
           <Button size="sm" onClick={() => setComposeTarget(NEW_ANNOUNCEMENT_TARGET)}>
             New announcement
           </Button>
         )}
-      </div>
+      </RecordToolbar>
 
-      <div className="mt-4 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <CardRowSkeleton
-              key={index}
-              textLineCount={1}
-              hasMetaLine
-              hasSpacedSections
-              actions={[
-                { label: "Edit", size: "sm" },
-                { label: "Send", size: "sm", variant: "default" },
-                { label: "Discard", size: "sm" },
-              ]}
-            />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load announcements.</p>}
-        {!isLoading && announcements.length === 0 && (
-          <p className="text-sm text-muted-foreground">No announcements here yet.</p>
-        )}
-
-        {announcements.map((announcement) => (
-          <div
-            key={announcement.id}
-            className="space-y-3 rounded-xl border border-border bg-card p-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-display text-base font-bold text-foreground">
-                    {announcement.title}
-                  </h3>
-                  <Badge tone={STATUS_TONE[announcement.status]} showDot={false}>
-                    {announcement.status}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">{announcement.body}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {describeAudience(announcement)} · ~
-                  {announcement.resolvedAudienceCount.toLocaleString()} people
-                  {announcement.status === AnnouncementStatus.SCHEDULED &&
-                    ` · sends ${formatDateTime(announcement.scheduledAt)}`}
-                  {announcement.status === AnnouncementStatus.SENDING && " · sending now…"}
-                  {announcement.status === AnnouncementStatus.SENT &&
-                    ` · sent to ${(announcement.recipientCount ?? 0).toLocaleString()} people on ${formatDateTime(announcement.sentAt)}`}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {canManageAnnouncements && announcement.status === AnnouncementStatus.DRAFT && (
+      <RecordList
+        label="Announcements"
+        noun={{ singular: "announcement", plural: "announcements" }}
+        records={announcements}
+        renderRecord={(announcement) => {
+          const { id, title, body, status, resolvedAudienceCount, recipientCount } = announcement;
+          const isDraft = status === AnnouncementStatus.DRAFT;
+          const isScheduled = status === AnnouncementStatus.SCHEDULED;
+          const isCancellingThis =
+            cancelAnnouncement.isPending && cancelAnnouncement.variables === id;
+          return (
+            <RecordRow
+              title={title}
+              details={
+                <>
+                  <span className="block">{body}</span>
+                  <span className="block">
+                    {describeAudience(announcement)} · ~{resolvedAudienceCount.toLocaleString()}{" "}
+                    people
+                    {isScheduled && ` · sends ${formatDateTime(announcement.scheduledAt)}`}
+                    {status === AnnouncementStatus.SENDING && " · sending now…"}
+                    {status === AnnouncementStatus.SENT &&
+                      ` · sent to ${(recipientCount ?? 0).toLocaleString()} people on ${formatDateTime(announcement.sentAt)}`}
+                  </span>
+                </>
+              }
+              trailing={<StatusBadge {...ANNOUNCEMENT_STATUS_DESCRIPTION[status]} />}
+              actions={
+                canManageAnnouncements &&
+                (isDraft || isScheduled) && (
                   <>
+                    {isDraft && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setComposeTarget(announcement)}
+                        >
+                          Edit
+                        </Button>
+                        <Button size="sm" onClick={() => setSendTarget(announcement)}>
+                          Send
+                        </Button>
+                      </>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setComposeTarget(announcement)}
-                    >
-                      Edit
-                    </Button>
-                    <Button size="sm" onClick={() => setSendTarget(announcement)}>
-                      Send
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => cancelAnnouncement.mutate(announcement.id)}
+                      onClick={() => cancelAnnouncement.mutate(id)}
                       disabled={cancelAnnouncement.isPending}
-                      isLoading={
-                        cancelAnnouncement.isPending &&
-                        cancelAnnouncement.variables === announcement.id
-                      }
+                      isLoading={isCancellingThis}
                     >
-                      Discard
+                      {isDraft ? "Discard" : "Cancel"}
                     </Button>
                   </>
-                )}
-                {canManageAnnouncements && announcement.status === AnnouncementStatus.SCHEDULED && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => cancelAnnouncement.mutate(announcement.id)}
-                    disabled={cancelAnnouncement.isPending}
-                    isLoading={
-                      cancelAnnouncement.isPending &&
-                      cancelAnnouncement.variables === announcement.id
-                    }
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+                )
+              }
+            />
+          );
+        }}
+        emptyMessage="No announcements here yet."
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load announcements." : null}
+        onRetry={() => void refetch()}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+      />
 
       {composeTarget !== null && (
         <ComposeAnnouncementModal

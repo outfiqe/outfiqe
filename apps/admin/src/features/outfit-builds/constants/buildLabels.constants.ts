@@ -1,10 +1,12 @@
-export const BUILD_STATUS_LABEL: Record<string, string> = {
+import type { BuildStatus, BuildVisibility } from "../api/outfitBuildsSchemas";
+
+export const BUILD_STATUS_LABEL: Record<BuildStatus, string> = {
   DRAFT: "Building",
   LOCKED: "Locked",
   ARCHIVED: "Archived",
 };
 
-export const BUILD_VISIBILITY_LABEL: Record<string, string> = {
+export const BUILD_VISIBILITY_LABEL: Record<BuildVisibility, string> = {
   PRIVATE: "Private",
   SHARED: "Shared",
   PUBLIC: "Public",

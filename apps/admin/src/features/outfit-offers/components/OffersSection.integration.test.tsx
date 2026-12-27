@@ -52,7 +52,7 @@ describe("OffersSection", () => {
 
     renderSection();
 
-    expect(await screen.findByText("Nothing here right now.")).toBeInTheDocument();
+    expect(await screen.findByText("No offers in this view.")).toBeInTheDocument();
     expect(requestedStatuses).toContain("AWAITING_RESPONSE");
   });
 
@@ -95,7 +95,7 @@ describe("OffersSection", () => {
 
     renderSection();
 
-    expect(await screen.findByRole("heading", { name: "Kastha → Asha Rai" })).toBeInTheDocument();
+    expect(await screen.findByText("Kastha → Asha Rai")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Release to muse" }));
     const dialog = await screen.findByRole("dialog", { name: "Release offer to the muse" });
     await userEvent.type(
@@ -169,7 +169,7 @@ describe("OffersSection", () => {
 
     renderSection();
 
-    expect(await screen.findByRole("heading", { name: "Kastha → Asha Rai" })).toBeInTheDocument();
+    expect(await screen.findByText("Kastha → Asha Rai")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Release to muse" })).not.toBeInTheDocument();
   });
 
@@ -188,11 +188,9 @@ describe("OffersSection", () => {
 
     renderSection();
 
-    await screen.findByRole("heading", { name: "Kastha → Asha Rai" });
+    await screen.findByText("Kastha → Asha Rai");
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
 
-    expect(
-      await screen.findByRole("heading", { name: "Dhaka House → Asha Rai" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Dhaka House → Asha Rai")).toBeInTheDocument();
   });
 });

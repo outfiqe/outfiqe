@@ -1,4 +1,9 @@
-import type { CommissionStatus, PaymentStatus, WithdrawRequestStatus } from "@outfiqe/types";
+import type {
+  CommissionStatus,
+  OutfitOfferStatus,
+  PaymentStatus,
+  WithdrawRequestStatus,
+} from "@outfiqe/types";
 
 import type { StatusDescription } from "./recordList.types";
 
@@ -26,4 +31,17 @@ export const COMMISSION_STATUS_DESCRIPTION: Record<CommissionStatus, StatusDescr
   AVAILABLE: { label: "Available", tone: "positive" },
   PAID: { label: "Paid", tone: "positive" },
   VOIDED: { label: "Voided", tone: "negative" },
+};
+
+export const OUTFIT_OFFER_STATUS_DESCRIPTION: Record<OutfitOfferStatus, StatusDescription> = {
+  PAYMENT_PENDING: { label: "Waiting for payment", tone: "neutral" },
+  PAYMENT_FAILED: { label: "Payment failed", tone: "negative" },
+  AWAITING_RESPONSE: { label: "Waiting for answer", tone: "neutral" },
+  ACCEPTED: { label: "Accepted", tone: "positive" },
+  POSTED: { label: "Dropped", tone: "positive" },
+  RELEASED: { label: "Paid out", tone: "positive" },
+  DECLINED: { label: "Declined", tone: "negative" },
+  CANCELLED: { label: "Cancelled", tone: "negative" },
+  EXPIRED: { label: "Expired", tone: "negative" },
+  LOOK_REMOVED: { label: "Look removed", tone: "negative" },
 };
