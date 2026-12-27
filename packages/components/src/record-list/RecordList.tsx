@@ -9,7 +9,8 @@ type RecordListProps<TRecord extends { id: string }> = {
   label: string;
   noun: RecordNoun;
   records: TRecord[];
-  renderRecord: (record: TRecord) => ReactNode;
+  totalCount?: number;
+  loadingPlaceholder?: ReactNode;
   emptyMessage: ReactNode;
   isLoading: boolean;
   errorMessage?: string | null;
@@ -18,13 +19,19 @@ type RecordListProps<TRecord extends { id: string }> = {
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
   hasMedia?: boolean;
-};
+} & (
+  | { renderRecord: (record: TRecord) => ReactNode; renderTable?: never }
+  | { renderTable: (records: TRecord[]) => ReactNode; renderRecord?: never }
+);
 
 export const RecordList = <TRecord extends { id: string }>({
   label,
   noun,
   records,
+  totalCount,
+  loadingPlaceholder,
   renderRecord,
+  renderTable,
   emptyMessage,
   isLoading,
   errorMessage,
@@ -35,7 +42,11 @@ export const RecordList = <TRecord extends { id: string }>({
   hasMedia,
 }: RecordListProps<TRecord>) => {
   if (isLoading) {
-    return <RecordListSkeleton label={`Loading ${noun.plural}`} hasMedia={hasMedia} />;
+    return (
+      loadingPlaceholder ?? (
+        <RecordListSkeleton label={`Loading ${noun.plural}`} hasMedia={hasMedia} />
+      )
+    );
   }
 
   const hasRecords = records.length > 0;
@@ -58,13 +69,19 @@ export const RecordList = <TRecord extends { id: string }>({
       {hasRecords && (
         <>
           <p className="text-sm text-muted-foreground" aria-live="polite">
-            {describeRecordCount(records.length, hasMore, noun)}
+            {totalCount === undefined
+              ? describeRecordCount(records.length, hasMore, noun)
+              : describeRecordCount(totalCount, false, noun)}
           </p>
-          <ul aria-label={label} className="space-y-3">
-            {records.map((record) => (
-              <li key={record.id}>{renderRecord(record)}</li>
-            ))}
-          </ul>
+          {renderTable ? (
+            renderTable(records)
+          ) : (
+            <ul aria-label={label} className="space-y-3">
+              {records.map((record) => (
+                <li key={record.id}>{renderRecord?.(record)}</li>
+              ))}
+            </ul>
+          )}
         </>
       )}
       {hasRecords && hasMore && onLoadMore && (

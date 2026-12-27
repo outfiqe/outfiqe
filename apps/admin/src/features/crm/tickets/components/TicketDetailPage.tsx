@@ -1,4 +1,5 @@
-import { Badge, FormBanner } from "@outfiqe/design-system";
+import { StatusBadge } from "@outfiqe/components";
+import { FormBanner } from "@outfiqe/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 
@@ -18,7 +19,7 @@ import { formatDate, toPlainWords } from "../../utils/format.utils";
 import { crmTicketsApi } from "../api/ticketsApi";
 import type { TicketWithComments } from "../api/ticketsSchemas";
 import { toTicketQueryKey } from "../constants/ticketQueryKeys";
-import { TICKET_STATUS_TONE } from "../constants/ticketStatusTone";
+import { TICKET_STATUS_DESCRIPTION } from "../constants/ticketStatus";
 import { TicketCommentsSection } from "./TicketCommentsSection";
 import { TicketHandlingSection } from "./TicketHandlingSection";
 
@@ -72,9 +73,7 @@ export const TicketDetailPage = () => {
           <CrmPageHeader
             title={ticket.title}
             description={`${toPlainWords(ticket.type)} · looked after by ${ticket.assigneeName ?? "no one yet"}`}
-            actions={
-              <Badge tone={TICKET_STATUS_TONE[ticket.status]}>{toPlainWords(ticket.status)}</Badge>
-            }
+            actions={<StatusBadge {...TICKET_STATUS_DESCRIPTION[ticket.status]} />}
           />
 
           <div className={RECORD_SECTIONS_GRID_CLASS_NAME}>

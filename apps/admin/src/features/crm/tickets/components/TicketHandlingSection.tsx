@@ -5,7 +5,6 @@ import { MetricSection } from "@/components/MetricParts";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { NO_PERMISSION_REASON } from "../../constants/blockedReasons";
-import { toPlainWords } from "../../utils/format.utils";
 import { crmTicketsApi } from "../api/ticketsApi";
 import {
   TICKET_STATUSES,
@@ -13,6 +12,7 @@ import {
   type TicketWithComments,
 } from "../api/ticketsSchemas";
 import { TICKETS_QUERY_KEY, toTicketQueryKey } from "../constants/ticketQueryKeys";
+import { TICKET_STATUS_DESCRIPTION } from "../constants/ticketStatus";
 
 const UNASSIGNED_VALUE = "";
 
@@ -55,7 +55,7 @@ export const TicketHandlingSection = ({
             disabled={status === currentStatus || changeStatus.isPending}
             onClick={() => changeStatus.mutate(status)}
           >
-            {toPlainWords(status)}
+            {TICKET_STATUS_DESCRIPTION[status].label}
           </Button>
         ))}
       </div>

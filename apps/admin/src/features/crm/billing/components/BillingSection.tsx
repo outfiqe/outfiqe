@@ -1,5 +1,5 @@
+import { StatusBadge, type StatusDescription } from "@outfiqe/components";
 import {
-  Badge,
   Button,
   Checkbox,
   ConfirmModal,
@@ -18,7 +18,7 @@ import { BillingSkeleton } from "../../components/CrmSkeletons";
 import { CrmTermHint } from "../../components/CrmTermHint";
 import { CRM_TERMS } from "../../constants/crmTerms";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
-import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDate, formatRupees } from "../../utils/format.utils";
 import { toTrialLabel } from "../../utils/trial.utils";
 import { crmBillingApi } from "../api/billingApi";
 import {
@@ -28,20 +28,17 @@ import {
 } from "../api/billingSchemas";
 import { BILLING_MANAGE_PERMISSION } from "../constants/billingPermissions";
 import { BILLING_INVOICES_KEY, BILLING_OVERVIEW_KEY } from "../constants/billingQueryKeys";
-import { INVOICE_STATUS_TONE } from "../constants/invoiceStatusTone";
+import { INVOICE_STATUS_DESCRIPTION } from "../constants/invoiceStatus";
 import { toPlanStatusSentence, toSeatUsage } from "../utils/billingStatus.utils";
 import { InvoicePanel } from "./InvoicePanel";
 import { PlanCheckoutModal } from "./PlanCheckoutModal";
 import { PlanComparison } from "./PlanComparison";
 
-const SUBSCRIPTION_STATUS_TONE: Record<
-  SubscriptionStatusValue,
-  "neutral" | "positive" | "negative"
-> = {
-  TRIALING: "neutral",
-  ACTIVE: "positive",
-  PAST_DUE: "negative",
-  CANCELED: "negative",
+const SUBSCRIPTION_STATUS_DESCRIPTION: Record<SubscriptionStatusValue, StatusDescription> = {
+  TRIALING: { label: "On trial", tone: "neutral" },
+  ACTIVE: { label: "Active", tone: "positive" },
+  PAST_DUE: { label: "Payment overdue", tone: "negative" },
+  CANCELED: { label: "Cancelled", tone: "negative" },
 };
 
 const INVOICE_COLUMNS: TableColumn<SubscriptionInvoice>[] = [
@@ -54,9 +51,7 @@ const INVOICE_COLUMNS: TableColumn<SubscriptionInvoice>[] = [
   {
     key: "status",
     header: "Status",
-    render: ({ status }) => (
-      <Badge tone={INVOICE_STATUS_TONE[status]}>{toPlainWords(status)}</Badge>
-    ),
+    render: ({ status }) => <StatusBadge {...INVOICE_STATUS_DESCRIPTION[status]} />,
   },
   { key: "paid", header: "Paid", render: ({ paidAt }) => (paidAt ? formatDate(paidAt) : "—") },
 ];
@@ -126,9 +121,7 @@ const SubscriptionCard = ({
                   </Link>
                 </p>
               </div>
-              <Badge tone={SUBSCRIPTION_STATUS_TONE[subscription.status]}>
-                {toPlainWords(subscription.status)}
-              </Badge>
+              <StatusBadge {...SUBSCRIPTION_STATUS_DESCRIPTION[subscription.status]} />
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">

@@ -12,7 +12,11 @@ import {
 
 const ORDER_NOUN = { singular: "order", plural: "orders" };
 
-const renderOrderList = (overrides: Partial<Parameters<typeof RecordList>[0]> = {}) => {
+type OrderListOverrides = Partial<
+  Omit<Parameters<typeof RecordList>[0], "renderRecord" | "renderTable">
+>;
+
+const renderOrderList = (overrides: OrderListOverrides = {}) => {
   const onRetry = vi.fn();
   const onLoadMore = vi.fn();
   render(
@@ -74,6 +78,27 @@ describe("RecordList", () => {
     expect(screen.getByText("Showing the first 2 orders")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(onLoadMore).toHaveBeenCalledOnce();
+  });
+});
+
+describe("RecordList with a table", () => {
+  it("lets the page draw the table and counts every record across pages", () => {
+    render(
+      <RecordList
+        label="Contacts"
+        noun={{ singular: "contact", plural: "contacts" }}
+        records={[{ id: "c-1" }]}
+        totalCount={40}
+        renderTable={(contacts) => <table aria-label="Contacts">{contacts.length}</table>}
+        emptyMessage="No contacts yet."
+        isLoading={false}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("table", { name: "Contacts" })).toBeInTheDocument();
+    expect(screen.getByText("40 contacts")).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 });
 
