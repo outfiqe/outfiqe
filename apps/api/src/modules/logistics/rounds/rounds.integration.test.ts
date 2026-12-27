@@ -60,7 +60,7 @@ const setUpVisit = async (pickupCount: number) => {
 const sendCollectScan = (
   authHeader: string,
   taskId: string,
-  scan: { pickupCode: string; bagTagCode: string; scannedAt?: string },
+  scan: { pickupCode: string; bagTagCode?: string; scannedAt?: string },
   idempotencyKey: string = newIdempotencyKey(),
 ) =>
   request(testApp)
@@ -206,11 +206,10 @@ describe("pickup board and visit assignment", () => {
 });
 
 describe("rider collection scans", () => {
-  it("collects a bag, records the events and finishes the visit", async () => {
-    const { staff, hub, rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
+  it("collects a bag without a sticker, records the events and finishes the visit", async () => {
+    const { rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
     const group = groups[0];
     const pickupCode = requireFixtureId(group?.pickupCode ?? undefined);
-    const bagTag = await createBagTag(hub.id, staff.userId);
 
     const visits = await request(testApp)
       .get(RIDER_TASKS_PATH)
@@ -219,13 +218,12 @@ describe("rider collection scans", () => {
 
     const response = await sendCollectScan(rider.authHeader, taskId, {
       pickupCode: pickupCode.toLowerCase(),
-      bagTagCode: bagTag.code,
     });
 
     expect(response.status).toBe(200);
     expect(response.body.data.status).toBe(RiderTaskStatus.COMPLETED);
     expect(response.body.data.stops).toEqual([
-      expect.objectContaining({ isCollected: true, bagTagCode: bagTag.code }),
+      expect.objectContaining({ isCollected: true, bagTagCode: null }),
     ]);
     const collectedGroup = await prisma.orderFulfilmentGroup.findUniqueOrThrow({
       where: { id: requireFixtureId(group?.id) },
@@ -237,15 +235,30 @@ describe("rider collection scans", () => {
       await prisma.trackingEvent.count({
         where: { fulfilmentGroupId: collectedGroup.id, code: TrackingEventCode.BAG_TAGGED },
       }),
-    ).toBe(ONE_EVENT);
+    ).toBe(NOTHING_COLLECTED);
   });
 
-  it("replays an offline retry with the same key without scanning twice", async () => {
+  it("accepts a sticker code from an older app without attaching the sticker", async () => {
     const { staff, hub, rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
-    const pickupCode = requireFixtureId(groups[0]?.pickupCode ?? undefined);
     const bagTag = await createBagTag(hub.id, staff.userId);
+
+    const response = await sendCollectScan(rider.authHeader, taskId, {
+      pickupCode: requireFixtureId(groups[0]?.pickupCode ?? undefined),
+      bagTagCode: bagTag.code,
+    });
+
+    expect(response.status).toBe(200);
+    expect(await prisma.bagTag.findUniqueOrThrow({ where: { id: bagTag.id } })).toMatchObject({
+      fulfilmentGroupId: null,
+      attachedByRiderId: null,
+    });
+  });
+
+  it("replays an offline retry and accepts a repeat scan without collecting twice", async () => {
+    const { rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
+    const pickupCode = requireFixtureId(groups[0]?.pickupCode ?? undefined);
     const idempotencyKey = newIdempotencyKey();
-    const scan = { pickupCode, bagTagCode: bagTag.code, scannedAt: new Date().toISOString() };
+    const scan = { pickupCode, scannedAt: new Date().toISOString() };
 
     const first = await sendCollectScan(rider.authHeader, taskId, scan, idempotencyKey);
     const retry = await sendCollectScan(rider.authHeader, taskId, scan, idempotencyKey);
@@ -261,57 +274,36 @@ describe("rider collection scans", () => {
     ).toBe(ONE_EVENT);
   });
 
-  it("lets only one of two parallel scans use the same sticker", async () => {
-    const { staff, hub, rider, groups, taskId } = await setUpVisit(TWO_PICKUPS);
-    const bagTag = await createBagTag(hub.id, staff.userId);
+  it("records one collection when the same bag is scanned twice at once", async () => {
+    const { rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
+    const pickupCode = requireFixtureId(groups[0]?.pickupCode ?? undefined);
 
-    const responses = await Promise.all(
-      groups.map((group) =>
-        sendCollectScan(rider.authHeader, taskId, {
-          pickupCode: requireFixtureId(group.pickupCode ?? undefined),
-          bagTagCode: bagTag.code,
-        }),
-      ),
-    );
+    const responses = await Promise.all([
+      sendCollectScan(rider.authHeader, taskId, { pickupCode }),
+      sendCollectScan(rider.authHeader, taskId, { pickupCode }),
+    ]);
 
-    const statuses = responses.map((response) => response.status).sort();
-    expect(statuses).toEqual([200, 409]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
     expect(
       await prisma.trackingEvent.count({
-        where: {
-          fulfilmentGroupId: { in: groups.map((group) => group.id) },
-          code: TrackingEventCode.BAG_TAGGED,
-        },
+        where: { fulfilmentGroupId: groups[0]?.id, code: TrackingEventCode.PICKED_UP },
       }),
     ).toBe(ONE_EVENT);
   });
 
-  it("refuses a sticker from another hub and a pickup code from another visit", async () => {
-    const { staff, hub, rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
-    const otherHub = await createHub();
-    const foreignTag = await createBagTag(otherHub.id, staff.userId);
-    const ownTag = await createBagTag(hub.id, staff.userId);
+  it("refuses a pickup code from another visit", async () => {
+    const { rider, taskId } = await setUpVisit(ONE_PICKUP);
 
-    const wrongHub = await sendCollectScan(rider.authHeader, taskId, {
-      pickupCode: requireFixtureId(groups[0]?.pickupCode ?? undefined),
-      bagTagCode: foreignTag.code,
-    });
-    const wrongCode = await sendCollectScan(rider.authHeader, taskId, {
-      pickupCode: "ZZZZZZZZ",
-      bagTagCode: ownTag.code,
-    });
+    const response = await sendCollectScan(rider.authHeader, taskId, { pickupCode: "ZZZZZZZZ" });
 
-    expect(wrongHub.body.code).toBe("BAG_TAG_WRONG_HUB");
-    expect(wrongCode.body.code).toBe("PICKUP_NOT_ON_TASK");
+    expect(response.body.code).toBe("PICKUP_NOT_ON_TASK");
   });
 
   it("refuses a scan that is too old to trust", async () => {
-    const { staff, hub, rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
-    const bagTag = await createBagTag(hub.id, staff.userId);
+    const { rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
 
     const response = await sendCollectScan(rider.authHeader, taskId, {
       pickupCode: requireFixtureId(groups[0]?.pickupCode ?? undefined),
-      bagTagCode: bagTag.code,
       scannedAt: subHours(new Date(), STALE_SCAN_HOURS).toISOString(),
     });
 
@@ -320,8 +312,7 @@ describe("rider collection scans", () => {
   });
 
   it("refuses to collect an order cancelled after the visit was planned", async () => {
-    const { staff, hub, rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
-    const bagTag = await createBagTag(hub.id, staff.userId);
+    const { rider, groups, taskId } = await setUpVisit(ONE_PICKUP);
     await prisma.orderFulfilmentGroup.update({
       where: { id: requireFixtureId(groups[0]?.id) },
       data: { pickupStatus: PickupStatus.CANCELLED },
@@ -329,7 +320,6 @@ describe("rider collection scans", () => {
 
     const response = await sendCollectScan(rider.authHeader, taskId, {
       pickupCode: requireFixtureId(groups[0]?.pickupCode ?? undefined),
-      bagTagCode: bagTag.code,
     });
 
     expect(response.status).toBe(409);
@@ -344,7 +334,6 @@ describe("rider collection scans", () => {
       .set("Authorization", rider.authHeader)
       .send({
         pickupCode: groups[0]?.pickupCode,
-        bagTagCode: "ABCDEFGHJK",
         scannedAt: new Date().toISOString(),
       });
 
@@ -389,10 +378,8 @@ describe("visits that do not go to plan", () => {
 
   it("finishes a partly collected visit and frees the bag that was not ready", async () => {
     const { staff, hub, rider, groups, taskId } = await setUpVisit(TWO_PICKUPS);
-    const bagTag = await createBagTag(hub.id, staff.userId);
     await sendCollectScan(rider.authHeader, taskId, {
       pickupCode: requireFixtureId(groups[0]?.pickupCode ?? undefined),
-      bagTagCode: bagTag.code,
     });
 
     const wasted = await request(testApp)

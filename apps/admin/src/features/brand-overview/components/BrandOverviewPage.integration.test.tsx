@@ -92,6 +92,7 @@ describe("BrandOverviewPage", () => {
     await screen.findByText("Revenue (30 days)");
 
     expect(screen.queryByText("Your money")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pending payout")).not.toBeInTheDocument();
     expect(screen.queryByText("Recent orders")).not.toBeInTheDocument();
   });
 
@@ -106,6 +107,22 @@ describe("BrandOverviewPage", () => {
       "href",
       "/brand/orders/g-1",
     );
+  });
+
+  it("links best sellers and running low to the product for a role that can view products", async () => {
+    mockBrandWorkspace({ permissionKeys: ["overview:view", "products:view"] });
+    serveOverview();
+    renderWithRouter(<BrandOverviewPage />, { path: "/brand" });
+
+    expect(await screen.findByRole("link", { name: /Wool scarf/ })).toHaveAttribute(
+      "href",
+      "/brand/products/p-2",
+    );
+    expect(screen.getByRole("link", { name: /5 sold/ })).toHaveAttribute(
+      "href",
+      "/brand/products/p-1",
+    );
+    expect(screen.queryByText("Available payout")).not.toBeInTheDocument();
   });
 
   it("shows friendly empty lines for a brand with no sales yet", async () => {

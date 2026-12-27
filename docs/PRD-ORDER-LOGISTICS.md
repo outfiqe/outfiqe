@@ -36,7 +36,7 @@ Customer orders
       │
       ▼
 Brand packs and marks "Ready for pickup"   ── one pickup per brand per order
-      │  our rider scans the brand's pickup code and tags the bag
+      │  our rider scans the brand's pickup code
       ▼
 Outfiqe hub: check in, inspect, combine    ── all brands' items in one parcel
       │  delivery partner collects the parcel
@@ -98,11 +98,14 @@ pickups.
 2. **Ops build the round:** the pickup board groups ready pickups by brand and area. Each rider
    gets one task per brand visit. Items going back to a brand (failed inspection, returns) ride
    along on that brand's next visit, so there's no extra trip.
-3. **The rider at the brand** scans the brand's pickup QR (from screen or slip), then scans a
-   **bag tag**: a pre-printed Outfiqe sticker with its own QR, stuck on the bag. From that moment
-   the bag tag identifies the pickup. If the camera fails, the rider can type the code instead.
-4. **At the hub**, staff scan the bag tag, confirm the unit count and inspect the items: right
-   item, right size, no damage.
+3. **The rider at the brand** scans the brand's pickup QR (from screen or slip). The slip, or the
+   written pickup code, stays on the bag so the hub knows which bag it is. If the camera fails, the
+   rider can type the code instead.
+4. **At the hub**, staff scan the pickup code, stick a **bag tag** (a pre-printed Outfiqe sticker
+   with its own QR) on the bag and scan it, confirm the unit count and inspect the items: right
+   item, right size, no damage. From that moment the bag tag identifies the bag, at packing and if
+   the customer later sends something back. The screen then gives a numbered shelf spot, so all of
+   an order's bags sit together, and says how many of them are here.
 5. **Packing:** when every pickup in an order is in, staff pack one parcel. They print a 100 × 150
    mm thermal label with our tracking code, and the system books it with the partner.
 6. **Partner collection at 17:30:** staff scan each parcel out, and the partner takes it.
@@ -163,8 +166,8 @@ AWAITING_BRAND ──► READY_FOR_PICKUP ──► PICKED_UP ──► AT_HUB �
 
 - `AWAITING_BRAND` — order placed, the brand is packing.
 - `READY_FOR_PICKUP` — the brand pressed "Ready for pickup". The pickup is placed in a round.
-- `PICKED_UP` — our rider scanned the brand's pickup code and tagged the bag.
-- `AT_HUB` — hub staff scanned the bag tag and counted the units.
+- `PICKED_UP` — our rider scanned the brand's pickup code.
+- `AT_HUB` — hub staff counted the units and put the bag sticker on (or scanned the one already there).
 - `IN_PARCEL` — packed into a `Shipment`. **From here the pickup has no status of its own; it
   shows its parcel's status** (5.5).
 - `CANCELLED` — every line in the pickup was refunded or cancelled before it reached a parcel.
@@ -311,7 +314,8 @@ the carrier and tracking number.
 | Table                      | Key fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BrandPickupLocation`      | `brandId, label, contactName, contactPhoneE164, address, city, deliveryZoneId, countryCode, latitude?, longitude?, openingNote?, isDefault, isActive`. A partial unique index allows one active default per brand. Brands manage it in their dashboard; a change applies to new orders only (groups keep their snapshot).                                                                                                                                                                                                                                                   |
-| `Hub`                      | `id, name, countryCode, address, city, phoneE164, timeZone` (IANA), `workingDays, openTime, closeTime, pickupRoundTimes, readyCutoffMinutes, partnerCollectionTime, isActive`. One row at launch.                                                                                                                                                                                                                                                                                                                                                                           |
+| `Hub`                      | `id, name, countryCode, address, city, phoneE164, timeZone` (IANA), `workingDays, openTime, closeTime, pickupRoundTimes, readyCutoffMinutes, partnerCollectionTime, isActive, shelfSpotCount`. One row at launch.                                                                                                                                                                                                                                                                                                                                                           |
+| `HubShelfSpot`             | `hubId, orderId, spotNumber, assignedAt`. Unique `(hubId, spotNumber)` and `(hubId, orderId)`. Which order sits on which numbered shelf at a hub.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `HubPickupZone`            | `hubId, deliveryZoneId`, unique together. Which areas the hub's riders collect from.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `BagTag`                   | `code` (unique, pre-printed), `batchId, fulfilmentGroupId?, attachedAt?, attachedByRiderId?`. Generated in batches in admin, printed as sticker rolls. One tag is attached once.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `Shipment`                 | `id, orderId, hubId, trackingCode` (unique, customer-facing, e.g. `OFQ-7K2M9Q`), `status, currency, codAmountToCollect, codCollectedAmount?, weightGrams, parcelCount, labelUrl?` (our own label), `deliveryAttemptCount, lastEventAt, deliveredAt?, partnerClaimAmount?, partnerClaimStatus?`. Indexes `(status, lastEventAt)`, `(orderId)`. **No partner IDs live here** — they live on `ShipmentPartnerBooking`.                                                                                                                                                         |
@@ -696,30 +700,30 @@ already an installable PWA, so riders get a home-screen app with camera QR scann
 - The **pickup board** lists the next round's ready pickups, grouped by brand location and zone.
   Return stops (items going back to that brand) are added to the same visit automatically.
 - Ops assign one `RiderTask` per brand visit. A rider's round is their list of tasks.
-- **At the brand,** the rider scans each pickup code, then a fresh bag tag for each bag. The server
-  checks that the code belongs to a stop on this rider's active task and that the bag tag is
-  unused, then records `PICKED_UP` and `BAG_TAGGED`. A wrong or unknown code is rejected and
-  logged, and scans are rate-limited per rider. Return stops are confirmed by the brand
+- **At the brand,** the rider scans each pickup code. The server checks that the code belongs to a
+  stop on this rider's active task, then records `PICKED_UP`. A wrong or unknown code is rejected
+  and logged, and scans are rate-limited per rider. Return stops are confirmed by the brand
   scanning the rider's screen, or pressing "Received" in their dashboard.
 - **Wasted visit** (brand closed, nothing ready): the rider marks the task `WASTED` with a reason.
   The pickups move to the next round, the brand is notified, and a `WASTED_VISIT` incident is
   recorded.
-- **At the hub,** hub staff scan each bag tag in, not the rider. The hub's count is the
-  independent check. If the rider collected 5 pickups and the hub received 4, a `COUNT_MISMATCH`
-  alert names the rider and the missing pickup.
+- **At the hub,** hub staff check each bag in, not the rider: they scan the pickup code, stick a
+  new bag tag on the bag and scan it, which records `BAG_TAGGED` with the staff member. A bag
+  cannot be checked in without a tag. The hub's count is the independent check. If the rider
+  collected 5 pickups and the hub received 4, a `COUNT_MISMATCH` alert names the rider and the
+  missing pickup.
 
 ### 10.4 Scanning and handover proof
 
 Scanning is a **screen in our apps**, using the phone camera. There is no scanner device to build.
 
-| Who scans | What                                              | Where               | Proves                                                   |
-| --------- | ------------------------------------------------- | ------------------- | -------------------------------------------------------- |
-| Rider     | Brand's pickup QR (on the brand's screen or slip) | At the brand        | The rider was there and the brand handed this order over |
-| Rider     | A fresh bag tag, stuck on the bag                 | At the brand        | This bag is this pickup from now on                      |
-| Hub staff | Bag tag                                           | Hub check-in        | The bag arrived; feeds the count check                   |
-| Hub staff | Parcel label                                      | Handover to partner | The partner took this parcel, at this time               |
-| Hub staff | Parcel label                                      | Return check-in     | The parcel is back with us                               |
-| Brand     | Rider's screen, or "Received" button              | Return to brand     | The brand got its items back                             |
+| Who scans | What                                               | Where               | Proves                                                   |
+| --------- | -------------------------------------------------- | ------------------- | -------------------------------------------------------- |
+| Rider     | Brand's pickup QR (on the brand's screen or slip)  | At the brand        | The rider was there and the brand handed this order over |
+| Hub staff | Pickup code, then a fresh bag tag stuck on the bag | Hub check-in        | The bag arrived, and this tag is this pickup from now on |
+| Hub staff | Parcel label                                       | Handover to partner | The partner took this parcel, at this time               |
+| Hub staff | Parcel label                                       | Return check-in     | The parcel is back with us                               |
+| Brand     | Rider's screen, or "Received" button               | Return to brand     | The brand got its items back                             |
 
 **What we build:**
 
@@ -1064,7 +1068,7 @@ Brand (requireBrandOwner, scoped to the caller's brand, 404 for others)
 
 Rider (requireRole RIDER; only the rider's own tasks)
   GET   /logistics/rider/tasks?roundDate=
-  POST  /logistics/rider/tasks/:taskId/collect-scans  { pickupCode, bagTagCode, occurredAt, location?, idempotencyKey }
+  POST  /logistics/rider/tasks/:taskId/collect-scans  { pickupCode, occurredAt, location?, idempotencyKey }
   POST  /logistics/rider/tasks/:taskId/return-scans   { bagTagCode, occurredAt, idempotencyKey }
   POST  /logistics/rider/tasks/:taskId/wasted         { reason }
 
@@ -1072,7 +1076,8 @@ Hub and ops (logisticsManage)
   GET   /logistics/admin/pickup-board?roundStartsAt=&zoneId=
   POST  /logistics/admin/rider-tasks                  { riderId, pickupLocationId, roundStartsAt, fulfilmentGroupIds }
   POST  /logistics/admin/bag-tag-batches              { count }   (printable sheet)
-  POST  /logistics/hub/check-ins                      { bagTagCode | pickupCode, receivedUnits: [{ orderItemId, qty }], idempotencyKey }
+  POST  /logistics/hub/check-ins                      { code, bagTagCode, countedUnits, idempotencyKey }
+  GET   /logistics/hub/bags/lookup?hubId=&code=       (read-only; works at every stage)
   POST  /logistics/hub/fulfilment-groups/:groupId/inspections { lines: [{ orderItemId, passedQty, failedQty, failReason? }] }
   POST  /logistics/hub/shipments                      { orderId, fulfilmentGroupIds?, weightGrams, parcelCount }
   GET   /logistics/hub/shipments/:shipmentId/label    (data for the browser-printed 100 × 150 mm label page)
@@ -1334,7 +1339,7 @@ DELIVERED_BY_OUTFIQE`.
    collects it.
 3. The pickup QR and code appear on screen. "Print pickup slip" (`/print/pickup-slip/[groupId]`)
    is optional.
-4. The rider scans the code and tags the bag. The page then moves through "Collected by Outfiqe"
+4. The rider scans the code. The page then moves through "Collected by Outfiqe"
    and "At Outfiqe hub" to the parcel's stages.
 5. Payouts mature from the partner's "Delivered".
 
@@ -1371,9 +1376,8 @@ DELIVERED_BY_OUTFIQE`.
    Directions. Riders never see customer details.
 3. They hand back returns first: "Handed to the brand" on each. The brand confirms the items
    itself.
-4. Each bag takes two scans, by camera or typed code:
-   - the brand's pickup code;
-   - a new sticker on the bag.
+4. Each bag takes one scan, by camera or typed code: the brand's pickup code. The pickup slip, or
+   the written code, stays on the bag.
 
    Each scan answers with "Bag collected", "No signal. Scan saved", or the reason it was refused.
 
@@ -1390,8 +1394,8 @@ DELIVERED_BY_OUTFIQE`.
 
    None of these is offered while scans are still on the phone.
 
-7. At the hub, staff scan each sticker in. A short count raises `COUNT_MISMATCH`, naming the
-   rider.
+7. At the hub, staff check each bag in and put its sticker on. A short count raises
+   `COUNT_MISMATCH`, naming the rider.
 
 **Pay (contractors)**
 
@@ -1404,7 +1408,8 @@ DELIVERED_BY_OUTFIQE`.
 ### 22.4 Hub setup (once, `platform:logistics:manage`)
 
 1. **Hubs.** Logistics → Hubs: address, phone, time zone, working days, hours, round times, the
-   ready-by cut-off and the partner collection time.
+   ready-by cut-off and the partner collection time, and the number of numbered shelf spots (0 to
+   leave them off).
 2. **Pickup areas.** Tick the delivery zones the hub's riders cover.
 3. **Delivery zones.** Set the shortest and longest delivery days for each zone. These drive the
    promise and the late alerts.
@@ -1431,8 +1436,12 @@ DELIVERED_BY_OUTFIQE`.
    untick anything that shouldn't go, then assign a rider and a round (one-tap round times).
    - A visit can be returns only.
    - "Cancel visit" works until something is collected.
-2. **Check in bags.** Staff type the unit count, then scan the sticker or pickup code (camera, USB
-   scanner or typed). The camera stays on between bags. A short count is flagged.
+2. **Check in bags.** Staff type the unit count, scan the pickup code, then stick a new sticker on
+   the bag and scan it (camera, USB scanner or typed). A bag that already carries a sticker can be
+   scanned by that sticker alone. A short count is flagged. With shelf spots on, the screen names
+   the shelf to put the bag on and how many of the order's bags are here. If every spot is full,
+   check-in still works and staff keep the order's bags together. A spot frees itself once its
+   order has no bag left to pack.
 3. **Inspect and pack.** Staff record failed units per bag. They are refunded straight away
    (`causedBy=BRAND`), counted as an incident, and sent back to the brand.
 4. **Pack parcel.** Unlocks once every bag here is inspected; staff enter the weight and pieces.

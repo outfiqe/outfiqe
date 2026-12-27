@@ -17,7 +17,7 @@ feature layout.
   - `components/`:
     - `HubsPage.tsx` — the heading, "Add hub", the list, loading, empty and error states.
     - `HubCard.tsx` — one hub's schedule and pickup places (a place the hub does not cover reads "Not X").
-    - `HubFormModal.tsx` — add or edit a hub.
+    - `HubFormModal.tsx` — add or edit a hub, including how many numbered shelf spots it has.
     - `HubPickupCoverageModal.tsx` — choose the places the hub's riders collect from with the shared
       `CoverageRulesEditor`, each with an Include/Exclude switch.
   - `schemas/hubForm.schema.ts` — form validation: times as HH:mm, closing after opening, at
@@ -69,10 +69,17 @@ feature layout.
     stickers (QR via the shared `QrCode` + the code underneath). It prints through the
     `[data-print-sheet]` rule in `src/index.css`, which hides the rest of the admin shell.
 - `hub-operations/` — the hub floor, against `/api/logistics/hub`.
-  - `CheckInPage` (`/logistics/check-in`) — staff type the units in a bag, then scan or type its
-    sticker or pickup code (`QrScanner` from `@outfiqe/components`; a USB scanner types into its
-    code box). Each scan gets its own `Idempotency-Key`. `ScanLog` lists this session's results,
-    with short counts and refusals called out. The camera is off when the page opens
+  - `CheckInPage` (`/logistics/check-in`) — staff type the units in a bag, scan or type its pickup
+    code, then stick a new sticker on it and scan that (`QrScanner` from `@outfiqe/components`; a
+    USB scanner types into its code box). A bag that already has a sticker checks in from that one
+    scan. `hooks/useBagCheckIn.ts` holds the steps: the count is locked while a bag is in progress,
+    **Start this bag again** drops it, a refused sticker (unknown, used or another hub's) keeps the
+    count and pickup code so staff scan another, and any other refusal goes back to the pickup
+    scan. Each attempt gets its own `Idempotency-Key`. `ScanLog` lists this session's results,
+    with short counts and refusals called out. At a hub with shelf spots, `ShelfNotice` shows the
+    shelf number large above the scanner, with how many of the order's bags are here; it is a
+    live region and clears on the next scan, so it never refers to a bag staff have moved on
+    from. The wording is in `utils/shelfInstruction.utils.ts`. The camera is off when the page opens
     (`cameraStartMode` `ON_REQUEST`), because hub laptops mostly use a USB scanner. **Scan with
     camera** turns it on and **Turn off camera** stops it. Once on, it stays on between bags and
     only pauses until the next count is typed, so it doesn't restart for every bag. The hand-over
@@ -81,9 +88,16 @@ feature layout.
     shows "couldn't load the hubs" with **Try again** when the hubs request fails, instead of
     "No open hubs".
   - `PackingPage` (`/logistics/packing`) — orders with bags at the hub. `OrderToPackCard` shows
-    each bag; `InspectionModal` records failed units (refunded by the API); `PackParcelModal` asks
-    for weight and pieces, and for "pack only what's here" when bags are still coming. "Pack
+    each bag with its sticker code, the order's shelf spot and an "All bags here" badge when no
+    more are coming to this hub; `InspectionModal` records failed units (refunded by the API);
+    `PackParcelModal` asks for weight and pieces, and for "pack only what's here" when bags are
+    still coming. "Pack
     parcel" waits until every bag here is inspected.
+    `BagScanner` takes a sticker or pickup code (`GET /hub/bags/lookup`, read permission is
+    enough). `ScannedBagResult` moves a waiting order to the top with that bag marked "Scanned
+    bag", and otherwise shows `BagDetailsPanel`: what is in the bag, its stage, and the parcel code
+    and delivery date. The lookup's query key sits under the orders-to-pack key, so inspecting or
+    packing refreshes it.
   - `HandoverPage` (`/logistics/handover`) — scan each parcel label as the partner collects it.
   - `api/`, `hooks/` (one per call), `constants/` (pickup status labels, parcel defaults, query
     keys).
@@ -183,7 +197,8 @@ feature layout.
 1. Someone with `platform:logistics:manage` opens Logistics → Hubs and adds a hub: address, phone,
    time zone, working days, opening hours, pickup round times, the ready-by cutoff and when the
    delivery partner collects.
-2. They open "Pickup areas", pick the provinces, districts, municipalities or areas that hub's
+2. They can set the number of shelf spots (0 if the hub doesn't number its shelves). Then they
+   open "Pickup areas", pick the provinces, districts, municipalities or areas that hub's
    riders cover, and switch off any place inside one that the hub does not reach.
 3. Brands with a pickup location in those places are then shown as covered by Outfiqe pickup.
 4. Someone with only `platform:logistics:read` sees the hubs but can't change them.
@@ -197,8 +212,10 @@ feature layout.
    they deliver to from each hub (a warning lists any coverage gap the change would leave) and
    their status names. Delivery zones, Coverage gaps lists every gap that exists right now, with
    links to fix each kind.
-9. When riders bring bags in, "Check in bags" takes a unit count and a scan per bag. "Inspect and
-   pack" then shows each order: inspect every bag, then pack the parcel.
+9. When riders bring bags in, "Check in bags" takes a unit count, the pickup code and a new sticker
+   per bag. At a hub with shelf spots the screen then says which shelf to put the bag on.
+   "Inspect and pack" then shows each order: inspect every bag, then pack the parcel.
+   Scanning any bag's sticker there finds its order, or says what is in it.
 10. Under Parcels, "To book" lists new parcels: copy our code into the partner's portal, type
     their parcel number back, and print the label. "Hand over" scans each label as their rider
     collects.
@@ -235,5 +252,5 @@ Logistics group is the `logistics` platform nav key, opened by either logistics 
   the document type and last 4 characters, plus who checked and when.
 - The round start is entered in the staff member's own browser time. Hub staff work at the hub,
   so this matches the hub's time zone in practice; the API stores the exact moment in UTC.
-- The sticker sheet leaves out stickers already used, so reprinting a batch never hands a rider a
+- The sticker sheet leaves out stickers already used, so reprinting a batch never hands hub staff a
   sticker the API would refuse.

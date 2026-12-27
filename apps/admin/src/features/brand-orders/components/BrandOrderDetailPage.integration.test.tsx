@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import {
   API_BASE,
   mockBrandWorkspace,
@@ -74,10 +75,31 @@ describe("BrandOrderDetailPage", () => {
     serveDetail();
     renderDetail();
 
-    expect(await screen.findByRole("heading", { name: "Order 11111111" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Order #11111111" })).toBeInTheDocument();
     expect(screen.getByText("Asha Rai")).toBeInTheDocument();
     expect(screen.getByText(/Lakeside 4, Pokhara/)).toBeInTheDocument();
     expect(screen.getByText("M · Qty 2")).toBeInTheDocument();
+  });
+
+  it("links an item to its product only for a role that can view products", async () => {
+    mockBrandWorkspace({ permissionKeys: [...HANDLER, "products:view"] });
+    serveDetail();
+    renderDetail();
+
+    expect(await screen.findByRole("link", { name: /Linen shirt/ })).toHaveAttribute(
+      "href",
+      "/brand/products/p-1",
+    );
+  });
+
+  it("leaves items unlinked for a role that cannot view products", async () => {
+    mockBrandWorkspace({ permissionKeys: HANDLER });
+    serveDetail();
+    renderDetail();
+
+    await screen.findByText("M · Qty 2");
+
+    expect(screen.queryByRole("link", { name: /Linen shirt/ })).not.toBeInTheDocument();
   });
 
   it("shows a loading state while the order loads", async () => {
@@ -147,24 +169,28 @@ describe("BrandOrderDetailPage", () => {
 
     expect(await screen.findByText("AB12")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark ready for pickup" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Print pickup slip" })).toHaveAttribute(
+      "href",
+      "/brand/orders/g-1/pickup-slip",
+    );
   });
 
-  it("hides every action from a role that can only view orders", async () => {
+  it("disables every action for a role that can only view orders", async () => {
     mockBrandWorkspace({ permissionKeys: ["orders:view"] });
     serveDetail();
     renderDetail();
 
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
 
-    expect(screen.queryByRole("button", { name: "Mark ready for pickup" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Can't supply an item" })).not.toBeInTheDocument();
+    expectBlocked("Mark ready for pickup");
+    expectBlocked("Can't supply an item");
   });
 
   it("shows the payout only to a role that can view earnings", async () => {
     mockBrandWorkspace({ permissionKeys: ["orders:view"] });
     serveDetail();
     renderDetail();
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
     expect(screen.queryByText("Payout for this shipment")).not.toBeInTheDocument();
   });
 
@@ -327,19 +353,19 @@ describe("BrandOrderDetailPage", () => {
     serveDetail({ status: "DELIVERED", canReportUnavailable: false });
     renderDetail();
 
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
 
     expect(screen.queryByRole("button", { name: "Request cancellation" })).not.toBeInTheDocument();
   });
 
-  it("hides the cancellation request from a role that can only view orders", async () => {
+  it("disables the cancellation request for a role that can only view orders", async () => {
     mockBrandWorkspace({ permissionKeys: ["orders:view"] });
     serveDetail();
     renderDetail();
 
-    await screen.findByRole("heading", { name: "Order 11111111" });
+    await screen.findByRole("heading", { name: "Order #11111111" });
 
-    expect(screen.queryByRole("button", { name: "Request cancellation" })).not.toBeInTheDocument();
+    expectBlocked("Request cancellation");
   });
 
   it("tells the brand there is nothing more to do once a rider has collected the order", async () => {

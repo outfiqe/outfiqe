@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { OUTFIT_OFFERS_FEATURE_FLAG } from "../constants/outfitOffersFeature.constants";
 import { BrandOutfitOffersPage } from "./BrandOutfitOffersPage";
 
 const OFFERS_URL = `${API_BASE}/outfit-offers`;
@@ -36,8 +37,14 @@ const outfitOffer = (overrides: Record<string, unknown> = {}) => ({
 const serveOffers = (items: unknown[], nextCursor: string | null = null) =>
   mswServer.use(http.get(`${OFFERS_URL}/sent`, () => respondWithData({ items, nextCursor })));
 
-const renderOffers = () =>
-  renderWithRouter(<BrandOutfitOffersPage />, { path: "/brand/outfit-offers" });
+const FEATURE_FLAGS_URL = `${API_BASE}/feature-flags/mine`;
+
+const renderOffers = ({
+  enabledKeys = [OUTFIT_OFFERS_FEATURE_FLAG],
+}: { enabledKeys?: string[] } = {}) => {
+  mswServer.use(http.get(FEATURE_FLAGS_URL, () => respondWithData({ enabledKeys })));
+  return renderWithRouter(<BrandOutfitOffersPage />, { path: "/brand/outfit-offers" });
+};
 
 describe("BrandOutfitOffersPage", () => {
   it("lists the offers the brand sent", async () => {
@@ -49,6 +56,14 @@ describe("BrandOutfitOffersPage", () => {
     expect(screen.getByText("Rs. 5,000")).toBeInTheDocument();
     expect(screen.getByText("Waiting for answer")).toBeInTheDocument();
     expect(screen.getByText("Summer set")).toBeInTheDocument();
+  });
+
+  it("says offers aren't available yet while the feature is switched off", async () => {
+    mockBrandWorkspace({ permissionKeys: PERMISSION_KEYS });
+    renderOffers({ enabledKeys: [] });
+
+    expect(await screen.findByText("Outfit offers aren't available yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows a loading state while offers load", async () => {

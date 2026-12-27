@@ -11,10 +11,12 @@ const BASIC_PLAN_INCLUDES = "The basics: partners, customers and contacts.";
 export const PlanComparison = ({
   plans,
   currentPlanId,
+  blockedReason,
   onChoosePlan,
 }: {
   plans: PlanDefinition[];
   currentPlanId: string | null;
+  blockedReason?: string;
   onChoosePlan: (planId: string) => void;
 }) => (
   <MetricSection title="Compare plans" description="You pay for each person using the CRM.">
@@ -40,6 +42,7 @@ export const PlanComparison = ({
                 size="sm"
                 variant="outline"
                 className="mt-3 self-start"
+                disabledReason={blockedReason}
                 onClick={() => onChoosePlan(id)}
               >
                 Choose {name}

@@ -24,19 +24,38 @@ and without the flag they were bundled into every page that showed the notificat
   `useSidebarCollapse.ts`). The
   `SidebarNavigationAdapter` an app passes carries `pathname` + `isActive` and either lets the
   widget render a plain `<a>` that calls `navigate(href)` on click, or supplies a `LinkComponent`
-  the widget renders instead (see rationale below). Every nav row's `<li>` carries
+  the widget renders instead (see rationale below). An app served under a base path (admin at `/admin`) passes `toLinkHref`, so a row opened in a new tab has the full address. Every nav row's `<li>` carries
   `data-sidebar-item-id` set to the item's `id`, so other UI can point at a specific row without
   depending on its label or href — used by the guided tours in both `apps/web`'s and
   `apps/admin`'s own `features/product-tour`. An item can carry an optional `badge` (a short
-  label such as "Pro", shown only while the sidebar is expanded). The top card lays out as one row
+  label such as "Pro", shown only while the sidebar is expanded). `isLocked` marks a row the viewer
+  cannot use yet: it stays a normal link, gains a lock icon (not on a row with nested items) and says
+  "locked" to screen readers and in the collapsed rail's title. The top card lays out as one row
   (`header` on the left, the collapse toggle on the right) with an optional `toolbar` slot below it
   at the card's full width; the toolbar is hidden while the sidebar is collapsed. By default the rail
   sticks under the page header; `fillContainer` (also on `SidebarSkeleton`) makes it fill a parent of
   fixed height instead, such as a drawer, with the sections as the only scrolling area and rows at
   least 44px tall.
+- `brand-dashboard/` — the one design for everything a brand owner sees twice: in the workspace (`apps/admin`) and in the brand account on the main site (`apps/web`). It holds product cards and the product detail, rows for orders, discounts, returns and sales, earnings tiles, the pickup location card, tag review cards, filters and decline dialog, and the overview list card, plus their labels, status wording and page copy. The components only draw: each app keeps its own data fetching, permissions and dialogs and passes in `href`s and callbacks. An action whose callback is missing is not shown, which is how a staff role's limits reach the screen. Each app also passes its own `LinkComponent` and `ImageComponent` (`BrandPlatformComponents`), because the main site uses Next.js links and images and the workspace does not. Change a brand page's look here, never in one app only.
 - `qr-code/` — `QrCode`, an accessible SVG of a QR code built straight from the `qrcode` library's module matrix (`buildQrMatrix`, with the standard four-module quiet zone). Drawing it synchronously means it renders on the server and prints cleanly, with no canvas or data URL. The brand's pickup code (`apps/web`) and the hub's bag tags and parcel labels (`apps/admin`) use it.
+- `pickup-slip/` — `PickupSlipSheet`, the printable slip a brand puts on or in a bag Outfiqe collects (order label, pickup code and QR, contents). Props only; each app loads the shipment, handles its states and owns the Print button. `apps/web` and `apps/admin` both print it.
 - `qr-scanner/` — `QrScanner` (camera view + a "type the code" box) and `useQrScanner` (the camera and decode loop it is built on). It opens the rear camera with `getUserMedia`, reads a frame every 250 ms with the browser's own `BarcodeDetector` when it supports QR codes, and otherwise draws the frame to a hidden canvas and decodes it with `jsqr` (`qrScanner.utils.ts`, `createQrFrameDecoder`). The same code seen again within 2.5 seconds is reported once. A refused or missing camera shows a message and leaves the typed box, so scanning never blocks the job. The camera itself lives in `QrCameraView`, so it starts when that view mounts and stops when it unmounts. `cameraStartMode` (`QR_CAMERA_START_MODE`) picks when that happens: `AUTOMATIC` (the default, for the rider app, where every scan is a camera scan) starts it straight away; `ON_REQUEST` (the admin hub pages, used on laptops with a USB scanner) keeps it off behind a **Scan with camera** button, with **Turn off camera** to stop it. The typed box works in both modes, and a USB barcode scanner types into it. `BarcodeDetector` isn't in TypeScript's DOM types yet, so `qrScanner.types.ts` declares the small part used. The pages that use it must be served with `Permissions-Policy: camera=(self)`; `apps/web` does this for `/rider` and `/admin` only. First consumer: the rider's collection scans in `apps/web/src/features/rider`.
 - `size-chart/` — `SizeChartTable` (a product's sizes with the height and weight range the brand set for each, built on the design-system `Table`, with an optional `highlightedSizeId` for the recommended size) and `StretchBadge` ("Stretchable fabric" / "Non-stretch fabric", nothing when the brand hasn't said). `apps/web`'s product page and `apps/admin`'s product review both show a brand's size chart, so it lives here rather than in either app.
+- `photo-upload/` — choosing, cropping and uploading photos, used by the product, post and outfit
+  photo forms in `apps/web` and by the product forms in `apps/admin`.
+  - `usePendingPhotos` holds the chosen photos with each one's crop and zoom. Photos already saved
+    are seeded by URL and are never cropped again. It releases the preview addresses it created
+    when the form using it unmounts, after a tick, so React's strict-mode double effect run keeps
+    them.
+  - `resolvePendingPhotoAssets(photos, defaultMimeType, uploadPhotos)` crops the new photos,
+    uploads them through the function the app passes in, and returns `urls` and `imageAssetIds` in
+    the same order. Saved photos come back with a `null` asset id.
+  - `PhotoCropPane` (crop area, add and remove) and `PendingPhotoThumbnailRail` (switch between
+    photos or remove one, shown from two photos up).
+  - `heicImage.ts` converts HEIC photos to JPEG. The decoder (`heic-to/csp`) is large, so it is
+    loaded only when a HEIC file is chosen. Code that only needs this imports
+    `@outfiqe/components/heic-image`, which pulls in no React.
+  - `photoUpload.constants.ts` — the product photo aspect ratio and crop box.
 - `kanban/` — `KanbanBoardSkeleton` (same column width, border and card styling as the real board, for the loading state) and `KanbanBoard<TCard>`, a generic pipeline board: `columns` + `cards` +
   `renderCard` + `onCardMove(cardId, toColumnId)`. Cards move two ways, both keyboard-accessible —
   native HTML5 drag-and-drop and a "Move to" `<select>` on every card — so it needs **no

@@ -9,22 +9,29 @@ describe("collectScanSchema", () => {
   it("tidies hand-typed codes before checking them", () => {
     const parsed = collectScanSchema.parse({
       pickupCode: "7k2m-9qab",
-      bagTagCode: "abcd efgh jk",
       scannedAt: SCANNED_AT,
     });
 
     expect(parsed).toEqual({
       pickupCode: "7K2M9QAB",
-      bagTagCode: "ABCDEFGHJK",
       scannedAt: new Date(SCANNED_AT),
     });
+  });
+
+  it("accepts a scan from an older app and drops the sticker code it still sends", () => {
+    const parsed = collectScanSchema.parse({
+      pickupCode: "7K2M9QAB",
+      bagTagCode: "not-a-sticker",
+      scannedAt: SCANNED_AT,
+    });
+
+    expect(parsed).not.toHaveProperty("bagTagCode");
   });
 
   it("rejects a code with the wrong length", () => {
     expect(
       collectScanSchema.safeParse({
         pickupCode: "7K2M9QA",
-        bagTagCode: "ABCDEFGHJK",
         scannedAt: SCANNED_AT,
       }).success,
     ).toBe(false);

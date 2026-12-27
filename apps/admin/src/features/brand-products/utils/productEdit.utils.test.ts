@@ -22,6 +22,7 @@ const product: BrandProduct = {
   isSoldOut: false,
   status: "APPROVED",
   type: "shirt",
+  categories: [],
   categorySlugs: ["men"],
   isStretchable: true,
   isThrift: false,

@@ -1,13 +1,14 @@
 "use client";
 
+import { BrandOrderRow } from "@outfiqe/components";
 import { Button, FormBanner, SearchInput, Skeleton } from "@outfiqe/design-system";
 import { useDebouncedSearch } from "@outfiqe/hooks";
 
+import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
+
 import { MissingPickupLocationBanner } from "../../pickups/components/MissingPickupLocationBanner";
 import { DeliveryReliabilityPanel } from "../../reliability/components/DeliveryReliabilityPanel";
-import { BrandReturnsPanel } from "../../returns/components/BrandReturnsPanel";
 import { useBrandShipments } from "../hooks/useBrandShipments";
-import { BrandShipmentRow } from "./BrandShipmentRow";
 
 const SKELETON_ROW_COUNT = 4;
 
@@ -27,7 +28,6 @@ export const OrdersSection = () => {
         </p>
       </div>
       <DeliveryReliabilityPanel />
-      <BrandReturnsPanel />
 
       <SearchInput
         value={searchText}
@@ -65,7 +65,12 @@ export const OrdersSection = () => {
       {shipments.length > 0 && (
         <div className="mt-6 space-y-3">
           {shipments.map((shipment) => (
-            <BrandShipmentRow key={shipment.id} shipment={shipment} />
+            <BrandOrderRow
+              key={shipment.id}
+              {...brandPlatformComponents}
+              shipment={shipment}
+              href={`/manage-orders/${shipment.id}`}
+            />
           ))}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { NO_PERMISSION_REASON } from "@/features/crm/constants/blockedReasons";
 import { useCrmPermissions } from "@/features/crm/hooks/useCrmPermissions";
 
 import type { BrandPermissionKey } from "../constants/brandPermission.constants";
@@ -9,6 +10,9 @@ export const useBrandWorkspaceAccess = () => {
 
   const can = (permissionKey: BrandPermissionKey): boolean =>
     isBrandWorkspace && hasPermission(permissionKey);
+
+  const getBlockedReason = (permissionKey: BrandPermissionKey): string | undefined =>
+    can(permissionKey) ? undefined : NO_PERMISSION_REASON;
 
   const isAwaitingBrandOwner = isBrandWorkspace && organization?.isAwaitingBrandOwner === true;
   const isWorkspaceOwner = isBrandWorkspace && Boolean(organization?.viewerIsSuperAdmin);
@@ -22,5 +26,6 @@ export const useBrandWorkspaceAccess = () => {
     isLoading,
     isError,
     can,
+    getBlockedReason,
   };
 };

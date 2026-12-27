@@ -126,10 +126,13 @@ describe("BrandShipmentDetail", () => {
   it("shows the buyer contact, items, payout and a Mark packed action for a placed shipment", () => {
     render(<BrandShipmentDetail groupId="grp-1" />);
 
-    expect(screen.getByRole("heading", { name: /Order 01234567/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Order #01234567/ })).toBeInTheDocument();
     expect(screen.getByText("Buyer Person")).toBeInTheDocument();
     expect(screen.getByText("9812345678")).toBeInTheDocument();
-    expect(screen.getByText("Linen Shirt")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Linen Shirt/ })).toHaveAttribute(
+      "href",
+      "/products/p-1",
+    );
     expect(screen.getByText("Rs. 1,440")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mark packed" })).toBeInTheDocument();
   });

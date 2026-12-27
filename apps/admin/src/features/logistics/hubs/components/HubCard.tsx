@@ -12,6 +12,7 @@ type HubCardProps = {
 };
 
 const NO_PICKUP_COVERAGE = 0;
+const NO_SHELF_SPOTS = 0;
 
 export const HubCard = ({ hub, canManage }: HubCardProps) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -30,6 +31,7 @@ export const HubCard = ({ hub, canManage }: HubCardProps) => {
     partnerCollectionTime,
     isActive,
     pickupCoverage,
+    shelfSpotCount,
   } = hub;
 
   return (
@@ -50,6 +52,9 @@ export const HubCard = ({ hub, canManage }: HubCardProps) => {
             Pickup rounds {pickupRoundTimes.join(", ")} · ready {readyCutoffMinutes} min before ·
             partner collects {partnerCollectionTime}
           </p>
+          {shelfSpotCount > NO_SHELF_SPOTS && (
+            <p className="mt-1 text-sm text-muted-foreground">Shelf spots: {shelfSpotCount}</p>
+          )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {pickupCoverage.length === NO_PICKUP_COVERAGE ? (
               <span className="text-xs text-muted-foreground">No pickup areas yet.</span>

@@ -36,6 +36,9 @@ const isAtHubUnpacked = ({ pickupStatus, shipmentId }: OrderToPackPickup) =>
 const hasUnitsLeftForCustomer = ({ items }: OrderToPackPickup) =>
   items.some(({ qty, refundedQty }) => refundedQty < qty);
 
+export const isPickupStillComing = ({ pickupStatus }: Pick<OrderToPackPickup, "pickupStatus">) =>
+  pickupStatus !== null && !PICKUP_STATUSES_NOT_COMING_TO_HUB.has(pickupStatus);
+
 export const toParcelBookingSummary = (booking: BookingForSummary): ParcelBookingSummary => ({
   bookingId: booking.id,
   partnerId: booking.partnerId,
@@ -110,13 +113,12 @@ export const toOrderToPackView = (order: OrderToPackRecord, hubId: string): Orde
     customerName: order.fullName,
     city: order.city,
     paymentMethod: order.paymentMethod,
-    pickupsStillComing: hubPickups.filter(
-      ({ pickupStatus }) =>
-        pickupStatus !== null && !PICKUP_STATUSES_NOT_COMING_TO_HUB.has(pickupStatus),
-    ).length,
-    pickupsAtHub: pickupsAtHub.map(({ id, brand, items }) => ({
+    pickupsStillComing: hubPickups.filter(isPickupStillComing).length,
+    shelfSpotNumber: order.shelfSpots.find((spot) => spot.hubId === hubId)?.spotNumber ?? null,
+    pickupsAtHub: pickupsAtHub.map(({ id, brand, bagTag, items }) => ({
       fulfilmentGroupId: id,
       brandName: brand.name,
+      bagTagCode: bagTag?.code ?? null,
       isInspected: items.every(
         ({ inspectionStatus }) => inspectionStatus !== ItemInspectionStatus.NOT_INSPECTED,
       ),

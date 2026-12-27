@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import {
   API_BASE,
   mockBrandWorkspace,
@@ -197,8 +198,8 @@ describe("BrandStaffPage", () => {
     expect(
       screen.getByText("Only the brand owner can invite staff or change who has access."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
+    screen.getAllByRole("combobox").forEach((roleSelect) => expect(roleSelect).toBeDisabled());
+    expectBlocked("Deactivate");
     expect(screen.queryByRole("heading", { name: "Invite staff" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("brand-seat-usage")).not.toBeInTheDocument();
   });

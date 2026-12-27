@@ -1662,6 +1662,7 @@ model Order {
   refundDestination OrderRefundDestination?
   deliveryRefusals  CustomerDeliveryRefusal[]
   logisticsAlerts   LogisticsAlert[]
+  shelfSpots        HubShelfSpot[]
 
   @@index([userId, createdAt])
   @@index([paymentMethod, createdAt])
@@ -1737,6 +1738,7 @@ model Hub {
   readyCutoffMinutes    Int      @map("ready_cutoff_minutes")
   partnerCollectionTime String   @map("partner_collection_time")
   isActive              Boolean  @default(true) @map("is_active")
+  shelfSpotCount        Int      @default(0) @map("shelf_spot_count")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1752,8 +1754,24 @@ model Hub {
   partnerCoverage  DeliveryPartnerCoverage[]
   brandReturns     BrandReturn[]
   logisticsAlerts  LogisticsAlert[]
+  shelfSpots       HubShelfSpot[]
 
   @@map("hubs")
+}
+
+model HubShelfSpot {
+  id         String   @id @default(uuid()) @db.Uuid
+  hubId      String   @map("hub_id") @db.Uuid
+  hub        Hub      @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  orderId    String   @map("order_id") @db.Uuid
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  spotNumber Int      @map("spot_number")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  @@unique([hubId, spotNumber])
+  @@unique([hubId, orderId])
+  @@index([orderId])
+  @@map("hub_shelf_spots")
 }
 
 model HubPickupCoverage {

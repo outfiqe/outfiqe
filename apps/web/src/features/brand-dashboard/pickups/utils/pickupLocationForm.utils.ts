@@ -58,6 +58,3 @@ export const toPickupLocationRequestBody = ({
     longitude: parsedMapPin?.longitude ?? null,
   };
 };
-
-export const googleMapsLinkFor = ({ latitude, longitude }: MapPin): string =>
-  `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;

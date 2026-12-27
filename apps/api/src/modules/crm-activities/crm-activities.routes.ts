@@ -65,6 +65,12 @@ crmActivitiesRoutes.get(
   validate({ query: listTasksQuerySchema }),
   crmActivitiesController.listTasks,
 );
+crmActivitiesRoutes.get(
+  "/tasks/assignees",
+  ...tenantChain,
+  requirePermission(TASKS_WRITE),
+  crmActivitiesController.listTaskAssignees,
+);
 crmActivitiesRoutes.post(
   "/tasks",
   ...writeChain,

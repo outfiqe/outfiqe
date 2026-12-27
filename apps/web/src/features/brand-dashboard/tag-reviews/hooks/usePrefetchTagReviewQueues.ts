@@ -1,5 +1,6 @@
 "use client";
 
+import { TAG_REVIEW_TABS } from "@outfiqe/components";
 import { getNextCursorPageParam } from "@outfiqe/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
@@ -8,7 +9,6 @@ import { useAuth } from "@/features/auth";
 
 import { tagReviewApi } from "../api/tagReviewApi";
 import type { TagAuthorKindValue, TagReviewStatusValue } from "../api/tagReviewSchemas";
-import { TAG_REVIEW_QUEUE_TABS } from "../constants/tagReview.constants";
 import { TAG_REVIEW_QUEUE_KEY } from "./useTagReviewQueue";
 
 export const usePrefetchTagReviewQueue = () => {
@@ -38,7 +38,7 @@ export const usePrefetchOtherTagReviewQueues = (
 
   useEffect(() => {
     if (!isActiveQueueLoaded) return;
-    TAG_REVIEW_QUEUE_TABS.forEach(({ status }) => {
+    TAG_REVIEW_TABS.forEach(({ status }) => {
       if (status !== activeStatus) prefetchQueue(status, taggedAs);
     });
   }, [activeStatus, taggedAs, isActiveQueueLoaded, prefetchQueue]);

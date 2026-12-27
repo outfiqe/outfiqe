@@ -2,6 +2,8 @@ import { extractTenantSubdomain, isStaffUserRole, OWNER_HANDOFF_STATUS } from "@
 import { isFuture } from "date-fns/isFuture";
 
 import { UserRole } from "#generated/prisma/enums.js";
+import type { SubscriptionRecord } from "#modules/crm-billing/crm-billing.types.js";
+import { isWithinPaidPeriod } from "#modules/crm-billing/crm-billing.utils.js";
 
 import {
   BRAND_WORKSPACE_FREE_SEAT_LIMIT,
@@ -33,10 +35,10 @@ export const resolveSeatLimit = (
     trialEndsAt,
     trialStaffSeats,
   }: Pick<OrganizationRecord, "linkedBrandId" | "trialEndsAt" | "trialStaffSeats">,
-  subscription: { seats: number } | null,
+  subscription: Pick<SubscriptionRecord, "seats" | "status" | "currentPeriodEnd"> | null,
 ): number | null => {
-  if (subscription) return subscription.seats;
-  if (!linkedBrandId) return null;
+  if (!linkedBrandId) return subscription?.seats ?? null;
+  if (subscription && isWithinPaidPeriod(subscription)) return subscription.seats;
 
   const isTrialRunning = trialEndsAt !== null && isFuture(trialEndsAt);
   if (isTrialRunning && trialStaffSeats !== null) {

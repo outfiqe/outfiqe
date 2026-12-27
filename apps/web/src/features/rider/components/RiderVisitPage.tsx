@@ -14,6 +14,7 @@ import { describeRiderLoadError } from "../utils/riderLoadError.utils";
 import {
   buildMapsLink,
   countCollectedStops,
+  describeCollectState,
   describeItemCount,
   formatShortOrderId,
 } from "../utils/riderTask.utils";
@@ -116,11 +117,17 @@ export const RiderVisitPage = ({ taskId }: RiderVisitPageProps) => {
                     stop.isCollected ? "font-medium text-foreground" : "text-muted-foreground"
                   }
                 >
-                  {stop.isCollected ? `Collected · ${stop.bagTagCode}` : "Waiting"}
+                  {describeCollectState(stop)}
                 </span>
               </li>
             ))}
           </ul>
+          {collectedCount > NOTHING_COLLECTED && (
+            <p className="mt-2 rounded-xl bg-muted p-3 text-sm font-medium text-foreground">
+              Before you leave, check each bag has its pickup slip, or the pickup code written on
+              it. That is how the hub knows which bag it is.
+            </p>
+          )}
         </section>
       )}
 

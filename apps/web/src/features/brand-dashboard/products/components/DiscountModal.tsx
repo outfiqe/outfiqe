@@ -1,11 +1,9 @@
 "use client";
 
-import { Button, DateInput, Modal, Select, toast } from "@outfiqe/design-system";
+import { Button, DateInput, Input, Label, Modal, Select, toast } from "@outfiqe/design-system";
 import { isPastDateInputValue, toDateInputValue, toDayEndIso } from "@outfiqe/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { ApiClientError } from "@/shared/lib/apiClient";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import type { BrandProduct } from "../api/brandProductsSchemas";
@@ -14,6 +12,7 @@ import {
   useSetProductDiscount,
   useUpdateProductDiscount,
 } from "../hooks/useProductDiscount";
+import { isDiscountNotFoundError } from "../utils/discountErrors";
 
 type DiscountModalProps = {
   product: BrandProduct | null;
@@ -22,13 +21,8 @@ type DiscountModalProps = {
 
 const PERCENT_BASIS_POINTS_PER_PERCENT = 100;
 const DEFAULT_PERCENT_OFF = 20;
-const DISCOUNT_NOT_FOUND_CODE = "DISCOUNT_NOT_FOUND";
-
-const isDiscountNotFoundError = (error: unknown): boolean =>
-  error instanceof ApiClientError && error.code === DISCOUNT_NOT_FOUND_CODE;
 
 export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
-  const queryClient = useQueryClient();
   const setDiscount = useSetProductDiscount();
   const updateDiscount = useUpdateProductDiscount();
   const removeDiscount = useRemoveProductDiscount();
@@ -103,12 +97,6 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
       toast.success("Discount removed");
       close();
     } catch (error) {
-      if (isDiscountNotFoundError(error)) {
-        await queryClient.invalidateQueries({ queryKey: ["brand-products"] });
-        toast.success("Discount removed");
-        close();
-        return;
-      }
       toast.error(getErrorMessage(error));
     }
   };
@@ -151,12 +139,7 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
     >
       <div className="space-y-4">
         <div>
-          <label
-            className="mb-1.5 block text-sm font-medium text-foreground"
-            htmlFor="discount-type"
-          >
-            Discount type
-          </label>
+          <Label htmlFor="discount-type">Discount type</Label>
           <Select
             id="discount-type"
             value={discountType}
@@ -169,20 +152,14 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
 
         {discountType === "PERCENT" ? (
           <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-foreground"
-              htmlFor="percent-off"
-            >
-              Percent off
-            </label>
-            <input
+            <Label htmlFor="percent-off">Percent off</Label>
+            <Input
               id="percent-off"
               type="number"
               min={1}
               max={70}
               value={percentOff}
               onChange={(event) => setPercentOff(Number(event.target.value))}
-              className="h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-colors focus-visible:border-foreground"
             />
             <p className="mt-1 text-xs text-muted-foreground">
               Rs. {Math.round(product.price * (1 - percentOff / 100)).toLocaleString()} effective
@@ -191,20 +168,14 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
           </div>
         ) : (
           <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-foreground"
-              htmlFor="fixed-amount"
-            >
-              Amount off (Rs.)
-            </label>
-            <input
+            <Label htmlFor="fixed-amount">Amount off (Rs.)</Label>
+            <Input
               id="fixed-amount"
               type="number"
               min={1}
               max={product.price - 1}
               value={fixedAmount}
               onChange={(event) => setFixedAmount(Number(event.target.value))}
-              className="h-11 w-full rounded-lg border border-border bg-background px-3.5 text-sm text-foreground outline-none transition-colors focus-visible:border-foreground"
             />
             <p className="mt-1 text-xs text-muted-foreground">
               Rs. {Math.max(product.price - fixedAmount, 1).toLocaleString()} effective price
@@ -213,9 +184,7 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
         )}
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="ends-at">
-            Ends on (optional)
-          </label>
+          <Label htmlFor="ends-at">Ends on (optional)</Label>
           <DateInput
             id="ends-at"
             min={toDateInputValue()}

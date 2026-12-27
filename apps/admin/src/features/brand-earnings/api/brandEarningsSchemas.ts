@@ -7,7 +7,6 @@ export const BRAND_PAYOUT_STATUS = {
   VOIDED: "VOIDED",
 } as const;
 export const brandPayoutStatusSchema = z.enum(BRAND_PAYOUT_STATUS);
-export type BrandPayoutStatus = z.infer<typeof brandPayoutStatusSchema>;
 
 export const brandEarningsSummarySchema = z.object({
   totalPayouts: z.number(),
@@ -16,11 +15,14 @@ export const brandEarningsSummarySchema = z.object({
   withdrawn: z.number(),
   buildCommissionEarnings: z.number(),
 });
+
 export type BrandEarningsSummary = z.infer<typeof brandEarningsSummarySchema>;
 
 export const brandPayoutSchema = z.object({
   id: z.string(),
   productName: z.string(),
+  imageUrl: z.string().nullable(),
+  fulfilmentGroupId: z.string().nullable(),
   grossAmount: z.number(),
   platformFee: z.number(),
   netAmount: z.number(),
@@ -28,7 +30,6 @@ export const brandPayoutSchema = z.object({
   platformFundedDiscountApplied: z.boolean(),
   createdAt: z.string(),
 });
-export type BrandPayout = z.infer<typeof brandPayoutSchema>;
 
 export const brandPayoutsPageSchema = z.object({
   items: z.array(brandPayoutSchema),

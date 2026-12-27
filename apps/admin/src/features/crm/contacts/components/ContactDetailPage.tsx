@@ -113,7 +113,7 @@ const ContactNotesSection = ({ contact }: { contact: Contact }) => (
 export const ContactDetailPage = () => {
   const { contactId } = routeApi.useParams();
   const navigate = useNavigate();
-  const { hasPermission } = useCrmPermissions();
+  const { getBlockedReason } = useCrmPermissions();
   const contactSubject = { subjectType: "contact", subjectId: contactId } as const;
 
   const {
@@ -151,21 +151,23 @@ export const ContactDetailPage = () => {
             description={toContactDescription(contact)}
             actions={
               <>
-                {hasPermission(CONTACTS_WRITE_PERMISSION) && (
-                  <Button size="sm" variant="outline" onClick={() => setIsEditing(true)}>
-                    Edit
-                  </Button>
-                )}
-                {hasPermission(CONTACTS_DELETE_PERMISSION) && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-destructive"
-                    onClick={() => setIsConfirmingDelete(true)}
-                  >
-                    Delete
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabledReason={getBlockedReason(CONTACTS_WRITE_PERMISSION)}
+                  onClick={() => setIsEditing(true)}
+                >
+                  Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-destructive"
+                  disabledReason={getBlockedReason(CONTACTS_DELETE_PERMISSION)}
+                  onClick={() => setIsConfirmingDelete(true)}
+                >
+                  Delete
+                </Button>
               </>
             }
           />

@@ -14,6 +14,7 @@ const brandReturnViewSelect = {
   droppedOffAt: true,
   confirmedAt: true,
   isAutoConfirmed: true,
+  fulfilmentGroupId: true,
   fulfilmentGroup: { select: { orderId: true } },
   lines: {
     orderBy: { id: "asc" },
@@ -21,7 +22,10 @@ const brandReturnViewSelect = {
       resellableQty: true,
       damagedQty: true,
       orderItem: {
-        select: { product: { select: { name: true } }, size: { select: { label: true } } },
+        select: {
+          product: { select: { name: true, imageUrl: true } },
+          size: { select: { label: true } },
+        },
       },
     },
   },

@@ -42,18 +42,57 @@ beforeEach(() => {
     http.get("/api/orders/brand/fulfilment-groups", () => okJson({ items: [], nextCursor: null })),
     http.get("/api/logistics/brand/pickup-locations", () => okJson({ pickupLocations: [] })),
     http.get("/api/logistics/brand/reliability", () => okJson(quietReliability)),
-    http.get("/api/logistics/brand/returns", () => okJson({ items: [], nextCursor: null })),
   );
 });
 
 describe("OrdersSection", () => {
-  it("shows every brand the pickup banner and the returns panel", async () => {
+  it("shows every brand the pickup banner, with returns on their own page", async () => {
     renderOrders();
 
     expect(await screen.findByText(MISSING_PICKUP_LOCATION_MESSAGE)).toBeInTheDocument();
-    expect(screen.getByText("Returns coming back to you")).toBeInTheDocument();
+    expect(screen.queryByText("Returns coming back to you")).not.toBeInTheDocument();
     expect(await screen.findByText(/No sales yet/)).toBeInTheDocument();
     expect(screen.queryByText("Delivery problems")).not.toBeInTheDocument();
+  });
+
+  it("opens the shipment from its row and surfaces a cancellation request", async () => {
+    mswServer.use(
+      http.get("/api/orders/brand/fulfilment-groups", () =>
+        okJson({
+          items: [
+            {
+              id: "grp-1",
+              orderId: "0123456789abcdef",
+              orderCreatedAt: "2026-09-01T00:00:00.000Z",
+              status: "PACKED",
+              fulfilmentMode: "BRAND_SHIPS",
+              pickupStatus: null,
+              carrier: null,
+              trackingNumber: null,
+              shippedAt: null,
+              deliveredAt: null,
+              cancellationRequestedAt: "2026-09-02T00:00:00.000Z",
+              itemCount: 3,
+              totalQty: 4,
+              firstItemImageUrl: null,
+              firstItemProductName: "Linen Shirt",
+              shipToCity: "Kathmandu",
+              orderPaymentStatus: "DUE",
+              orderFulfilmentSummary: "UNFULFILLED",
+            },
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+    renderOrders();
+
+    const row = await screen.findByRole("link", { name: /Linen Shirt \+ 2 more/ });
+    expect(row).toHaveAttribute("href", "/manage-orders/grp-1");
+    expect(row).toHaveTextContent("Order #01234567");
+    expect(row).toHaveTextContent("Ship to Kathmandu");
+    expect(row).toHaveTextContent("Packed");
+    expect(row).toHaveTextContent("Cancellation requested");
   });
 
   it("shows delivery problems once the brand has had one", async () => {

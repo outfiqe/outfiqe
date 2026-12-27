@@ -6,6 +6,12 @@ export const SCAN_OUTCOME = {
 
 export type ScanOutcome = (typeof SCAN_OUTCOME)[keyof typeof SCAN_OUTCOME];
 
+export type ShelfNotice = {
+  brandName: string;
+  spotNumber: number | null;
+  instruction: string;
+};
+
 export type ScanLogEntry = {
   id: string;
   outcome: ScanOutcome;

@@ -32,6 +32,7 @@ const hub = (overrides: Record<string, unknown> = {}) => ({
   readyCutoffMinutes: 60,
   partnerCollectionTime: "17:30",
   isActive: true,
+  shelfSpotCount: 0,
   pickupCoverage: [
     {
       locationId: "municipality-godawari",
@@ -88,6 +89,21 @@ describe("HubsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows how many shelf spots a hub has only when it uses them", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () =>
+        okJson({
+          hubs: [hub({ shelfSpotCount: 24 }), hub({ id: "hub-2", name: "Pokhara Hub" })],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Pokhara Hub")).toBeInTheDocument();
+    expect(screen.getAllByText(/Shelf spots:/)).toHaveLength(1);
+    expect(screen.getByText("Shelf spots: 24")).toBeInTheDocument();
+  });
+
   it("shows the empty state when there are no hubs", async () => {
     mswServer.use(http.get(HUBS_URL, () => okJson({ hubs: [] })));
     renderPage();
@@ -112,6 +128,8 @@ describe("HubsPage", () => {
     await user.type(screen.getByLabelText("Address"), "Teku Road");
     await user.type(screen.getByLabelText("City"), "Kathmandu");
     await user.type(screen.getByLabelText("Phone"), "9812345678");
+    await user.clear(screen.getByLabelText("Shelf spots"));
+    await user.type(screen.getByLabelText("Shelf spots"), "12");
     await user.click(screen.getByRole("button", { name: "Save hub" }));
 
     await waitFor(() =>
@@ -128,6 +146,7 @@ describe("HubsPage", () => {
         pickupRoundTimes: ["11:00", "15:00"],
         readyCutoffMinutes: 60,
         partnerCollectionTime: "17:30",
+        shelfSpotCount: 12,
         isActive: true,
       }),
     );

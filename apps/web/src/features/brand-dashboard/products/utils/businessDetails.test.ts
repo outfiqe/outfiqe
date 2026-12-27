@@ -1,24 +1,8 @@
-import type { BrandComplianceOverview } from "@outfiqe/types";
 import { describe, expect, it } from "vitest";
 
 import { ApiClientError } from "@/shared/lib/apiClient";
 
-import { findBusinessDetailsGap, isMissingBusinessDetailsError } from "./businessDetails";
-
-const overviewWith = (verification: { status: string } | null) =>
-  ({ verification }) as BrandComplianceOverview;
-
-describe("findBusinessDetailsGap", () => {
-  it.each([
-    ["nothing is known yet", undefined, null],
-    ["no details were added", overviewWith(null), "NOT_ADDED"],
-    ["the details were sent back", overviewWith({ status: "REJECTED" }), "SENT_BACK"],
-    ["the details are in review", overviewWith({ status: "SUBMITTED" }), null],
-    ["the details are verified", overviewWith({ status: "VERIFIED" }), null],
-  ])("when %s", (_situation, overview, expected) => {
-    expect(findBusinessDetailsGap(overview)).toBe(expected);
-  });
-});
+import { isMissingBusinessDetailsError } from "./businessDetails";
 
 describe("isMissingBusinessDetailsError", () => {
   it("recognises only the business details error", () => {

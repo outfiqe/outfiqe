@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "./cn";
+import { Tooltip } from "./tooltip";
 
 const buttonVariants = cva(
   "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold " +
@@ -35,17 +36,64 @@ const buttonVariants = cva(
   },
 );
 
+const BLOCKED_VARIANT_CLASS: Record<
+  NonNullable<VariantProps<typeof buttonVariants>["variant"]>,
+  string
+> = {
+  default: "hover:bg-primary",
+  outline: "hover:bg-transparent hover:text-foreground",
+  ghost: "hover:bg-transparent",
+  link: "hover:no-underline",
+};
+
+const swallowClick = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
 export interface ButtonProps
   extends React.ComponentPropsWithoutRef<"button">, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   isLoading?: boolean;
+  disabledReason?: string;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, asChild = false, isLoading = false, disabled, children, ...props },
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      isLoading = false,
+      disabledReason,
+      disabled,
+      children,
+      ...props
+    },
     ref,
   ) => {
+    if (disabledReason) {
+      return (
+        <Tooltip content={disabledReason}>
+          <button
+            ref={ref}
+            {...props}
+            className={cn(
+              buttonVariants({ variant, size }),
+              BLOCKED_VARIANT_CLASS[variant ?? "default"],
+              className,
+              "cursor-not-allowed opacity-50",
+            )}
+            aria-disabled
+            onClick={swallowClick}
+          >
+            {children}
+          </button>
+        </Tooltip>
+      );
+    }
+
     const Comp = asChild ? Slot : "button";
     return (
       <Comp

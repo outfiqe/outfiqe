@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PENDING_SCAN_STATE } from "../constants/pendingScans";
+import { PENDING_SCAN_STATE, PENDING_SCANS_STORAGE_KEY_PREFIX } from "../constants/pendingScans";
 
 const storedValues = vi.hoisted(() => new Map<string, unknown>());
 
@@ -42,7 +42,7 @@ const collectedTask = {
   stops: [],
 };
 
-const newScan = { taskId: "task-1", pickupCode: "7K2M9QAB", bagTagCode: "ABCDEFGHJK" };
+const newScan = { taskId: "task-1", pickupCode: "7K2M9QAB" };
 
 const renderPendingScans = () => {
   const queryClient = createTestQueryClient();
@@ -101,8 +101,8 @@ describe("PendingScansProvider", () => {
         HttpResponse.json(
           {
             success: false,
-            message: "This sticker is already on another bag. Use a new sticker.",
-            code: "BAG_TAG_ALREADY_USED",
+            message: "This order was cancelled or changed. Don't take this bag.",
+            code: "PICKUP_NOT_READY",
           },
           { status: 409 },
         ),
@@ -116,7 +116,7 @@ describe("PendingScansProvider", () => {
     const [refusedScan] = result.current.pendingScans;
     expect(refusedScan).toMatchObject({
       state: PENDING_SCAN_STATE.FAILED,
-      errorMessage: "This sticker is already on another bag. Use a new sticker.",
+      errorMessage: "This order was cancelled or changed. Don't take this bag.",
     });
 
     mswServer.use(
@@ -152,5 +152,34 @@ describe("PendingScansProvider", () => {
 
     await waitFor(() => expect(sentScanIds).toEqual(["saved-scan-1"]));
     await waitFor(() => expect(result.current.pendingScans).toEqual([]));
+  });
+
+  it("loads and sends a scan an older app saved with a sticker code", async () => {
+    storedValues.set(`${PENDING_SCANS_STORAGE_KEY_PREFIX}:${RIDER_USER_ID}`, [
+      {
+        ...newScan,
+        scanId: "legacy-scan-1",
+        bagTagCode: "ABCDEFGHJK",
+        scannedAt: "2026-10-17T05:20:00.000Z",
+        state: PENDING_SCAN_STATE.WAITING,
+        errorMessage: null,
+      },
+    ]);
+    const receivedBodies: unknown[] = [];
+    mswServer.use(
+      http.post(COLLECT_SCAN_URL, async ({ request }) => {
+        receivedBodies.push(await request.json());
+        return HttpResponse.json({ success: true, message: "Bag collected.", data: collectedTask });
+      }),
+    );
+    const { result } = renderPendingScans();
+
+    await waitFor(() => expect(receivedBodies).toHaveLength(1));
+    await waitFor(() => expect(result.current.pendingScans).toEqual([]));
+
+    expect(receivedBodies[0]).toEqual({
+      pickupCode: newScan.pickupCode,
+      scannedAt: "2026-10-17T05:20:00.000Z",
+    });
   });
 });

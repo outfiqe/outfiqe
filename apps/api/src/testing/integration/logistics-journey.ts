@@ -139,7 +139,7 @@ export const markBagReady = async ({ owner, groupId }: JourneyBrand) =>
   );
 
 export const collectBagWithRider = async (journey: Journey, brand: JourneyBrand) => {
-  const { staff, rider, hub } = journey;
+  const { staff, rider } = journey;
   const assigned = expectStatus(
     await request(testApp)
       .post(ADMIN_TASKS_PATH)
@@ -154,7 +154,6 @@ export const collectBagWithRider = async (journey: Journey, brand: JourneyBrand)
     "Assign rider",
   );
   const taskId = requireFixtureId(assigned.body.data.id);
-  const bagTag = await createBagTag(hub.id, staff.userId);
   expectStatus(
     await request(testApp)
       .post(`${RIDER_TASKS_PATH}/${taskId}/collect-scans`)
@@ -162,31 +161,35 @@ export const collectBagWithRider = async (journey: Journey, brand: JourneyBrand)
       .set(IDEMPOTENCY_HEADER, withKey("scan"))
       .send({
         pickupCode: requireFixtureId(brand.pickupCode ?? undefined),
-        bagTagCode: bagTag.code,
         scannedAt: new Date().toISOString(),
       }),
     HTTP_STATUS.OK,
     "Rider scan",
   );
-  return { taskId, bagTagCode: bagTag.code };
+  return { taskId };
 };
 
 export const checkInAndInspectBag = async (
   { staff, hub }: Journey,
   brand: JourneyBrand,
-  bagTagCode: string,
   failedQty: number = NO_FAILED_UNITS,
 ) => {
+  const bagTag = await createBagTag(hub.id, staff.userId);
   expectStatus(
     await request(testApp)
       .post(`${HUB_PATH}/check-ins`)
       .set("Authorization", staff.authHeader)
       .set(IDEMPOTENCY_HEADER, withKey("hub"))
-      .send({ hubId: hub.id, code: bagTagCode, countedUnits: brand.qty }),
+      .send({
+        hubId: hub.id,
+        code: requireFixtureId(brand.pickupCode ?? undefined),
+        countedUnits: brand.qty,
+        bagTagCode: bagTag.code,
+      }),
     HTTP_STATUS.OK,
     "Hub check-in",
   );
-  return expectStatus(
+  expectStatus(
     await request(testApp)
       .post(`${HUB_PATH}/pickups/${brand.groupId}/inspection`)
       .set("Authorization", staff.authHeader)
@@ -194,12 +197,13 @@ export const checkInAndInspectBag = async (
     HTTP_STATUS.OK,
     "Inspection",
   );
+  return { bagTagCode: bagTag.code };
 };
 
 export const bringBagToHub = async (journey: Journey, brand: JourneyBrand) => {
   await markBagReady(brand);
-  const { bagTagCode, taskId } = await collectBagWithRider(journey, brand);
-  await checkInAndInspectBag(journey, brand, bagTagCode);
+  const { taskId } = await collectBagWithRider(journey, brand);
+  const { bagTagCode } = await checkInAndInspectBag(journey, brand);
   return { bagTagCode, taskId };
 };
 

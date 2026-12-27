@@ -6,29 +6,61 @@ import { MetricSection } from "@/components/MetricParts";
 import { useCrmPermissions } from "../hooks/useCrmPermissions";
 
 const QUICK_ACTIONS = [
-  { label: "New contact", to: "/crm/contacts", permission: "contacts:write" },
-  { label: "New opportunity", to: "/crm/pipeline", permission: "deals:write" },
-  { label: "New ticket", to: "/crm/support", permission: "tickets:write" },
-  { label: "New task", to: "/crm/tasks", permission: "tasks:write" },
+  {
+    label: "New contact",
+    to: "/crm/contacts",
+    readPermission: "contacts:read",
+    writePermission: "contacts:write",
+  },
+  {
+    label: "New opportunity",
+    to: "/crm/pipeline",
+    readPermission: "pipeline:read",
+    writePermission: "deals:write",
+  },
+  {
+    label: "New ticket",
+    to: "/crm/support",
+    readPermission: "tickets:read",
+    writePermission: "tickets:write",
+  },
+  {
+    label: "New task",
+    to: "/crm/tasks",
+    readPermission: "tasks:read",
+    writePermission: "tasks:write",
+  },
 ] as const;
 
 const OPEN_NEW_RECORD_MODAL = { new: "yes" };
 
 export const CrmQuickActions = () => {
-  const { hasPermission } = useCrmPermissions();
-  const allowedActions = QUICK_ACTIONS.filter(({ permission }) => hasPermission(permission));
-  if (allowedActions.length === 0) return null;
+  const { hasPermission, getBlockedReason } = useCrmPermissions();
+  const visibleActions = QUICK_ACTIONS.filter(({ readPermission }) =>
+    hasPermission(readPermission),
+  ).map(({ label, to, writePermission }) => ({
+    label,
+    to,
+    blockedReason: getBlockedReason(writePermission),
+  }));
+  if (visibleActions.length === 0) return null;
 
   return (
     <MetricSection title="Quick actions" description="Add something new in one step.">
       <div className="flex flex-wrap gap-2">
-        {allowedActions.map(({ label, to }) => (
-          <Button key={label} asChild size="sm" variant="outline">
-            <Link to={to} search={OPEN_NEW_RECORD_MODAL}>
+        {visibleActions.map(({ label, to, blockedReason }) =>
+          blockedReason ? (
+            <Button key={label} size="sm" variant="outline" disabledReason={blockedReason}>
               {label}
-            </Link>
-          </Button>
-        ))}
+            </Button>
+          ) : (
+            <Button key={label} asChild size="sm" variant="outline">
+              <Link to={to} search={OPEN_NEW_RECORD_MODAL}>
+                {label}
+              </Link>
+            </Button>
+          ),
+        )}
       </div>
     </MetricSection>
   );

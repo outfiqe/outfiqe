@@ -216,7 +216,7 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
   "/logistics/bag-tags": {
     title: "Bag stickers",
     description:
-      "Print sheets of QR stickers for riders. Each sticker goes on one bag when it's collected.",
+      "Print sheets of QR stickers for the hub. Each sticker goes on one bag when it's checked in.",
     blocks: [
       {
         kind: "actionRows",

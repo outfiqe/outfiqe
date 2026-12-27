@@ -91,6 +91,8 @@ It is safe to run again and refuses to run in production.
     partner collection time fall within opening hours.
   - The hub phone is stored in international form.
   - Pickup areas are location rules in the hub's own country.
+  - `shelfSpotCount` (0 to 500) is how many numbered shelf spots the hub has; 0 turns shelf spots
+    off. A new hub starts at 0, and an update that leaves the field out keeps the stored value.
 - `pickup-locations/` — a brand's pickup addresses.
   - Endpoints: `GET /`, `POST /`, `PUT /:locationId`, `POST /:locationId/default`,
     `DELETE /:locationId`, for `BRAND_OWNER`s only and scoped to their brand. Another brand's
@@ -140,6 +142,8 @@ It is safe to run again and refuses to run in production.
 - `bag-tags/` — sticker batches (`GET /`, `POST /`, `GET /:batchId`). A batch belongs to one open
   hub and holds 1–500 random 10-character codes (unique; collisions are re-drawn). A sticker is
   "used" once it is attached to a pickup, and can only ever be attached once.
+  `bag-tag.attachment.ts` is the one place a sticker goes onto a bag: it refuses an unknown sticker,
+  one from another hub or a used one, and is called by the hub check-in inside its transaction.
 - `rounds/` — pickup rounds:
   - Staff (`rounds.routes.ts`, `rounds.service.ts`):
     - `GET /admin/pickup-board?hubId=` — pickup locations with bags marked ready and not yet on an
@@ -157,8 +161,8 @@ It is safe to run again and refuses to run in production.
     rate limit):
     - `GET /rider/tasks`, `GET /rider/tasks/:taskId` — their open visits, with the pickup address,
       contact and bags.
-    - `POST /rider/tasks/:taskId/collect-scans` — pickup code + sticker code + phone scan time,
-      with a required `Idempotency-Key`. See the funnel below.
+    - `POST /rider/tasks/:taskId/collect-scans` — pickup code + phone scan time, with a required
+      `Idempotency-Key`. A `bagTagCode` sent by an older app is ignored. See the funnel below.
     - `POST /rider/tasks/:taskId/return-drop-offs` — `{ brandReturnId }`: the rider handed a
       return to the brand. Marks the stop scanned and the return `DROPPED_OFF`; for a returned
       parcel it records `RETURNING_TO_BRAND` on the bag. A repeat is answered without changing
@@ -216,11 +220,37 @@ It is safe to run again and refuses to run in production.
     are read in the time zone of the partner's hub. Every row is reported back as applied, saved
     with no change, already recorded, no matching parcel, unknown status or a bad row.
 - `hub-operations/` — what hub staff do with bags and parcels (`logisticsManage` for writes).
-  - `check-in.service.ts` — `POST /hub/check-ins` (`Idempotency-Key`): a bag sticker or pickup code
-    plus the units counted. Moves the pickup to `AT_HUB`; a wrong count also records
-    `COUNT_MISMATCH`. A sticker that exists but was never put on a bag answers
-    `404 STICKER_NOT_ON_A_BAG` (staff usually picked up the wrong sticker from the sheet), not the
-    "unknown code" error.
+  - `check-in.service.ts` — `POST /hub/check-ins` (`Idempotency-Key`): `code` (a pickup code, or a
+    sticker already on a bag), the units counted and `bagTagCode`, the new sticker staff put on the
+    bag. Moves the pickup to `AT_HUB`, attaches the sticker and records `BAG_TAGGED` in one
+    transaction; a wrong count also records `COUNT_MISMATCH`. A bag with no sticker and none sent is
+    `409 BAG_NEEDS_STICKER` and nothing is saved. A bag that already has a sticker keeps it: a
+    different one is `409 BAG_HAS_OTHER_STICKER`. A repeat for a bag already at the hub succeeds. A
+    sticker that exists but was never put on a bag, sent as `code`, answers
+    `404 STICKER_NOT_ON_A_BAG`, not the "unknown code" error.
+  - `bag-lookup.service.ts` — `GET /hub/bags/lookup?hubId=&code=` (`logisticsRead`, hub scan rate
+    limit): read-only, by sticker or pickup code, at every stage including after delivery, so a
+    returned bag can be checked against what Outfiqe sold. Answers the brand, order, items, stage
+    and parcel, and the packing view (`toOrderToPackView`) while the bag waits to be packed. No
+    customer phone or address.
+  - `scanned-bag.ts` — turns a scanned code into a bag, and the errors check-in and lookup share.
+  - `shelf-spot.service.ts` / `shelf-spot.repository.ts` — which numbered shelf spot a checked-in
+    bag goes on, so an order's bags stay together until they're packed. It runs inside the
+    check-in transaction, after `AT_HUB` is applied, and again when an already checked-in bag is
+    scanned. The answer is `shelf: { isInUse, isBagWaitingToPack, spotNumber, bagsAtHub, bagsExpected }`; the two
+    counts cover only this order's bags for this hub. `shelfSpotNumber` also appears on each
+    order in `orders-to-pack` and the bag lookup.
+    - One order holds one spot per hub, the lowest free number, enforced by unique constraints on
+      `hub_shelf_spots`. When none is free `spotNumber` is `null` and check-in still succeeds.
+      It is also `null` when every unit in the bag was refunded; `isBagWaitingToPack: false` tells
+      the two apart, so staff aren't told the shelves are full.
+    - Assignment is serialised per hub with `FOR NO KEY UPDATE` on the hub row. It must not be
+      `FOR UPDATE`: other inserts in the same transaction hold `KEY SHARE` on the hub through
+      their foreign keys, so a stronger lock could deadlock two check-ins.
+    - Nothing releases a spot. Before assigning, rows for orders with no bag left waiting to pack
+      at this hub (packed, refunded, cancelled) are deleted, so a row can outlive its order's
+      stay until the next check-in there.
+    - Lowering the count leaves orders already on higher spots where they are.
   - `inspection.service.ts` — `POST /hub/pickups/:groupId/inspection`: a result for every item.
     Failed units are refunded through `orderService.refundOrderItems` (cause
     `HUB_INSPECTION_FAILED`, one idempotency key per pickup) before the inspection is saved.
@@ -251,6 +281,8 @@ It is safe to run again and refuses to run in production.
     (`Idempotency-Key`): refused unless the parcel is booked (`PARCEL_NOT_BOOKED`), its label has
     been printed (`LABEL_NOT_PRINTED`) and the printed label shows the current cash to collect
     (`LABEL_OUT_OF_DATE`). Each refusal names the step to do first.
+- `logistics.schemas.ts` — the typed-code rule (tidy a hand-typed code, then check it) shared by the
+  rider and hub request schemas.
 - `logistics.query-helpers.ts` — Prisma conditions packing and the packing list share: an item
   with units left for the customer, an item not inspected yet, a bag waiting to be packed (at the
   hub, not in a parcel, with units left) and a bag ready to pack (also fully inspected).
@@ -468,10 +500,11 @@ A pickup can only be marked ready for an order that is paid, or cash on delivery
 
 - Staff invite a rider, who sets a password from the email link. Staff check a contractor's ID in
   person, then activate them.
-- Staff print a sticker sheet, open the pickup board, tick the ready bags at a brand location and
-  assign them to a rider for a round.
-- The rider opens the visit on their phone, scans the brand's pickup slip, sticks a new sticker on
-  the bag and scans it. With no signal, the scan waits on the phone and sends later.
+- Staff open the pickup board, tick the ready bags at a brand location and assign them to a rider
+  for a round.
+- The rider opens the visit on their phone and scans the brand's pickup slip. The slip, or the
+  written pickup code, stays on the bag. With no signal, the scan waits on the phone and sends
+  later.
 - If the shop is closed the rider marks the visit wasted; if only some bags are ready they finish
   with what they have. Either way the rest go back on the board.
 
@@ -479,8 +512,10 @@ A pickup can only be marked ready for an order that is paid, or cash on delivery
 
 - Staff set up each delivery partner once: our merchant account at the hub, the places
   they deliver to (with a priority), and how their status words map to ours.
-- When a rider brings bags in, staff count the units and scan each bag's sticker. Then they inspect
-  each bag; failed units are refunded to the customer straight away.
+- When a rider brings bags in, staff count the units, scan the bag's pickup code, then stick a new
+  sticker from their sheet on the bag and scan it. The sticker identifies the bag from then on,
+  including if the customer sends something back. Then they inspect each bag; failed units are
+  refunded to the customer straight away.
 - Once every bag of the order is in (or staff choose to pack only what's there) and every bag at
   the hub is inspected, they pack one parcel. A bag whose items all failed inspection stays out of
   it and goes back to the brand. It gets an `OFQ` code and is offered to the best partner for the customer's area.
@@ -509,13 +544,12 @@ A pickup can only be marked ready for an order that is paid, or cash on delivery
 **Technical, for a collection scan** (`rider-task.service.ts`), in one transaction:
 
 1. Load the visit (it must be this rider's) and the active collect stop for the pickup code.
-2. If that stop is already scanned with the same sticker, answer success without changing
-   anything (an offline retry with a new key). A different sticker is `409`.
-3. Refuse a closed visit, a pickup that is no longer `READY_FOR_PICKUP` (cancelled meanwhile), an
-   unknown sticker, a sticker from another hub, or a used sticker.
+2. If that stop is already scanned, answer success without changing anything (an offline retry
+   with a new key).
+3. Refuse a closed visit or a pickup that is no longer `READY_FOR_PICKUP` (cancelled meanwhile).
 4. Work out the event time from the phone's scan time (see below).
-5. Attach the sticker and mark the stop scanned, each with a guarded `updateMany`.
-6. Record `PICKED_UP` and `BAG_TAGGED` through `recordEventInTransaction`.
+5. Mark the stop scanned with a guarded `updateMany`.
+6. Record `PICKED_UP` through `recordEventInTransaction`.
 7. Move the visit to `COMPLETED` when every active stop is scanned, otherwise `IN_PROGRESS`.
 
 After commit, `announceStageChange` tells the customer if their order's stage moved.
@@ -693,8 +727,12 @@ hubId, brandId, label, detail }] }`. Kinds:
   Releasing a stop sets `is_active = false`, which puts the bag back on the board.
 - **Scans are idempotent twice over.** The `Idempotency-Key` (generated once per scan on the phone
   and kept with the queued scan) replays the stored answer for the same key. A retry with a new key
-  still can't scan twice: the stop and the sticker are claimed with guarded updates, and a repeat
-  of the same pickup + sticker pair is answered as success.
+  still can't scan twice: the stop is claimed with a guarded update, and a repeat of a collected
+  stop is answered as success.
+- **The hub puts the sticker on, not the rider.** The rider only proves the handover with the pickup
+  code. The sticker is attached at check-in, so every bag that reaches packing or comes back from a
+  customer carries one. Bags a rider stickered before this change keep their sticker and
+  `attachedByRiderId`; new attachments leave it empty because `BAG_TAGGED` records the staff member.
 - **The phone's scan time is trusted, within limits** (`resolveScanOccurredAt` in
   `rounds.utils.ts`):
   - a time in the future becomes "now";

@@ -108,7 +108,11 @@ describe("BrandOverview details", () => {
     expect(screen.getByRole("link", { name: "Update stock" })).toHaveAttribute("href", "/products");
     expect(screen.getByRole("link", { name: /Dhaka Topi/ })).toHaveAttribute(
       "href",
-      "/product/top-1",
+      "/products/top-1",
+    );
+    expect(screen.getByRole("link", { name: /Pashmina/ })).toHaveAttribute(
+      "href",
+      "/products/low-1",
     );
     expect(screen.getByText("3 sold")).toBeInTheDocument();
     expect(screen.getByText("1 item left")).toBeInTheDocument();

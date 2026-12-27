@@ -6,9 +6,9 @@ import { canOpenPlatformOverview } from "@/lib/platformPermissions";
 
 import {
   groupPlatformNavItems,
-  isBrandCrmLocked,
   isBrandWorkspaceMember,
   isCrmSubItemVisible,
+  isFeatureOnForItem,
   shouldShowCrmSection,
   shouldShowCrmSectionToMember,
   shouldShowPlatformSection,
@@ -16,12 +16,12 @@ import {
 import {
   BRAND_SUB_ITEMS,
   CRM_SUB_ITEMS,
-  CRM_UPGRADE_NAV_ITEM,
   PLATFORM_NAV_GROUP_ICONS,
   PLATFORM_NAV_ITEMS,
   PLATFORM_OVERVIEW_NAV_ITEM,
   toNavItem,
 } from "./adminSidebarNavItems";
+import { buildBrandWorkspaceSection } from "./brandWorkspaceNavSection";
 
 const listPlatformNavItems = (user: AdminUser | null): SidebarNavItem[] => [
   ...(user && canOpenPlatformOverview(user) ? [PLATFORM_OVERVIEW_NAV_ITEM] : []),
@@ -38,12 +38,6 @@ const buildCrmSection = (
 ): SidebarNavSection | null => {
   if (!shouldShowCrmSection(crmOrganization)) return null;
 
-  if (isBrandCrmLocked(crmOrganization, user?.hasPlatformAccess ?? false)) {
-    return crmOrganization?.viewerIsSuperAdmin
-      ? { id: "crm", label: "CRM", items: [CRM_UPGRADE_NAV_ITEM] }
-      : null;
-  }
-
   const visibleCrmSubItems = CRM_SUB_ITEMS.filter((crmItem) =>
     isCrmSubItemVisible(crmItem, crmOrganization),
   );
@@ -56,11 +50,16 @@ const buildCrmSection = (
     : null;
 };
 
-const buildBrandSection = (crmOrganization: Organization | undefined): SidebarNavSection | null => {
+const buildBrandSection = (
+  crmOrganization: Organization | undefined,
+  enabledFeatureKeys: readonly string[],
+): SidebarNavSection | null => {
   if (!shouldShowCrmSection(crmOrganization)) return null;
 
-  const visibleBrandItems = BRAND_SUB_ITEMS.filter((brandItem) =>
-    isCrmSubItemVisible(brandItem, crmOrganization),
+  const visibleBrandItems = BRAND_SUB_ITEMS.filter(
+    (brandItem) =>
+      isFeatureOnForItem(brandItem, enabledFeatureKeys) &&
+      isCrmSubItemVisible(brandItem, crmOrganization),
   ).map(toNavItem);
 
   return visibleBrandItems.length > 0
@@ -71,19 +70,25 @@ const buildBrandSection = (crmOrganization: Organization | undefined): SidebarNa
 export const buildAdminNavSections = (
   user: AdminUser | null,
   crmOrganization: Organization | undefined,
+  enabledFeatureKeys: readonly string[],
 ): SidebarNavSection[] => {
+  const hasPlatformAccess = user?.hasPlatformAccess ?? false;
+
+  if (
+    crmOrganization &&
+    shouldShowCrmSection(crmOrganization) &&
+    isBrandWorkspaceMember(crmOrganization, hasPlatformAccess)
+  ) {
+    const workspaceSection = buildBrandWorkspaceSection(crmOrganization, enabledFeatureKeys);
+    return workspaceSection ? [workspaceSection] : [];
+  }
+
   const crmSection = buildCrmSection(user, crmOrganization);
-  const brandSection = buildBrandSection(crmOrganization);
-  const workspaceSections = isBrandWorkspaceMember(
-    crmOrganization,
-    user?.hasPlatformAccess ?? false,
-  )
-    ? [brandSection, crmSection]
-    : [crmSection, brandSection];
+  const brandSection = buildBrandSection(crmOrganization, enabledFeatureKeys);
 
   return [
-    ...workspaceSections.filter((section) => section !== null),
-    ...(shouldShowPlatformSection(user?.hasPlatformAccess ?? false, crmOrganization)
+    ...[crmSection, brandSection].filter((section) => section !== null),
+    ...(shouldShowPlatformSection(hasPlatformAccess, crmOrganization)
       ? [{ id: "platform", label: "Platform", items: listPlatformNavItems(user) }]
       : []),
   ];

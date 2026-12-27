@@ -60,13 +60,12 @@ export const logisticsBagTagRepository = {
 
   async attachBagTag(
     client: DbClient,
-    attachment: { bagTagId: string; fulfilmentGroupId: string; riderId: string; attachedAt: Date },
+    attachment: { bagTagId: string; fulfilmentGroupId: string; attachedAt: Date },
   ): Promise<boolean> {
     const { count } = await client.bagTag.updateMany({
       where: { id: attachment.bagTagId, fulfilmentGroupId: null },
       data: {
         fulfilmentGroupId: attachment.fulfilmentGroupId,
-        attachedByRiderId: attachment.riderId,
         attachedAt: attachment.attachedAt,
       },
     });

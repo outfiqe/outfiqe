@@ -1,4 +1,4 @@
-import { Badge, Button } from "@outfiqe/design-system";
+import { Badge, Button, cn } from "@outfiqe/design-system";
 import { formatDate } from "@outfiqe/utils";
 import { useState } from "react";
 
@@ -11,13 +11,26 @@ const NO_PICKUPS = 0;
 const SHORT_ORDER_ID_START = 0;
 const SHORT_ORDER_ID_LENGTH = 8;
 
-type OrderToPackCardProps = { order: OrderToPack; canManage: boolean };
+type OrderToPackCardProps = {
+  order: OrderToPack;
+  canManage: boolean;
+  scannedGroupId?: string;
+};
 
-export const OrderToPackCard = ({ order, canManage }: OrderToPackCardProps) => {
+export const OrderToPackCard = ({ order, canManage, scannedGroupId }: OrderToPackCardProps) => {
   const [pickupBeingInspected, setPickupBeingInspected] = useState<PickupAtHub | null>(null);
   const [isPackModalOpen, setIsPackModalOpen] = useState(false);
-  const { orderId, customerName, city, paymentMethod, placedAt, pickupsAtHub, otherPickups } =
-    order;
+  const {
+    orderId,
+    customerName,
+    city,
+    paymentMethod,
+    placedAt,
+    pickupsAtHub,
+    otherPickups,
+    pickupsStillComing,
+    shelfSpotNumber,
+  } = order;
   const isEveryBagInspected = pickupsAtHub.every(({ isInspected }) => isInspected);
 
   return (
@@ -27,6 +40,20 @@ export const OrderToPackCard = ({ order, canManage }: OrderToPackCardProps) => {
           <h2 className="font-display text-base font-bold text-foreground">
             {customerName} · {city}
           </h2>
+          {(shelfSpotNumber !== null || pickupsStillComing === NO_PICKUPS) && (
+            <p className="my-1 flex flex-wrap items-center gap-2">
+              {shelfSpotNumber !== null && (
+                <Badge tone="positive" showDot={false} className="text-base font-bold">
+                  Shelf {shelfSpotNumber}
+                </Badge>
+              )}
+              {pickupsStillComing === NO_PICKUPS && (
+                <Badge tone="success" showDot={false}>
+                  All bags here
+                </Badge>
+              )}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             Order {orderId.slice(SHORT_ORDER_ID_START, SHORT_ORDER_ID_LENGTH).toUpperCase()} ·{" "}
             {paymentMethod} · placed {formatDate(placedAt)}
@@ -44,35 +71,56 @@ export const OrderToPackCard = ({ order, canManage }: OrderToPackCardProps) => {
       </div>
 
       <ul className="mt-3 space-y-2">
-        {pickupsAtHub.map((pickup) => (
-          <li
-            key={pickup.fulfilmentGroupId}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3 text-sm"
-          >
-            <div>
-              <p className="font-medium text-foreground">{pickup.brandName}</p>
-              <p className="text-muted-foreground">
-                {pickup.items
-                  .map(
-                    ({ productName, sizeLabel, units }) =>
-                      `${productName} · ${sizeLabel} × ${units}`,
-                  )
-                  .join(", ")}
-              </p>
-            </div>
-            {pickup.isInspected ? (
-              <Badge tone="positive" showDot={false}>
-                Inspected
-              </Badge>
-            ) : (
-              canManage && (
-                <Button size="sm" variant="outline" onClick={() => setPickupBeingInspected(pickup)}>
-                  Inspect
-                </Button>
-              )
-            )}
-          </li>
-        ))}
+        {pickupsAtHub.map((pickup) => {
+          const isScannedBag = pickup.fulfilmentGroupId === scannedGroupId;
+          return (
+            <li
+              key={pickup.fulfilmentGroupId}
+              aria-current={isScannedBag ? "true" : undefined}
+              className={cn(
+                "flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3 text-sm",
+                isScannedBag && "border-2 border-primary",
+              )}
+            >
+              <div>
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-foreground">{pickup.brandName}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {pickup.bagTagCode ?? "No sticker"}
+                  </span>
+                  {isScannedBag && (
+                    <Badge tone="success" showDot={false}>
+                      Scanned bag
+                    </Badge>
+                  )}
+                </p>
+                <p className="text-muted-foreground">
+                  {pickup.items
+                    .map(
+                      ({ productName, sizeLabel, units }) =>
+                        `${productName} · ${sizeLabel} × ${units}`,
+                    )
+                    .join(", ")}
+                </p>
+              </div>
+              {pickup.isInspected ? (
+                <Badge tone="positive" showDot={false}>
+                  Inspected
+                </Badge>
+              ) : (
+                canManage && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setPickupBeingInspected(pickup)}
+                  >
+                    Inspect
+                  </Button>
+                )
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {otherPickups.length > NO_PICKUPS && (

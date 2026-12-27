@@ -3,9 +3,12 @@ import "server-only";
 import { serverApiRequest } from "@/shared/lib/serverApiClient";
 
 import {
+  type BrandProduct,
   type BrandProductPage,
   brandProductPageSchema,
+  brandProductSchema,
 } from "../products/api/brandProductsSchemas";
+import { type BrandReturnPage, brandReturnPageSchema } from "../returns/api/brandReturnSchemas";
 import {
   type BrandShipmentDetail,
   brandShipmentDetailSchema,
@@ -33,6 +36,16 @@ export const getBrandProductsFirstPageServer = async (
   return brandProductPageSchema.parse(raw);
 };
 
+export const getBrandProductServer = async (
+  accessToken: string,
+  productId: string,
+): Promise<BrandProduct> => {
+  const raw = await serverApiRequest<BrandProduct>(`/products/mine/${productId}`, {
+    accessToken,
+  });
+  return brandProductSchema.parse(raw);
+};
+
 export const getBrandShipmentsFirstPageServer = async (
   accessToken: string,
 ): Promise<BrandShipmentsPage> => {
@@ -51,4 +64,11 @@ export const getBrandShipmentServer = async (
     { accessToken },
   );
   return brandShipmentDetailSchema.parse(raw);
+};
+
+export const getBrandReturnsFirstPageServer = async (
+  accessToken: string,
+): Promise<BrandReturnPage> => {
+  const raw = await serverApiRequest<BrandReturnPage>("/logistics/brand/returns", { accessToken });
+  return brandReturnPageSchema.parse(raw);
 };

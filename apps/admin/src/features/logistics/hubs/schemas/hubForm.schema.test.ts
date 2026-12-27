@@ -35,6 +35,14 @@ describe("hubFormSchema", () => {
     );
   });
 
+  it("accepts up to 500 shelf spots and no more", () => {
+    expect(messageFor({ shelfSpotCount: "500" }, "shelfSpotCount")).toBeUndefined();
+    expect(messageFor({ shelfSpotCount: "501" }, "shelfSpotCount")).toBe("Use a number up to 500.");
+    expect(messageFor({ shelfSpotCount: "" }, "shelfSpotCount")).toBe(
+      "Enter the number of shelf spots.",
+    );
+  });
+
   it("asks for at least one working day", () => {
     expect(messageFor({ workingDays: [] }, "workingDays")).toBe("Pick at least one working day.");
   });

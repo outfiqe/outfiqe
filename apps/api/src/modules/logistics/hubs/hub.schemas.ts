@@ -10,6 +10,7 @@ const LAST_WEEKDAY = 6;
 const DAYS_IN_WEEK = 7;
 const MAX_PICKUP_ROUNDS_PER_DAY = 8;
 const MAX_READY_CUTOFF_MINUTES = 240;
+const MAX_SHELF_SPOTS = 500;
 
 const timeOfDaySchema = z
   .string()
@@ -50,6 +51,7 @@ export const hubBodySchema = z
     readyCutoffMinutes: z.number().int().min(0).max(MAX_READY_CUTOFF_MINUTES),
     partnerCollectionTime: timeOfDaySchema,
     isActive: z.boolean().default(true),
+    shelfSpotCount: z.number().int().min(0).max(MAX_SHELF_SPOTS).optional(),
   })
   .refine((hub) => hub.openTime < hub.closeTime, {
     message: "The hub must open before it closes.",

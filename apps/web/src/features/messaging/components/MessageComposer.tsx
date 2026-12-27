@@ -1,5 +1,6 @@
 "use client";
 
+import { toUploadableImage } from "@outfiqe/components/heic-image";
 import { Button, HiddenFileInput, toast } from "@outfiqe/design-system";
 import { useSendMessage } from "@outfiqe/hooks";
 import type { NewMessageAttachmentInput } from "@outfiqe/types";
@@ -10,7 +11,6 @@ import { uploadsApi } from "@/shared/api/uploadsApi";
 import { AppImage } from "@/shared/components/AppImage";
 import { conversationsApi } from "@/shared/lib/conversationsApi";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { toUploadableImage } from "@/shared/lib/heicImage";
 
 import { EmojiPicker } from "./EmojiPicker";
 

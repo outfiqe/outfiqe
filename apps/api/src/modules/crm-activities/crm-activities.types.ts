@@ -19,6 +19,8 @@ export type ActivityRecord = {
   createdAt: string;
 };
 
+export type TaskAssignee = { id: string; userName: string };
+
 export type TaskRecord = {
   id: string;
   organizationId: string;
