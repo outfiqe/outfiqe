@@ -10,10 +10,10 @@ import { SizeStandardFormModal } from "./SizeStandardFormModal";
 
 type SizeStandardCardProps = {
   sizeStandard: SizeStandard;
-  canEdit: boolean;
+  editBlockedReason: string | undefined;
 };
 
-export const SizeStandardCard = ({ sizeStandard, canEdit }: SizeStandardCardProps) => {
+export const SizeStandardCard = ({ sizeStandard, editBlockedReason }: SizeStandardCardProps) => {
   const { id, name, labels } = sizeStandard;
   const archiveSizeStandard = useArchiveSizeStandard();
   const [isEditing, setIsEditing] = useState(false);
@@ -30,26 +30,26 @@ export const SizeStandardCard = ({ sizeStandard, canEdit }: SizeStandardCardProp
         </div>
       )}
 
-      {canEdit && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`Edit ${name}`}
-            onClick={() => setIsEditing(true)}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`Archive ${name}`}
-            onClick={() => setIsConfirmingArchive(true)}
-          >
-            Archive
-          </Button>
-        </div>
-      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabledReason={editBlockedReason}
+          aria-label={`Edit ${name}`}
+          onClick={() => setIsEditing(true)}
+        >
+          Edit
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabledReason={editBlockedReason}
+          aria-label={`Archive ${name}`}
+          onClick={() => setIsConfirmingArchive(true)}
+        >
+          Archive
+        </Button>
+      </div>
 
       {isEditing && (
         <SizeStandardFormModal sizeStandard={sizeStandard} onClose={() => setIsEditing(false)} />

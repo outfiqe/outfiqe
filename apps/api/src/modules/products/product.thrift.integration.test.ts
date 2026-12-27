@@ -295,3 +295,49 @@ describe("GET /api/products/mine — a brand still sees its own sold-out thrift 
     expect(listed.isSoldOut).toBe(true);
   });
 });
+
+describe("GET /api/products/mine/:id", () => {
+  const createProductAsOwner = async () => {
+    const { owner, category, sizeStandard } = await setUpBrandFixtures();
+    const created = await request(testApp)
+      .post("/api/products")
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER))
+      .send(buildCreateBody(category.slug, sizeStandard));
+    expect(created.status).toBe(201);
+    const productId: string = created.body.data.id;
+    return { owner, productId };
+  };
+
+  it("returns the brand's own product while it is still in review", async () => {
+    const { owner, productId } = await createProductAsOwner();
+
+    const response = await request(testApp)
+      .get(`/api/products/mine/${productId}`)
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({ id: productId, status: "PENDING" });
+  });
+
+  it("hides another brand's product", async () => {
+    const { productId } = await createProductAsOwner();
+    const { owner: otherOwner } = await setUpBrandFixtures();
+
+    const response = await request(testApp)
+      .get(`/api/products/mine/${productId}`)
+      .set("Authorization", authHeaderFor(otherOwner.id, UserRole.BRAND_OWNER));
+
+    expect(response.status).toBe(404);
+  });
+
+  it("hides a deleted product", async () => {
+    const { owner, productId } = await createProductAsOwner();
+    await prisma.product.update({ where: { id: productId }, data: { deletedAt: new Date() } });
+
+    const response = await request(testApp)
+      .get(`/api/products/mine/${productId}`)
+      .set("Authorization", authHeaderFor(owner.id, UserRole.BRAND_OWNER));
+
+    expect(response.status).toBe(404);
+  });
+});

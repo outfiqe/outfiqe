@@ -283,6 +283,7 @@ export const brandPayoutRepository = {
       include: {
         orderItem: {
           select: {
+            fulfilmentGroupId: true,
             platformDiscountAmount: true,
             product: { select: { name: true, imageUrl: true } },
           },

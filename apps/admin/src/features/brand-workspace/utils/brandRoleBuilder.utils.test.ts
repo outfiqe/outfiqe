@@ -2,44 +2,82 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildBrandRolePermissionKeys,
-  groupBrandPermissionAreas,
+  groupBrandPermissionSections,
   listRoleAreaLabels,
-  selectBrandPermissionKeys,
+  selectRoleFormPermissionKeys,
+  toggleRolePermissionKey,
 } from "./brandRoleBuilder.utils";
 
 const permission = (key: string) => ({ key, label: key, group: "Brand workspace" });
 
-describe("groupBrandPermissionAreas", () => {
-  it("groups brand permissions by area in the catalogue order", () => {
-    const groups = groupBrandPermissionAreas([
+describe("groupBrandPermissionSections", () => {
+  it("groups permissions by heading and area in the catalogue order", () => {
+    const sections = groupBrandPermissionSections([
+      permission("deals:write"),
       permission("orders:handle"),
       permission("products:edit"),
       permission("products:create"),
       permission("products:view"),
       permission("orders:view"),
+      permission("billing:read"),
     ]);
 
-    expect(groups.map(({ area }) => area.label)).toEqual(["Products", "Orders"]);
-    expect(groups[0]?.permissions.map(({ key }) => key)).toEqual([
+    expect(sections.map(({ heading }) => heading)).toEqual(["Brand", "CRM"]);
+    const [brand, crm] = sections;
+    expect(brand?.areaGroups.map(({ area }) => area.label)).toEqual(["Products", "Orders"]);
+    expect(brand?.areaGroups[0]?.permissions.map(({ key }) => key)).toEqual([
       "products:view",
       "products:create",
       "products:edit",
     ]);
-    expect(groups[1]?.permissions.map(({ key }) => key)).toEqual(["orders:view", "orders:handle"]);
+    expect(crm?.areaGroups.map(({ area }) => area.label)).toEqual(["Sales board", "Billing"]);
+    expect(crm?.note).toContain("CRM add-on");
   });
 
-  it("leaves out permissions that belong to no brand area", () => {
+  it("leaves out owner-only permissions and empty headings", () => {
     expect(
-      groupBrandPermissionAreas([permission("deals:write"), permission("billing:read")]),
+      groupBrandPermissionSections([
+        permission("roles:manage"),
+        permission("members:manage"),
+        permission("org:update"),
+        permission("org:transfer_ownership"),
+        permission("billing:manage"),
+      ]),
     ).toEqual([]);
   });
 });
 
-describe("selectBrandPermissionKeys", () => {
-  it("keeps only brand keys", () => {
-    expect(selectBrandPermissionKeys(["org:read", "stock:manage", "deals:read"])).toEqual([
-      "stock:manage",
-    ]);
+describe("selectRoleFormPermissionKeys", () => {
+  it("keeps only the keys the form offers", () => {
+    expect(
+      selectRoleFormPermissionKeys(["org:read", "stock:manage", "deals:read", "roles:read"]),
+    ).toEqual(["stock:manage", "deals:read"]);
+  });
+});
+
+describe("toggleRolePermissionKey", () => {
+  const offeredKeys = new Set(["products:view", "deals:read", "deals:write", "stock:manage"]);
+
+  it.each([
+    ["stock:manage", ["products:view", "stock:manage"]],
+    ["deals:write", ["deals:read", "deals:write"]],
+    ["deals:read", ["deals:read"]],
+  ])("ticks the view key that %s needs", (toggledKey, expectedKeys) => {
+    expect(toggleRolePermissionKey([], toggledKey, offeredKeys)).toEqual(expectedKeys);
+  });
+
+  it("does not add a view key the form does not offer", () => {
+    expect(toggleRolePermissionKey([], "orders:handle", offeredKeys)).toEqual(["orders:handle"]);
+  });
+
+  it("unticks the keys that need the view key along with it", () => {
+    expect(
+      toggleRolePermissionKey(
+        ["deals:read", "deals:write", "stock:manage"],
+        "deals:read",
+        offeredKeys,
+      ),
+    ).toEqual(["stock:manage"]);
   });
 });
 
@@ -51,7 +89,14 @@ describe("listRoleAreaLabels", () => {
     ]);
   });
 
-  it("is empty for a role without brand permissions", () => {
+  it("names CRM areas after the brand ones", () => {
+    expect(listRoleAreaLabels(["tickets:read", "orders:view"])).toEqual([
+      "Orders",
+      "Support tickets",
+    ]);
+  });
+
+  it("is empty for a role without any listed permissions", () => {
     expect(listRoleAreaLabels(["org:read"])).toEqual([]);
   });
 });
@@ -61,9 +106,34 @@ describe("buildBrandRolePermissionKeys", () => {
     expect(buildBrandRolePermissionKeys(["orders:view"], [])).toEqual(["org:read", "orders:view"]);
   });
 
-  it("keeps non-brand permissions the role already holds and drops unticked brand ones", () => {
+  it("keeps permissions outside the form and drops unticked brand and CRM ones", () => {
     expect(
-      buildBrandRolePermissionKeys(["orders:view"], ["org:read", "tickets:read", "stock:manage"]),
-    ).toEqual(["org:read", "tickets:read", "orders:view"]);
+      buildBrandRolePermissionKeys(
+        ["orders:view"],
+        ["org:read", "members:read", "tickets:read", "stock:manage"],
+      ),
+    ).toEqual(["org:read", "members:read", "orders:view"]);
+  });
+});
+
+describe("sales board permissions", () => {
+  const offeredKeys = new Set(["pipeline:read", "deals:read", "deals:write"]);
+
+  it("adds the board and view permissions that editing opportunities needs", () => {
+    expect(toggleRolePermissionKey([], "deals:write", offeredKeys)).toEqual([
+      "pipeline:read",
+      "deals:read",
+      "deals:write",
+    ]);
+  });
+
+  it("removes everything that depends on the board when the board is unticked", () => {
+    expect(
+      toggleRolePermissionKey(
+        ["pipeline:read", "deals:read", "deals:write", "reports:read"],
+        "pipeline:read",
+        offeredKeys,
+      ),
+    ).toEqual(["reports:read"]);
   });
 });

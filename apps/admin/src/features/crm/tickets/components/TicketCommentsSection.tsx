@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { MetricEmptyState, MetricSection } from "@/components/MetricParts";
 import { getErrorMessage } from "@/lib/errorMessages";
 
+import { NO_PERMISSION_REASON } from "../../constants/blockedReasons";
 import { formatDateTime } from "../../utils/format.utils";
 import { crmTicketsApi } from "../api/ticketsApi";
 import type { TicketWithComments } from "../api/ticketsSchemas";
@@ -49,24 +50,24 @@ export const TicketCommentsSection = ({
         </ul>
       )}
 
-      {canWrite && (
-        <form onSubmit={submitComment} className="mt-3 flex gap-2">
-          <Input
-            aria-label="New comment"
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-            placeholder="Add an internal note…"
-            className="min-w-0 flex-1"
-          />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={comment.trim().length === 0 || addComment.isPending}
-          >
-            Comment
-          </Button>
-        </form>
-      )}
+      <form onSubmit={submitComment} className="mt-3 flex gap-2">
+        <Input
+          aria-label="New comment"
+          disabled={!canWrite}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+          placeholder="Add an internal note…"
+          className="min-w-0 flex-1"
+        />
+        <Button
+          type="submit"
+          size="sm"
+          disabledReason={canWrite ? undefined : NO_PERMISSION_REASON}
+          disabled={comment.trim().length === 0 || addComment.isPending}
+        >
+          Comment
+        </Button>
+      </form>
     </MetricSection>
   );
 };

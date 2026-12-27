@@ -293,7 +293,7 @@ Every public product shape (`PublicProduct`, `PublicProductDetail`) carries `ima
 
 `image` is built by `toResponsiveImage` (`#lib/responsive-image.utils.js`) from the first gallery `ProductImage`'s optional `imageAsset` link to `ImageProcessingAsset`. The list queries load only `{ status, encodedVariants, lqip }` for the first image via `withFirstImageAsset` (`take: 1`); `findPublicById` loads it for the whole gallery via `withGalleryImageAssets`. A completed asset with unparseable `encodedVariants` degrades to the fallback-only shape rather than throwing on the catalog read path.
 
-`POST`/`PATCH /products` accept an optional `imageAssetIds` array that lines up one-to-one with `imageUrls` (a `null` slot means "no processed asset for this image"; a Zod refine rejects a length mismatch). The service calls `imageProcessingService.assertAssetsOwnedBy` before the write so a brand can't attach another user's asset (404 if any id isn't theirs), and the repository sets each `ProductImage.imageAssetId` by position — on create, and on `update`, which replaces the whole image set. Web gets these ids from `POST /uploads/pipeline`. Until a create/update actually sends them, `imageAsset` is null and `image` is the fallback-only shape `{ url: imageUrl, lqip: null, sources: [] }` — identical information to `imageUrl` alone.
+`POST`/`PATCH /products` accept an optional `imageAssetIds` array that lines up one-to-one with `imageUrls` (a `null` slot means "no processed asset for this image"; a Zod refine rejects a length mismatch). The service calls `imageProcessingService.assertAssetsOwnedBy` before the write so a brand can't attach another user's asset (404 if any id isn't theirs), and the repository sets each `ProductImage.imageAssetId` by position — on create, and on `update`, which replaces the whole image set but keeps the asset of any photo whose URL was already saved and whose slot is `null`. Web gets these ids from `POST /uploads/pipeline`. Until a create/update actually sends them, `imageAsset` is null and `image` is the fallback-only shape `{ url: imageUrl, lqip: null, sources: [] }` — identical information to `imageUrl` alone.
 
 ## `isSaved` on every public listing is batched per page, not per product
 
@@ -333,7 +333,9 @@ level and surfaces as `isSoldOut` on every public product shape; the web product
 to show "Sold — this one-of-a-kind piece is gone" in place of the ordinary "Out of stock" copy,
 reusing the exact same disabled-CTA mechanics either way. `listByBrandId` (the brand's own `/products
 /mine`) also never applies the exclusion, on purpose — a brand keeps seeing their own sold-out
-listings, marked `isSoldOut`, for their own record-keeping.
+listings, marked `isSoldOut`, for their own record-keeping. `getMineById` (`GET /products/mine/:id`)
+returns one product in that same owner shape for the brand's product detail pages: it includes
+products still in review and answers 404 for another brand's or a deleted product.
 
 **Naming note:** this is unrelated to the platform's gamification `Badge`/`UserBadge` system
 (`../badges`). Don't call the Thrift indicator a "badge" in code or conversation — it's a plain

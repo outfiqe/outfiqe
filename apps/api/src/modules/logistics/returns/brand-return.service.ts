@@ -59,6 +59,7 @@ const toBrandReturnView = ({
   confirmedAt: confirmedAt?.toISOString() ?? null,
   lines: lines.map(({ resellableQty, damagedQty, orderItem }) => ({
     productName: orderItem.product.name,
+    imageUrl: orderItem.product.imageUrl,
     sizeLabel: orderItem.size.label,
     resellableQty,
     damagedQty,

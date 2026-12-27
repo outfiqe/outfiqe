@@ -141,6 +141,8 @@ export const crawlerDisallowedPaths = [
   "/withdraw",
   "/share",
   "/manage-orders",
+  "/manage-discounts",
+  "/manage-returns",
   "/settings/",
   "/cart",
   "/checkout",

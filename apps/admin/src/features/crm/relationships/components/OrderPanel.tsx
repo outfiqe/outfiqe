@@ -1,11 +1,11 @@
 import { Drawer, DrawerScrollArea } from "@outfiqe/design-system";
 
 import { MetricRow } from "@/components/MetricParts";
+import { buildPublicProductUrl } from "@/lib/mainSiteUrl";
 
 import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
 import type { RelationshipOrder, RelationshipOrderLine } from "../api/relationshipsSchemas";
 import { toOrderReference, toPaymentMethodLabel } from "../utils/orderRow.utils";
-import { toPublicProductUrl } from "../utils/productUrl.utils";
 import { ProductThumbnail } from "./ProductThumbnail";
 
 const NOTHING_REFUNDED = 0;
@@ -24,7 +24,7 @@ const OrderLine = ({ line }: { line: RelationshipOrderLine }) => {
         </span>
         {isLive && (
           <a
-            href={toPublicProductUrl(productId)}
+            href={buildPublicProductUrl(productId)}
             target="_blank"
             rel="noreferrer"
             className="mt-0.5 block text-xs font-medium text-foreground underline underline-offset-4"

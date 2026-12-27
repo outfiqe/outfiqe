@@ -25,6 +25,7 @@ import { CONTACT_TABLE_HEADERS, CRM_PAGE_TEXT } from "../../constants/crmPageCon
 import { CRM_TERMS } from "../../constants/crmTerms";
 import { useCrmCsvExport } from "../../hooks/useCrmCsvExport";
 import { useCrmListFilters } from "../../hooks/useCrmListFilters";
+import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { useNewRecordModal } from "../../hooks/useNewRecordModal";
 import { formatDate } from "../../utils/format.utils";
 import { crmContactsApi } from "../api/contactsApi";
@@ -33,11 +34,16 @@ import { STAGE_LABELS } from "../constants/contactLabels";
 import { CONTACTS_QUERY_KEY } from "../constants/contactQueryKeys";
 import { ContactFormModal } from "./ContactFormModal";
 
+const CONTACTS_WRITE_PERMISSION = "contacts:write";
+const CONTACTS_DELETE_PERMISSION = "contacts:delete";
 const PAGE_SIZE = 25;
 const EXPORT_FILE_NAME = "contacts.csv";
 const EXPORT_FAILURE_MESSAGE = "Couldn't export your contacts. Try narrowing your filters.";
 
-const toContactColumns = (askToDelete: (contact: Contact) => void): TableColumn<Contact>[] => [
+const toContactColumns = (
+  askToDelete: (contact: Contact) => void,
+  deleteBlockedReason: string | undefined,
+): TableColumn<Contact>[] => [
   {
     key: "name",
     header: "Name",
@@ -71,6 +77,7 @@ const toContactColumns = (askToDelete: (contact: Contact) => void): TableColumn<
         size="sm"
         variant="ghost"
         className="text-destructive"
+        disabledReason={deleteBlockedReason}
         onClick={(event) => {
           event.stopPropagation();
           askToDelete(contact);
@@ -84,6 +91,7 @@ const toContactColumns = (askToDelete: (contact: Contact) => void): TableColumn<
 
 export const ContactsPage = () => {
   const navigate = useNavigate();
+  const { hasPermission, getBlockedReason } = useCrmPermissions();
   const { searchText, changeSearchText, search, page, goToPage, changeFilter } =
     useCrmListFilters();
   const [stageFilter] = useSearchFilter("stage", rawTextFilter);
@@ -151,7 +159,11 @@ export const ContactsPage = () => {
               className="w-56"
             />
             <CsvExportButton isExporting={isExporting} onExport={() => void exportCsv()} />
-            <Button size="sm" onClick={openNewRecordModal}>
+            <Button
+              size="sm"
+              disabledReason={getBlockedReason(CONTACTS_WRITE_PERMISSION)}
+              onClick={openNewRecordModal}
+            >
               New contact
             </Button>
           </div>
@@ -175,7 +187,10 @@ export const ContactsPage = () => {
           <>
             <Table
               caption="Contacts"
-              columns={toContactColumns(setContactToDelete)}
+              columns={toContactColumns(
+                setContactToDelete,
+                getBlockedReason(CONTACTS_DELETE_PERMISSION),
+              )}
               rows={contactPage.items}
               rowKey={({ id }) => id}
               onRowClick={({ id }) =>
@@ -192,7 +207,7 @@ export const ContactsPage = () => {
         )}
       </div>
 
-      {isNewRecordModalOpen && (
+      {hasPermission(CONTACTS_WRITE_PERMISSION) && isNewRecordModalOpen && (
         <ContactFormModal open onClose={closeNewRecordModal} contact={null} />
       )}
 

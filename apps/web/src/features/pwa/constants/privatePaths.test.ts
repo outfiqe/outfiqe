@@ -15,6 +15,10 @@ describe("isPrivatePath", () => {
     "/profile",
     "/login",
     "/share-target",
+    "/manage-orders",
+    "/manage-returns",
+    "/manage-discounts",
+    "/products/product-1",
   ])("keeps %s out of the offline cache", (pathname) => {
     expect(isPrivatePath(pathname)).toBe(true);
   });

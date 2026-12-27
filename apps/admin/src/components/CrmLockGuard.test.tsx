@@ -18,7 +18,7 @@ vi.mock("@/features/crm/hooks/useCrmOrganizationQuery", () => ({
 
 vi.mock("@tanstack/react-router", () => ({
   useRouterState: ({ select }: { select: (routerState: unknown) => unknown }) =>
-    select({ location: { pathname: pathnameMock() } }),
+    select({ location: { pathname: pathnameMock() }, matches: [] }),
   useNavigate: () => navigateMock,
 }));
 
@@ -65,7 +65,10 @@ describe("CrmLockGuard", () => {
   it("sends the owner of a lapsed brand workspace from a CRM page to the upgrade page", () => {
     renderGuard();
 
-    expect(navigateMock).toHaveBeenCalledWith({ href: "/crm/upgrade", replace: true });
+    expect(navigateMock).toHaveBeenCalledWith({
+      href: "/crm/upgrade?feature=customers",
+      replace: true,
+    });
     expect(screen.queryByText("Page content")).not.toBeInTheDocument();
   });
 

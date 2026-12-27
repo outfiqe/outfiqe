@@ -1,8 +1,11 @@
+import { expectBlocked } from "@test/blockedControls";
 import {
   buildBrandProductResponse,
   CATEGORIES_URL,
   PRODUCT_TYPES_URL,
   serveProductOptions,
+  SIZE_STANDARDS_URL,
+  TOPS_STANDARD,
 } from "@test/brandProductMocks";
 import {
   API_BASE,
@@ -11,8 +14,9 @@ import {
   respondWithError,
 } from "@test/brandWorkspaceMock";
 import { mswServer } from "@test/integration/msw/server";
+import { chooseAndCropPhoto, choosePhoto, FINISH_CROP_LABEL } from "@test/productPhotoMocks";
 import { renderWithRouter } from "@test/renderWithRouter";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -23,6 +27,12 @@ const uploadWithPipelineMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/uploadsApi", () => ({
   uploadsApi: { uploadWithPipeline: uploadWithPipelineMock },
+}));
+
+vi.mock("@outfiqe/design-system", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  CropSurface: (await import("@test/CropSurfaceStub")).CropSurfaceStub,
+  getCroppedImageFile: async () => new File(["cropped"], "cropped.jpg", { type: "image/jpeg" }),
 }));
 
 const PRODUCTS_URL = `${API_BASE}/products/mine`;
@@ -56,9 +66,12 @@ const fillFitRange = async (size: string, [shortest, tallest, lightest, heaviest
   await typeInto("Heaviest weight (kg)", heaviest);
 };
 
+const submitButton = () =>
+  within(screen.getByRole("dialog")).getByRole("button", { name: "Add product" });
+
 const openNewProductForm = async () => {
   renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
-  await userEvent.click(await screen.findByRole("button", { name: "New product" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Add product" }));
   await screen.findByLabelText("Product type");
 };
 
@@ -71,22 +84,22 @@ const fillRequiredFields = async () => {
 };
 
 describe("New product", () => {
-  it("is offered only to roles that can create products", async () => {
+  it("is disabled for a role that can only view products", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view"] });
     serveFormOptions();
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     expect(await screen.findByText(/No products yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New product" })).not.toBeInTheDocument();
+    expectBlocked("Add product");
   });
 
-  it("is not offered to a role that can only edit products", async () => {
+  it("is disabled for a role that can only edit products", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view", "products:edit"] });
     serveFormOptions();
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
     expect(await screen.findByText(/No products yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New product" })).not.toBeInTheDocument();
+    expectBlocked("Add product");
   });
 
   it("is offered to a role that can create products", async () => {
@@ -94,7 +107,7 @@ describe("New product", () => {
     serveFormOptions();
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    expect(await screen.findByRole("button", { name: "New product" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Add product" })).toBeInTheDocument();
   });
 
   it("creates a product with its offered sizes, stock, details and uploaded photo", async () => {
@@ -118,12 +131,8 @@ describe("New product", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Offer size M" }));
     await userEvent.type(screen.getByLabelText("Material"), "Linen");
     await userEvent.type(screen.getByLabelText("Country of origin"), "Nepal");
-    await userEvent.upload(
-      screen.getByLabelText("Choose a product photo"),
-      new File(["x"], "new.jpg", { type: "image/jpeg" }),
-    );
-    expect(await screen.findByRole("img", { name: "Product photo 1" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await chooseAndCropPhoto("new.jpg");
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(created).toEqual([
@@ -148,7 +157,7 @@ describe("New product", () => {
     serveFormOptions();
     await openNewProductForm();
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     expect(await screen.findByText("Enter a product name")).toBeInTheDocument();
     expect(screen.getByText("Choose a product type")).toBeInTheDocument();
@@ -164,30 +173,15 @@ describe("New product", () => {
 
     await userEvent.clear(screen.getByLabelText("Stock for size S"));
     await userEvent.type(screen.getByLabelText("Stock for size S"), "x");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(
       await screen.findByText("Use a whole number with no decimals or minus sign."),
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Offer size S" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Offer size M" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(await screen.findByText("Offer at least one size")).toBeInTheDocument();
-  });
-
-  it("sends people without a size standard to create one first", async () => {
-    mockBrandWorkspace({ permissionKeys: CREATOR });
-    serveFormOptions({ standards: [] });
-    renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
-
-    await userEvent.click(await screen.findByRole("button", { name: "New product" }));
-
-    expect(await screen.findByText(/You need a size standard/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Create one" })).toHaveAttribute(
-      "href",
-      "/brand/size-standards",
-    );
-    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
   });
 
   it("shows a loading state and then an error when the options fail", async () => {
@@ -196,7 +190,7 @@ describe("New product", () => {
     mswServer.use(http.get(PRODUCT_TYPES_URL, () => delay("infinite")));
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "New product" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add product" }));
 
     expect(
       await screen.findByRole("status", { name: "Loading product options" }),
@@ -213,10 +207,10 @@ describe("New product", () => {
     );
     renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "New product" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add product" }));
 
     expect(await screen.findByText("Categories are down.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add product" })).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
   });
 
   it("explains why the server refused the product", async () => {
@@ -234,7 +228,7 @@ describe("New product", () => {
     await openNewProductForm();
     await fillRequiredFields();
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     expect(await screen.findByText(/Add a pickup address inside an Outfiqe/)).toBeInTheDocument();
   });
@@ -248,7 +242,7 @@ describe("New product", () => {
     await openNewProductForm();
     await fillRequiredFields();
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     expect(await screen.findByText("Your role doesn't allow you to do this.")).toBeInTheDocument();
   });
@@ -264,14 +258,14 @@ describe("New product", () => {
     await userEvent.click(
       screen.getByRole("checkbox", { name: "This is a secondhand / thrifted piece" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(await screen.findByText("Choose a condition", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText("Describe the condition in at least 3 characters")).toBeInTheDocument();
     expect(created).toEqual([]);
 
     await userEvent.selectOptions(screen.getByLabelText("Condition"), "GOOD");
     await userEvent.type(screen.getByLabelText("Condition notes"), "Small mark on the cuff");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(created).toEqual([
@@ -293,7 +287,7 @@ describe("New product", () => {
     await fillRequiredFields();
 
     await userEvent.type(screen.getByLabelText("Shortest height (cm) for size S"), "150");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
     expect(
       await screen.findByText("Fill in all four numbers, or leave them all empty."),
     ).toBeInTheDocument();
@@ -304,7 +298,7 @@ describe("New product", () => {
     await fillFitRange("M", ["170", "180", "56", "65"]);
     expect(screen.getByText(/Nobody between 161 and 169 cm/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: /^Stretchable/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(created).toEqual([
@@ -343,7 +337,7 @@ describe("New product", () => {
     expect(screen.getByLabelText("Shortest height (cm) for size S")).toHaveValue("");
     expect(screen.getByRole("radio", { name: /^Stretchable/ })).not.toBeChecked();
     await userEvent.selectOptions(screen.getByLabelText("Product type"), "bag");
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() => expect(created).toHaveLength(1));
     expect(created[0]).not.toHaveProperty("isStretchable");
@@ -366,7 +360,7 @@ describe("New product", () => {
     await fillRequiredFields();
     await userEvent.type(screen.getByLabelText("Material"), "Linen");
 
-    await userEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.click(submitButton());
 
     await waitFor(() =>
       expect(screen.getByLabelText("Country of origin")).toHaveAttribute("aria-invalid", "true"),
@@ -375,4 +369,166 @@ describe("New product", () => {
     expect(screen.getByLabelText("Material")).toHaveAttribute("aria-invalid", "false");
     expect(screen.getAllByText(message)).toHaveLength(2);
   });
+});
+
+describe("Photos on a new product", () => {
+  const openFilledForm = async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR });
+    serveFormOptions();
+    const created = recordCreations();
+    await openNewProductForm();
+    await fillRequiredFields();
+    return created;
+  };
+
+  const addProductButton = () => submitButton();
+
+  it("waits for the crop before the product can be added", async () => {
+    await openFilledForm();
+
+    choosePhoto("new.jpg");
+    expect(await screen.findByRole("button", { name: FINISH_CROP_LABEL })).toBeInTheDocument();
+    expect(addProductButton()).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: FINISH_CROP_LABEL }));
+
+    expect(addProductButton()).toBeEnabled();
+  });
+
+  it("uploads only on submit, and blocks a second submit while uploading", async () => {
+    uploadWithPipelineMock.mockReset();
+    uploadWithPipelineMock.mockReturnValue(new Promise(() => undefined));
+    const created = await openFilledForm();
+    await chooseAndCropPhoto("new.jpg");
+    expect(uploadWithPipelineMock).not.toHaveBeenCalled();
+
+    const submit = addProductButton();
+    await userEvent.click(submit);
+
+    await waitFor(() => expect(submit).toBeDisabled());
+    await userEvent.type(screen.getByLabelText("Name"), "{Enter}");
+    expect(uploadWithPipelineMock).toHaveBeenCalledTimes(1);
+    expect(created).toEqual([]);
+  });
+
+  it("keeps the form and the photo when the upload fails", async () => {
+    uploadWithPipelineMock.mockReset();
+    uploadWithPipelineMock.mockRejectedValue(new Error("socket hang up"));
+    const created = await openFilledForm();
+    await chooseAndCropPhoto("new.jpg");
+
+    await userEvent.click(addProductButton());
+
+    expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Linen shirt");
+    expect(screen.getByText("1/6 photos")).toBeInTheDocument();
+    expect(addProductButton()).toBeEnabled();
+    expect(created).toEqual([]);
+  });
+
+  it("creates nothing when the form is closed while the photo uploads", async () => {
+    let finishUpload: (uploaded: unknown[]) => void = () => undefined;
+    uploadWithPipelineMock.mockReset();
+    uploadWithPipelineMock.mockReturnValue(
+      new Promise((resolve) => {
+        finishUpload = resolve;
+      }),
+    );
+    const created = await openFilledForm();
+    await chooseAndCropPhoto("new.jpg");
+    await userEvent.click(addProductButton());
+    await waitFor(() => expect(uploadWithPipelineMock).toHaveBeenCalled());
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    finishUpload([{ url: "https://img.test/new.jpg", assetId: "asset-7" }]);
+    await delay();
+
+    expect(created).toEqual([]);
+  });
+});
+
+describe("Creating a size standard from the new product form", () => {
+  const CREATOR_AND_EDITOR = [...CREATOR, "products:edit"];
+
+  const serveStandardCreation = (existing: unknown[]) => {
+    const standards = [...existing];
+    const added = { id: "ss-2", name: "Waists", labels: [{ id: "l-30", label: "30" }] };
+    serveFormOptions({ standards: existing });
+    mswServer.use(
+      http.get(SIZE_STANDARDS_URL, () => respondWithData(standards)),
+      http.post(SIZE_STANDARDS_URL, () => {
+        standards.push(added);
+        return respondWithData(added, 201);
+      }),
+    );
+  };
+
+  const saveNewStandard = async () => {
+    await userEvent.type(await screen.findByPlaceholderText("Tops, letter sizes"), "Waists");
+    await userEvent.type(screen.getByLabelText("New size"), "30{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Save size standard" }));
+  };
+
+  it("selects the first standard a brand creates and keeps what was typed", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR_AND_EDITOR });
+    serveStandardCreation([]);
+    const created = recordCreations();
+    await openNewProductForm();
+    await userEvent.type(screen.getByLabelText("Name"), "Linen shirt");
+    expect(submitButton()).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Create size standard" }));
+    await saveNewStandard();
+
+    expect(await screen.findByLabelText("Size standard")).toHaveValue("ss-2");
+    expect(screen.getByLabelText("Stock for size 30")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Linen shirt");
+    expect(screen.queryByPlaceholderText("Tops, letter sizes")).not.toBeInTheDocument();
+    expect(created).toEqual([]);
+  });
+
+  it("adds another standard beside the picker and switches to it", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR_AND_EDITOR });
+    serveStandardCreation([TOPS_STANDARD]);
+    await openNewProductForm();
+    await userEvent.selectOptions(screen.getByLabelText("Size standard"), "ss-1");
+
+    await userEvent.click(screen.getByRole("button", { name: "New size standard" }));
+    await saveNewStandard();
+
+    await waitFor(() => expect(screen.getByLabelText("Size standard")).toHaveValue("ss-2"));
+    expect(screen.queryByLabelText("Stock for size S")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Stock for size 30")).toBeInTheDocument();
+  });
+
+  it("closes only the size standard form on Escape", async () => {
+    mockBrandWorkspace({ permissionKeys: CREATOR_AND_EDITOR });
+    serveStandardCreation([TOPS_STANDARD]);
+    await openNewProductForm();
+    await userEvent.type(screen.getByLabelText("Name"), "Linen shirt");
+    const opener = screen.getByRole("button", { name: "New size standard" });
+    await userEvent.click(opener);
+    expect(screen.getByPlaceholderText("Tops, letter sizes")).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByPlaceholderText("Tops, letter sizes")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Linen shirt");
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  it.each([
+    ["has none", [], "Ask someone who can edit products to create one."],
+    ["has one", [TOPS_STANDARD], "Need another size standard? Ask someone who can edit products."],
+  ])(
+    "tells someone who cannot edit products whom to ask when the brand %s",
+    async (_situation, standards, message) => {
+      mockBrandWorkspace({ permissionKeys: CREATOR });
+      serveFormOptions({ standards });
+      await openNewProductForm();
+
+      expect(screen.getByText(new RegExp(message.replace("?", "\\?")))).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /size standard$/i })).not.toBeInTheDocument();
+    },
+  );
 });

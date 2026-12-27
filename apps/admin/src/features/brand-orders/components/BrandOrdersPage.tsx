@@ -1,77 +1,18 @@
-import { Badge, Button, FormBanner, SearchInput, Skeleton } from "@outfiqe/design-system";
+import { BrandOrderRow } from "@outfiqe/components";
+import { Button, FormBanner, SearchInput, Skeleton } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
-import { formatDate } from "@outfiqe/utils";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
 import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
 import { getErrorMessage } from "@/lib/errorMessages";
 
-import type { BrandShipmentSummary } from "../api/brandOrdersSchemas";
 import { useBrandShipments } from "../hooks/useBrandShipments";
-import { describeShipmentStatus, formatShortOrderId } from "../utils/shipmentStatus.utils";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const ROW_SKELETON_COUNT = 5;
-const ROW_CLASS_NAME =
-  "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4";
-const SINGLE_ITEM = 1;
-
-const ShipmentRow = ({ shipment }: { shipment: BrandShipmentSummary }) => {
-  const {
-    id,
-    orderId,
-    orderCreatedAt,
-    itemCount,
-    totalQty,
-    firstItemProductName,
-    shipToCity,
-    cancellationRequestedAt,
-  } = shipment;
-  const { label, tone } = describeShipmentStatus(shipment);
-  const otherItemCount = itemCount - SINGLE_ITEM;
-
-  return (
-    <Link
-      to="/brand/orders/$groupId"
-      params={{ groupId: id }}
-      className={`${ROW_CLASS_NAME} transition-colors hover:border-foreground`}
-    >
-      <div className="min-w-0">
-        <h2 className="truncate font-display text-base font-bold text-foreground">
-          {firstItemProductName}
-          {otherItemCount > 0 ? ` + ${otherItemCount} more` : ""}
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Order {formatShortOrderId(orderId)} · {formatDate(orderCreatedAt)} · {totalQty}{" "}
-          {totalQty === SINGLE_ITEM ? "item" : "items"} · Ship to {shipToCity}
-        </p>
-      </div>
-      <div className="flex shrink-0 gap-1.5 max-sm:shrink max-sm:flex-wrap">
-        {cancellationRequestedAt && (
-          <Badge tone="negative" showDot={false}>
-            Cancellation requested
-          </Badge>
-        )}
-        <Badge tone={tone} showDot={false}>
-          {label}
-        </Badge>
-      </div>
-    </Link>
-  );
-};
-
-const ShipmentRowSkeleton = () => (
-  <div className={ROW_CLASS_NAME} aria-hidden>
-    <div>
-      <Skeleton className="h-6 w-56" />
-      <Skeleton className="mt-1 h-5 w-80 max-w-full" />
-    </div>
-    <Skeleton className="h-6 w-24 rounded-full" />
-  </div>
-);
 
 const BrandOrdersPageContent = () => {
   const [searchText, setSearchText] = useState("");
@@ -96,22 +37,35 @@ const BrandOrdersPageContent = () => {
       />
 
       <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-            <ShipmentRowSkeleton key={rowIndex} />
-          ))}
+        {isLoading && (
+          <div role="status" aria-label="Loading orders" className="space-y-3">
+            {Array.from({ length: ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
+              <Skeleton key={rowIndex} className="h-28 w-full rounded-2xl" />
+            ))}
+          </div>
+        )}
         {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
         {data && shipments.length === 0 && (
-          <p className="text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             {search
               ? `No orders match "${search}".`
               : "No orders yet. They show up here once your products sell."}
           </p>
         )}
 
-        {shipments.map((shipment) => (
-          <ShipmentRow key={shipment.id} shipment={shipment} />
-        ))}
+        {shipments.length > 0 && (
+          <ul aria-label="Orders" className="space-y-3">
+            {shipments.map((shipment) => (
+              <li key={shipment.id}>
+                <BrandOrderRow
+                  {...brandPlatformComponents}
+                  shipment={shipment}
+                  href={`/brand/orders/${shipment.id}`}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
 
         {hasNextPage && (
           <Button

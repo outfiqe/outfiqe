@@ -104,6 +104,7 @@ export type BrandPayoutView = {
   id: string;
   productName: string;
   imageUrl: string | null;
+  fulfilmentGroupId: string | null;
   grossAmount: number;
   platformFee: number;
   netAmount: number;

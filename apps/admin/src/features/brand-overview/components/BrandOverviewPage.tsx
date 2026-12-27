@@ -7,6 +7,7 @@ import {
 } from "@outfiqe/design-system";
 import { ChartCard, TrendChart } from "@outfiqe/design-system/charts";
 import { formatShortDate } from "@outfiqe/utils";
+import { AlertTriangle, Clock, Package, Wallet } from "lucide-react";
 
 import { StatCardFooterLink } from "@/components/MetricParts";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
@@ -27,19 +28,24 @@ import {
 } from "../constants/overviewPeriod.constants";
 import { useBrandOverview } from "../hooks/useBrandOverview";
 import { BrandOverviewDetails } from "./BrandOverviewDetails";
+import { RecentOrders } from "./RecentOrders";
 
 const PERIOD_FILTER = oneOfFilter(
   OVERVIEW_PERIOD_OPTIONS.map(toOverviewRange),
   toOverviewRange(DEFAULT_OVERVIEW_PERIOD_DAYS),
 );
-const KPI_CARD_COUNT = 5;
-const KPI_GRID_CLASS = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
+const KPI_CARD_COUNT = 7;
+const KPI_GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
 const NO_REVENUE_YET = 0;
 
 const KPI_HINT = {
   periodRevenue:
     "Total value of items sold from your products in this period, before platform and payment fees. Cancelled and failed orders are not counted.",
   lifetimeRevenue: "Total value of every item ever sold from your products, before fees.",
+  availablePayout:
+    "Your earnings that have cleared and can be withdrawn now, after platform and payment fees are taken out.",
+  pendingPayout:
+    "Earnings from recent sales that are still maturing. They move to available once they clear.",
   productCount: "Live products in your catalogue. Deleted products are not counted.",
   lowStockCount: "Live products with only a few items left in stock across all their sizes.",
   unfulfilledItemCount: "Items that have not been delivered or cancelled yet.",
@@ -56,14 +62,23 @@ const toRevenueDelta = ({ kpis }: BrandOverview) => {
   } as const;
 };
 
-const OverviewKpis = ({ overview }: { overview: BrandOverview }) => {
+const OverviewKpis = ({
+  overview,
+  canViewEarnings,
+}: {
+  overview: BrandOverview;
+  canViewEarnings: boolean;
+}) => {
   const { kpis } = overview;
+  const { availablePayout, pendingPayout } = kpis;
+  const hasPayoutFigures = canViewEarnings && availablePayout !== null && pendingPayout !== null;
 
   return (
     <div className={KPI_GRID_CLASS}>
       <StatCard
         label={`Revenue (${kpis.periodDays} days)`}
         value={formatRupees(kpis.periodRevenue)}
+        icon={Wallet}
         delta={toRevenueDelta(overview)}
         hint={KPI_HINT.periodRevenue}
         className={CLICKABLE_STAT_CARD_CLASS_NAME}
@@ -78,10 +93,31 @@ const OverviewKpis = ({ overview }: { overview: BrandOverview }) => {
         label="Lifetime revenue"
         value={formatRupees(kpis.lifetimeRevenue)}
         hint={KPI_HINT.lifetimeRevenue}
+        className={CLICKABLE_STAT_CARD_CLASS_NAME}
+        footer={<StatCardFooterLink to="/brand/orders" period="All time" />}
       />
+      {hasPayoutFigures && (
+        <>
+          <StatCard
+            label="Available payout"
+            value={formatRupees(availablePayout)}
+            hint={KPI_HINT.availablePayout}
+            className={CLICKABLE_STAT_CARD_CLASS_NAME}
+            footer={<StatCardFooterLink to="/brand/earnings" period="See earnings" />}
+          />
+          <StatCard
+            label="Pending payout"
+            value={formatRupees(pendingPayout)}
+            hint={KPI_HINT.pendingPayout}
+            className={CLICKABLE_STAT_CARD_CLASS_NAME}
+            footer={<StatCardFooterLink to="/brand/earnings" period="See earnings" />}
+          />
+        </>
+      )}
       <StatCard
         label="Products"
         value={kpis.productCount.toLocaleString()}
+        icon={Package}
         hint={KPI_HINT.productCount}
         className={CLICKABLE_STAT_CARD_CLASS_NAME}
         footer={<StatCardFooterLink to="/brand/products" period="Manage products" />}
@@ -89,6 +125,7 @@ const OverviewKpis = ({ overview }: { overview: BrandOverview }) => {
       <StatCard
         label="Low stock"
         value={kpis.lowStockCount.toLocaleString()}
+        icon={AlertTriangle}
         hint={KPI_HINT.lowStockCount}
         className={CLICKABLE_STAT_CARD_CLASS_NAME}
         footer={<StatCardFooterLink to="/brand/products" period="Update stock" />}
@@ -96,6 +133,7 @@ const OverviewKpis = ({ overview }: { overview: BrandOverview }) => {
       <StatCard
         label="To fulfil"
         value={kpis.unfulfilledItemCount.toLocaleString()}
+        icon={Clock}
         hint={KPI_HINT.unfulfilledItemCount}
         className={CLICKABLE_STAT_CARD_CLASS_NAME}
         footer={<StatCardFooterLink to="/brand/orders" period="Open orders" />}
@@ -163,12 +201,13 @@ const BrandOverviewPageContent = () => {
     DEFAULT_OVERVIEW_PERIOD_DAYS;
   const { data: overview, isLoading, error } = useBrandOverview(periodDays);
   const { can } = useBrandWorkspaceAccess();
+  const canViewEarnings = can(BRAND_PERMISSION.EARNINGS_VIEW);
 
   return (
     <div>
       <CrmPageHeader
-        title="Brand overview"
-        description="Your revenue, stock and recent orders at a glance."
+        title="Overview"
+        description="Your revenue, payouts and recent orders at a glance."
       />
 
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Time period">
@@ -189,13 +228,14 @@ const BrandOverviewPageContent = () => {
         {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
         {overview && (
           <>
-            <OverviewKpis overview={overview} />
+            <OverviewKpis overview={overview} canViewEarnings={canViewEarnings} />
             <RevenueTrendCard overview={overview} />
             <BrandOverviewDetails
               overview={overview}
-              canViewEarnings={can(BRAND_PERMISSION.EARNINGS_VIEW)}
-              canViewOrders={can(BRAND_PERMISSION.ORDERS_VIEW)}
+              canViewEarnings={canViewEarnings}
+              canViewProducts={can(BRAND_PERMISSION.PRODUCTS_VIEW)}
             />
+            {can(BRAND_PERMISSION.ORDERS_VIEW) && <RecentOrders orders={overview.recentOrders} />}
           </>
         )}
       </div>

@@ -1,39 +1,10 @@
 import type { BrandMemberTagAccessValue } from "../../api/brandDashboardSchemas";
-import type {
-  BrandTagReviewPolicyValue,
-  TagAuthorKindValue,
-  TagRejectionReasonValue,
-  TagReviewStatusValue,
-} from "../api/tagReviewSchemas";
-
-export const TAG_REVIEW_QUEUE_TABS: { status: TagReviewStatusValue; label: string }[] = [
-  { status: "PENDING", label: "Waiting" },
-  { status: "APPROVED", label: "Approved" },
-  { status: "REJECTED", label: "Declined" },
-];
-
-export const TAG_AUTHOR_FILTER_ALL = "ALL";
-
-export type TagAuthorFilterValue = typeof TAG_AUTHOR_FILTER_ALL | TagAuthorKindValue;
-
-export const TAG_AUTHOR_FILTERS: { value: TagAuthorFilterValue; label: string }[] = [
-  { value: TAG_AUTHOR_FILTER_ALL, label: "All" },
-  { value: "MEMBER", label: "Members" },
-  { value: "MUSE", label: "Muses" },
-];
+import type { BrandTagReviewPolicyValue } from "../api/tagReviewSchemas";
 
 export const TAG_REVIEW_QUERY_PARAM = {
   STATUS: "status",
   TAGGED_AS: "by",
 } as const;
-
-export const TAG_REJECTION_REASON_OPTIONS: { value: TagRejectionReasonValue; label: string }[] = [
-  { value: "NOT_OUR_PRODUCT", label: "This isn't one of our products" },
-  { value: "COUNTERFEIT_SUSPECTED", label: "This looks like a counterfeit" },
-  { value: "MISREPRESENTS_PRODUCT", label: "The look misrepresents the product" },
-  { value: "POLICY_VIOLATION", label: "It breaks our tagging policy" },
-  { value: "OTHER", label: "Other (add a note)" },
-];
 
 export const BRAND_TAG_POLICY_OPTIONS: {
   value: BrandTagReviewPolicyValue;

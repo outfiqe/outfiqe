@@ -1,24 +1,26 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  DEFAULT_IMAGE_MIME_TYPE,
+  PendingPhotoThumbnailRail,
+  PhotoCropPane,
+  PRODUCT_CROP_BOX_STYLE,
+  PRODUCT_PHOTO_ASPECT,
+  resolvePendingPhotoAssets,
+  usePendingPhotos,
+} from "@outfiqe/components";
 import { Button, FormBanner, Input, MultiSelect, toast } from "@outfiqe/design-system";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useAssignableProductTypes } from "@/features/products/hooks/useProductTypes";
+import { uploadsApi } from "@/shared/api/uploadsApi";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
-import { PendingPhotoThumbnailRail } from "@/shared/components/PendingPhotoThumbnailRail";
-import { PhotoCropPane } from "@/shared/components/PhotoCropPane";
-import { resolvePendingPhotoAssets, usePendingPhotos } from "@/shared/hooks/usePendingPhotos";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import type { BrandProduct } from "../api/brandProductsSchemas";
-import {
-  DEFAULT_IMAGE_MIME_TYPE,
-  PRODUCT_CROP_BOX_STYLE,
-  PRODUCT_PHOTO_ASPECT,
-} from "../constants/productModal.constants";
 import { useUpdateProduct } from "../hooks/useUpdateProduct";
 import {
   omitUnchangedBlankDetails,
@@ -105,7 +107,11 @@ export const EditProductForm = ({ product, onClose }: EditProductFormProps) => {
     setIsProcessingPhotos(true);
     setPhotoError(null);
     try {
-      const resolved = await resolvePendingPhotoAssets(pending.photos, DEFAULT_IMAGE_MIME_TYPE);
+      const resolved = await resolvePendingPhotoAssets(
+        pending.photos,
+        DEFAULT_IMAGE_MIME_TYPE,
+        uploadsApi.uploadWithPipeline,
+      );
       form.setValue("imageUrls", resolved.urls, { shouldValidate: true });
       form.setValue("imageAssetIds", resolved.imageAssetIds, { shouldValidate: true });
       await submitEdit();

@@ -1,3 +1,5 @@
+import type * as SharedComponents from "@outfiqe/components";
+import { type PendingPhoto, usePendingPhotos } from "@outfiqe/components";
 import { Toaster } from "@outfiqe/design-system";
 import { mswServer } from "@test/integration/msw/server";
 import { createTranslatedQueryWrapper } from "@test/integration/translationsWrapper";
@@ -7,7 +9,6 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth";
-import { type PendingPhoto, usePendingPhotos } from "@/shared/hooks/usePendingPhotos";
 
 import type { OutfitBoard } from "../../api/outfitSchemas";
 import { buildBoard, buildSlot, outfitProduct, SITA } from "../../testing/outfitFixtures";
@@ -17,7 +18,8 @@ vi.mock("@/features/auth", () => ({ useAuth: vi.fn() }));
 
 const resolvePendingPhotoAssets = vi.fn();
 
-vi.mock("@/shared/hooks/usePendingPhotos", () => ({
+vi.mock("@outfiqe/components", async (importOriginal) => ({
+  ...(await importOriginal<typeof SharedComponents>()),
   usePendingPhotos: vi.fn(),
   resolvePendingPhotoAssets: (...args: unknown[]) => resolvePendingPhotoAssets(...args),
 }));

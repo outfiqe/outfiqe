@@ -4,6 +4,8 @@ import {
   type CrmActivityTypeValue,
   type CrmSubjectTypeValue,
   type Task,
+  type TaskAssignee,
+  taskAssigneeListSchema,
   taskListSchema,
   taskSchema,
   type TaskStatusValue,
@@ -36,6 +38,11 @@ export const crmActivitiesApi = {
   ): Promise<Task[]> {
     const res = await apiClient.get<Task[]>("/crm/tasks", { params: filters });
     return taskListSchema.parse(res.data);
+  },
+
+  async listTaskAssignees(): Promise<TaskAssignee[]> {
+    const res = await apiClient.get<TaskAssignee[]>("/crm/tasks/assignees");
+    return taskAssigneeListSchema.parse(res.data);
   },
 
   async createTask(input: {

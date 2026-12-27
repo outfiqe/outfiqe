@@ -7,6 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { expectBlocked } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -149,7 +150,7 @@ describe("DealDetailPage", () => {
     mockDealPage();
     let taskBody: unknown;
     mswServer.use(
-      http.get(`${API_BASE}/crm/members`, () =>
+      http.get(`${API_BASE}/crm/tasks/assignees`, () =>
         HttpResponse.json({
           success: true,
           data: [
@@ -272,13 +273,13 @@ describe("DealDetailPage", () => {
     expect(router.state.location.pathname).toBe(DEAL_PATH);
   });
 
-  it("hides Edit and Delete for a viewer who can only read", async () => {
+  it("disables Edit and Delete for a viewer who can only read", async () => {
     mockDealPage(READ_ONLY_ACCESS);
     renderDetailPage(DEAL_PATH);
 
     expect(await screen.findByRole("heading", { name: "Spring collab" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expectBlocked("Edit");
+    expectBlocked("Delete");
   });
 
   it("shows a clear message when the opportunity doesn't exist", async () => {

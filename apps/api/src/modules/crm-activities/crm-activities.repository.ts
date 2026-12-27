@@ -1,12 +1,17 @@
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import type { CrmActivityType, CrmTaskStatus } from "#generated/prisma/enums.js";
+import {
+  type CrmActivityType,
+  type CrmTaskStatus,
+  MembershipStatus,
+} from "#generated/prisma/enums.js";
 
 import type {
   ActivityRecord,
   CreateActivityInput,
   CreateTaskInput,
   SubjectRef,
+  TaskAssignee,
   TaskListFilters,
   TaskRecord,
   TimelineEntry,
@@ -172,6 +177,15 @@ export const crmActivitiesRepository = {
       select: taskSelect,
     });
     return toTaskRecord(row);
+  },
+
+  async listTaskAssignees(organizationId: string): Promise<TaskAssignee[]> {
+    const memberships = await prisma.membership.findMany({
+      where: { organizationId, status: MembershipStatus.ACTIVE },
+      select: { id: true, user: { select: { name: true } } },
+      orderBy: { createdAt: "asc" },
+    });
+    return memberships.map(({ id, user }) => ({ id, userName: user.name }));
   },
 
   async listTasks(organizationId: string, filters: TaskListFilters): Promise<TaskRecord[]> {

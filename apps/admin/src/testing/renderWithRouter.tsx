@@ -13,13 +13,14 @@ import type { ReactElement } from "react";
 type RenderWithRouterOptions = {
   path?: string;
   initialEntry?: string;
+  basepath?: string;
 };
 
 type RenderWithRouterResult = RenderResult & { router: AnyRouter };
 
 export const renderWithRouter = (
   ui: ReactElement,
-  { path = "/", initialEntry }: RenderWithRouterOptions = {},
+  { path = "/", initialEntry, basepath }: RenderWithRouterOptions = {},
 ): RenderWithRouterResult => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -31,7 +32,8 @@ export const renderWithRouter = (
 
   const router = createRouter({
     routeTree: rootRoute.addChildren([pageRoute]),
-    history: createMemoryHistory({ initialEntries: [initialEntry ?? path] }),
+    history: createMemoryHistory({ initialEntries: [initialEntry ?? `${basepath ?? ""}${path}`] }),
+    basepath,
   });
 
   const result = render(

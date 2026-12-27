@@ -19,6 +19,7 @@ export * from "./order-reference";
 export * from "./order-tracking/orderTrackingStage";
 export * from "./outfit-slots";
 export * from "./phone";
+export * from "./pickup-readiness";
 export * from "./platform-access";
 export * from "./platform-commission";
 export * from "./platform-nav";

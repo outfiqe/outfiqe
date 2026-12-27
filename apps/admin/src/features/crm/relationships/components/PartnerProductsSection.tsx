@@ -3,11 +3,11 @@ import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { MetricEmptyState, MetricRow, MetricSection } from "@/components/MetricParts";
+import { buildPublicProductUrl } from "@/lib/mainSiteUrl";
 
 import { formatRupees } from "../../utils/format.utils";
 import type { PartnerDetail } from "../api/relationshipsSchemas";
 import { PRODUCT_ROW_CLASS_NAME } from "../constants/productRow";
-import { toPublicProductUrl } from "../utils/productUrl.utils";
 import { ProductThumbnail } from "./ProductThumbnail";
 
 type PartnerProduct = PartnerDetail["productBreakdown"][number];
@@ -30,7 +30,7 @@ const PartnerProductPanel = ({
         isLive && (
           <div className="px-5 py-3">
             <a
-              href={toPublicProductUrl(productId)}
+              href={buildPublicProductUrl(productId)}
               target="_blank"
               rel="noreferrer"
               className="text-sm font-medium text-foreground underline underline-offset-4"

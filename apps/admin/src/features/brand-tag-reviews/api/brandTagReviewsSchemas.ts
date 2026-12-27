@@ -27,7 +27,13 @@ export const TAG_APPROVAL_SOURCE = {
   GRANDFATHERED: "GRANDFATHERED",
 } as const;
 export const tagApprovalSourceSchema = z.enum(TAG_APPROVAL_SOURCE);
-export type TagApprovalSource = z.infer<typeof tagApprovalSourceSchema>;
+
+export const TAG_AUTHOR_KIND = {
+  MEMBER: "MEMBER",
+  MUSE: "MUSE",
+} as const;
+export const tagAuthorKindSchema = z.enum(TAG_AUTHOR_KIND);
+export type TagAuthorKind = z.infer<typeof tagAuthorKindSchema>;
 
 export const brandTagReviewSchema = z.object({
   id: z.string(),
@@ -39,6 +45,7 @@ export const brandTagReviewSchema = z.object({
   approvalSource: tagApprovalSourceSchema.nullable(),
   rejectionReason: tagRejectionReasonSchema.nullable(),
   rejectionNote: z.string().nullable(),
+  taggedAs: tagAuthorKindSchema,
   sizeWorn: z.string().nullable(),
   isVerifiedBuyer: z.boolean(),
   isTrustedCreator: z.boolean(),
@@ -53,7 +60,11 @@ export const brandTagReviewsPageSchema = z.object({
 });
 export type BrandTagReviewsPage = z.infer<typeof brandTagReviewsPageSchema>;
 
-export const tagReviewPendingCountSchema = z.object({ pendingCount: z.number() });
+export const tagReviewPendingCountSchema = z.object({
+  pendingCount: z.number(),
+  pendingByTaggedAs: z.object({ MEMBER: z.number(), MUSE: z.number() }),
+});
+export type TagReviewPendingCount = z.infer<typeof tagReviewPendingCountSchema>;
 
 export type RejectTagInput = {
   reason: TagRejectionReason;

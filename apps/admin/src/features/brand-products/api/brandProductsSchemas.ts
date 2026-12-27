@@ -54,6 +54,7 @@ export const brandProductSchema = z.object({
   status: z.enum(PRODUCT_STATUS),
   sizes: z.array(brandProductSizeSchema),
   type: z.string(),
+  categories: z.array(z.string()).default([]),
   categorySlugs: z.array(z.string()),
   isStretchable: z.boolean().nullable(),
   isThrift: z.boolean(),

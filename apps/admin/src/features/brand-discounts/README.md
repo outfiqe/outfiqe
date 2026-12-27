@@ -8,13 +8,13 @@ Lets brand members with `prices:manage` put products on sale, change a running s
 
 - `api/`: client for `POST`, `PATCH` and `DELETE /products/:id/discount`. The product list and the `activeDiscount` shape come from `brand-products`.
 - `schemas/discountForm.schema.ts`: form rules, including the 70% ceiling the server enforces.
-- `utils/discount.utils.ts`: maps the form to the request bodies, previews the sale price, and describes a running sale.
+- `utils/discount.utils.ts`: maps the form to the request bodies and previews the sale price.
 - `hooks/useDiscountMutations.ts`: save (edit, or start when none is running) and remove.
 - `components/`: `BrandDiscountsPage` and `DiscountFormModal`.
 
 ## Funnel
 
-User-facing flow: Brand > Discounts lists products with their sale, if any. A member starts a sale (percent or fixed amount, optional end date, live preview of the shopper price), edits it, or removes it after confirming. On a phone each product is a card with its actions at the bottom (`Table`'s `stackOnMobile`).
+User-facing flow: Brand > Discounts lists products with their sale, if any. A member starts a sale (percent or fixed amount, optional end date, live preview of the shopper price), edits it, or removes it after confirming. Each product is a row (`BrandDiscountRow` from `@outfiqe/components`) that opens the product.
 
 Technical flow: component -> hook -> `discountsApi` -> API -> product discount service. Every write requires `prices:manage`; the list is `GET /products/mine`, which requires `products:view`.
 

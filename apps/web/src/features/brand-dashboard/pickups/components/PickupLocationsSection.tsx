@@ -1,11 +1,12 @@
 "use client";
 
+import { BRAND_PAGE_COPY } from "@outfiqe/components";
 import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { usePickupLocations } from "../hooks/usePickupLocations";
-import { PickupLocationCard } from "./PickupLocationCard";
 import { PickupLocationFormModal } from "./PickupLocationFormModal";
+import { PickupLocationListItem } from "./PickupLocationListItem";
 
 const LOADING_CARD_COUNT = 2;
 const NO_LOCATIONS = 0;
@@ -16,21 +17,11 @@ export const PickupLocationsSection = () => {
   const locationCount = pickupLocations?.length ?? NO_LOCATIONS;
 
   return (
-    <section
-      className="rounded-2xl border border-border p-5"
-      aria-labelledby="pickup-locations-heading"
-    >
-      <div className="flex items-center justify-between gap-3">
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1
-            id="pickup-locations-heading"
-            className="font-display text-sm font-bold uppercase tracking-wide text-foreground"
-          >
-            Pickup locations
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Where Outfiqe riders collect your orders. Orders use your default location.
-          </p>
+          <h1 className="font-display text-2xl font-bold text-foreground">Pickup locations</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{BRAND_PAGE_COPY.PICKUP_LOCATIONS}</p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => setIsAddModalOpen(true)}>
           Add location
@@ -64,12 +55,12 @@ export const PickupLocationsSection = () => {
       {!isError && locationCount > NO_LOCATIONS && (
         <div className="mt-4 space-y-3">
           {pickupLocations?.map((pickupLocation) => (
-            <PickupLocationCard key={pickupLocation.id} pickupLocation={pickupLocation} />
+            <PickupLocationListItem key={pickupLocation.id} pickupLocation={pickupLocation} />
           ))}
         </div>
       )}
 
       {isAddModalOpen && <PickupLocationFormModal onClose={() => setIsAddModalOpen(false)} />}
-    </section>
+    </div>
   );
 };

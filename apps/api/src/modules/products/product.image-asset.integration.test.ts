@@ -130,3 +130,40 @@ describe("POST /api/products image asset linking", () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe("PATCH /api/products/:id image asset linking", () => {
+  it("keeps a saved photo's asset when another photo is added and the order changes", async () => {
+    const owner = await createBrandOwner();
+    await ensureProductType();
+    const sizeStandard = await createSizeStandard(owner.brandId);
+    const categorySlug = await createCategory();
+    const savedAsset = await createImageAsset(owner.id);
+    const addedAsset = await createImageAsset(owner.id);
+    const savedUrl = "https://cdn.outfiqe.test/saved.jpg";
+    const addedUrl = "https://cdn.outfiqe.test/added.jpg";
+
+    const { body: created } = await request(testApp)
+      .post("/api/products")
+      .set("Authorization", authHeaderFor(owner.id))
+      .send({
+        ...buildProductBody(sizeStandard, categorySlug),
+        imageUrls: [savedUrl],
+        imageAssetIds: [savedAsset.id],
+      });
+
+    const response = await request(testApp)
+      .patch(`/api/products/${created.data.id}`)
+      .set("Authorization", authHeaderFor(owner.id))
+      .send({ imageUrls: [addedUrl, savedUrl], imageAssetIds: [addedAsset.id, null] });
+
+    expect(response.status).toBe(200);
+    const images = await prisma.productImage.findMany({
+      where: { productId: created.data.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    expect(images.map(({ url, imageAssetId }) => ({ url, imageAssetId }))).toEqual([
+      { url: addedUrl, imageAssetId: addedAsset.id },
+      { url: savedUrl, imageAssetId: savedAsset.id },
+    ]);
+  });
+});

@@ -31,9 +31,8 @@ const DEALS_DELETE_PERMISSION = "deals:delete";
 export const DealDetailPage = () => {
   const { dealId } = routeApi.useParams();
   const navigate = useNavigate();
-  const { organization, hasPermission } = useCrmPermissions();
+  const { organization, hasPermission, getBlockedReason } = useCrmPermissions();
   const canEditDeal = hasPermission(DEALS_WRITE_PERMISSION);
-  const canDeleteDeal = hasPermission(DEALS_DELETE_PERMISSION);
   const dealSubject = { subjectType: "deal", subjectId: dealId } as const;
 
   const {
@@ -79,21 +78,25 @@ export const DealDetailPage = () => {
             description={`${deal.stageName} · ${formatRupees(deal.value)} · with ${deal.partnerName}`}
             actions={
               <>
-                {canEditDeal && stages && (
-                  <Button size="sm" variant="outline" onClick={() => setIsEditing(true)}>
-                    Edit
-                  </Button>
-                )}
-                {canDeleteDeal && (
+                {(stages || !canEditDeal) && (
                   <Button
                     size="sm"
                     variant="outline"
-                    className="text-destructive"
-                    onClick={() => setIsConfirmingDelete(true)}
+                    disabledReason={getBlockedReason(DEALS_WRITE_PERMISSION)}
+                    onClick={() => setIsEditing(true)}
                   >
-                    Delete
+                    Edit
                   </Button>
                 )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-destructive"
+                  disabledReason={getBlockedReason(DEALS_DELETE_PERMISSION)}
+                  onClick={() => setIsConfirmingDelete(true)}
+                >
+                  Delete
+                </Button>
               </>
             }
           />

@@ -12,11 +12,13 @@ const OPEN_INVOICE_STATUS = "OPEN";
 export const InvoicePanel = ({
   invoice,
   planName,
+  blockedReason,
   onClose,
   onPay,
 }: {
   invoice: SubscriptionInvoice;
   planName: string;
+  blockedReason?: string;
   onClose: () => void;
   onPay: (invoice: SubscriptionInvoice) => void;
 }) => {
@@ -30,7 +32,7 @@ export const InvoicePanel = ({
       footer={
         status === OPEN_INVOICE_STATUS && (
           <div className="px-5 py-3">
-            <Button size="sm" onClick={() => onPay(invoice)}>
+            <Button size="sm" disabledReason={blockedReason} onClick={() => onPay(invoice)}>
               Pay this invoice
             </Button>
           </div>

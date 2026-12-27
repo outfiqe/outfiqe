@@ -120,6 +120,13 @@ export const productController = {
     sendSuccess(res, page, "Your products.");
   },
 
+  async getMineById(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const { id } = validated.params<ProductIdParam>(res);
+    const product = await productService.getMineById(actor, id);
+    sendSuccess(res, product, "Your product.");
+  },
+
   async listForReview(_req: Request, res: Response) {
     const query = validated.query<ListReviewProductsQuery>(res);
     const page = await productService.listForReview(query);

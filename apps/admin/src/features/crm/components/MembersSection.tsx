@@ -13,6 +13,7 @@ import { getErrorMessage } from "@/lib/errorMessages";
 import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 
 import type { MembershipStatusValue, MembershipSummary } from "../api/crmSchemas";
+import { OWNER_ONLY_REASON } from "../constants/blockedReasons";
 import { type MemberActionsOptions, useMemberActions } from "../hooks/useMemberActions";
 
 const STATUS_TONE: Record<MembershipStatusValue, "neutral" | "positive" | "negative"> = {
@@ -85,7 +86,19 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
       </div>
 
       {isBrandWorkspace && member.isSuperAdmin ? null : isReadOnly ? (
-        <p className="text-sm text-muted-foreground">{member.roleName}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            aria-label={`Role for ${member.userName}`}
+            value={member.roleId}
+            disabled
+            className="w-40"
+          >
+            <option value={member.roleId}>{member.roleName}</option>
+          </Select>
+          <Button variant="outline" size="sm" disabledReason={OWNER_ONLY_REASON}>
+            {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
+          </Button>
+        </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <Select

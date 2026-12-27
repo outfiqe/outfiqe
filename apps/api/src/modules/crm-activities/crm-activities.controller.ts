@@ -89,6 +89,12 @@ export const crmActivitiesController = {
     sendSuccess(res, tasks, "CRM tasks.");
   },
 
+  async listTaskAssignees(_req: Request, res: Response) {
+    const { id: organizationId } = getResolvedOrganization(res);
+    const assignees = await crmActivitiesService.listTaskAssignees(organizationId);
+    sendSuccess(res, assignees, "CRM task assignees.");
+  },
+
   async createTask(_req: Request, res: Response) {
     const body = validated.body<CreateTaskBody>(res);
     const organization = getResolvedOrganization(res);

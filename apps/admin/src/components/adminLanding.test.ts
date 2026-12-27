@@ -248,9 +248,34 @@ describe("resolveCrmLockRedirect", () => {
 
   it("sends the owner of a lapsed brand workspace to the upgrade page from any CRM page", () => {
     expect(resolveCrmLockRedirect(brandOwner, "/crm", lapsedOrganization())).toBe("/crm/upgrade");
-    expect(resolveCrmLockRedirect(brandOwner, "/crm/pipeline/deal-1", lapsedOrganization())).toBe(
+  });
+
+  it.each([
+    ["/crm/customers", "customers"],
+    ["/crm/customers/abc", "customers"],
+    ["/crm/contacts", "contacts"],
+    ["/crm/support/ticket-1", "support"],
+    ["/crm/pipeline/deal-1", "pipeline"],
+    ["/crm/tasks", "tasks"],
+    ["/crm/reports", "reports"],
+    ["/crm/partners/creator-1", "partners"],
+  ])("tells the upgrade page which feature the owner wanted from %s", (pathname, feature) => {
+    expect(resolveCrmLockRedirect(brandOwner, pathname, lapsedOrganization())).toBe(
+      `/crm/upgrade?feature=${feature}`,
+    );
+  });
+
+  it("sends an unknown CRM page to the plain upgrade page", () => {
+    expect(resolveCrmLockRedirect(brandOwner, "/crm/customers-old", lapsedOrganization())).toBe(
       "/crm/upgrade",
     );
+  });
+
+  it("leaves roles and the audit log open to the owner and to staff", () => {
+    for (const openPath of ["/crm/roles", "/crm/audit"]) {
+      expect(resolveCrmLockRedirect(brandOwner, openPath, lapsedOrganization())).toBeNull();
+      expect(resolveCrmLockRedirect(brandOwner, openPath, staffOrganization)).toBeNull();
+    }
   });
 
   it("leaves billing, the upgrade page and invite acceptance open to the owner", () => {

@@ -1,10 +1,7 @@
+import { OverviewEmptyLine, OverviewListCard, OverviewListRow } from "@outfiqe/components";
 import { formatDate } from "@outfiqe/utils";
 
-import {
-  OverviewEmptyLine,
-  OverviewListCard,
-  OverviewListRow,
-} from "@/components/OverviewListCard";
+import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
 import { formatRupees } from "@/shared/lib/formatRupees";
 
 import type { CreatorOverview } from "../api/creatorOverviewSchemas";
@@ -35,6 +32,7 @@ const TopLooks = ({ overview }: { overview: CreatorOverview }) => {
       ) : (
         topLooks.map(({ id, imageUrl, caption, likeCount, salesCount, earnings }) => (
           <OverviewListRow
+            {...brandPlatformComponents}
             key={id}
             href={`/creator/${handle}?look=${id}`}
             imageUrl={imageUrl}
@@ -61,6 +59,7 @@ const EarningsBySource = ({ overview }: { overview: CreatorOverview }) => {
       ) : (
         earningsBySource.map(({ source, earnings, salesCount }) => (
           <OverviewListRow
+            {...brandPlatformComponents}
             key={source}
             href="/earnings"
             title={SOURCE_LABEL[source] ?? "Other"}
@@ -82,6 +81,7 @@ const YourMoney = ({ overview }: { overview: CreatorOverview }) => {
       description="Commission starts as pending, then becomes yours to withdraw once the order clears."
     >
       <OverviewListRow
+        {...brandPlatformComponents}
         href="/earnings"
         title="Pending"
         detail={
@@ -92,6 +92,7 @@ const YourMoney = ({ overview }: { overview: CreatorOverview }) => {
         value={formatRupees(kpis.pendingEarnings)}
       />
       <OverviewListRow
+        {...brandPlatformComponents}
         href="/withdraw"
         title="Ready to withdraw"
         detail="Cleared and yours to take out now."

@@ -11,7 +11,8 @@ payable snapshot (`BrandPayout`) that a brand's withdrawable balance is summed f
 
 ## Structure
 
-- `brand-payout.routes.ts` — `GET /me/summary`, `GET /me` (brand member); `GET /commission-rules`,
+- `brand-payout.routes.ts` — `GET /me/summary`, `GET /me` (brand member; each sale carries the
+  product image and `fulfilmentGroupId`, so a sale row can open its order); `GET /commission-rules`,
   `GET /gateway-fee-rates`, `GET /exemptions` are admin reads (`requirePlatformAccess` +
   `requirePlatformNavItem("platform-commission")`); `POST /commission-rules`, `POST
 /gateway-fee-rates`, `POST /exemptions`, `PATCH /exemptions/:id/revoke` additionally need

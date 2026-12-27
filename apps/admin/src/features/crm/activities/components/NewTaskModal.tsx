@@ -22,24 +22,24 @@ import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
 import { CONNECTIONS_QUERY_KEY } from "../../connections/constants/connectionsQueryKeys";
 import { crmActivitiesApi } from "../api/activitiesApi";
-import type { CrmSubjectTypeValue } from "../api/activitiesSchemas";
+import type { CrmSubjectTypeValue, TaskAssignee } from "../api/activitiesSchemas";
 import { TASKS_QUERY_KEY } from "../constants/tasksQueryKeys";
 import { taskFormSchema, type TaskFormValues } from "../schemas/taskForm.schema";
 
 export const NewTaskModal = ({
   open,
   onClose,
-  members,
+  assignees,
   subject,
 }: {
   open: boolean;
   onClose: () => void;
-  members: { id: string; userName: string }[];
+  assignees: TaskAssignee[];
   subject?: { subjectType: CrmSubjectTypeValue; subjectId: string };
 }) => {
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
-    defaultValues: { title: "", assigneeMembershipId: members[0]?.id ?? "", dueAt: "" },
+    defaultValues: { title: "", assigneeMembershipId: assignees[0]?.id ?? "", dueAt: "" },
     mode: FORM_VALIDATION_MODE,
   });
 
@@ -85,9 +85,9 @@ export const NewTaskModal = ({
                 </FormLabel>
                 <FormControl>
                   <Select {...field}>
-                    {members.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.userName}
+                    {assignees.map(({ id, userName }) => (
+                      <option key={id} value={id}>
+                        {userName}
                       </option>
                     ))}
                   </Select>

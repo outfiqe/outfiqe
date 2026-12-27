@@ -9,7 +9,11 @@ export const fillRailClass = "flex h-full min-h-0 flex-col gap-4 overflow-hidden
 export const cardClass = "rounded-[28px] border border-border bg-card p-3 shadow-sm";
 
 export const navBadgeClass =
-  "ml-auto shrink-0 rounded-full bg-secondary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-secondary";
+  "ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide";
+
+export const navBadgeRestingClass = "bg-primary/10 text-primary-strong";
+
+export const navBadgeActiveClass = "bg-primary-foreground/10 text-primary-foreground";
 
 export const navListClass = "flex flex-col gap-1.5";
 
