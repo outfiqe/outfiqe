@@ -1,10 +1,10 @@
-import { Button, FilterChip, Skeleton } from "@outfiqe/design-system";
+import { RecordFilterChips, RecordList, RecordToolbar } from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useState } from "react";
 
 import { BackLink } from "@/components/BackLink";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 
 import type { MetricTag } from "../api/tagReviewsSchemas";
 import {
@@ -16,7 +16,6 @@ import { POLICY_LABEL, REASON_LABEL, SOURCE_LABEL } from "../constants/tagReview
 import { useInfiniteMetricTags } from "../hooks/useInfiniteMetricTags";
 import { toMetricTagsSearch } from "../utils/metricTagsSearch.utils";
 import { pluralize } from "../utils/tagReviewMetrics.utils";
-import { EmptyState } from "./MetricsCardParts";
 import { MetricTagDrawer } from "./MetricTagDrawer";
 import { MetricTagRow } from "./MetricTagRow";
 
@@ -29,23 +28,22 @@ const describeNarrowing = ({ source, reason, policy }: MetricTagsSearch): string
   return null;
 };
 
-const MetricTagRowsSkeleton = () => (
-  <div className="space-y-2" role="status" aria-label="Loading tags">
-    {Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }, (_unused, index) => (
-      <Skeleton key={index} className="h-[90px] w-full rounded-xl" />
-    ))}
-  </div>
-);
+const TAG_NOUN = { singular: "tag", plural: "tags" };
+const VIEW_FILTER_OPTIONS = METRIC_TAG_VIEW_ORDER.map((value) => ({
+  value,
+  label: METRIC_TAG_VIEW_COPY[value].chip,
+}));
 
 export const TagReviewTagsPage = () => {
   const search = toMetricTagsSearch(useSearch({ strict: false }));
   const navigate = useNavigate();
   const [openTag, setOpenTag] = useState<MetricTag | null>(null);
-  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isLoading, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteMetricTags(search);
 
   const metricTags = data?.pages.flatMap(({ items }) => items) ?? [];
   const totalCount = data?.pages[FIRST_PAGE_INDEX]?.totalCount;
+  const shouldShowTotal = totalCount !== undefined && (hasNextPage || metricTags.length === 0);
   const { view } = search;
   const { title, description, emptyMessage } = METRIC_TAG_VIEW_COPY[view];
   const narrowing = describeNarrowing(search);
@@ -61,57 +59,44 @@ export const TagReviewTagsPage = () => {
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {METRIC_TAG_VIEW_ORDER.map((metricView) => (
-          <FilterChip
-            key={metricView}
-            isSelected={metricView === view}
-            onClick={() => showView({ view: metricView })}
-          >
-            {METRIC_TAG_VIEW_COPY[metricView].chip}
-          </FilterChip>
-        ))}
-      </div>
-
-      <div className="flex min-h-8 flex-wrap items-center gap-3">
-        {totalCount !== undefined && (
-          <p className="text-sm font-medium text-foreground" aria-live="polite">
-            {pluralize(totalCount, "tag")}
-          </p>
-        )}
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter tags"
+          options={VIEW_FILTER_OPTIONS}
+          value={view}
+          onChange={(nextView) => showView({ view: nextView })}
+        />
         {narrowing && (
-          <Button variant="outline" onClick={() => showView({ view })}>
+          <Button variant="outline" size="sm" onClick={() => showView({ view })}>
             Only: {narrowing}
             <X className="size-4" aria-hidden />
             <span className="sr-only">Show all</span>
           </Button>
         )}
-      </div>
+      </RecordToolbar>
 
-      {isLoading && <MetricTagRowsSkeleton />}
-      {error && <p className="text-sm text-destructive">Couldn&apos;t load these tags.</p>}
-      {!isLoading && !error && metricTags.length === 0 && <EmptyState>{emptyMessage}</EmptyState>}
-
-      {metricTags.length > 0 && (
-        <ul className="space-y-2">
-          {metricTags.map((metricTag) => (
-            <li key={metricTag.id}>
-              <MetricTagRow tag={metricTag} onOpen={() => setOpenTag(metricTag)} />
-            </li>
-          ))}
-        </ul>
+      {shouldShowTotal && (
+        <p className="text-sm font-medium text-foreground" aria-live="polite">
+          {pluralize(totalCount, "tag")}
+        </p>
       )}
 
-      {hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void fetchNextPage()}
-          isLoading={isFetchingNextPage}
-          className="mx-auto"
-        >
-          Load more
-        </Button>
-      )}
+      <RecordList
+        label="Tags"
+        noun={TAG_NOUN}
+        records={metricTags}
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load these tags." : null}
+        onRetry={() => void refetch()}
+        emptyMessage={emptyMessage}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        hasMedia
+        renderRecord={(metricTag) => (
+          <MetricTagRow tag={metricTag} onOpen={() => setOpenTag(metricTag)} />
+        )}
+      />
 
       {openTag && <MetricTagDrawer tag={openTag} onClose={() => setOpenTag(null)} />}
     </div>

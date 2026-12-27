@@ -1,11 +1,18 @@
-import { Badge, Button } from "@outfiqe/design-system";
+import {
+  BrandProductImage,
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { ReportRowSkeleton } from "@/components/ReportRowSkeleton";
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { ApiClientError } from "@/lib/apiClient";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { tagReportsApi } from "../api/tagReportsApi";
@@ -39,6 +46,10 @@ const SOURCE_LABEL: Record<TagReport["source"], string> = {
   BRAND_COUNTERFEIT_REJECTION: "Brand flagged as counterfeit",
 };
 
+const REPORT_NOUN = { singular: "report", plural: "reports" };
+const ROW_IMAGE_SIZES = "56px";
+const SINGLE_FLAG = 1;
+
 const errorText = (error: unknown, fallback: string): string =>
   error instanceof ApiClientError ? error.message : fallback;
 
@@ -51,7 +62,7 @@ export const TagReportsPage = () => {
     queryFn: tagReportsApi.openCount,
   });
 
-  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isLoading, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteTagReports(tab);
   const reports = data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -71,95 +82,92 @@ export const TagReportsPage = () => {
         {openCount.data ? ` ${openCount.data} open.` : ""}
       </p>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {TABS.map((status) => (
-          <button
-            key={status}
-            onClick={() => setTab(status)}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-              tab === status
-                ? "bg-foreground text-background"
-                : "border border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {TAB_LABEL[status]}
-            {status === "OPEN" && openCount.data ? ` (${openCount.data})` : ""}
-          </button>
-        ))}
-      </div>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by status"
+          options={TABS.map((status) => ({
+            value: status,
+            label: TAB_LABEL[status],
+            count: status === "OPEN" ? openCount.data : undefined,
+          }))}
+          value={tab}
+          onChange={setTab}
+        />
+      </RecordToolbar>
 
-      <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <ReportRowSkeleton key={index} hasLeadingName />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load tag reports.</p>}
-        {!isLoading && !error && reports.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing here right now.</p>
-        )}
+      <RecordList
+        label="Tag reports"
+        noun={REPORT_NOUN}
+        records={reports}
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load tag reports." : null}
+        onRetry={() => void refetch()}
+        emptyMessage={`No ${TAB_LABEL[tab].toLowerCase()} reports.`}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        hasMedia
+        renderRecord={(report) => {
+          const { tag, reason, source, note, status, resolutionNote, reporterName } = report;
+          const { counterfeitFlagCount, handle } = tag.creator;
+          const resolutionShown = status !== "OPEN" && resolutionNote;
 
-        {reports.map((report) => {
-          const { tag } = report;
           return (
-            <div key={report.id} className="flex gap-4 rounded-xl border border-border bg-card p-4">
-              <div
-                className="size-20 shrink-0 rounded-lg bg-muted bg-cover bg-center"
-                style={{ backgroundImage: `url(${tag.lookImageUrl})` }}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-foreground">{tag.product.name}</span>
-                  <Badge showDot={false} tone="neutral">
-                    {tag.product.brandName}
-                  </Badge>
-                  <Badge
-                    showDot={false}
-                    tone={report.reason === "COUNTERFEIT" ? "negative" : "neutral"}
-                  >
-                    {REASON_LABEL[report.reason]}
-                  </Badge>
-                  {tag.creator.counterfeitFlagCount > 0 && (
-                    <Badge showDot={false} tone="negative">
-                      {tag.creator.counterfeitFlagCount} counterfeit flag
-                      {tag.creator.counterfeitFlagCount === 1 ? "" : "s"}
-                    </Badge>
+            <RecordRow
+              media={
+                <BrandProductImage
+                  ImageComponent={brandPlatformComponents.ImageComponent}
+                  src={tag.lookImageUrl}
+                  sizes={ROW_IMAGE_SIZES}
+                  className="aspect-3/4 w-14 rounded-lg"
+                />
+              }
+              title={tag.product.name}
+              details={
+                <>
+                  <span className="block">{tag.product.brandName}</span>
+                  <span className="block">
+                    Tagged by @{handle} · {SOURCE_LABEL[source]}
+                    {reporterName ? ` (${reporterName})` : ""} · tag is{" "}
+                    {tag.reviewStatus.toLowerCase()}
+                  </span>
+                </>
+              }
+              trailing={
+                <>
+                  <StatusBadge
+                    label={REASON_LABEL[reason]}
+                    tone={reason === "COUNTERFEIT" ? "negative" : "neutral"}
+                  />
+                  {counterfeitFlagCount > 0 && (
+                    <StatusBadge
+                      label={`${counterfeitFlagCount} counterfeit flag${counterfeitFlagCount === SINGLE_FLAG ? "" : "s"}`}
+                      tone="negative"
+                    />
                   )}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Tagged by @{tag.creator.handle} · {SOURCE_LABEL[report.source]}
-                  {report.reporterName ? ` (${report.reporterName})` : ""} · tag is{" "}
-                  {tag.reviewStatus.toLowerCase()}
-                </p>
-                {report.note && (
-                  <p className="mt-1.5 text-sm text-foreground">&ldquo;{report.note}&rdquo;</p>
-                )}
-                {report.status !== "OPEN" && report.resolutionNote && (
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    Resolution: {report.resolutionNote}
-                  </p>
-                )}
-
-                {report.status === "OPEN" && (
-                  <Button variant="outline" onClick={() => setResolving(report)} className="mt-2.5">
+                </>
+              }
+              actions={
+                status === "OPEN" && (
+                  <Button size="sm" onClick={() => setResolving(report)}>
                     Resolve
                   </Button>
-                )}
-              </div>
-            </div>
+                )
+              }
+              footer={
+                (note || resolutionShown) && (
+                  <div className="space-y-1.5">
+                    {note && <p className="text-foreground">&ldquo;{note}&rdquo;</p>}
+                    {resolutionShown && (
+                      <p className="text-xs text-muted-foreground">Resolution: {resolutionNote}</p>
+                    )}
+                  </div>
+                )
+              }
+            />
           );
-        })}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+        }}
+      />
 
       {resolving && (
         <ResolveReportModal

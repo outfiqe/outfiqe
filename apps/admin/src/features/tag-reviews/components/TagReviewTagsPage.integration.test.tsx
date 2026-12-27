@@ -118,6 +118,7 @@ describe("TagReviewTagsPage", () => {
 
     expect(await screen.findByText("Pashmina")).toBeInTheDocument();
     expect(screen.getByText("Dhaka Topi")).toBeInTheDocument();
+    expect(screen.getByText("2 tags")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   });
 
