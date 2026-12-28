@@ -17,5 +17,6 @@ export const toHubView = (hub: HubRecord, pickupCoverage: CoverageRuleView[]): H
   readyCutoffMinutes: hub.readyCutoffMinutes,
   partnerCollectionTime: hub.partnerCollectionTime,
   isActive: hub.isActive,
+  shelfSpotCount: hub.shelfSpotCount,
   pickupCoverage,
 });

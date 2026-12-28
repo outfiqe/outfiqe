@@ -343,6 +343,98 @@ describe("POST /api/crm/billing/checkout", () => {
   });
 });
 
+describe("paid CRM access follows payment", () => {
+  const requestPaidPage = (host: string, userId: string) =>
+    request(testApp)
+      .get("/api/crm/tasks")
+      .set("Host", host)
+      .set("Authorization", authHeaderFor(userId));
+
+  const startCheckout = (
+    host: string,
+    userId: string,
+    { seats, provider = "ESEWA" }: { seats: number; provider?: "ESEWA" | "KHALTI" },
+  ) =>
+    request(testApp)
+      .post("/api/crm/billing/checkout")
+      .set("Host", host)
+      .set("Authorization", authHeaderFor(userId))
+      .send({ plan: "starter", seats, provider });
+
+  const createActiveSubscription = (organizationId: string, currentPeriodEnd: Date) =>
+    prisma.subscription.create({
+      data: { organizationId, plan: "starter", status: "ACTIVE", seats: 2, currentPeriodEnd },
+    });
+
+  it("stays locked when checkout is started but never paid", async () => {
+    const { staff, host } = await setUpTenantWithSuperAdmin(null);
+    expect((await requestPaidPage(host, staff.id)).status).toBe(402);
+
+    expect((await startCheckout(host, staff.id, { seats: 3 })).status).toBe(200);
+
+    expect((await requestPaidPage(host, staff.id)).status).toBe(402);
+  });
+
+  it("unlocks once the provider confirms the payment", async () => {
+    const { staff, host } = await setUpTenantWithSuperAdmin(null);
+    const checkout = await startCheckout(host, staff.id, { seats: 3 });
+    esewaVerify.mockResolvedValue({ status: "COMPLETE", rawResponse: {} });
+
+    await request(testApp)
+      .post(`/api/crm/billing/invoices/${checkout.body.data.invoiceId}/verify`)
+      .set("Host", host)
+      .set("Authorization", authHeaderFor(staff.id));
+
+    expect((await requestPaidPage(host, staff.id)).status).toBe(200);
+  });
+
+  it("keeps a running trial open while checkout is unpaid", async () => {
+    const { staff, host } = await setUpTenantWithSuperAdmin();
+    await startCheckout(host, staff.id, { seats: 3 });
+
+    expect((await requestPaidPage(host, staff.id)).status).toBe(200);
+  });
+
+  it("locks as soon as the paid period ends", async () => {
+    const { organization, staff, host } = await setUpTenantWithSuperAdmin(null);
+    await createActiveSubscription(organization.id, addDays(new Date(), -1));
+
+    expect((await requestPaidPage(host, staff.id)).status).toBe(402);
+  });
+
+  it("leaves the paid plan and seats alone until a change is paid for", async () => {
+    const { organization, staff, host } = await setUpTenantWithSuperAdmin(null);
+    await createActiveSubscription(organization.id, addDays(new Date(), 20));
+
+    expect((await startCheckout(host, staff.id, { seats: 9 })).status).toBe(200);
+
+    const subscription = await prisma.subscription.findUniqueOrThrow({
+      where: { organizationId: organization.id },
+    });
+    expect(subscription).toMatchObject({ plan: "starter", seats: 2, status: "ACTIVE" });
+  });
+
+  it("refuses a payment link whose invoice was changed while it was being created", async () => {
+    const { organization, staff, host } = await setUpTenantWithSuperAdmin(null);
+    khaltiInitiate.mockImplementationOnce(async () => {
+      await prisma.subscriptionInvoice.updateMany({
+        where: { subscription: { organizationId: organization.id }, status: "OPEN" },
+        data: { seats: 10, amount: 9000 },
+      });
+      return { mode: "REDIRECT", redirectUrl: "https://pay.example/khalti", providerRef: "pidx-1" };
+    });
+
+    const response = await startCheckout(host, staff.id, { seats: 1, provider: "KHALTI" });
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("CHECKOUT_CHANGED");
+    const invoice = await prisma.subscriptionInvoice.findFirstOrThrow({
+      where: { subscription: { organizationId: organization.id } },
+    });
+    expect(invoice.providerRef).toBeNull();
+  });
+});
+
 describe("POST /api/crm/billing/invoices/:invoiceId/verify", () => {
   const startCheckout = async (host: string, userId: string) => {
     const response = await request(testApp)

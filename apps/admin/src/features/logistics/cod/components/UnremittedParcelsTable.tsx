@@ -12,7 +12,6 @@ const MIN_PARTNER_FEE = 0;
 
 type UnremittedParcelsTableProps = {
   parcels: UnremittedParcel[];
-  isLoading: boolean;
   canTick: boolean;
   feeByShipmentId: PartnerFeeByShipmentId;
   onToggleParcel: (parcel: UnremittedParcel) => void;
@@ -21,7 +20,6 @@ type UnremittedParcelsTableProps = {
 
 export const UnremittedParcelsTable = ({
   parcels,
-  isLoading,
   canTick,
   feeByShipmentId,
   onToggleParcel,
@@ -107,8 +105,6 @@ export const UnremittedParcelsTable = ({
       columns={canTick ? [tickColumn, ...parcelColumns, feeColumn] : parcelColumns}
       rows={parcels}
       rowKey={({ shipmentId }) => shipmentId}
-      isLoading={isLoading}
-      emptyState="Every delivered cash parcel from this partner has been paid in."
     />
   );
 };

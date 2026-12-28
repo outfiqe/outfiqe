@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { toPlanStatusSentence, toSeatUsage } from "./billingStatus.utils";
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
 const SUBSCRIPTION = {
   status: "ACTIVE",
   currentPeriodEnd: "2026-12-01T00:00:00.000Z",
@@ -31,9 +33,17 @@ describe("toPlanStatusSentence", () => {
     );
   });
 
-  it("gives the trial end date", () => {
-    expect(toPlanStatusSentence({ ...SUBSCRIPTION, status: "TRIALING" })).toMatch(
+  it("gives the trial end date while the trial is running", () => {
+    const currentPeriodEnd = new Date(Date.now() + ONE_DAY_MS).toISOString();
+    expect(toPlanStatusSentence({ ...SUBSCRIPTION, status: "TRIALING", currentPeriodEnd })).toMatch(
       /^Your trial runs until/,
+    );
+  });
+
+  it("asks for payment when a plan was chosen but never paid for", () => {
+    const currentPeriodEnd = new Date(Date.now() - ONE_DAY_MS).toISOString();
+    expect(toPlanStatusSentence({ ...SUBSCRIPTION, status: "TRIALING", currentPeriodEnd })).toMatch(
+      /isn't paid for yet/,
     );
   });
 });

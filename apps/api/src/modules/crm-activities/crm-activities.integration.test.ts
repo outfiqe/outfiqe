@@ -344,6 +344,63 @@ describe("CRM contact timeline", () => {
   });
 });
 
+const addMember = async (
+  organizationId: string,
+  memberName: string,
+  {
+    permissionKeys = [],
+    status = "ACTIVE",
+  }: { permissionKeys?: string[]; status?: "ACTIVE" | "DEACTIVATED" } = {},
+) => {
+  const user = await createUser(memberName, UserRole.CUSTOMER);
+  const role = await prisma.role.create({
+    data: {
+      organizationId,
+      name: `Role ${randomUUID().slice(0, 8)}`,
+      permissions: {
+        create: permissionKeys.map((key) => ({ permission: { connect: { key } } })),
+      },
+    },
+  });
+  const membership = await prisma.membership.create({
+    data: { organizationId, userId: user.id, roleId: role.id, status },
+  });
+  return { membership, auth: authHeaderFor(user.id) };
+};
+
+describe("CRM task assignees", () => {
+  const listAssignees = (host: string, auth: string) =>
+    request(testApp).get("/api/crm/tasks/assignees").set("Host", host).set("Authorization", auth);
+
+  it("gives a role that can add tasks the names of active teammates and nothing else", async () => {
+    const { organization, membership, host } = await seedActivitiesTenant();
+    await seedActivitiesTenant();
+    const manager = await addMember(organization.id, "Task Manager", {
+      permissionKeys: ["tasks:write"],
+    });
+    await addMember(organization.id, "Former Member", { status: "DEACTIVATED" });
+
+    const response = await listAssignees(host, manager.auth);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([
+      { id: membership.id, userName: "Activity Staff" },
+      { id: manager.membership.id, userName: "Task Manager" },
+    ]);
+  });
+
+  it("refuses a role that can only read tasks", async () => {
+    const { organization, host } = await seedActivitiesTenant();
+    const viewer = await addMember(organization.id, "Task Viewer", {
+      permissionKeys: ["tasks:read"],
+    });
+
+    const response = await listAssignees(host, viewer.auth);
+
+    expect(response.status).toBe(403);
+  });
+});
+
 describe("CRM tasks", () => {
   it("creates a task, completes it, and stamps completedAt", async () => {
     const tenant = await seedActivitiesTenant();

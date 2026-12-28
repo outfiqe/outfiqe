@@ -17,6 +17,7 @@ export * from "./look";
 export * from "./moderation-record";
 export * from "./notification";
 export * from "./order";
+export * from "./outfit-offer";
 export * from "./product";
 export * from "./publish-status";
 export * from "./tag-review";

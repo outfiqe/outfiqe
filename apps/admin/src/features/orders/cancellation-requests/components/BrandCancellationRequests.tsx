@@ -1,4 +1,5 @@
-import { Button, ConfirmModal, Skeleton } from "@outfiqe/design-system";
+import { RecordList, RecordRow } from "@outfiqe/components";
+import { Button, ConfirmModal } from "@outfiqe/design-system";
 import { formatDateTime } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -13,8 +14,10 @@ import { useDecideCancellationRequest } from "../hooks/useDecideCancellationRequ
 import { useInfiniteCancellationRequests } from "../hooks/useInfiniteCancellationRequests";
 
 const SHORT_ORDER_ID_LENGTH = 8;
-const ROW_SKELETON_COUNT = 2;
-const NO_REQUESTS = 0;
+const CANCELLATION_REQUEST_NOUN = {
+  singular: "cancellation request",
+  plural: "cancellation requests",
+};
 
 const toShortOrderId = (orderId: string) => orderId.slice(0, SHORT_ORDER_ID_LENGTH).toUpperCase();
 
@@ -28,6 +31,7 @@ export const BrandCancellationRequests = () => {
     data: requestPages,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -39,7 +43,10 @@ export const BrandCancellationRequests = () => {
   const [requestBeingRejected, setRequestBeingRejected] = useState<CancellationRequest | null>(
     null,
   );
-  const requests = requestPages?.pages.flatMap((page) => page.items) ?? [];
+  const requests =
+    requestPages?.pages
+      .flatMap((page) => page.items)
+      .map((request) => ({ ...request, id: request.fulfilmentGroupId })) ?? [];
 
   const confirmApproval = () => {
     if (!requestBeingApproved) return;
@@ -70,83 +77,74 @@ export const BrandCancellationRequests = () => {
         Declining lets the brand carry on.
       </p>
 
-      <div className="mt-3 space-y-3">
-        {isLoading &&
-          Array.from({ length: ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-            <Skeleton key={rowIndex} className="h-28 w-full rounded-xl" />
-          ))}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            Couldn&apos;t load cancellation requests.
-          </p>
-        )}
-        {!isLoading && !error && requests.length === NO_REQUESTS && (
-          <p className="text-sm text-muted-foreground">No cancellation requests right now.</p>
-        )}
+      <div className="mt-3">
+        <RecordList
+          label="Cancellation requests"
+          noun={CANCELLATION_REQUEST_NOUN}
+          records={requests}
+          isLoading={isLoading}
+          errorMessage={error ? "Couldn't load cancellation requests." : null}
+          onRetry={() => void refetch()}
+          emptyMessage="No cancellation requests right now."
+          hasMore={hasNextPage}
+          isLoadingMore={isFetchingNextPage}
+          onLoadMore={() => void fetchNextPage()}
+          renderRecord={(request) => {
+            const { orderId, brandName, reason, requestedAt, remainingAmount, items } = request;
 
-        {requests.map((request) => {
-          const { fulfilmentGroupId, orderId, brandName, reason, requestedAt, remainingAmount } =
-            request;
-          return (
-            <article
-              key={fulfilmentGroupId}
-              className="rounded-xl border border-border bg-card p-4"
-            >
-              <h3 className="font-display text-base font-bold text-foreground">
-                Order #{toShortOrderId(orderId)} · {brandName}
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Rs. {remainingAmount.toLocaleString()} left to refund · asked{" "}
-                {formatDateTime(requestedAt)}
-              </p>
-              <ul className="mt-2 space-y-0.5 text-sm text-foreground">
-                {request.items.map((item) => (
-                  <li key={item.orderItemId}>
-                    {item.productName} · {item.sizeLabel} × {item.qty - item.refundedQty}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-sm text-foreground">Reason: {reason}</p>
-              <Link
-                to="/orders/$orderId"
-                params={{ orderId }}
-                className="mt-1 inline-block text-sm font-medium text-foreground underline"
-              >
-                Open order
-              </Link>
-              {canManageOrders && (
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => setRequestBeingApproved(request)}
-                    disabled={decide.isPending}
-                  >
-                    Approve and refund
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setRequestBeingRejected(request)}
-                    disabled={decide.isPending}
-                  >
-                    Decline
-                  </Button>
-                </div>
-              )}
-            </article>
-          );
-        })}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
+            return (
+              <RecordRow
+                title={`Order #${toShortOrderId(orderId)} · ${brandName}`}
+                details={
+                  <>
+                    <span className="block">
+                      Rs. {remainingAmount.toLocaleString()} left to refund · asked{" "}
+                      {formatDateTime(requestedAt)}
+                    </span>
+                    <span className="block text-foreground">Reason: {reason}</span>
+                  </>
+                }
+                actions={
+                  <>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/orders/$orderId" params={{ orderId }}>
+                        Open order
+                      </Link>
+                    </Button>
+                    {canManageOrders && (
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => setRequestBeingApproved(request)}
+                          disabled={decide.isPending}
+                        >
+                          Approve and refund
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setRequestBeingRejected(request)}
+                          disabled={decide.isPending}
+                        >
+                          Decline
+                        </Button>
+                      </>
+                    )}
+                  </>
+                }
+                footer={
+                  <ul className="space-y-0.5 text-foreground">
+                    {items.map((item) => (
+                      <li key={item.orderItemId}>
+                        {item.productName} · {item.sizeLabel} × {item.qty - item.refundedQty}
+                      </li>
+                    ))}
+                  </ul>
+                }
+              />
+            );
+          }}
+        />
       </div>
 
       <ConfirmModal

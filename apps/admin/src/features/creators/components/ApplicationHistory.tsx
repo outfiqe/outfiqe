@@ -2,7 +2,10 @@ import { formatDateTime } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 
 import type { MuseApplicationDetail } from "../api/creatorsSchemas";
-import { MUSE_APPLICATION_STATUS_LABEL, NOTHING } from "../constants/museApplication.constants";
+import {
+  MUSE_APPLICATION_STATUS_DESCRIPTION,
+  NOTHING,
+} from "../constants/museApplication.constants";
 import { toHistoryEventLabel } from "../utils/museApplication.utils";
 import { MuseApplicationSection } from "./MuseApplicationSection";
 
@@ -42,7 +45,7 @@ export const ApplicationHistory = ({ detail }: { detail: MuseApplicationDetail }
                 params={{ applicationId: previousApplication.id }}
                 className="text-primary-strong underline underline-offset-2"
               >
-                {MUSE_APPLICATION_STATUS_LABEL[previousApplication.status]} · submitted{" "}
+                {MUSE_APPLICATION_STATUS_DESCRIPTION[previousApplication.status].label} · submitted{" "}
                 {formatDateTime(previousApplication.submittedAt)}
               </Link>
             </li>

@@ -30,12 +30,14 @@ import { testApp } from "#test/integration/test-app.js";
 
 const HUB_PATH = "/api/logistics/hub";
 const DELIVERY_FEE = 100;
+const ONE_EVENT = 1;
+const NO_EVENTS = 0;
 
 const withKey = () => `hub-${randomUUID()}`;
 
 const checkIn = (
   authHeader: string,
-  body: { hubId: string; code: string; countedUnits: number },
+  body: { hubId: string; code: string; countedUnits: number; bagTagCode?: string },
   idempotencyKey: string = withKey(),
 ) =>
   request(testApp)
@@ -77,10 +79,15 @@ const handOver = (authHeader: string, body: { hubId: string; code: string }) =>
 const checkInEveryBag = async (
   authHeader: string,
   hubId: string,
-  pickups: { bagTagCode: string; qty: number }[],
+  pickups: { pickupCode: string; bagTagCode: string; qty: number }[],
 ) => {
-  for (const { bagTagCode, qty } of pickups) {
-    const response = await checkIn(authHeader, { hubId, code: bagTagCode, countedUnits: qty });
+  for (const { pickupCode, bagTagCode, qty } of pickups) {
+    const response = await checkIn(authHeader, {
+      hubId,
+      code: pickupCode,
+      countedUnits: qty,
+      bagTagCode,
+    });
     expect(response.status).toBe(HTTP_STATUS.OK);
   }
 };
@@ -90,6 +97,35 @@ const passEveryBag = async (authHeader: string, pickups: { groupId: string; item
     const response = await inspect(authHeader, groupId, [{ orderItemId: itemId, failedQty: 0 }]);
     expect(response.status).toBe(HTTP_STATUS.OK);
   }
+};
+
+const lookUp = (authHeader: string, hubId: string, code: string) =>
+  request(testApp)
+    .get(`${HUB_PATH}/bags/lookup`)
+    .query({ hubId, code })
+    .set("Authorization", authHeader);
+
+const requireFirstPickup = <Pickup>([firstPickup]: readonly Pickup[]): Pickup => {
+  if (!firstPickup) throw new Error("Expected a pickup.");
+  return firstPickup;
+};
+
+const findSticker = (code: string) => prisma.bagTag.findUniqueOrThrow({ where: { code } });
+
+const stickOnBag = (code: string, fulfilmentGroupId: string) =>
+  prisma.bagTag.update({ where: { code }, data: { fulfilmentGroupId, attachedAt: new Date() } });
+
+const countPickupEvents = (fulfilmentGroupId: string, code: TrackingEventCode) =>
+  prisma.trackingEvent.count({ where: { fulfilmentGroupId, code } });
+
+const expectBagNotCheckedIn = async (groupId: string) => {
+  const group = await prisma.orderFulfilmentGroup.findUniqueOrThrow({
+    where: { id: groupId },
+    select: { pickupStatus: true, bagTag: true },
+  });
+  expect(group).toEqual({ pickupStatus: PickupStatus.PICKED_UP, bagTag: null });
+  expect(await countPickupEvents(groupId, TrackingEventCode.AT_HUB)).toBe(NO_EVENTS);
+  expect(await countPickupEvents(groupId, TrackingEventCode.BAG_TAGGED)).toBe(NO_EVENTS);
 };
 
 beforeEach(async () => {
@@ -159,15 +195,13 @@ describe("checking bags in", () => {
       paymentStatus: PaymentStatus.DUE,
       lines: [{ unitPrice: 500, qty: 3 }],
     });
-    const [pickup] = pickups;
-    const group = await prisma.orderFulfilmentGroup.findUniqueOrThrow({
-      where: { id: requireFixtureId(pickup?.groupId) },
-    });
+    const pickup = requireFirstPickup(pickups);
     const idempotencyKey = withKey();
     const body = {
       hubId: hub.id,
-      code: requireFixtureId(group.pickupCode ?? undefined),
+      code: pickup.pickupCode,
       countedUnits: 2,
+      bagTagCode: pickup.bagTagCode.toLowerCase(),
     };
 
     const first = await checkIn(staff.authHeader, body, idempotencyKey);
@@ -175,40 +209,196 @@ describe("checking bags in", () => {
 
     expect(first.body.data).toMatchObject({
       pickupStatus: PickupStatus.AT_HUB,
+      bagTagCode: pickup.bagTagCode,
       expectedUnits: 3,
       countedUnits: 2,
       hasCountMismatch: true,
     });
     expect(replay.body.data).toEqual(first.body.data);
-    const mismatchEvents = await prisma.trackingEvent.count({
-      where: { fulfilmentGroupId: group.id, code: TrackingEventCode.COUNT_MISMATCH },
+    expect(await countPickupEvents(pickup.groupId, TrackingEventCode.COUNT_MISMATCH)).toBe(
+      ONE_EVENT,
+    );
+    expect(await countPickupEvents(pickup.groupId, TrackingEventCode.BAG_TAGGED)).toBe(ONE_EVENT);
+    expect(await findSticker(pickup.bagTagCode)).toMatchObject({
+      fulfilmentGroupId: pickup.groupId,
+      attachedByRiderId: null,
     });
-    expect(mismatchEvents).toBe(1);
+  });
+
+  it("refuses a bag with no sticker and saves nothing", async () => {
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [{ unitPrice: 500, qty: 1 }],
+    });
+    const pickup = requireFirstPickup(pickups);
+
+    const response = await checkIn(staff.authHeader, {
+      hubId: hub.id,
+      code: pickup.pickupCode,
+      countedUnits: 1,
+    });
+
+    expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(response.body.code).toBe("BAG_NEEDS_STICKER");
+    await expectBagNotCheckedIn(pickup.groupId);
+  });
+
+  it("leaves the bag waiting when the sticker is unknown, from another hub or already used", async () => {
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [
+        { unitPrice: 500, qty: 1 },
+        { unitPrice: 600, qty: 1 },
+      ],
+    });
+    const [stickeredPickup, waitingPickup] = pickups;
+    if (!stickeredPickup || !waitingPickup) throw new Error("Expected two pickups.");
+    await checkInEveryBag(staff.authHeader, hub.id, [stickeredPickup]);
+    const otherHub = await createHub();
+    const foreignSticker = await createBagTag(otherHub.id, staff.userId);
+    const checkInWithSticker = (bagTagCode: string) =>
+      checkIn(staff.authHeader, {
+        hubId: hub.id,
+        code: waitingPickup.pickupCode,
+        countedUnits: 1,
+        bagTagCode,
+      });
+
+    const unknown = await checkInWithSticker("ZZZZZZZZZZ");
+    const wrongHub = await checkInWithSticker(foreignSticker.code);
+    const used = await checkInWithSticker(stickeredPickup.bagTagCode);
+
+    expect(unknown.body.code).toBe("BAG_TAG_NOT_FOUND");
+    expect(wrongHub.body.code).toBe("BAG_TAG_WRONG_HUB");
+    expect(used.body.code).toBe("BAG_TAG_ALREADY_USED");
+    await expectBagNotCheckedIn(waitingPickup.groupId);
+    expect(await findSticker(foreignSticker.code)).toMatchObject({ fulfilmentGroupId: null });
+  });
+
+  it("keeps a sticker a rider attached earlier, scanned by either code", async () => {
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [{ unitPrice: 500, qty: 1 }],
+    });
+    const pickup = requireFirstPickup(pickups);
+    await stickOnBag(pickup.bagTagCode, pickup.groupId);
+    const spareSticker = await createBagTag(hub.id, staff.userId);
+    const scan = (body: { code: string; bagTagCode?: string }) =>
+      checkIn(staff.authHeader, { hubId: hub.id, countedUnits: 1, ...body });
+
+    const differentSticker = await scan({
+      code: pickup.pickupCode,
+      bagTagCode: spareSticker.code,
+    });
+    const byPickupCode = await scan({ code: pickup.pickupCode });
+    const bySticker = await scan({ code: pickup.bagTagCode });
+    const sameSticker = await scan({ code: pickup.pickupCode, bagTagCode: pickup.bagTagCode });
+    const differentAfterCheckIn = await scan({
+      code: pickup.pickupCode,
+      bagTagCode: spareSticker.code,
+    });
+
+    expect(differentSticker.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(differentSticker.body.code).toBe("BAG_HAS_OTHER_STICKER");
+    for (const accepted of [byPickupCode, bySticker, sameSticker]) {
+      expect(accepted.status).toBe(HTTP_STATUS.OK);
+      expect(accepted.body.data).toMatchObject({
+        pickupStatus: PickupStatus.AT_HUB,
+        bagTagCode: pickup.bagTagCode,
+      });
+    }
+    expect(differentAfterCheckIn.body.code).toBe("BAG_HAS_OTHER_STICKER");
+    expect(await findSticker(spareSticker.code)).toMatchObject({ fulfilmentGroupId: null });
+  });
+
+  it("attaches a sticker to a checked-in bag that has none", async () => {
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [{ unitPrice: 500, qty: 1 }],
+    });
+    const pickup = requireFirstPickup(pickups);
+    await prisma.orderFulfilmentGroup.update({
+      where: { id: pickup.groupId },
+      data: { pickupStatus: PickupStatus.AT_HUB },
+    });
+    const body = { hubId: hub.id, code: pickup.pickupCode, countedUnits: 1 };
+
+    const withoutSticker = await checkIn(staff.authHeader, body);
+    const withSticker = await checkIn(staff.authHeader, {
+      ...body,
+      bagTagCode: pickup.bagTagCode,
+    });
+
+    expect(withoutSticker.body.code).toBe("BAG_NEEDS_STICKER");
+    expect(withSticker.status).toBe(HTTP_STATUS.OK);
+    expect(await findSticker(pickup.bagTagCode)).toMatchObject({
+      fulfilmentGroupId: pickup.groupId,
+    });
+  });
+
+  it("puts one sticker on only one of two bags checked in at once", async () => {
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [
+        { unitPrice: 500, qty: 1 },
+        { unitPrice: 600, qty: 1 },
+      ],
+    });
+    const { bagTagCode } = requireFirstPickup(pickups);
+
+    const responses = await Promise.all(
+      pickups.map(({ pickupCode }) =>
+        checkIn(staff.authHeader, {
+          hubId: hub.id,
+          code: pickupCode,
+          countedUnits: 1,
+          bagTagCode,
+        }),
+      ),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      HTTP_STATUS.OK,
+      HTTP_STATUS.CONFLICT,
+    ]);
+    expect(
+      await prisma.orderFulfilmentGroup.count({
+        where: {
+          id: { in: pickups.map(({ groupId }) => groupId) },
+          pickupStatus: PickupStatus.AT_HUB,
+        },
+      }),
+    ).toBe(ONE_EVENT);
   });
 
   it("refuses a bag for another hub, an unknown code and staff who can only look", async () => {
-    const { staff, pickups } = await createOrderOnItsWayToHub({
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
       paymentMethod: PaymentMethod.COD,
       paymentStatus: PaymentStatus.DUE,
       lines: [{ unitPrice: 500, qty: 1 }],
     });
     const otherHub = await createHub();
-    const bagTagCode = requireFixtureId(pickups[0]?.bagTagCode);
+    const { pickupCode } = requireFirstPickup(pickups);
     const viewer = await createRoleLimitedStaffSession("platform:logistics:read");
 
     const wrongHub = await checkIn(staff.authHeader, {
       hubId: otherHub.id,
-      code: bagTagCode,
+      code: pickupCode,
       countedUnits: 1,
     });
     const unknownCode = await checkIn(staff.authHeader, {
-      hubId: otherHub.id,
+      hubId: hub.id,
       code: "NOPE",
       countedUnits: 1,
     });
     const notAllowed = await checkIn(viewer.authHeader, {
-      hubId: otherHub.id,
-      code: bagTagCode,
+      hubId: hub.id,
+      code: pickupCode,
       countedUnits: 1,
     });
 
@@ -219,21 +409,115 @@ describe("checking bags in", () => {
   });
 
   it("says a sticker isn't on any bag yet instead of calling it unknown", async () => {
-    const { hub, staff } = await createOrderOnItsWayToHub({
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
       paymentMethod: PaymentMethod.COD,
       paymentStatus: PaymentStatus.DUE,
       lines: [{ unitPrice: 500, qty: 1 }],
     });
-    const unusedSticker = await createBagTag(hub.id, staff.userId);
 
     const response = await checkIn(staff.authHeader, {
       hubId: hub.id,
-      code: unusedSticker.code,
+      code: requireFirstPickup(pickups).bagTagCode,
       countedUnits: 1,
     });
 
     expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
     expect(response.body.code).toBe("STICKER_NOT_ON_A_BAG");
+  });
+});
+
+describe("looking a bag up", () => {
+  it("shows the order waiting to be packed for a sticker or pickup code", async () => {
+    const { order, hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [{ unitPrice: 500, qty: 2 }],
+    });
+    const pickup = requireFirstPickup(pickups);
+    await checkInEveryBag(staff.authHeader, hub.id, pickups);
+    const viewer = await createRoleLimitedStaffSession("platform:logistics:read");
+
+    const bySticker = await lookUp(viewer.authHeader, hub.id, pickup.bagTagCode);
+    const byPickupCode = await lookUp(viewer.authHeader, hub.id, pickup.pickupCode);
+
+    expect(bySticker.status).toBe(HTTP_STATUS.OK);
+    expect(bySticker.body.data).toMatchObject({
+      fulfilmentGroupId: pickup.groupId,
+      orderId: order.id,
+      bagTagCode: pickup.bagTagCode,
+      pickupStatus: PickupStatus.AT_HUB,
+      items: [expect.objectContaining({ qty: 2, refundedQty: 0 })],
+      parcel: null,
+      isWaitingToPack: true,
+      orderToPack: {
+        orderId: order.id,
+        pickupsAtHub: [
+          expect.objectContaining({
+            fulfilmentGroupId: pickup.groupId,
+            bagTagCode: pickup.bagTagCode,
+          }),
+        ],
+      },
+    });
+    expect(byPickupCode.body.data).toEqual(bySticker.body.data);
+    expect(bySticker.body.data).not.toHaveProperty("phone");
+    expect(bySticker.body.data).not.toHaveProperty("address");
+  });
+
+  it("still finds a bag after it is packed and after it is delivered", async () => {
+    const { order, hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.KHALTI,
+      paymentStatus: PaymentStatus.PAID,
+      lines: [{ unitPrice: 500, qty: 1 }],
+    });
+    const { bagTagCode } = requireFirstPickup(pickups);
+    await checkInEveryBag(staff.authHeader, hub.id, pickups);
+    await passEveryBag(staff.authHeader, pickups);
+    const { shipmentId, trackingCode } = (await pack(staff.authHeader, order.id)).body.data;
+
+    const packedLookup = await lookUp(staff.authHeader, hub.id, bagTagCode);
+    const deliveredAt = new Date();
+    await prisma.shipment.update({
+      where: { id: shipmentId },
+      data: { status: ShipmentStatus.DELIVERED, deliveredAt },
+    });
+    const deliveredLookup = await lookUp(staff.authHeader, hub.id, bagTagCode);
+
+    expect(packedLookup.body.data).toMatchObject({
+      pickupStatus: PickupStatus.IN_PARCEL,
+      isWaitingToPack: false,
+      orderToPack: null,
+      parcel: { shipmentId, trackingCode, status: ShipmentStatus.PACKED, deliveredAt: null },
+    });
+    expect(deliveredLookup.body.data.parcel).toMatchObject({
+      status: ShipmentStatus.DELIVERED,
+      deliveredAt: deliveredAt.toISOString(),
+    });
+  });
+
+  it("refuses unknown codes, unused stickers, other hubs and people without access", async () => {
+    const { hub, staff, pickups } = await createOrderOnItsWayToHub({
+      paymentMethod: PaymentMethod.COD,
+      paymentStatus: PaymentStatus.DUE,
+      lines: [{ unitPrice: 500, qty: 1 }],
+    });
+    const { pickupCode, bagTagCode } = requireFirstPickup(pickups);
+    const otherHub = await createHub();
+    const outsider = await createRoleLimitedStaffSession("platform:orders:manage");
+
+    const unknown = await lookUp(staff.authHeader, hub.id, "ZZZZZZZZZZ");
+    const unattached = await lookUp(staff.authHeader, hub.id, bagTagCode);
+    const wrongHub = await lookUp(staff.authHeader, otherHub.id, pickupCode);
+    const forbidden = await lookUp(outsider.authHeader, hub.id, pickupCode);
+    const anonymous = await request(testApp)
+      .get(`${HUB_PATH}/bags/lookup`)
+      .query({ hubId: hub.id, code: pickupCode });
+
+    expect(unknown.body.code).toBe("CODE_NOT_RECOGNISED");
+    expect(unattached.body.code).toBe("STICKER_NOT_ON_A_BAG");
+    expect(wrongHub.body.code).toBe("PICKUP_FOR_ANOTHER_HUB");
+    expect(forbidden.status).toBe(HTTP_STATUS.FORBIDDEN);
+    expect(anonymous.status).toBe(HTTP_STATUS.UNAUTHORIZED);
   });
 });
 

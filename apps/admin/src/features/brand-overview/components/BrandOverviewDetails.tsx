@@ -1,10 +1,12 @@
-import { MetricEmptyState, MetricRow, MetricSection } from "@/components/MetricParts";
+import { OverviewEmptyLine, OverviewListCard, OverviewListRow } from "@outfiqe/components";
+
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { formatRupees } from "@/features/crm/utils/format.utils";
 
 import type { BrandOverview } from "../api/brandOverviewSchemas";
-import { RecentOrders } from "./RecentOrders";
 
 const SINGLE_UNIT = 1;
+const EARNINGS_PATH = "/brand/earnings";
 
 const toStockLabel = (stockLeft: number) =>
   `${stockLeft.toLocaleString()} ${stockLeft === SINGLE_UNIT ? "item" : "items"} left`;
@@ -12,69 +14,82 @@ const toStockLabel = (stockLeft: number) =>
 type BrandOverviewDetailsProps = {
   overview: BrandOverview;
   canViewEarnings: boolean;
-  canViewOrders: boolean;
+  canViewProducts: boolean;
 };
 
 export const BrandOverviewDetails = ({
   overview,
   canViewEarnings,
-  canViewOrders,
+  canViewProducts,
 }: BrandOverviewDetailsProps) => {
-  const { topProducts, lowStockProducts, kpis, recentOrders } = overview;
-  const { pendingPayout, availablePayout } = kpis;
+  const { topProducts, lowStockProducts, kpis } = overview;
+  const { periodDays, pendingPayout, availablePayout } = kpis;
   const hasPayoutFigures = canViewEarnings && pendingPayout !== null && availablePayout !== null;
+  const productHref = (productId: string) =>
+    canViewProducts ? `/brand/products/${productId}` : undefined;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <MetricSection
-          title="Best sellers"
-          description={`What sold most in the last ${kpis.periodDays} days.`}
-        >
-          {topProducts.length === 0 ? (
-            <MetricEmptyState>No sales in this period.</MetricEmptyState>
-          ) : (
-            topProducts.map(({ id, name, unitsSold, revenue }) => (
-              <MetricRow
-                key={id}
-                label={name}
-                detail={`${unitsSold.toLocaleString()} sold`}
-                value={formatRupees(revenue)}
-              />
-            ))
-          )}
-        </MetricSection>
+    <div className="grid gap-4 lg:grid-cols-3">
+      <OverviewListCard
+        title="Best sellers"
+        description={`What sold most in the last ${periodDays} days.`}
+      >
+        {topProducts.length === 0 ? (
+          <OverviewEmptyLine>No sales in this period.</OverviewEmptyLine>
+        ) : (
+          topProducts.map(({ id, name, imageUrl, unitsSold, revenue }) => (
+            <OverviewListRow
+              {...brandPlatformComponents}
+              key={id}
+              href={productHref(id)}
+              imageUrl={imageUrl}
+              title={name}
+              detail={`${unitsSold.toLocaleString()} sold`}
+              value={formatRupees(revenue)}
+            />
+          ))
+        )}
+      </OverviewListCard>
 
-        <MetricSection title="Running low" description="Restock these before they sell out.">
-          {lowStockProducts.length === 0 ? (
-            <MetricEmptyState>Nothing is running low.</MetricEmptyState>
-          ) : (
-            lowStockProducts.map(({ id, name, stockLeft }) => (
-              <MetricRow key={id} label={name} value={toStockLabel(stockLeft)} />
-            ))
-          )}
-        </MetricSection>
-      </div>
+      <OverviewListCard title="Running low" description="Restock these before they sell out.">
+        {lowStockProducts.length === 0 ? (
+          <OverviewEmptyLine>Nothing is running low.</OverviewEmptyLine>
+        ) : (
+          lowStockProducts.map(({ id, name, imageUrl, stockLeft }) => (
+            <OverviewListRow
+              {...brandPlatformComponents}
+              key={id}
+              href={productHref(id)}
+              imageUrl={imageUrl}
+              title={name}
+              detail="Update stock in Products"
+              value={toStockLabel(stockLeft)}
+            />
+          ))
+        )}
+      </OverviewListCard>
 
       {hasPayoutFigures && (
-        <MetricSection
+        <OverviewListCard
           title="Your money"
           description="Money from a sale starts as pending, then becomes yours to withdraw once the order clears."
         >
-          <MetricRow
-            label="Pending"
-            detail="From recent sales."
+          <OverviewListRow
+            {...brandPlatformComponents}
+            href={EARNINGS_PATH}
+            title="Pending"
+            detail="From recent sales. You can't withdraw this yet."
             value={formatRupees(pendingPayout)}
           />
-          <MetricRow
-            label="Ready to withdraw"
+          <OverviewListRow
+            {...brandPlatformComponents}
+            href={EARNINGS_PATH}
+            title="Ready to withdraw"
             detail="Cleared and yours to take out."
             value={formatRupees(availablePayout)}
           />
-        </MetricSection>
+        </OverviewListCard>
       )}
-
-      {canViewOrders && <RecentOrders orders={recentOrders} />}
     </div>
   );
 };

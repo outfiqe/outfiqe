@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mswServer } from "@test/integration/msw/server";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -101,6 +101,34 @@ describe("PickupLocationsSection", () => {
     expect(await screen.findByText("Outfiqe pickup")).toBeInTheDocument();
     expect(screen.getByText("No pickup here yet")).toBeInTheDocument();
     expect(screen.getByText("Outfiqe collects your orders from here.")).toBeInTheDocument();
+  });
+
+  it("makes a location the main one and removes it only after confirming", async () => {
+    stubPickupLocations([pickupLocation({ isDefault: false })]);
+    let wasMadeMain = false;
+    let wasRemoved = false;
+    mswServer.use(
+      http.post(`${PICKUP_LOCATIONS_PATH}/location-1/default`, () => {
+        wasMadeMain = true;
+        return okJson(pickupLocation());
+      }),
+      http.delete(`${PICKUP_LOCATIONS_PATH}/location-1`, () => {
+        wasRemoved = true;
+        return okJson(null);
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQueryClient(<PickupLocationsSection />);
+
+    await user.click(await screen.findByRole("button", { name: "Make main" }));
+    await waitFor(() => expect(wasMadeMain).toBe(true));
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(wasRemoved).toBe(false);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+
+    await waitFor(() => expect(wasRemoved).toBe(true));
   });
 
   it("adds a location with the details typed in", async () => {

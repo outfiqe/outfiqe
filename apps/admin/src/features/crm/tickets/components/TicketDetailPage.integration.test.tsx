@@ -7,6 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { expectBlocked } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -187,9 +188,11 @@ describe("TicketDetailPage", () => {
     mockTicketPage(READ_ONLY_ACCESS);
     renderDetailPage(TICKET_PATH);
 
-    expect(await screen.findByRole("button", { name: "In progress" })).toBeDisabled();
+    await screen.findByRole("button", { name: "In progress" });
+    expectBlocked("In progress");
     expect(screen.getByLabelText("Assignee")).toBeDisabled();
-    expect(screen.queryByLabelText("New comment")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("New comment")).toBeDisabled();
+    expectBlocked("Comment");
   });
 
   it("shows a clear message when the ticket doesn't exist", async () => {

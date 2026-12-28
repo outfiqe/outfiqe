@@ -69,9 +69,11 @@ export type OrderToPackView = {
   city: string;
   paymentMethod: PaymentMethod;
   pickupsStillComing: number;
+  shelfSpotNumber: number | null;
   pickupsAtHub: {
     fulfilmentGroupId: string;
     brandName: string;
+    bagTagCode: string | null;
     isInspected: boolean;
     items: {
       orderItemId: string;

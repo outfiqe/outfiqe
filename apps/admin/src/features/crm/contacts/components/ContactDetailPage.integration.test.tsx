@@ -7,6 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { expectBlocked } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -200,13 +201,13 @@ describe("ContactDetailPage", () => {
     expect(deleteCount).toBe(1);
   });
 
-  it("hides Edit and Delete for a viewer who can only read", async () => {
+  it("disables Edit and Delete for a viewer who can only read", async () => {
     mockContactPage(READ_ONLY_ACCESS);
     renderDetailPage(CONTACT_PATH);
 
     expect(await screen.findByRole("heading", { name: "Anisha Gurung" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expectBlocked("Edit");
+    expectBlocked("Delete");
   });
 
   it("shows a clear message when the contact doesn't exist", async () => {

@@ -1,5 +1,5 @@
 import { prisma } from "#db/prisma.js";
-import { MembershipStatus } from "#generated/prisma/enums.js";
+import { MembershipStatus, SubscriptionStatus } from "#generated/prisma/enums.js";
 import { runWithDeadlockRetry } from "#lib/prisma.utils.js";
 
 import {
@@ -14,6 +14,10 @@ import type {
 import { crmInviteRepository } from "../invites/invite.repository.js";
 
 const brandWorkspaceScope = { isPlatformOrg: false, linkedBrandId: { not: null } } as const;
+
+const neverPaidScope = {
+  OR: [{ subscription: { is: null } }, { subscription: { status: SubscriptionStatus.TRIALING } }],
+};
 
 export const crmOrganizationTrialRepository = {
   async findBrandWorkspaceStatus(
@@ -67,7 +71,7 @@ export const crmOrganizationTrialRepository = {
         trialEndsAt: { lte: now },
         trialStaffSeats: { gt: BRAND_WORKSPACE_FREE_STAFF_SEATS },
         trialSeatsTrimmedAt: null,
-        subscription: { is: null },
+        ...neverPaidScope,
       },
       orderBy: [{ trialEndsAt: "asc" }, { id: "asc" }],
       take: batchSize,
@@ -81,11 +85,11 @@ export const crmOrganizationTrialRepository = {
       prisma.$transaction(async (tx) => {
         await crmInviteRepository.acquireOrganizationInviteLock(tx, organizationId);
 
-        const organization = await tx.organization.findUnique({
-          where: { id: organizationId },
-          select: { superAdminMembershipId: true, subscription: { select: { id: true } } },
+        const organization = await tx.organization.findFirst({
+          where: { id: organizationId, ...neverPaidScope },
+          select: { superAdminMembershipId: true },
         });
-        if (!organization || organization.subscription) return null;
+        if (!organization) return null;
 
         const membershipsBeyondFreeSeats = await tx.membership.findMany({
           where: {

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { RecordList, RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
 import {
-  Badge,
   Button,
   Form,
   FormBanner,
@@ -17,12 +17,10 @@ import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { BRAND_SEAT_USAGE_QUERY_KEY } from "@/features/brand-workspace/hooks/useBrandSeatUsage";
 import { getBrandStaffErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 
 import { crmApi } from "../api/crmApi";
 import type { OrganizationInviteStatusValue } from "../api/crmSchemas";
@@ -34,12 +32,13 @@ import {
 
 const INVITE_INVALIDATE_KEYS = [["crm-invites"], BRAND_SEAT_USAGE_QUERY_KEY];
 
-const STATUS_TONE: Record<OrganizationInviteStatusValue, "neutral" | "positive" | "negative"> = {
-  PENDING: "neutral",
-  ACCEPTED: "positive",
-  REVOKED: "negative",
-  EXPIRED: "negative",
+const INVITE_STATUS_DESCRIPTION: Record<OrganizationInviteStatusValue, StatusDescription> = {
+  PENDING: { label: "Pending", tone: "neutral" },
+  ACCEPTED: { label: "Accepted", tone: "positive" },
+  REVOKED: { label: "Revoked", tone: "negative" },
+  EXPIRED: { label: "Expired", tone: "negative" },
 };
+const INVITE_NOUN = { singular: "invite", plural: "invites" };
 
 const MEMBER_INVITE_COPY = {
   heading: "Invite a staff member",
@@ -68,6 +67,7 @@ export const InviteSection = ({
     data: invites,
     isLoading,
     error,
+    refetch,
   } = useQuery({ queryKey: ["crm-invites"], queryFn: crmApi.listInvites });
   const { data: roles } = useQuery({ queryKey: ["crm-roles"], queryFn: crmApi.listRoles });
 
@@ -154,50 +154,35 @@ export const InviteSection = ({
       {invite.isError && <FormBanner className="mt-3">{toErrorMessage(invite.error)}</FormBanner>}
 
       <h3 className="mt-6 font-display text-base font-bold text-foreground">Pending invites</h3>
-      <div className="mt-3 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <CardRowSkeleton
-              key={index}
-              hasSmallTitle
-              textLineCount={1}
-              actions={[{ label: "Revoke", size: "sm" }]}
+      <div className="mt-3">
+        <RecordList
+          label="Pending invites"
+          noun={INVITE_NOUN}
+          records={invites ?? []}
+          isLoading={isLoading}
+          errorMessage={error ? getErrorMessage(error) : null}
+          onRetry={() => void refetch()}
+          emptyMessage="No invites yet."
+          renderRecord={({ id, email, status, roleName }) => (
+            <RecordRow
+              title={email}
+              details={roleName}
+              trailing={<StatusBadge {...INVITE_STATUS_DESCRIPTION[status]} />}
+              actions={
+                status === "PENDING" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={revoke.isPending}
+                    onClick={() => revoke.mutate(id)}
+                  >
+                    Revoke
+                  </Button>
+                )
+              }
             />
-          ))}
-        {error && <p className="text-sm text-destructive">{getErrorMessage(error)}</p>}
-        {!isLoading && !error && invites?.length === 0 && (
-          <p className="text-sm text-muted-foreground">No invites yet.</p>
-        )}
-
-        {invites?.map((pendingInvite) => (
-          <div
-            key={pendingInvite.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
-          >
-            <div className="max-sm:min-w-0">
-              <div className="flex items-center gap-2 max-sm:flex-wrap">
-                <h4 className="break-all font-display text-sm font-bold text-foreground">
-                  {pendingInvite.email}
-                </h4>
-                <Badge tone={STATUS_TONE[pendingInvite.status]} showDot={false}>
-                  {pendingInvite.status}
-                </Badge>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">{pendingInvite.roleName}</p>
-            </div>
-
-            {pendingInvite.status === "PENDING" && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={revoke.isPending}
-                onClick={() => revoke.mutate(pendingInvite.id)}
-              >
-                Revoke
-              </Button>
-            )}
-          </div>
-        ))}
+          )}
+        />
       </div>
     </div>
   );

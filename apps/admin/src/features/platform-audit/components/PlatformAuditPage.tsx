@@ -1,22 +1,20 @@
-import { Button, FormBanner, Input } from "@outfiqe/design-system";
-import { useDebouncedValue } from "@outfiqe/hooks";
+import { RecordList, RecordToolbar } from "@outfiqe/components";
+import { Input } from "@outfiqe/design-system";
 import { formatDateTime } from "@outfiqe/utils";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { AuditFilterPicker } from "@/components/AuditFilterPicker";
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { getErrorMessage } from "@/lib/errorMessages";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 import { rawTextFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { usePlatformAuditFilterOptions, usePlatformAuditLog } from "../api/platformAuditApi";
 import type { PlatformAuditEntry, PlatformAuditFilter } from "../api/platformAuditSchemas";
 import { toPlainAuditLabel } from "../utils/auditLabels.utils";
 
-const SKELETON_ROW_COUNT = 5;
-const NO_ENTRIES = 0;
 const METADATA_INDENT = 2;
 const NO_METADATA_KEYS = 0;
-const ITEM_ID_DEBOUNCE_MS = 300;
+const CHANGE_NOUN = { singular: "change", plural: "changes" };
 
 const toCodeChoice = (code: string) => ({ value: code, label: toPlainAuditLabel(code) });
 
@@ -52,8 +50,11 @@ export const PlatformAuditPage = () => {
   const [action, setAction] = useSearchFilter("action", rawTextFilter);
   const [targetType, setTargetType] = useSearchFilter("itemType", rawTextFilter);
   const [actorUserId, setActorUserId] = useSearchFilter("who", rawTextFilter);
-  const [itemIdText, setItemIdText] = useState("");
-  const itemId = useDebouncedValue(itemIdText, ITEM_ID_DEBOUNCE_MS).trim();
+  const {
+    searchText: itemIdText,
+    setSearchText: setItemIdText,
+    searchTerm: itemId,
+  } = useRecordSearch();
 
   const filter: PlatformAuditFilter = {
     action: action || undefined,
@@ -77,68 +78,67 @@ export const PlatformAuditPage = () => {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <AuditFilterPicker
-          label="What happened"
-          placeholder="Search actions"
-          choices={filterOptions.data?.actions.map(toCodeChoice) ?? []}
-          selectedValue={action}
-          isLoading={areChoicesLoading}
-          onSelect={setAction}
-        />
-        <AuditFilterPicker
-          label="Who did it"
-          placeholder="Search staff"
-          choices={
-            filterOptions.data?.actors.map(({ id, name }) => ({ value: id, label: name })) ?? []
-          }
-          selectedValue={actorUserId}
-          isLoading={areChoicesLoading}
-          onSelect={setActorUserId}
-        />
-        <AuditFilterPicker
-          label="What it affected"
-          placeholder="Search item types"
-          choices={filterOptions.data?.targetTypes.map(toCodeChoice) ?? []}
-          selectedValue={targetType}
-          isLoading={areChoicesLoading}
-          onSelect={setTargetType}
-        />
-        <div className="w-full space-y-1 sm:w-64">
-          <label htmlFor={itemIdFieldId} className="text-xs text-muted-foreground">
-            Item ID (optional)
-          </label>
-          <Input
-            id={itemIdFieldId}
-            value={itemIdText}
-            placeholder="Paste an exact ID"
-            onChange={(event) => setItemIdText(event.target.value)}
+      <RecordToolbar>
+        <div className="flex flex-wrap items-end gap-3">
+          <AuditFilterPicker
+            label="What happened"
+            placeholder="Search actions"
+            choices={filterOptions.data?.actions.map(toCodeChoice) ?? []}
+            selectedValue={action}
+            isLoading={areChoicesLoading}
+            onSelect={setAction}
           />
+          <AuditFilterPicker
+            label="Who did it"
+            placeholder="Search staff"
+            choices={
+              filterOptions.data?.actors.map(({ id, name }) => ({ value: id, label: name })) ?? []
+            }
+            selectedValue={actorUserId}
+            isLoading={areChoicesLoading}
+            onSelect={setActorUserId}
+          />
+          <AuditFilterPicker
+            label="What it affected"
+            placeholder="Search item types"
+            choices={filterOptions.data?.targetTypes.map(toCodeChoice) ?? []}
+            selectedValue={targetType}
+            isLoading={areChoicesLoading}
+            onSelect={setTargetType}
+          />
+          <div className="w-full space-y-1 sm:w-64">
+            <label htmlFor={itemIdFieldId} className="text-xs text-muted-foreground">
+              Item ID (optional)
+            </label>
+            <Input
+              id={itemIdFieldId}
+              value={itemIdText}
+              placeholder="Paste an exact ID"
+              onChange={(event) => setItemIdText(event.target.value)}
+            />
+          </div>
         </div>
-      </div>
+      </RecordToolbar>
 
-      {auditLog.isLoading &&
-        Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
-          <CardRowSkeleton key={index} textLineCount={2} />
-        ))}
-      {auditLog.error && <FormBanner>{getErrorMessage(auditLog.error)}</FormBanner>}
-      {!auditLog.isLoading && !auditLog.error && entries.length === NO_ENTRIES && (
-        <p className="text-sm text-muted-foreground">Nothing matches these filters.</p>
-      )}
-      <ul className="space-y-3">
-        {entries.map((entry) => (
-          <AuditEntryRow key={entry.id} entry={entry} />
-        ))}
-      </ul>
-      {auditLog.hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void auditLog.fetchNextPage()}
-          isLoading={auditLog.isFetchingNextPage}
-        >
-          Load more
-        </Button>
-      )}
+      <RecordList
+        label="Audit log entries"
+        noun={CHANGE_NOUN}
+        records={entries}
+        isLoading={auditLog.isLoading}
+        errorMessage={auditLog.error ? getErrorMessage(auditLog.error) : null}
+        onRetry={() => void auditLog.refetch()}
+        emptyMessage="Nothing matches these filters."
+        hasMore={auditLog.hasNextPage}
+        isLoadingMore={auditLog.isFetchingNextPage}
+        onLoadMore={() => void auditLog.fetchNextPage()}
+        renderRecords={(listedEntries) => (
+          <ul aria-label="Audit log entries" className="space-y-3">
+            {listedEntries.map((entry) => (
+              <AuditEntryRow key={entry.id} entry={entry} />
+            ))}
+          </ul>
+        )}
+      />
     </div>
   );
 };

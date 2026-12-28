@@ -1,5 +1,5 @@
+import { StatusBadge, type StatusDescription } from "@outfiqe/components";
 import {
-  Badge,
   Button,
   Checkbox,
   ConfirmModal,
@@ -18,7 +18,7 @@ import { BillingSkeleton } from "../../components/CrmSkeletons";
 import { CrmTermHint } from "../../components/CrmTermHint";
 import { CRM_TERMS } from "../../constants/crmTerms";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
-import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDate, formatRupees } from "../../utils/format.utils";
 import { toTrialLabel } from "../../utils/trial.utils";
 import { crmBillingApi } from "../api/billingApi";
 import {
@@ -26,21 +26,19 @@ import {
   type SubscriptionInvoice,
   type SubscriptionStatusValue,
 } from "../api/billingSchemas";
+import { BILLING_MANAGE_PERMISSION } from "../constants/billingPermissions";
 import { BILLING_INVOICES_KEY, BILLING_OVERVIEW_KEY } from "../constants/billingQueryKeys";
-import { INVOICE_STATUS_TONE } from "../constants/invoiceStatusTone";
+import { INVOICE_STATUS_DESCRIPTION } from "../constants/invoiceStatus";
 import { toPlanStatusSentence, toSeatUsage } from "../utils/billingStatus.utils";
 import { InvoicePanel } from "./InvoicePanel";
 import { PlanCheckoutModal } from "./PlanCheckoutModal";
 import { PlanComparison } from "./PlanComparison";
 
-const SUBSCRIPTION_STATUS_TONE: Record<
-  SubscriptionStatusValue,
-  "neutral" | "positive" | "negative"
-> = {
-  TRIALING: "neutral",
-  ACTIVE: "positive",
-  PAST_DUE: "negative",
-  CANCELED: "negative",
+const SUBSCRIPTION_STATUS_DESCRIPTION: Record<SubscriptionStatusValue, StatusDescription> = {
+  TRIALING: { label: "On trial", tone: "neutral" },
+  ACTIVE: { label: "Active", tone: "positive" },
+  PAST_DUE: { label: "Payment overdue", tone: "negative" },
+  CANCELED: { label: "Cancelled", tone: "negative" },
 };
 
 const INVOICE_COLUMNS: TableColumn<SubscriptionInvoice>[] = [
@@ -53,9 +51,7 @@ const INVOICE_COLUMNS: TableColumn<SubscriptionInvoice>[] = [
   {
     key: "status",
     header: "Status",
-    render: ({ status }) => (
-      <Badge tone={INVOICE_STATUS_TONE[status]}>{toPlainWords(status)}</Badge>
-    ),
+    render: ({ status }) => <StatusBadge {...INVOICE_STATUS_DESCRIPTION[status]} />,
   },
   { key: "paid", header: "Paid", render: ({ paidAt }) => (paidAt ? formatDate(paidAt) : "—") },
 ];
@@ -63,11 +59,13 @@ const INVOICE_COLUMNS: TableColumn<SubscriptionInvoice>[] = [
 const SubscriptionCard = ({
   overview,
   trialEndsAt,
+  blockedReason,
   onManagePlan,
   onPayInvoice,
 }: {
   overview: BillingOverview;
   trialEndsAt: string | null;
+  blockedReason: string | undefined;
   onManagePlan: (planId?: string) => void;
   onPayInvoice: (invoice: SubscriptionInvoice) => void;
 }) => {
@@ -123,17 +121,20 @@ const SubscriptionCard = ({
                   </Link>
                 </p>
               </div>
-              <Badge tone={SUBSCRIPTION_STATUS_TONE[subscription.status]}>
-                {toPlainWords(subscription.status)}
-              </Badge>
+              <StatusBadge {...SUBSCRIPTION_STATUS_DESCRIPTION[subscription.status]} />
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => onManagePlan()}>
+              <Button size="sm" disabledReason={blockedReason} onClick={() => onManagePlan()}>
                 Change plan or seats
               </Button>
               {subscription.status === "ACTIVE" && !subscription.cancelAtPeriodEnd && (
-                <Button size="sm" variant="outline" onClick={() => setIsConfirmingCancel(true)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabledReason={blockedReason}
+                  onClick={() => setIsConfirmingCancel(true)}
+                >
                   Cancel renewal
                 </Button>
               )}
@@ -148,7 +149,12 @@ const SubscriptionCard = ({
                 : "Your trial has ended. Subscribe to use the sales board, opportunities, tickets and reports."}
               {trialEndsAt && ` ${toTrialLabel(trialEndsAt)}.`}
             </p>
-            <Button size="sm" className="mt-4" onClick={() => onManagePlan()}>
+            <Button
+              size="sm"
+              className="mt-4"
+              disabledReason={blockedReason}
+              onClick={() => onManagePlan()}
+            >
               Subscribe
             </Button>
           </>
@@ -164,13 +170,14 @@ const SubscriptionCard = ({
           You have an unpaid invoice for {formatRupees(outstandingInvoice.amount)} (
           {formatDate(outstandingInvoice.periodStart)} – {formatDate(outstandingInvoice.periodEnd)}
           ).{" "}
-          <button
-            type="button"
-            className="cursor-pointer font-semibold underline"
+          <Button
+            variant="link"
+            className="h-auto p-0 text-foreground underline"
+            disabledReason={blockedReason}
             onClick={() => onPayInvoice(outstandingInvoice)}
           >
             Pay now
-          </button>
+          </Button>
         </FormBanner>
       )}
 
@@ -199,6 +206,7 @@ const SubscriptionCard = ({
       <PlanComparison
         plans={planCatalog}
         currentPlanId={subscription?.plan ?? null}
+        blockedReason={blockedReason}
         onChoosePlan={onManagePlan}
       />
 
@@ -209,6 +217,7 @@ const SubscriptionCard = ({
             planCatalog.find((plan) => plan.id === selectedInvoice.plan)?.name ??
             selectedInvoice.plan
           }
+          blockedReason={blockedReason}
           onClose={() => setSelectedInvoice(null)}
           onPay={(invoice) => {
             setSelectedInvoice(null);
@@ -263,7 +272,7 @@ export const BillingSection = () => {
     error,
   } = useQuery({ queryKey: BILLING_OVERVIEW_KEY, queryFn: crmBillingApi.getOverview });
 
-  const { organization } = useCrmPermissions();
+  const { organization, getBlockedReason } = useCrmPermissions();
   const [checkoutInvoiceId, setCheckoutInvoiceId] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [chosenPlanId, setChosenPlanId] = useState<string | null>(null);
@@ -285,6 +294,7 @@ export const BillingSection = () => {
       <SubscriptionCard
         overview={overview}
         trialEndsAt={organization?.trialEndsAt ?? null}
+        blockedReason={getBlockedReason(BILLING_MANAGE_PERMISSION)}
         onManagePlan={(planId) => {
           setChosenPlanId(planId ?? null);
           setCheckoutInvoiceId(null);

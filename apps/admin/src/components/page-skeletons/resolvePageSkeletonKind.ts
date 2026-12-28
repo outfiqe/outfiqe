@@ -37,6 +37,7 @@ const DETAIL_FORM_PATHS = new Set([
 
 const DETAIL_FORM_PATH_PATTERNS = [
   /^\/brand\/orders\/[^/]+$/,
+  /^\/brand\/products\/[^/]+$/,
   /^\/orders\/(?!refunds$|unavailable-items$)[^/]+$/,
   /^\/compliance\/brands\/[^/]+$/,
   /^\/support\/[^/]+$/,

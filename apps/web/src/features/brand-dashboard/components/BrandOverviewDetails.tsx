@@ -1,8 +1,6 @@
-import {
-  OverviewEmptyLine,
-  OverviewListCard,
-  OverviewListRow,
-} from "@/components/OverviewListCard";
+import { OverviewEmptyLine, OverviewListCard, OverviewListRow } from "@outfiqe/components";
+
+import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
 import { formatRupees } from "@/shared/lib/formatRupees";
 
 import type { BrandOverview } from "../api/brandOverviewSchemas";
@@ -28,8 +26,9 @@ const BestSellers = ({ overview }: { overview: BrandOverview }) => {
       ) : (
         topProducts.map(({ id, name, imageUrl, unitsSold, revenue }) => (
           <OverviewListRow
+            {...brandPlatformComponents}
             key={id}
-            href={`/product/${id}`}
+            href={`/products/${id}`}
             imageUrl={imageUrl}
             title={name}
             detail={toUnitsLabel(unitsSold)}
@@ -51,11 +50,12 @@ const RunningLow = ({ overview }: { overview: BrandOverview }) => {
       ) : (
         lowStockProducts.map(({ id, name, imageUrl, stockLeft }) => (
           <OverviewListRow
+            {...brandPlatformComponents}
             key={id}
-            href="/products"
+            href={`/products/${id}`}
             imageUrl={imageUrl}
             title={name}
-            detail="Update stock in Products"
+            detail="Open to update stock"
             value={toStockLabel(stockLeft)}
           />
         ))
@@ -73,12 +73,14 @@ const YourMoney = ({ overview }: { overview: BrandOverview }) => {
       description="Money from a sale starts as pending, then becomes yours to withdraw once the order clears."
     >
       <OverviewListRow
+        {...brandPlatformComponents}
         href="/wallet"
         title="Pending"
         detail="From recent sales. You can't withdraw this yet."
         value={formatRupees(pendingPayout)}
       />
       <OverviewListRow
+        {...brandPlatformComponents}
         href="/wallet"
         title="Ready to withdraw"
         detail="Cleared and yours to take out now."

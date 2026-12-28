@@ -32,9 +32,9 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.6.0",
-    "lucide-react": "^1.92.0",
+    "lucide-react": "^1.95.0",
     "react-easy-crop": "^6.2.5",
-    "react-hook-form": "^7.93.0",
+    "react-hook-form": "^7.94.0",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.3",
     "vaul": "^1.1.2"

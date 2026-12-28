@@ -171,7 +171,14 @@ describe("taking returned items back to the brand", () => {
       expect.objectContaining({
         id: brandReturn.id,
         status: BrandReturnStatus.DROPPED_OFF,
-        lines: [expect.objectContaining({ resellableQty: RESELLABLE_UNITS, damagedQty: 1 })],
+        fulfilmentGroupId: group.id,
+        lines: [
+          expect.objectContaining({
+            resellableQty: RESELLABLE_UNITS,
+            damagedQty: 1,
+            imageUrl: null,
+          }),
+        ],
       }),
     ]);
     expect(confirmed.status).toBe(HTTP_STATUS.OK);

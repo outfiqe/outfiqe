@@ -11,11 +11,6 @@ import type {
   SubscriptionRecord,
 } from "./crm-billing.types.js";
 
-const ADVANCED_ACCESS_STATUSES = new Set<SubscriptionStatus>([
-  SubscriptionStatus.ACTIVE,
-  SubscriptionStatus.TRIALING,
-]);
-
 export const getPlanDefinition = (planId: string): CrmPlanDefinition | null =>
   planId in CRM_PLAN_CATALOG ? CRM_PLAN_CATALOG[planId as CrmPlanId] : null;
 
@@ -27,22 +22,19 @@ export const clampSeatsToPlan = (planId: CrmPlanId, requestedSeats: number): num
 export const calculateInvoiceAmount = (planId: CrmPlanId, seats: number): number =>
   CRM_PLAN_CATALOG[planId].pricePerSeatPerMonth * seats;
 
-const subscriptionGrantsAdvancedAccess = ({
+export const isWithinPaidPeriod = ({
   status,
   currentPeriodEnd,
 }: Pick<SubscriptionRecord, "status" | "currentPeriodEnd">): boolean =>
-  ADVANCED_ACCESS_STATUSES.has(status) &&
-  (status === SubscriptionStatus.ACTIVE || isFuture(currentPeriodEnd));
+  status === SubscriptionStatus.ACTIVE && isFuture(currentPeriodEnd);
 
 export const isAdvancedCrmEnabled = (
   { isPlatformOrg, trialEndsAt }: AdvancedFeatureGateInput,
   subscription: Pick<SubscriptionRecord, "status" | "currentPeriodEnd"> | null,
 ): boolean => {
   const isTrialRunning = trialEndsAt !== null && isFuture(trialEndsAt);
-  const hasPaidOrTrialAccess = subscription
-    ? subscriptionGrantsAdvancedAccess(subscription)
-    : isTrialRunning;
-  return isPlatformOrg || hasPaidOrTrialAccess;
+  const hasPaidAccess = subscription !== null && isWithinPaidPeriod(subscription);
+  return isPlatformOrg || isTrialRunning || hasPaidAccess;
 };
 
 export const toSubscriptionInvoiceRecord = (invoice: {

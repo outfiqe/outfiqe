@@ -31,6 +31,29 @@ const renderSection = () => {
   return render(<ProductsSection />, { wrapper });
 };
 
+const listedProduct = {
+  id: "product-1",
+  name: "Linen Shirt",
+  price: 2000,
+  effectivePrice: 2000,
+  activeDiscount: null,
+  type: "tops",
+  categories: [],
+  categorySlugs: [],
+  imageUrl: null,
+  imageUrls: [],
+  lowStock: false,
+  status: "APPROVED",
+  createdAt: "2026-10-01T00:00:00.000Z",
+  sizes: [],
+  sizeStandardId: null,
+  isStretchable: null,
+  isThrift: false,
+  thriftConditionRating: null,
+  thriftConditionNotes: null,
+  isSoldOut: false,
+};
+
 const coveredMainPickupLocation = {
   id: "location-1",
   label: "Studio",
@@ -90,6 +113,24 @@ describe("ProductsSection", () => {
     expect(
       await screen.findByText("Nothing listed yet — add your first piece."),
     ).toBeInTheDocument();
+  });
+
+  it("links each card to the owner's product page and offers its actions", async () => {
+    stubList(200, {
+      success: true,
+      message: "ok",
+      data: { products: [listedProduct], nextCursor: null },
+    });
+    renderSection();
+
+    expect(await screen.findByRole("link", { name: /Linen Shirt/ })).toHaveAttribute(
+      "href",
+      "/products/product-1",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Product options for Linen Shirt" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+
+    expect(screen.getByRole("dialog")).toHaveTextContent("This product is live.");
   });
 
   it("shows the empty state when the fetch succeeds with zero products", async () => {

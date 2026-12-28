@@ -25,6 +25,11 @@ export const brandProductsApi = {
     return brandProductPageSchema.parse(res.data);
   },
 
+  async getById(productId: string): Promise<BrandProduct> {
+    const res = await apiClient.get<BrandProduct>(`/products/mine/${productId}`);
+    return brandProductSchema.parse(res.data);
+  },
+
   async create(input: ProductCreateInput): Promise<BrandProduct> {
     const res = await apiClient.post<BrandProduct>("/products", input);
     return brandProductSchema.parse(res.data);

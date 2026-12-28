@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import {
   API_BASE,
   mockBrandWorkspace,
@@ -185,14 +186,15 @@ describe("BrandSizeStandardsPage", () => {
     expect(await screen.findByText("Your role doesn't allow you to do this.")).toBeInTheDocument();
   });
 
-  it("lets a viewer read the standards without any edit buttons", async () => {
+  it("lets a viewer read the standards with the edit buttons disabled", async () => {
     mockBrandWorkspace({ permissionKeys: ["products:view"] });
     serveStandards([buildStandard()]);
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Tops" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "New size standard" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit Tops" })).not.toBeInTheDocument();
+    expectBlocked("New size standard");
+    expectBlocked("Edit Tops");
+    expectBlocked("Archive Tops");
   });
 
   it("says so when the role cannot view products", async () => {

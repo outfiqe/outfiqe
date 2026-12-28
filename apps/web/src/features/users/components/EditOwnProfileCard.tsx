@@ -1,5 +1,6 @@
 "use client";
 
+import { toUploadableImage } from "@outfiqe/components/heic-image";
 import { AvatarUploader, Button, Input, Modal, toast } from "@outfiqe/design-system";
 import { useState } from "react";
 
@@ -9,7 +10,6 @@ import { AppImage } from "@/shared/components/AppImage";
 import { getAvatarColor, initialsFor } from "@/shared/lib/avatarColor";
 import { cn } from "@/shared/lib/cn";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { toUploadableImage } from "@/shared/lib/heicImage";
 
 import { useHandleAvailability } from "../hooks/useHandleAvailability";
 import { useUpdateOwnProfile } from "../hooks/useUpdateOwnProfile";

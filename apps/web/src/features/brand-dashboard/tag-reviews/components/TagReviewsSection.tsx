@@ -1,29 +1,31 @@
 "use client";
 
 import {
-  Button,
-  SegmentedControl,
-  Skeleton,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  toast,
-} from "@outfiqe/design-system";
+  BrandRejectTagModal,
+  type BrandTagAuthorFilter,
+  BrandTagReviewCard,
+  BrandTagReviewFilters,
+  type BrandTagStatusTab,
+  TAG_AUTHOR_FILTER_ALL,
+  TAG_AUTHOR_FILTERS,
+  TAG_REVIEW_EMPTY_COPY,
+  TAG_REVIEW_TABS,
+} from "@outfiqe/components";
+import { Button, Skeleton, toast } from "@outfiqe/design-system";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
 import { cn } from "@/shared/lib/cn";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 import { replaceUrlSearchParams } from "@/shared/lib/replaceUrlSearchParams";
 
-import type { RejectTagInput, TagReviewQueueItem } from "../api/tagReviewSchemas";
 import {
-  TAG_AUTHOR_FILTER_ALL,
-  TAG_AUTHOR_FILTERS,
-  TAG_REVIEW_QUERY_PARAM,
-  TAG_REVIEW_QUEUE_TABS,
-  type TagAuthorFilterValue,
-} from "../constants/tagReview.constants";
+  type RejectTagInput,
+  type TagReviewQueueItem,
+  TagReviewStatus,
+} from "../api/tagReviewSchemas";
+import { TAG_REVIEW_QUERY_PARAM } from "../constants/tagReview.constants";
 import {
   usePrefetchOtherTagReviewQueues,
   usePrefetchTagReviewQueue,
@@ -31,29 +33,6 @@ import {
 import { useReviewTagActions } from "../hooks/useReviewTagActions";
 import { useTagReviewPendingCount } from "../hooks/useTagReviewPendingCount";
 import { useTagReviewQueue } from "../hooks/useTagReviewQueue";
-import { RejectTagModal } from "./RejectTagModal";
-import { TagReviewCard } from "./TagReviewCard";
-
-const EMPTY_COPY: Record<string, string> = {
-  PENDING: "No tags waiting for review. New tags on your products will show up here.",
-  APPROVED: "No approved tags yet.",
-  REJECTED: "You haven't declined any tags.",
-};
-
-const EMPTY_COPY_BY_AUTHOR: Record<string, Record<string, string>> = {
-  MEMBER: {
-    PENDING: "No member tags waiting for review.",
-    APPROVED: "No approved member tags yet.",
-    REJECTED: "You haven't declined any member tags.",
-  },
-  MUSE: {
-    PENDING: "No muse tags waiting for review.",
-    APPROVED: "No approved muse tags yet.",
-    REJECTED: "You haven't declined any muse tags.",
-  },
-};
-
-const DEFAULT_TAB = TAG_REVIEW_QUEUE_TABS[0]!.status;
 
 const TabRefreshHint = ({ isRefreshing }: { isRefreshing: boolean }) => (
   <span
@@ -67,10 +46,9 @@ const TabRefreshHint = ({ isRefreshing }: { isRefreshing: boolean }) => (
 
 export const TagReviewsSection = () => {
   const searchParams = useSearchParams();
-  const initialTab =
-    TAG_REVIEW_QUEUE_TABS.find(
-      ({ status }) => status === searchParams.get(TAG_REVIEW_QUERY_PARAM.STATUS),
-    )?.status ?? DEFAULT_TAB;
+  const initialTab: BrandTagStatusTab =
+    TAG_REVIEW_TABS.find(({ status }) => status === searchParams.get(TAG_REVIEW_QUERY_PARAM.STATUS))
+      ?.status ?? TagReviewStatus.PENDING;
   const [tab, setTab] = useState(initialTab);
   const selectTab = (nextTab: typeof tab) => {
     setTab(nextTab);
@@ -81,8 +59,8 @@ export const TagReviewsSection = () => {
     TAG_AUTHOR_FILTERS.find(
       ({ value }) => value === searchParams.get(TAG_REVIEW_QUERY_PARAM.TAGGED_AS),
     )?.value ?? TAG_AUTHOR_FILTER_ALL;
-  const [authorFilter, setAuthorFilter] = useState<TagAuthorFilterValue>(initialAuthorFilter);
-  const selectAuthorFilter = (nextFilter: TagAuthorFilterValue) => {
+  const [authorFilter, setAuthorFilter] = useState<BrandTagAuthorFilter>(initialAuthorFilter);
+  const selectAuthorFilter = (nextFilter: BrandTagAuthorFilter) => {
     setAuthorFilter(nextFilter);
     replaceUrlSearchParams((params) => {
       if (nextFilter === TAG_AUTHOR_FILTER_ALL) params.delete(TAG_REVIEW_QUERY_PARAM.TAGGED_AS);
@@ -102,11 +80,6 @@ export const TagReviewsSection = () => {
 
   const pendingTotal = pendingCount.data?.pendingCount ?? 0;
   const pendingByAuthor = pendingCount.data?.pendingByTaggedAs;
-  const authorFilterOptions = TAG_AUTHOR_FILTERS.map(({ value, label }) => {
-    const count = value === TAG_AUTHOR_FILTER_ALL ? pendingTotal : (pendingByAuthor?.[value] ?? 0);
-    return { value, label: tab === "PENDING" ? `${label} (${count})` : label };
-  });
-
   const tagReviews = queue.data?.pages.flatMap((page) => page.items) ?? [];
   const busyTagId = approve.isPending
     ? approve.variables?.tagId
@@ -125,6 +98,11 @@ export const TagReviewsSection = () => {
         onError: (error) => toast.error(getErrorMessage(error)),
       },
     );
+  };
+
+  const openRejectModal = (tagReview: TagReviewQueueItem) => {
+    reject.reset();
+    setRejectingItem(tagReview);
   };
 
   const rejectTag = (input: RejectTagInput) => {
@@ -152,29 +130,15 @@ export const TagReviewsSection = () => {
         </p>
       </div>
 
-      <Tabs value={tab} onValueChange={(value) => selectTab(value as typeof tab)} className="mt-5">
-        <TabsList>
-          {TAG_REVIEW_QUEUE_TABS.map(({ status, label }) => (
-            <TabsTrigger
-              key={status}
-              value={status}
-              onPointerEnter={() => prefetchQueue(status)}
-              onFocus={() => prefetchQueue(status)}
-            >
-              {label}
-              {status === "PENDING" && pendingTotal ? ` (${pendingTotal})` : ""}
-              {status === tab && <TabRefreshHint isRefreshing={isRefreshingCachedTab} />}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
-      <SegmentedControl
-        legend="Tagged by"
-        className="mt-4"
-        options={authorFilterOptions}
-        value={authorFilter}
-        onChange={selectAuthorFilter}
+      <BrandTagReviewFilters
+        status={tab}
+        authorFilter={authorFilter}
+        pendingTotal={pendingTotal}
+        pendingByAuthor={pendingByAuthor}
+        onStatusChange={selectTab}
+        onAuthorFilterChange={selectAuthorFilter}
+        onStatusIntent={(status) => prefetchQueue(status, taggedAs)}
+        selectedTabHint={<TabRefreshHint isRefreshing={isRefreshingCachedTab} />}
       />
 
       {queue.isPending && (
@@ -199,8 +163,7 @@ export const TagReviewsSection = () => {
       {!queue.isPending && !queue.isError && tagReviews.length === 0 && (
         <div className="mt-5 rounded-2xl border border-dashed border-border p-10 text-center">
           <p className="text-sm text-muted-foreground">
-            {(taggedAs ? EMPTY_COPY_BY_AUTHOR[taggedAs]?.[tab] : EMPTY_COPY[tab]) ??
-              EMPTY_COPY[tab]}
+            {TAG_REVIEW_EMPTY_COPY[authorFilter][tab]}
           </p>
         </div>
       )}
@@ -208,12 +171,15 @@ export const TagReviewsSection = () => {
       {tagReviews.length > 0 && (
         <div className="mt-5 space-y-3">
           {tagReviews.map((tagReview) => (
-            <TagReviewCard
+            <BrandTagReviewCard
               key={tagReview.id}
-              item={tagReview}
+              {...brandPlatformComponents}
+              tagReview={tagReview}
+              creatorHref={`/creator/${tagReview.creator.handle}`}
+              lookHref={`/creator/${tagReview.creator.handle}?look=${tagReview.lookId}`}
               isBusy={busyTagId === tagReview.id}
               onApprove={(trustCreator) => approveTag(tagReview, trustCreator)}
-              onReject={() => setRejectingItem(tagReview)}
+              onReject={() => openRejectModal(tagReview)}
             />
           ))}
         </div>
@@ -232,10 +198,11 @@ export const TagReviewsSection = () => {
       )}
 
       {rejectingItem && (
-        <RejectTagModal
-          item={rejectingItem}
-          isSubmitting={reject.isPending}
-          submitError={reject.isError ? reject.error : null}
+        <BrandRejectTagModal
+          key={rejectingItem.id}
+          tagReview={rejectingItem}
+          isPending={reject.isPending}
+          errorMessage={reject.isError ? getErrorMessage(reject.error) : null}
           onClose={() => setRejectingItem(null)}
           onSubmit={rejectTag}
         />

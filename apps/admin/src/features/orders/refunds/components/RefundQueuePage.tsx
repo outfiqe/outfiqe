@@ -1,4 +1,4 @@
-import { Button, Skeleton } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
 import { useState } from "react";
 
 import { TextPromptModal } from "@/components/TextPromptModal";
@@ -11,8 +11,7 @@ import { useInfiniteRefundQueue } from "../hooks/useInfiniteRefundQueue";
 import { useMarkRefundPaid } from "../hooks/useMarkRefundPaid";
 import { RefundQueueCard } from "./RefundQueueCard";
 
-const REFUND_ROW_SKELETON_COUNT = 4;
-const NO_REFUNDS = 0;
+const REFUND_NOUN = { singular: "refund", plural: "refunds" };
 
 const validateTransferReference = (trimmedValue: string) =>
   trimmedValue.length < TRANSFER_REFERENCE_MIN_LENGTH
@@ -26,6 +25,7 @@ export const RefundQueuePage = () => {
     data: refundQueue,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -50,35 +50,26 @@ export const RefundQueuePage = () => {
         with the transfer reference.
       </p>
 
-      <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: REFUND_ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-            <Skeleton key={rowIndex} className="h-36 w-full rounded-xl" />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load refunds.</p>}
-        {!isLoading && !error && refunds.length === NO_REFUNDS && (
-          <p className="text-sm text-muted-foreground">No refunds waiting to be paid.</p>
-        )}
-
-        {refunds.map((refund) => (
-          <RefundQueueCard
-            key={refund.id}
-            refund={refund}
-            canManage={canManageOrders}
-            onMarkPaid={setRefundBeingPaid}
-          />
-        ))}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
+      <div className="mt-6">
+        <RecordList
+          label="Refunds to pay"
+          noun={REFUND_NOUN}
+          records={refunds}
+          isLoading={isLoading}
+          errorMessage={error ? "Couldn't load refunds." : null}
+          onRetry={() => void refetch()}
+          emptyMessage="No refunds waiting to be paid."
+          hasMore={hasNextPage}
+          isLoadingMore={isFetchingNextPage}
+          onLoadMore={() => void fetchNextPage()}
+          renderRecord={(refund) => (
+            <RefundQueueCard
+              refund={refund}
+              canManage={canManageOrders}
+              onMarkPaid={setRefundBeingPaid}
+            />
+          )}
+        />
       </div>
 
       <TextPromptModal

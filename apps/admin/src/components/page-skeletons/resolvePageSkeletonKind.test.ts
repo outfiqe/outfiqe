@@ -21,6 +21,7 @@ describe("resolvePageSkeletonKind", () => {
     ["/crm/customers", PAGE_SKELETON_KIND.LIST],
     ["/brand", PAGE_SKELETON_KIND.DASHBOARD],
     ["/brand/products", PAGE_SKELETON_KIND.LIST],
+    ["/brand/products/9c1d", PAGE_SKELETON_KIND.DETAIL_FORM],
     ["/brand/orders", PAGE_SKELETON_KIND.LIST],
     ["/brand/orders/9c1d", PAGE_SKELETON_KIND.DETAIL_FORM],
     ["/brand/returns", PAGE_SKELETON_KIND.LIST],

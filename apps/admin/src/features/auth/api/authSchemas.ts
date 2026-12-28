@@ -17,6 +17,7 @@ export const adminUserSchema = z.object({
   avatarUrl: z.url().nullable(),
   role: userRoleSchema,
   hasPlatformAccess: z.boolean(),
+  hasCrmAccess: z.boolean().optional(),
   isCoFounder: z.boolean(),
   hiddenPlatformNavKeys: z.array(z.string()),
   platformPermissionKeys: z.array(z.string()).default([]),

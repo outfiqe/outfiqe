@@ -1,4 +1,5 @@
-import { Avatar, FormBanner, SearchInput, Table, type TableColumn } from "@outfiqe/design-system";
+import { RecordList, RecordToolbar } from "@outfiqe/components";
+import { Avatar, FormBanner, Table, type TableColumn } from "@outfiqe/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
@@ -14,6 +15,7 @@ import { crmRelationshipsApi } from "../api/relationshipsApi";
 import type { CustomerSummary } from "../api/relationshipsSchemas";
 
 const PAGE_SIZE = 25;
+const CUSTOMER_NOUN = { singular: "customer", plural: "customers" };
 
 const CUSTOMER_COLUMNS: TableColumn<CustomerSummary>[] = [
   {
@@ -49,6 +51,7 @@ export const CustomersPage = () => {
     data: customerPage,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ["crm-customers", search, page],
     queryFn: () => crmRelationshipsApi.listCustomers({ q: search, page, pageSize: PAGE_SIZE }),
@@ -56,56 +59,56 @@ export const CustomersPage = () => {
 
   return (
     <div>
-      <CrmPageHeader
-        {...CRM_PAGE_TEXT.customers}
-        actions={
-          <SearchInput
-            placeholder="Search shoppers"
-            value={searchText}
-            onValueChange={changeSearchText}
-            className="w-64"
-          />
-        }
+      <CrmPageHeader {...CRM_PAGE_TEXT.customers} />
+
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: changeSearchText,
+          label: "Search shoppers",
+          placeholder: "Search shoppers",
+        }}
       />
 
-      <div className="mt-6">
-        {isLoading && <TableSkeleton headers={CUSTOMER_TABLE_HEADERS} />}
-        {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
-
-        {customerPage && customerPage.reason === "ORGANIZATION_NOT_LINKED_TO_BRAND" && (
-          <FormBanner tone="neutral">
-            This organization isn&apos;t linked to a brand yet, so it has no customers.
-          </FormBanner>
-        )}
-
-        {customerPage && customerPage.reason === null && customerPage.items.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            {search
-              ? "No customers match your search. Try a shorter name."
-              : "No customers yet. Shoppers appear here after their first order for your products."}
-          </p>
-        )}
-
-        {customerPage && customerPage.items.length > 0 && (
-          <>
-            <Table
-              caption="Customers"
-              columns={CUSTOMER_COLUMNS}
-              rows={customerPage.items}
-              rowKey={({ userId }) => userId}
-              onRowClick={({ userId }) =>
-                void navigate({ to: "/crm/customers/$userId", params: { userId } })
-              }
-            />
-            <CrmPagination
-              total={customerPage.total}
-              page={page}
-              hasMore={customerPage.hasMore}
-              onPageChange={goToPage}
-            />
-          </>
-        )}
-      </div>
+      {customerPage?.reason === "ORGANIZATION_NOT_LINKED_TO_BRAND" ? (
+        <FormBanner tone="neutral">
+          This organization isn&apos;t linked to a brand yet, so it has no customers.
+        </FormBanner>
+      ) : (
+        <>
+          <RecordList
+            label="Customers"
+            noun={CUSTOMER_NOUN}
+            records={
+              customerPage?.items.map((summary) => ({ ...summary, id: summary.userId })) ?? []
+            }
+            totalCount={customerPage?.total}
+            isLoading={isLoading}
+            loadingPlaceholder={<TableSkeleton headers={CUSTOMER_TABLE_HEADERS} />}
+            errorMessage={error ? getErrorMessage(error) : null}
+            onRetry={() => void refetch()}
+            emptyMessage={
+              search
+                ? "No customers match your search. Try a shorter name."
+                : "No customers yet. Shoppers appear here after their first order for your products."
+            }
+            renderRecords={(customers) => (
+              <Table
+                caption="Customers"
+                columns={CUSTOMER_COLUMNS}
+                rows={customers}
+                rowKey={({ userId }) => userId}
+                onRowClick={({ userId }) =>
+                  void navigate({ to: "/crm/customers/$userId", params: { userId } })
+                }
+              />
+            )}
+          />
+          {customerPage && customerPage.items.length > 0 && (
+            <CrmPagination page={page} hasMore={customerPage.hasMore} onPageChange={goToPage} />
+          )}
+        </>
+      )}
     </div>
   );
 };

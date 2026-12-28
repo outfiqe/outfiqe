@@ -1,3 +1,4 @@
+import { expectBlocked } from "@test/blockedControls";
 import {
   API_BASE,
   mockBrandWorkspace,
@@ -160,7 +161,7 @@ describe("BrandStaffPage", () => {
     renderStaffPage();
     const user = userEvent.setup({ delay: null });
 
-    const staffRow = (await screen.findByText("Bina Staff")).closest("div.rounded-xl");
+    const staffRow = (await screen.findByText("Bina Staff")).closest("li");
     if (!(staffRow instanceof HTMLElement)) throw new Error("Staff row not found");
     await user.selectOptions(within(staffRow).getByRole("combobox"), "role-manager");
     await user.click(await screen.findByRole("button", { name: "Change role" }));
@@ -181,7 +182,7 @@ describe("BrandStaffPage", () => {
     renderStaffPage();
     const user = userEvent.setup({ delay: null });
 
-    const staffRow = (await screen.findByText("Bina Staff")).closest("div.rounded-xl");
+    const staffRow = (await screen.findByText("Bina Staff")).closest("li");
     if (!(staffRow instanceof HTMLElement)) throw new Error("Staff row not found");
     await user.click(within(staffRow).getByRole("button", { name: "Deactivate" }));
 
@@ -197,8 +198,8 @@ describe("BrandStaffPage", () => {
     expect(
       screen.getByText("Only the brand owner can invite staff or change who has access."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
+    screen.getAllByRole("combobox").forEach((roleSelect) => expect(roleSelect).toBeDisabled());
+    expectBlocked("Deactivate");
     expect(screen.queryByRole("heading", { name: "Invite staff" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("brand-seat-usage")).not.toBeInTheDocument();
   });

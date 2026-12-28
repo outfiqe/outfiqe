@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { RecordList } from "@outfiqe/components";
 import {
   Button,
   Form,
@@ -15,13 +16,11 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
-import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { ApiClientError } from "@/lib/apiClient";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
-import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 
 import { organizationsApi } from "../api/organizationsApi";
 import {
@@ -36,6 +35,8 @@ import {
 import { BusinessOwnerField } from "./BusinessOwnerField";
 import { OrganizationCard } from "./OrganizationCard";
 
+const ORGANIZATION_NOUN = { singular: "organization", plural: "organizations" };
+
 const toSuggestionErrorMessage = (error: unknown): string =>
   error instanceof ApiClientError && error.code === BRAND_HAS_NO_OWNER_ERROR_CODE
     ? "This business has no owner account yet, so its organization can't be created. Ask the business to finish setting up their account first."
@@ -44,14 +45,21 @@ const toSuggestionErrorMessage = (error: unknown): string =>
 export const OrganizationsPage = () => {
   const { canUse } = usePlatformPermissions();
   const canCreateOrganizations = canUse(PLATFORM_MANAGE_PERMISSION.ORGANIZATIONS);
-  const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: ORGANIZATIONS_QUERY_KEY,
-      queryFn: ({ pageParam }) => organizationsApi.list(pageParam),
-      initialPageParam: undefined as string | undefined,
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    });
-  const organizations = data?.pages.flatMap((page) => page.organizations);
+  const {
+    data: organizationPages,
+    isLoading,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ORGANIZATIONS_QUERY_KEY,
+    queryFn: ({ pageParam }) => organizationsApi.list(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  });
+  const organizations = organizationPages?.pages.flatMap((page) => page.organizations) ?? [];
 
   const form = useForm<OrganizationFormValues>({
     resolver: zodResolver(organizationFormSchema),
@@ -182,30 +190,20 @@ export const OrganizationsPage = () => {
 
       {create.isError && <FormBanner className="mt-3">{getErrorMessage(create.error)}</FormBanner>}
 
-      <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: DEFAULT_SKELETON_ROW_COUNT }).map((_, index) => (
-            <CardRowSkeleton key={index} hasBadge={false} textLineCount={1} />
-          ))}
-        {error && <p className="text-sm text-destructive">{getErrorMessage(error)}</p>}
-        {!isLoading && !error && organizations?.length === 0 && (
-          <p className="text-sm text-muted-foreground">No organizations yet.</p>
-        )}
-
-        {organizations?.map((organization) => (
-          <OrganizationCard key={organization.id} organization={organization} />
-        ))}
-
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            size="sm"
-            isLoading={isFetchingNextPage}
-            onClick={() => fetchNextPage()}
-          >
-            Load more
-          </Button>
-        )}
+      <div className="mt-6">
+        <RecordList
+          label="Organizations"
+          noun={ORGANIZATION_NOUN}
+          records={organizations}
+          isLoading={isLoading}
+          errorMessage={error ? getErrorMessage(error) : null}
+          onRetry={() => void refetch()}
+          emptyMessage="No organizations yet."
+          hasMore={hasNextPage}
+          isLoadingMore={isFetchingNextPage}
+          onLoadMore={() => void fetchNextPage()}
+          renderRecord={(organization) => <OrganizationCard organization={organization} />}
+        />
       </div>
     </div>
   );

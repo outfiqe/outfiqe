@@ -1,3 +1,5 @@
+import type { StatusDescription } from "@outfiqe/components";
+
 import type {
   MuseApplicationMethodValue,
   MuseApplicationStatusValue,
@@ -19,25 +21,16 @@ export const MUSE_APPLICATION_TABS: readonly { value: MuseApplicationTab; label:
 
 export const MUSE_APPLICATION_TAB_VALUES = MUSE_APPLICATION_TABS.map(({ value }) => value);
 
-export const MUSE_APPLICATION_STATUS_LABEL: Record<MuseApplicationStatusValue, string> = {
-  PENDING_REVIEW: "Pending review",
-  UNDER_REVIEW: "Under review",
-  MORE_INFO_REQUIRED: "More info required",
-  APPROVED: "Approved",
-  REJECTED: "Rejected",
-  WITHDRAWN: "Withdrawn",
-};
-
-export const MUSE_APPLICATION_STATUS_TONE: Record<
+export const MUSE_APPLICATION_STATUS_DESCRIPTION: Record<
   MuseApplicationStatusValue,
-  "neutral" | "positive" | "success" | "negative"
+  StatusDescription
 > = {
-  PENDING_REVIEW: "neutral",
-  UNDER_REVIEW: "positive",
-  MORE_INFO_REQUIRED: "neutral",
-  APPROVED: "success",
-  REJECTED: "negative",
-  WITHDRAWN: "neutral",
+  PENDING_REVIEW: { label: "Pending review", tone: "neutral" },
+  UNDER_REVIEW: { label: "Under review", tone: "positive" },
+  MORE_INFO_REQUIRED: { label: "More info required", tone: "neutral" },
+  APPROVED: { label: "Approved", tone: "success" },
+  REJECTED: { label: "Rejected", tone: "negative" },
+  WITHDRAWN: { label: "Withdrawn", tone: "neutral" },
 };
 
 export const MUSE_APPLICATION_METHOD_LABEL: Record<MuseApplicationMethodValue, string> = {
@@ -110,9 +103,6 @@ export const MUSE_API_ERROR_CODE = {
 
 export const MUSE_CONFLICT_MESSAGE = "Someone else already updated this application.";
 
-export const SEARCH_DEBOUNCE_MS = 300;
 export const SEARCH_MAX_LENGTH = 100;
-export const SKELETON_ROW_COUNT = 6;
 export const NOTHING = 0;
-export const SEARCH_QUERY_KEY = "q";
 export const STATUS_QUERY_KEY = "status";

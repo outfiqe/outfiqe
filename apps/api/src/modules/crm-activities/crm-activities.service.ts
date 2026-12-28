@@ -18,6 +18,7 @@ import type {
   CreateActivityInput,
   CreateTaskInput,
   SubjectRef,
+  TaskAssignee,
   TaskListFilters,
   TaskRecord,
   Timeline,
@@ -202,6 +203,10 @@ export const crmActivitiesService = {
     });
     await publishTaskAssignment(organization.id, task, assignee.userId, actorUserId);
     return task;
+  },
+
+  listTaskAssignees(organizationId: string): Promise<TaskAssignee[]> {
+    return crmActivitiesRepository.listTaskAssignees(organizationId);
   },
 
   listTasks(organizationId: string, filters: TaskListFilters): Promise<TaskRecord[]> {

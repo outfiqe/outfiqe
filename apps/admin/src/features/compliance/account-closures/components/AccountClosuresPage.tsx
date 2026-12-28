@@ -1,4 +1,11 @@
-import { Badge, Button, Select, Skeleton } from "@outfiqe/design-system";
+import {
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Badge, Button } from "@outfiqe/design-system";
 import { useApiMutation, useInfiniteCursorPage } from "@outfiqe/hooks";
 import type {
   AccountClosureSource,
@@ -14,9 +21,7 @@ import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { CompliancePageHeader } from "../../components/CompliancePageHeader";
-import { LoadError } from "../../components/LoadError";
-import { LoadMoreButton } from "../../components/LoadMoreButton";
-import { COMPLIANCE_QUERY_ROOT, LOADING_ROW_COUNT } from "../../constants/compliance.constants";
+import { COMPLIANCE_QUERY_ROOT } from "../../constants/compliance.constants";
 import { accountClosuresApi, CLOSURE_STATUS_VALUES } from "../api/accountClosuresApi";
 import { getFinalPayoutErrorMessage } from "../utils/finalPayoutError.utils";
 import type { Resolution } from "./closureResolution.types";
@@ -32,6 +37,11 @@ const STATUS_LABELS: Record<AccountClosureStatus, string> = {
   CANCELLED: "Cancelled",
   REOPENED: "Reopened",
 };
+
+const STATUS_OPTIONS = CLOSURE_STATUS_VALUES.map((value) => ({
+  value,
+  label: STATUS_LABELS[value],
+}));
 
 const SOURCE_LABELS: Record<AccountClosureSource, string> = {
   SELF_SERVICE: "Asked in account settings",
@@ -52,74 +62,86 @@ const ClosureRow = ({ request, canManage, onResolve, onPayOutBalance }: ClosureR
   const resolutionLabel = status === "REOPENED" ? STATUS_LABELS.COMPLETED : STATUS_LABELS[status];
 
   return (
-    <li className="space-y-1.5 rounded-xl border border-border bg-card p-4 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="font-medium text-foreground">{user.name}</p>
-        <Badge tone="neutral" showDot={false}>
-          {toTitleCase(user.role)}
-        </Badge>
-        <Badge tone="neutral" showDot={false}>
-          Account {toTitleCase(user.accountStatus).toLowerCase()}
-        </Badge>
-      </div>
-      <p className="break-words text-muted-foreground">{user.email}</p>
-      <p className="text-muted-foreground">
-        {SOURCE_LABELS[source]} · {formatDateTime(requestedAt)} · Code {confirmationCode}
-      </p>
-      {reason && <p className="whitespace-pre-wrap text-foreground">Reason: {reason}</p>}
-      {status !== "PENDING" && (
-        <p className="text-muted-foreground">
-          {resolutionLabel} {formatDateTime(resolvedAt)}
-          {resolvedByName ? ` by ${resolvedByName}` : ""}
-          {resolutionNote ? `: ${resolutionNote}` : ""}
-        </p>
-      )}
-      {forfeitedBalanceAmount !== null && (
-        <p className="text-foreground">
-          Balance given up by the account holder: {formatRupees(forfeitedBalanceAmount)}
-        </p>
-      )}
-      {reopenedAt && (
-        <p className="text-muted-foreground">
-          Reopened by the account holder {formatDateTime(reopenedAt)}
-        </p>
-      )}
-      {status === "PENDING" && (
-        <p className="text-foreground">Balance owed: {formatRupees(balanceOwed)}</p>
-      )}
-      {status === "PENDING" && hasOpenFinalPayout && (
-        <p className="text-muted-foreground">Final payout in the finance queue</p>
-      )}
-      {status === "PENDING" && canManage && (
-        <div className="flex flex-wrap gap-2 pt-1">
-          {balanceOwed > 0 && !hasOpenFinalPayout && (
+    <RecordRow
+      title={user.name}
+      details={
+        <>
+          <span className="block">{user.email}</span>
+          <span className="block">
+            {SOURCE_LABELS[source]} · {formatDateTime(requestedAt)} · Code {confirmationCode}
+          </span>
+          {reason && (
+            <span className="block whitespace-pre-wrap text-foreground">Reason: {reason}</span>
+          )}
+          {status !== "PENDING" && (
+            <span className="block">
+              {resolutionLabel} {formatDateTime(resolvedAt)}
+              {resolvedByName ? ` by ${resolvedByName}` : ""}
+              {resolutionNote ? `: ${resolutionNote}` : ""}
+            </span>
+          )}
+          {forfeitedBalanceAmount !== null && (
+            <span className="block text-foreground">
+              Balance given up by the account holder: {formatRupees(forfeitedBalanceAmount)}
+            </span>
+          )}
+          {reopenedAt && (
+            <span className="block">
+              Reopened by the account holder {formatDateTime(reopenedAt)}
+            </span>
+          )}
+          {status === "PENDING" && (
+            <span className="block text-foreground">Balance owed: {formatRupees(balanceOwed)}</span>
+          )}
+          {status === "PENDING" && hasOpenFinalPayout && (
+            <span className="block">Final payout in the finance queue</span>
+          )}
+        </>
+      }
+      trailing={
+        <>
+          <Badge tone="neutral" showDot={false}>
+            {toTitleCase(user.role)}
+          </Badge>
+          <StatusBadge
+            label={`Account ${toTitleCase(user.accountStatus).toLowerCase()}`}
+            tone="neutral"
+          />
+        </>
+      }
+      actions={
+        status === "PENDING" &&
+        canManage && (
+          <>
+            {balanceOwed > 0 && !hasOpenFinalPayout && (
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={`Pay out balance for ${user.name}`}
+                onClick={() => onPayOutBalance(request)}
+              >
+                Pay out balance
+              </Button>
+            )}
+            <Button
+              size="sm"
+              aria-label={`Complete closure for ${user.name}`}
+              onClick={() => onResolve({ kind: "complete", request })}
+            >
+              Complete
+            </Button>
             <Button
               size="sm"
               variant="outline"
-              aria-label={`Pay out balance for ${user.name}`}
-              onClick={() => onPayOutBalance(request)}
+              aria-label={`Cancel request from ${user.name}`}
+              onClick={() => onResolve({ kind: "cancel", request })}
             >
-              Pay out balance
+              Cancel request
             </Button>
-          )}
-          <Button
-            size="sm"
-            aria-label={`Complete closure for ${user.name}`}
-            onClick={() => onResolve({ kind: "complete", request })}
-          >
-            Complete
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label={`Cancel request from ${user.name}`}
-            onClick={() => onResolve({ kind: "cancel", request })}
-          >
-            Cancel request
-          </Button>
-        </div>
-      )}
-    </li>
+          </>
+        )
+      }
+    />
   );
 };
 
@@ -190,48 +212,33 @@ export const AccountClosuresPage = () => {
         People who asked for their account to be closed.
       </CompliancePageHeader>
 
-      <Select
-        aria-label="Filter by status"
-        value={status}
-        onChange={(event) => setStatus(STATUS_FILTER.parse(event.target.value))}
-        className="w-44"
-      >
-        {CLOSURE_STATUS_VALUES.map((value) => (
-          <option key={value} value={value}>
-            {STATUS_LABELS[value]}
-          </option>
-        ))}
-      </Select>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by status"
+          options={STATUS_OPTIONS}
+          value={status}
+          onChange={setStatus}
+        />
+      </RecordToolbar>
 
-      {isLoading && (
-        <div className="space-y-3" role="status" aria-label="Loading">
-          {Array.from({ length: LOADING_ROW_COUNT }, (_unused, rowIndex) => (
-            <Skeleton key={rowIndex} className="h-28 w-full" />
-          ))}
-        </div>
-      )}
-      {isError && (
-        <LoadError message="Couldn't load closure requests." onRetry={() => void refetch()} />
-      )}
-      {!isLoading && !isError && requests.length === 0 && (
-        <p className="text-sm text-muted-foreground">No closure requests here.</p>
-      )}
-
-      <ul className="space-y-3">
-        {requests.map((request) => (
+      <RecordList
+        label="Closure requests"
+        noun={{ singular: "closure request", plural: "closure requests" }}
+        records={requests}
+        renderRecord={(request) => (
           <ClosureRow
-            key={request.id}
             request={request}
             canManage={canManage}
             onResolve={switchResolution}
             onPayOutBalance={switchPayoutRequest}
           />
-        ))}
-      </ul>
-
-      <LoadMoreButton
-        hasNextPage={Boolean(hasNextPage)}
-        isFetchingNextPage={isFetchingNextPage}
+        )}
+        emptyMessage="No closure requests here."
+        isLoading={isLoading}
+        errorMessage={isError ? "Couldn't load closure requests." : null}
+        onRetry={() => void refetch()}
+        hasMore={Boolean(hasNextPage)}
+        isLoadingMore={isFetchingNextPage}
         onLoadMore={() => void fetchNextPage()}
       />
 

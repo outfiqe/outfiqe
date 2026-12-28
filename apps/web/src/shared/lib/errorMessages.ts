@@ -1,5 +1,6 @@
+import { HeicConversionError } from "@outfiqe/components/heic-image";
+
 import { ApiClientError } from "@/shared/lib/apiClient";
-import { HeicConversionError } from "@/shared/lib/heicImage";
 
 const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
 

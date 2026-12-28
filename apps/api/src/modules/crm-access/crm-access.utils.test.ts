@@ -1,7 +1,7 @@
 import { OWNER_HANDOFF_STATUS } from "@outfiqe/utils";
 import { describe, expect, it } from "vitest";
 
-import { MembershipStatus, UserRole } from "#generated/prisma/enums.js";
+import { MembershipStatus, SubscriptionStatus, UserRole } from "#generated/prisma/enums.js";
 
 import type {
   LatestOwnershipTransferState,
@@ -448,12 +448,43 @@ describe("resolveSeatLimit", () => {
   const runningTrial = { trialEndsAt: new Date(Date.now() + AN_HOUR_MS) };
   const endedTrial = { trialEndsAt: new Date(Date.now() - AN_HOUR_MS) };
 
-  it("uses the subscription's seats whenever one exists", () => {
-    expect(resolveSeatLimit(brandWorkspace, { seats: 5 })).toBe(5);
-    expect(resolveSeatLimit(platformStaffOrganization, { seats: 3 })).toBe(3);
+  const paidSubscription = {
+    seats: 5,
+    status: SubscriptionStatus.ACTIVE,
+    currentPeriodEnd: new Date(Date.now() + AN_HOUR_MS),
+  };
+
+  it("uses the seats of a subscription within its paid period", () => {
+    expect(resolveSeatLimit(brandWorkspace, paidSubscription)).toBe(5);
+    expect(resolveSeatLimit(platformStaffOrganization, paidSubscription)).toBe(5);
     expect(
-      resolveSeatLimit({ ...brandWorkspace, ...runningTrial, trialStaffSeats: 9 }, { seats: 5 }),
+      resolveSeatLimit(
+        { ...brandWorkspace, ...runningTrial, trialStaffSeats: 9 },
+        paidSubscription,
+      ),
     ).toBe(5);
+  });
+
+  it("gives a brand workspace no extra seats for a subscription that is unpaid or has ended", () => {
+    const endedAt = new Date(Date.now() - AN_HOUR_MS);
+    const unpaidSubscriptions = [
+      { ...paidSubscription, status: SubscriptionStatus.TRIALING },
+      { ...paidSubscription, status: SubscriptionStatus.PAST_DUE },
+      { ...paidSubscription, status: SubscriptionStatus.CANCELED },
+      { ...paidSubscription, currentPeriodEnd: endedAt },
+    ];
+    for (const unpaidSubscription of unpaidSubscriptions) {
+      expect(resolveSeatLimit(brandWorkspace, unpaidSubscription)).toBe(2);
+    }
+  });
+
+  it("keeps the trial's seats while a started checkout is unpaid", () => {
+    expect(
+      resolveSeatLimit(
+        { ...brandWorkspace, ...runningTrial, trialStaffSeats: 5 },
+        { ...paidSubscription, seats: 50, status: SubscriptionStatus.TRIALING },
+      ),
+    ).toBe(6);
   });
 
   it("gives a brand workspace without a subscription the owner plus the free staff seat", () => {

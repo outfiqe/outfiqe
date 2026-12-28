@@ -1,3 +1,4 @@
+import { RecordRow } from "@outfiqe/components";
 import { formatDate } from "@outfiqe/utils";
 
 import { RIDER_EMPLOYMENT_TYPE_LABELS } from "../constants/riderLabels";
@@ -16,13 +17,11 @@ export const PendingRiderInvites = () => {
       </h2>
       <ul className="space-y-2">
         {invites.map((invite) => (
-          <li
-            key={invite.id}
-            className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
-          >
-            <span className="font-medium text-foreground">{invite.name}</span> · {invite.email} ·{" "}
-            {RIDER_EMPLOYMENT_TYPE_LABELS[invite.employmentType]} · {invite.hubName} · expires{" "}
-            {formatDate(invite.expiresAt)}
+          <li key={invite.id}>
+            <RecordRow
+              title={invite.name}
+              details={`${invite.email} · ${RIDER_EMPLOYMENT_TYPE_LABELS[invite.employmentType]} · ${invite.hubName} · expires ${formatDate(invite.expiresAt)}`}
+            />
           </li>
         ))}
       </ul>

@@ -1,9 +1,9 @@
+import type { StatusDescription } from "@outfiqe/components";
+
 import type { MetricTag } from "../api/tagReviewsSchemas";
 import { REASON_LABEL, SOURCE_LABEL } from "../constants/tagReviewMetrics.constants";
 
-type BadgeTone = "neutral" | "success" | "negative";
-
-const STATUS_DISPLAY: Record<MetricTag["reviewStatus"], { label: string; tone: BadgeTone }> = {
+const STATUS_DISPLAY: Record<MetricTag["reviewStatus"], StatusDescription> = {
   PENDING: { label: "Waiting", tone: "neutral" },
   APPROVED: { label: "Live", tone: "success" },
   REJECTED: { label: "Rejected", tone: "negative" },

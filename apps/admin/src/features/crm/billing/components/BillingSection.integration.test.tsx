@@ -1,9 +1,11 @@
+import { expectBlocked } from "@test/blockedControls";
+import { mockBrandWorkspace } from "@test/brandWorkspaceMock";
 import { mswServer } from "@test/integration/msw/server";
 import { renderWithRouter } from "@test/renderWithRouter";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { BillingSection } from "./BillingSection";
 
@@ -34,7 +36,56 @@ const mockInvoices = (invoices: unknown[]) => {
   );
 };
 
+const mockViewer = (permissionKeys: string[]) => mockBrandWorkspace({ permissionKeys });
+
 describe("BillingSection", () => {
+  beforeEach(() => {
+    mockViewer(["billing:read", "billing:manage"]);
+  });
+
+  it("shows every plan and payment button as disabled to a role that can only view billing", async () => {
+    mockViewer(["billing:read"]);
+    mockOverview({
+      subscription: {
+        id: "sub-1",
+        organizationId: "org-1",
+        plan: "advanced",
+        status: "ACTIVE",
+        seats: 5,
+        currentPeriodEnd: "2026-10-01T00:00:00.000Z",
+        cancelAtPeriodEnd: false,
+      },
+      advancedFeaturesEnabled: true,
+      planCatalog: PLAN_CATALOG,
+      activeSeatCount: 2,
+    });
+    mockInvoices([
+      {
+        id: "inv-1",
+        plan: "starter",
+        seats: 5,
+        amount: 4500,
+        status: "OPEN",
+        periodStart: "2026-09-01T00:00:00.000Z",
+        periodEnd: "2026-10-01T00:00:00.000Z",
+        provider: null,
+        initiatedAt: null,
+        paidAt: null,
+        voidedAt: null,
+        createdAt: "2026-09-01T00:00:00.000Z",
+      },
+    ]);
+    renderWithRouter(<BillingSection />);
+
+    await screen.findByRole("button", { name: "Pay now" });
+    ["Change plan or seats", "Cancel renewal", "Pay now", "Choose Starter"].forEach((name) =>
+      expectBlocked(name),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Change plan or seats" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("shows the free-trial state when there is no subscription", async () => {
     mockOverview({
       subscription: null,

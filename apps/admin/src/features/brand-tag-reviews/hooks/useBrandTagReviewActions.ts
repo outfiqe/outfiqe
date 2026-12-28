@@ -18,7 +18,7 @@ export const useApproveBrandTag = () =>
       brandTagReviewsApi.approve(tagId, trustCreator),
     invalidateKeys: refreshedKeys,
     successMessage: (_unused, { trustCreator }) =>
-      trustCreator ? "Tag approved. This muse's future tags skip the queue." : "Tag approved",
+      trustCreator ? "Tag approved. This person's future tags skip the queue." : "Tag approved",
   });
 
 export const useRejectBrandTag = () =>

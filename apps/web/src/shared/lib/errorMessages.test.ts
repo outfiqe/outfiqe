@@ -1,8 +1,8 @@
+import { HeicConversionError } from "@outfiqe/components/heic-image";
 import { describe, expect, it } from "vitest";
 
 import { ApiClientError } from "@/shared/lib/apiClient";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { HeicConversionError } from "@/shared/lib/heicImage";
 
 describe("getErrorMessage", () => {
   it("surfaces a HEIC conversion failure with its own guidance", () => {

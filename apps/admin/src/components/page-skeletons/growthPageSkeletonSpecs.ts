@@ -103,7 +103,7 @@ export const growthPageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = {
     blocks: [
       {
         kind: "filterTabs",
-        labels: ["DRAFT", "SCHEDULED", "SENDING", "SENT", "CANCELED"],
+        labels: ["Draft", "Scheduled", "Sending", "Sent", "Cancelled"],
         actionLabel: "New announcement",
       },
       {
@@ -116,6 +116,7 @@ export const growthPageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = {
     sourceFiles: [
       `${FEATURES_DIR}/announcements/components/AnnouncementsPage.tsx`,
       `${FEATURES_DIR}/announcements/components/AnnouncementsListSection.tsx`,
+      `${FEATURES_DIR}/announcements/constants/announcementStatus.constants.ts`,
     ],
   },
   "/gamification/badges": {

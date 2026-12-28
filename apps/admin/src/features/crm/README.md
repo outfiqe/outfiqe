@@ -69,9 +69,13 @@ support reports, and review the organization's audit log — against the `/api/c
   **outside** the `_authenticated` layout — a brand-new user has no session yet.
 - `upgrade/` — the paid add-on's storefront for a brand workspace whose CRM is not active
   (`advancedFeaturesEnabled` false on `GET /api/crm/organization`). `components/CrmUpgradePage.tsx`
-  (`/crm/upgrade`, owner only) explains the CRM in four plain-language cards, lists the plan
+  (`/crm/upgrade`, owner only) explains the seven paid features in plain language, lists the plan
   catalog (`billing/components/PlanComparison.tsx`) and opens the existing `PlanCheckoutModal`
-  from one primary button; a link goes on to `/crm/billing`. `components/CrmUpgradePromoCard.tsx`
+  from one primary button; a link goes on to `/crm/billing`. `constants/crmBenefits.ts` is the one
+  list of paid features (path, name, copy): the upgrade page, the redirect and the sidebar locks all
+  read it, so a page is "paid" exactly when it appears there. `?feature=<name>` puts that feature
+  first; unknown values are ignored (`utils/crmFeature.utils.ts`). A brand that had the CRM before
+  gets renewal wording (`utils/upgradePageText.utils.ts`). `components/CrmUpgradePromoCard.tsx`
   is the dismissable card on Brand > Overview (owner of a lapsed brand workspace only);
   `hooks/useCrmPromoDismissal.ts` remembers the dismissal per organization id in `localStorage`
   (`utils/promoDismissal.utils.ts` swallows storage errors, so a blocked store just means the card
@@ -105,7 +109,9 @@ support reports, and review the organization's audit log — against the `/api/c
   `POST /crm/organization/end-impersonation`. Renders nothing when no session is active.
 - **Navigation lives in the app shell, not a per-page strip.** `AdminSidebar`
   (`components/AdminSidebar.tsx`) renders a flat "CRM" section — Overview / Partners / Customers /
-  Pipeline / Tasks / Customer tickets / Reports / Roles / Audit / Billing — filtered by
+  Contacts / Sales board / Tasks / Customer tickets / Reports / Roles / Audit / Billing — for platform
+  staff and workspaces not linked to a brand (brand members get the grouped section, see "Lapsed CRM
+  in a brand workspace"). It is filtered by
   `isCrmSubItemVisible` (`components/AdminSidebar.utils.ts`): the viewer's permission keys (or org
   SUPERADMIN), and, for the brand-scoped items (Partners, Customers, Billing), whether the resolved
   organization has a `linkedBrandId` at all. **The whole CRM section is hidden when the resolved org
@@ -156,15 +162,15 @@ support reports, and review the organization's audit log — against the `/api/c
 - `relationships/api/relationshipsApi.ts` / `relationships/api/relationshipsSchemas.ts` — `crmRelationshipsApi`
   (`listPartners`/`getPartner`/`listCustomers`/`getCustomer`) + Zod mirrors of
   `/api/crm/partners*` and `/api/crm/customers*`.
-- `relationships/components/PartnersPage.tsx` / `relationships/components/CustomersPage.tsx` — searchable, offset-paginated tables with a loading
-  skeleton, an error banner, a distinct "not linked to a brand" empty state, and a plain "no
+- `relationships/components/PartnersPage.tsx` / `relationships/components/CustomersPage.tsx` — searchable, offset-paginated tables drawn inside the shared `RecordList` (`renderRecords`) with a loading
+  skeleton, an error banner with "Try again", a distinct "not linked to a brand" empty state, and a plain "no
   partners/customers yet" empty state. Search is debounced via `useDebouncedValue`
   (`@outfiqe/hooks`).
 - `contacts/api/contactsApi.ts` / `contacts/api/contactsSchemas.ts` — `crmContactsApi`
   (`listContacts`/`getContact`/`createContact`/`updateContact`/`deleteContact`) + Zod mirrors of
   `/api/crm/contacts*`.
 - `contacts/components/ContactsPage.tsx` / `contacts/components/ContactFormModal.tsx` — the manually-managed contact list (search +
-  lifecycle-stage filter + offset pagination) and the create/edit modal (name, email, phone,
+  lifecycle-stage filter chips + offset pagination, in a table inside the shared `RecordList`) and the create/edit modal (name, email, phone,
   company, title, stage, source, comma-separated tags, owner from the members list, notes). The
   modal mounts only while open, so its form always starts from the current contact. Unlike
   Partners/Customers, Contacts is not brand-scoped, so its sidebar item has no `requiresLinkedBrand`.
@@ -202,7 +208,7 @@ support reports, and review the organization's audit log — against the `/api/c
   buttons, assignee `<Select>`) and `TicketCommentsSection.tsx` (internal comment thread).
 - `tickets/components/TicketsPage.tsx` — the Customer tickets page (route `/crm/support`, titled
   "Customer tickets" so it isn't confused with the support requests brands send to Outfiqe): a
-  status-filtered ticket list; clicking a
+  ticket list on the shared record list, with status filter chips, assignee and date filters; clicking a
   row opens that ticket's page. "New ticket" modal collects type / title / description / a customer
   picked via `CustomerSearchField` (the same debounced-search pattern as `PartnerSearchField`, over
   `crmRelationshipsApi.listCustomers`). "New ticket", the status buttons, and the comment form are
@@ -246,16 +252,28 @@ exactly what tenant-org-only staff are meant to reach (see `crm-access`'s README
 
 ## Lapsed CRM in a brand workspace
 
-Brand tools are free; the CRM is a paid add-on. In a brand-linked workspace (platform staff
-excepted) with `advancedFeaturesEnabled` false: the sidebar lists Brand first, and the owner's CRM
-section is a single "CRM" item with a "Pro" badge linking to `/crm/upgrade`, while staff see no CRM
-item (`components/adminNavSections.ts`, `isBrandCrmLocked` in `AdminSidebar.utils.ts`).
-`components/CrmLockGuard.tsx` (in the `_authenticated` layout) sends the owner from any CRM page
-except billing, invite acceptance and the upgrade page to `/crm/upgrade`, and sends staff to their
-first Brand page (`resolveCrmLockRedirect` in `adminLanding.ts`). Once the add-on is active,
-`/crm/upgrade` redirects to `/crm`. No Brand API route is gated on the CRM add-on; only the
-`crm-*` feature routes use `requireAdvancedCrmFeatures`. The header label shows the brand's name
-instead of "Workspace" for brand workspaces.
+Brand tools are free; the CRM is a paid add-on. A brand workspace member (platform staff excepted)
+sees one grouped sidebar section that mixes both (`components/brandWorkspaceNavSection.ts`):
+Overview and Orders, then Catalogue, Fulfilment, Creators, Finance, Team, Customers and Sales. The
+order is the same whether or not the CRM is paid for. With `advancedFeaturesEnabled` false the owner
+sees paid pages locked (a "Pro" badge on a fully locked group, or on the locked item in a mixed
+group) and staff do not see them at all. Roles, Audit and Billing stay free. The CRM's own `/crm`
+page is listed as "CRM overview" at the top of Sales, only while the CRM is active.
+
+A locked link keeps its real address. `components/CrmLockGuard.tsx` (in the `_authenticated` layout)
+sends the owner from any CRM page except billing, roles, audit, invite acceptance and the upgrade
+page to `/crm/upgrade?feature=<name>`, and sends staff to their first Brand page
+(`resolveCrmLockRedirect` in `adminLanding.ts`). Once the add-on is active, `/crm/upgrade` redirects
+to `/crm`. The header's CRM search is left out while locked because it calls a paid endpoint.
+No Brand API route is gated on the CRM add-on; only the `crm-*` feature routes use
+`requireAdvancedCrmFeatures`. The locks here are presentation only: the API is what protects the
+data. The header label shows the brand's name instead of "Workspace" for brand workspaces.
+
+- **The audit log stays free, but one detail in it is paid.** The person panel's 30-day work summary
+  comes from a paid report, so `useTeamMemberRecentWork` asks for it only while the CRM is active.
+- **The guard also checks the page still on screen, not only the address.** The router updates the
+  address before the next page has loaded, so without that check the paid page mounts, and calls its
+  API, while the upgrade page is loading.
 
 ## Funnel
 
@@ -410,7 +428,7 @@ success and surfaces the API's error message via `getErrorMessage`/`toast.error`
 
 **Detail data has its own query key, away from the list.** A key under the list's prefix would be refetched by the delete's list invalidation while the page is still open, and the visitor would see a "not found" flash before moving back to the list. So each save refreshes both keys, and a delete refreshes only the list.
 
-**`hooks/useCrmPermissions.ts` hides actions the viewer can't use.** The API still enforces every permission; this only keeps people from clicking a button that would fail.
+**Actions the viewer can see but not use are shown disabled, never hidden.** `hooks/useCrmPermissions.ts` gives `getBlockedReason(permission)`, passed to the design-system `Button` as `disabledReason`; the wording lives in `constants/blockedReasons.ts`. A page or quick action the viewer can't even read stays hidden. Adding a task needs only `tasks:write`: `activities/hooks/useTaskAssignees.ts` loads teammates' names from `GET /crm/tasks/assignees`, not the full member list. The API still enforces every permission.
 
 ## Connected records
 

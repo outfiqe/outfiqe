@@ -10,6 +10,7 @@ import {
 } from "../logistics.rate-limits.js";
 import { logisticsHubOperationController } from "./hub-operation.controller.js";
 import {
+  bagLookupQuerySchema,
   checkInPickupSchema,
   fulfilmentGroupIdParamSchema,
   handOverParcelSchema,
@@ -30,6 +31,14 @@ logisticsHubOperationRoutes.post(
   requireIdempotencyKey,
   validate({ body: checkInPickupSchema }),
   logisticsHubOperationController.checkIn,
+);
+
+logisticsHubOperationRoutes.get(
+  "/bags/lookup",
+  ...platformGuards.logisticsRead,
+  logisticsHubScanRateLimit,
+  validate({ query: bagLookupQuerySchema }),
+  logisticsHubOperationController.lookUpBag,
 );
 
 logisticsHubOperationRoutes.post(

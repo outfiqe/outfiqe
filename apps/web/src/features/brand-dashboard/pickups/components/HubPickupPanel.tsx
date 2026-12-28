@@ -80,7 +80,8 @@ export const HubPickupPanel = ({
               {pickupCode}
             </p>
             <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-              Show this to the rider. They scan it, then tag the bag. Printing is optional.
+              Put the printed slip on or in the bag, or write this code on it. The rider scans it
+              before taking the bag.
             </p>
             <Link
               href={`/print/pickup-slip/${fulfilmentGroupId}`}

@@ -7,8 +7,9 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { expectBlocked, findUsableButton } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -17,7 +18,7 @@ import { TasksPage } from "./TasksPage";
 
 const API_BASE = "http://localhost:3000/api";
 
-const mockCommon = () => {
+const mockCommon = (viewer: Record<string, unknown> = {}) => {
   mswServer.use(
     http.get(`${API_BASE}/crm/organization`, () =>
       HttpResponse.json({
@@ -33,8 +34,12 @@ const mockCommon = () => {
           viewerPermissionKeys: [],
           pendingOwnershipTransfer: null,
           advancedFeaturesEnabled: true,
+          ...viewer,
         },
       }),
+    ),
+    http.get(`${API_BASE}/crm/tasks/assignees`, () =>
+      HttpResponse.json({ success: true, data: [{ id: "mem-1", userName: "Bipin Karki" }] }),
     ),
     http.get(`${API_BASE}/crm/members`, () =>
       HttpResponse.json({
@@ -117,7 +122,9 @@ describe("TasksPage", () => {
     renderTasksPage();
 
     expect(await screen.findByText("Chase invoice")).toBeInTheDocument();
-    expect(screen.getByText("overdue")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("list", { name: "Tasks" })).getByText("Overdue"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/your team.s to-do list/i)).toBeInTheDocument();
   });
 
@@ -230,6 +237,29 @@ describe("TasksPage", () => {
     expect(await screen.findByText("Task created.")).toBeInTheDocument();
   });
 
+  it("lets a role without the team list add a task and pick a teammate", async () => {
+    mockCommon({ viewerIsSuperAdmin: false, viewerPermissionKeys: ["tasks:read", "tasks:write"] });
+    mswServer.use(
+      http.get(`${API_BASE}/crm/tasks`, () => HttpResponse.json({ success: true, data: [] })),
+    );
+    renderTasksPage();
+
+    await userEvent.click(await findUsableButton("New task"));
+
+    expect(await screen.findByRole("option", { name: "Bipin Karki" })).toBeInTheDocument();
+  });
+
+  it("disables New task for a role that can only read tasks", async () => {
+    mockCommon({ viewerIsSuperAdmin: false, viewerPermissionKeys: ["tasks:read", "members:read"] });
+    mswServer.use(
+      http.get(`${API_BASE}/crm/tasks`, () => HttpResponse.json({ success: true, data: [] })),
+    );
+    renderTasksPage();
+
+    await screen.findByText(/No tasks yet/);
+    expectBlocked("New task");
+  });
+
   it("shows an inline message, not a browser popup, when a task has no title", async () => {
     mockCommon();
     const createRequested = vi.fn();
@@ -244,7 +274,7 @@ describe("TasksPage", () => {
     renderTasksPage();
     const user = userEvent.setup({ delay: null });
 
-    await user.click(await screen.findByRole("button", { name: "New task" }));
+    await user.click(await findUsableButton("New task"));
     await user.click(await screen.findByRole("button", { name: "Create task" }));
 
     expect(await screen.findByText("Enter a title for the task.")).toBeInTheDocument();

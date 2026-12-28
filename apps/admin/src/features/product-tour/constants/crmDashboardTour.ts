@@ -1,6 +1,8 @@
 import type { TourStep } from "@outfiqe/design-system";
 import type { TourKey } from "@outfiqe/types";
 
+import { findBrandWorkspaceGroupNodeId } from "@/components/brandWorkspaceNavSection";
+
 import { sidebarItemSelector } from "../utils/sidebarItemSelector";
 
 export const CRM_DASHBOARD_TOUR_KEY = "crm-dashboard" satisfies TourKey;
@@ -15,6 +17,9 @@ export type CrmTourStep = TourStep & {
   permissionKey: string | null;
   requiresLinkedBrand?: boolean;
 };
+
+const crmSidebarItemSelector = (sidebarItemId: string): string =>
+  sidebarItemSelector(sidebarItemId, findBrandWorkspaceGroupNodeId(sidebarItemId));
 
 const WELCOME_STEP: CrmTourStep = {
   id: "welcome",
@@ -41,7 +46,7 @@ const FINISH_STEP: CrmTourStep = {
 const SIDEBAR_ITEM_STEPS: CrmTourStep[] = [
   {
     id: "partners",
-    anchorSelector: sidebarItemSelector("crm-partners"),
+    anchorSelector: crmSidebarItemSelector("crm-partners"),
     permissionKey: "accounts:read",
     requiresLinkedBrand: true,
     title: "Partners",
@@ -49,7 +54,7 @@ const SIDEBAR_ITEM_STEPS: CrmTourStep[] = [
   },
   {
     id: "customers",
-    anchorSelector: sidebarItemSelector("crm-customers"),
+    anchorSelector: crmSidebarItemSelector("crm-customers"),
     permissionKey: "customers:read",
     requiresLinkedBrand: true,
     title: "Customers",
@@ -57,56 +62,56 @@ const SIDEBAR_ITEM_STEPS: CrmTourStep[] = [
   },
   {
     id: "contacts",
-    anchorSelector: sidebarItemSelector("crm-contacts"),
+    anchorSelector: crmSidebarItemSelector("crm-contacts"),
     permissionKey: "contacts:read",
     title: "Contacts",
     body: "A manually-kept address book for people who aren't a muse or a shopper on Outfiqe yet — a lead, a vendor, anyone worth tracking outside the platform's own accounts.",
   },
   {
     id: "pipeline",
-    anchorSelector: sidebarItemSelector("crm-pipeline"),
+    anchorSelector: crmSidebarItemSelector("crm-pipeline"),
     permissionKey: "pipeline:read",
     title: "Sales board",
     body: "A board of sales opportunities moving through the stages you define. Drag a card to a new stage to update it, or open it to see the full detail.",
   },
   {
     id: "tasks",
-    anchorSelector: sidebarItemSelector("crm-tasks"),
+    anchorSelector: crmSidebarItemSelector("crm-tasks"),
     permissionKey: "tasks:read",
     title: "Tasks",
     body: "Your team's due-dated to-do list, with overdue items flagged and a checkbox to mark one done.",
   },
   {
     id: "support",
-    anchorSelector: sidebarItemSelector("crm-support"),
+    anchorSelector: crmSidebarItemSelector("crm-support"),
     permissionKey: "tickets:read",
     title: "Support",
     body: "Customer support tickets. Open one to read the full thread, change its status as you work it, and reassign it if it needs a different owner.",
   },
   {
     id: "reports",
-    anchorSelector: sidebarItemSelector("crm-reports"),
+    anchorSelector: crmSidebarItemSelector("crm-reports"),
     permissionKey: "reports:read",
     title: "Reports",
     body: "How your sales and support are doing: open and won opportunity value, ticket volume, and how quickly tickets get resolved.",
   },
   {
     id: "roles",
-    anchorSelector: sidebarItemSelector("crm-roles"),
+    anchorSelector: crmSidebarItemSelector("crm-roles"),
     permissionKey: "roles:read",
     title: "Roles",
     body: "Who is on your CRM team and what each person can do. Built-in roles are fixed; you can also build a custom role from the full permission list.",
   },
   {
     id: "audit",
-    anchorSelector: sidebarItemSelector("crm-audit"),
+    anchorSelector: crmSidebarItemSelector("crm-audit"),
     permissionKey: "audit:read",
     title: "Audit",
     body: "A running, timestamped log of every sensitive change made in this CRM — who did it, and what changed.",
   },
   {
     id: "billing",
-    anchorSelector: sidebarItemSelector("crm-billing"),
+    anchorSelector: crmSidebarItemSelector("crm-billing"),
     permissionKey: "billing:read",
     requiresLinkedBrand: true,
     title: "Billing",

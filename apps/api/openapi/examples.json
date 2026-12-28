@@ -8612,6 +8612,7 @@
                 {
                   "fulfilmentGroupId": "00000000-0000-4000-8000-000000000003",
                   "brandName": "Checkout Brand bf0700",
+                  "bagTagCode": "91HKPNZE6G",
                   "isInspected": true,
                   "items": [
                     {
@@ -24772,6 +24773,58 @@
       }
     }
   ],
+  "GET /api/logistics/hub/bags/lookup": [
+    {
+      "status": 200,
+      "query": {
+        "hubId": "00000000-0000-4000-8000-000000000001",
+        "code": "91HKPNZE6G"
+      },
+      "requestBody": null,
+      "responseBody": {
+        "success": true,
+        "message": "Bag.",
+        "data": {
+          "fulfilmentGroupId": "00000000-0000-4000-8000-000000000002",
+          "orderId": "00000000-0000-4000-8000-000000000003",
+          "placedAt": "2026-01-15T09:30:00.000Z",
+          "brandName": "Checkout Brand 7b6598",
+          "bagTagCode": "91HKPNZE6G",
+          "pickupStatus": "IN_PARCEL",
+          "items": [
+            {
+              "productName": "Checkout Jacket",
+              "sizeLabel": "M",
+              "qty": 1,
+              "refundedQty": 0
+            }
+          ],
+          "parcel": {
+            "shipmentId": "00000000-0000-4000-8000-000000000004",
+            "trackingCode": "OFQ7K2M9QAB",
+            "displayTrackingCode": "OFQ-7K2M-9QAB",
+            "status": "DELIVERED",
+            "deliveredAt": "2026-01-15T09:30:00.000Z"
+          },
+          "isWaitingToPack": false,
+          "orderToPack": null
+        }
+      }
+    },
+    {
+      "status": 404,
+      "query": {
+        "hubId": "00000000-0000-4000-8000-000000000001",
+        "code": "ZZZZZZZZZZ"
+      },
+      "requestBody": null,
+      "responseBody": {
+        "success": false,
+        "message": "That isn't a bag sticker or pickup code we know. Check the code and try again.",
+        "code": "CODE_NOT_RECOGNISED"
+      }
+    }
+  ],
   "POST /api/logistics/hub/check-ins": [
     {
       "status": 200,
@@ -24779,7 +24832,8 @@
       "requestBody": {
         "hubId": "00000000-0000-4000-8000-000000000001",
         "code": "1FFY5VXN3F",
-        "countedUnits": 1
+        "countedUnits": 1,
+        "bagTagCode": "91HKPNZE6G"
       },
       "responseBody": {
         "success": true,
@@ -24788,6 +24842,7 @@
           "fulfilmentGroupId": "00000000-0000-4000-8000-000000000002",
           "orderId": "00000000-0000-4000-8000-000000000003",
           "brandName": "Checkout Brand 7b6598",
+          "bagTagCode": "91HKPNZE6G",
           "pickupStatus": "AT_HUB",
           "expectedUnits": 1,
           "countedUnits": 1,
@@ -24819,7 +24874,7 @@
       },
       "responseBody": {
         "success": false,
-        "message": "This sticker isn't on any bag yet. Check you're scanning the sticker on the bag, or use its pickup code.",
+        "message": "This sticker isn't on any bag yet. Scan the pickup code on the bag first, then this sticker.",
         "code": "STICKER_NOT_ON_A_BAG"
       }
     },
@@ -25367,7 +25422,6 @@
       "query": {},
       "requestBody": {
         "pickupCode": "290P9WS3",
-        "bagTagCode": "91HKPNZE6G",
         "scannedAt": "2026-01-15T09:30:00.000Z"
       },
       "responseBody": {
@@ -25408,7 +25462,7 @@
               "orderId": "00000000-0000-4000-8000-000000000007",
               "itemCount": 0,
               "isCollected": true,
-              "bagTagCode": "91HKPNZE6G"
+              "bagTagCode": null
             }
           ]
         }
@@ -25419,7 +25473,6 @@
       "query": {},
       "requestBody": {
         "pickupCode": "XEQ1KCB7",
-        "bagTagCode": "ABCDEFGHJK",
         "scannedAt": "2026-01-15T09:30:00.000Z"
       },
       "responseBody": {
@@ -25433,8 +25486,7 @@
       "query": {},
       "requestBody": {
         "scannedAt": "2026-01-15T09:30:00.000Z",
-        "pickupCode": "ZZZZZZZZ",
-        "bagTagCode": "M5MVFJD7T4"
+        "pickupCode": "ZZZZZZZZ"
       },
       "responseBody": {
         "success": false,
@@ -25443,26 +25495,11 @@
       }
     },
     {
-      "status": 409,
-      "query": {},
-      "requestBody": {
-        "scannedAt": "2026-01-15T09:30:00.000Z",
-        "pickupCode": "0XDYY58F",
-        "bagTagCode": "YBHTWV85S4"
-      },
-      "responseBody": {
-        "success": false,
-        "message": "This sticker is already on another bag. Use a new sticker.",
-        "code": "BAG_TAG_ALREADY_USED"
-      }
-    },
-    {
       "status": 422,
       "query": {},
       "requestBody": {
         "scannedAt": "2026-01-15T09:30:00.000Z",
-        "pickupCode": "S2H6D6ZQ",
-        "bagTagCode": "66Z0EJ1DG2"
+        "pickupCode": "S2H6D6ZQ"
       },
       "responseBody": {
         "success": false,

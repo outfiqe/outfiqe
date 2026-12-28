@@ -28,7 +28,7 @@ couldn't go back automatically, and review items a brand says it can't supply.
   `cancel(id, reason)`, `markReturned(id, reason)`, each parsing the response through a Zod schema.
 - `api/ordersSchemas.ts` — Zod mirrors: `adminOrderSchema` (full), `adminOrderSummarySchema` (list row) and
   `orderReturnOutcomeSchema` (what a return voided and whether anything was already paid out).
-- `utils/orderStatusTone.ts` — payment/fulfilment status → `Badge` tone maps.
+- Payment and order status wording and colours come from `@outfiqe/components`, so an order reads the same here and on the brand pages.
 
 ### `refunds/` topic
 
@@ -47,7 +47,7 @@ couldn't go back automatically, and review items a brand says it can't supply.
   details. A bank account shows its last 4 digits until "Show full account number" (that call is
   audit-logged on the API). "Mark as paid" asks for the transfer reference and is disabled until
   the customer has added their details (a hint under the button says why); it is hidden from staff
-  without `platform:orders:manage`. The card heading names the order (`#4C9B4DF8`) and "Open order" is
+  without `platform:orders:manage`. Each row names the order (`#4C9B4DF8`) under the amount and "Open order" is
   an outline button just left of "Mark as paid", visible to every viewer.
 - `hooks/useOrderRefunds.ts`, `useInfiniteRefundQueue.ts`, `useMarkRefundPaid.ts`,
   `api/refundsApi.ts`, `api/refundsSchemas.ts`, `constants/refundLabels.ts`,

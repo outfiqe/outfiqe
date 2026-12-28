@@ -67,7 +67,7 @@ describe("BagTagsPage", () => {
     renderWithRouter(<BagTagsPage />, { path: "/logistics/bag-tags" });
 
     expect(await screen.findByText(/3 stickers · 1 used/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open sheet" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /3 stickers · 1 used/ })).toBeInTheDocument();
   });
 });
 

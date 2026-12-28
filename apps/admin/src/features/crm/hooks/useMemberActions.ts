@@ -40,6 +40,7 @@ export const useMemberActions = ({
     data: members,
     isLoading,
     error,
+    refetch,
   } = useQuery({ queryKey: ["crm-members"], queryFn: crmApi.listMembers });
   const { data: roles } = useQuery({ queryKey: ["crm-roles"], queryFn: crmApi.listRoles });
 
@@ -106,6 +107,7 @@ export const useMemberActions = ({
     members,
     isLoading,
     error,
+    refetch,
     transferTarget,
     setTransferTarget,
     transferError,

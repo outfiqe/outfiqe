@@ -7,6 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { expectBlocked, findUsableButton } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -160,7 +161,7 @@ describe("TicketsPage", () => {
     renderTicketsPage();
     const user = userEvent.setup({ delay: null });
 
-    await user.click(await screen.findByRole("button", { name: "New ticket" }));
+    await user.click(await findUsableButton("New ticket"));
     await user.type(await screen.findByLabelText("Title"), "Late delivery");
     await user.type(screen.getByLabelText("Description"), "Nothing arrived");
     await user.type(screen.getByLabelText("Customer"), "sita");
@@ -177,12 +178,12 @@ describe("TicketsPage", () => {
     expect(await screen.findByText("Ticket created.")).toBeInTheDocument();
   });
 
-  it("hides the New ticket button for a viewer with only tickets:read", async () => {
+  it("disables the New ticket button for a viewer with only tickets:read", async () => {
     mockCommon({ viewerIsSuperAdmin: false, viewerPermissionKeys: ["tickets:read"] });
     renderTicketsPage();
 
     await screen.findByRole("link", { name: /Damaged package/ });
-    expect(screen.queryByRole("button", { name: "New ticket" })).not.toBeInTheDocument();
+    expectBlocked("New ticket");
   });
 
   it("filters the ticket list by status and reflects it in the URL", async () => {
@@ -199,7 +200,7 @@ describe("TicketsPage", () => {
     const user = userEvent.setup({ delay: null });
 
     await screen.findByRole("link", { name: /Damaged package/ });
-    await user.selectOptions(screen.getByLabelText("Filter by status"), "RESOLVED");
+    await user.click(screen.getByRole("button", { name: "Resolved" }));
 
     await waitFor(() => expect(lastStatusParam).toBe("RESOLVED"));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ status: "RESOLVED" }));
@@ -298,7 +299,7 @@ describe("TicketsPage", () => {
     renderTicketsPage();
     const user = userEvent.setup({ delay: null });
 
-    await user.click(await screen.findByRole("button", { name: "New ticket" }));
+    await user.click(await findUsableButton("New ticket"));
     await user.click(await screen.findByRole("button", { name: "Create ticket" }));
 
     expect(await screen.findByText("Enter a title for the ticket.")).toBeInTheDocument();

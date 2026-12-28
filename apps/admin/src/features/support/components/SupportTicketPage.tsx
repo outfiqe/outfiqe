@@ -1,3 +1,4 @@
+import { StatusBadge } from "@outfiqe/components";
 import { Badge, Button, Select } from "@outfiqe/design-system";
 import { formatDate, formatDateTime } from "@outfiqe/utils";
 import { getRouteApi } from "@tanstack/react-router";
@@ -19,8 +20,7 @@ import {
   PRIORITY_LABELS,
   PRIORITY_VALUES,
   SEGMENT_LABELS,
-  STATUS_LABELS,
-  STATUS_TONE,
+  STATUS_DESCRIPTION,
 } from "../constants/support.constants";
 import { useSupportAgents } from "../hooks/useSupportAgents";
 import { useSupportAssign } from "../hooks/useSupportAssign";
@@ -129,9 +129,7 @@ export const SupportTicketPage = () => {
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs text-muted-foreground">{ticket.reference}</span>
-        <Badge tone={STATUS_TONE[ticket.status]} showDot={false}>
-          {STATUS_LABELS[ticket.status]}
-        </Badge>
+        <StatusBadge {...STATUS_DESCRIPTION[ticket.status]} />
         <Badge tone="neutral" showDot={false}>
           {SEGMENT_LABELS[ticket.segment]}
         </Badge>
@@ -228,7 +226,7 @@ export const SupportTicketPage = () => {
                     changeStatus.mutate({ status: next, expectedStatus: ticket.status })
                   }
                 >
-                  {STATUS_LABELS[next]}
+                  {STATUS_DESCRIPTION[next].label}
                 </Button>
               ))}
               {legalNext.length === 0 && (

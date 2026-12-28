@@ -10,7 +10,7 @@ import { mswServer } from "@test/integration/msw/server";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AuditPage } from "./AuditPage";
 
@@ -69,10 +69,10 @@ const entry = (overrides: Partial<Record<string, unknown>> = {}) => ({
   ...overrides,
 });
 
-const mockOrganization = () =>
+const mockOrganization = (overrides: Partial<typeof ORGANIZATION> = {}) =>
   mswServer.use(
     http.get(`${API_BASE}/crm/organization`, () =>
-      HttpResponse.json({ success: true, data: ORGANIZATION }),
+      HttpResponse.json({ success: true, data: { ...ORGANIZATION, ...overrides } }),
     ),
   );
 
@@ -243,6 +243,32 @@ describe("AuditPage", () => {
 
     await waitFor(() => expect(router.state.location.search).toMatchObject({ who: "u-1" }));
     await waitFor(() => expect(seenActors).toContain("u-1"));
+  });
+
+  it("asks for no paid report about a person while the CRM is locked", async () => {
+    const onReportRequested = vi.fn();
+    mockOrganization({ advancedFeaturesEnabled: false });
+    mswServer.use(
+      http.get(`${API_BASE}/crm/audit/filters`, () =>
+        HttpResponse.json({ success: true, data: { actors: [], actions: [] } }),
+      ),
+      http.get(`${API_BASE}/crm/audit`, () =>
+        HttpResponse.json({ success: true, data: { entries: [entry()], nextCursor: null } }),
+      ),
+      http.get(`${API_BASE}/crm/members`, () => HttpResponse.json({ success: true, data: [] })),
+      http.get(`${API_BASE}/crm/reports/summary`, () => {
+        onReportRequested();
+        return HttpResponse.json({ success: true, data: PERIOD_SUMMARY });
+      }),
+    );
+    renderAuditPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Bipin Karki/ }));
+    const panel = await screen.findByRole("dialog");
+
+    expect(await within(panel).findByText("Joined")).toBeInTheDocument();
+    expect(within(panel).queryByText("In the last 30 days")).not.toBeInTheDocument();
+    expect(onReportRequested).not.toHaveBeenCalled();
   });
 
   it("moves from an entry's panel to the person", async () => {

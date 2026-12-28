@@ -75,7 +75,7 @@ export const compliancePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> 
     title: "Account closures",
     description: "People who asked for their account to be closed.",
     blocks: [
-      { kind: "selectBar", options: ["Waiting"] },
+      { kind: "filterTabs", labels: ["Waiting", "Completed", "Cancelled", "Reopened"] },
       { kind: "cardRows", count: ROW_COUNT, actionLabels: ["Complete", "Cancel request"] },
     ],
     sourceFiles: [`${COMPLIANCE_DIR}/account-closures/components/AccountClosuresPage.tsx`],

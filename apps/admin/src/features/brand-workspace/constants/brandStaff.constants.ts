@@ -1,4 +1,4 @@
-import { BRAND_PERMISSION, type BrandPermissionKey } from "./brandPermission.constants";
+import { BRAND_PERMISSION } from "./brandPermission.constants";
 
 export const WORKSPACE_READ_PERMISSION_KEY = "org:read";
 export const MEMBERS_READ_PERMISSION_KEY = "members:read";
@@ -7,10 +7,17 @@ export type BrandPermissionArea = {
   id: string;
   label: string;
   description: string;
-  permissionKeys: readonly BrandPermissionKey[];
+  permissionKeys: readonly string[];
 };
 
-export const BRAND_PERMISSION_AREAS: readonly BrandPermissionArea[] = [
+export type BrandPermissionSection = {
+  id: string;
+  heading: string;
+  note: string | null;
+  areas: readonly BrandPermissionArea[];
+};
+
+const BRAND_PERMISSION_AREAS: readonly BrandPermissionArea[] = [
   {
     id: "overview",
     label: "Overview",
@@ -60,7 +67,7 @@ export const BRAND_PERMISSION_AREAS: readonly BrandPermissionArea[] = [
   {
     id: "tag-reviews",
     label: "Tag reviews",
-    description: "Approve or reject the product tags muses add to their posts.",
+    description: "Approve or reject the product tags members and muses add to their looks.",
     permissionKeys: [BRAND_PERMISSION.TAG_REVIEWS_MANAGE],
   },
   {
@@ -83,9 +90,107 @@ export const BRAND_PERMISSION_AREAS: readonly BrandPermissionArea[] = [
   },
 ];
 
-export const BRAND_PERMISSION_KEY_SET: ReadonlySet<string> = new Set(
-  BRAND_PERMISSION_AREAS.flatMap(({ permissionKeys }) => permissionKeys),
+const CRM_PERMISSION_AREAS: readonly BrandPermissionArea[] = [
+  {
+    id: "partners",
+    label: "Partners",
+    description: "See and manage the creators and businesses you work with.",
+    permissionKeys: ["accounts:read", "accounts:write", "accounts:delete"],
+  },
+  {
+    id: "customers",
+    label: "Customers",
+    description: "See and update the details of people who bought from you.",
+    permissionKeys: ["customers:read", "customers:write"],
+  },
+  {
+    id: "contacts",
+    label: "Contacts",
+    description: "Keep a list of the people you deal with and their details.",
+    permissionKeys: ["contacts:read", "contacts:write", "contacts:delete"],
+  },
+  {
+    id: "sales-board",
+    label: "Sales board",
+    description: "Follow possible deals through your sales stages.",
+    permissionKeys: [
+      "pipeline:read",
+      "pipeline:configure",
+      "deals:read",
+      "deals:write",
+      "deals:delete",
+    ],
+  },
+  {
+    id: "tasks-and-activities",
+    label: "Tasks and activities",
+    description: "Plan follow-ups and record calls, meetings and notes.",
+    permissionKeys: ["tasks:read", "tasks:write", "activities:read", "activities:write"],
+  },
+  {
+    id: "support-tickets",
+    label: "Support tickets",
+    description: "Answer and assign support requests.",
+    permissionKeys: ["tickets:read", "tickets:write", "tickets:manage"],
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    description: "See reports about your customers, sales and team.",
+    permissionKeys: ["reports:read"],
+  },
+  {
+    id: "audit-log",
+    label: "Audit log",
+    description: "See who changed what in the CRM.",
+    permissionKeys: ["audit:read"],
+  },
+  {
+    id: "billing",
+    label: "Billing",
+    description: "See the workspace plan and invoices.",
+    permissionKeys: ["billing:read"],
+  },
+];
+
+export const BRAND_PERMISSION_SECTIONS: readonly BrandPermissionSection[] = [
+  { id: "brand", heading: "Brand", note: null, areas: BRAND_PERMISSION_AREAS },
+  {
+    id: "crm",
+    heading: "CRM",
+    note: "These pages need the CRM add-on. Add the CRM to open them.",
+    areas: CRM_PERMISSION_AREAS,
+  },
+];
+
+export const ROLE_FORM_AREAS: readonly BrandPermissionArea[] = BRAND_PERMISSION_SECTIONS.flatMap(
+  ({ areas }) => areas,
 );
+
+export const ROLE_FORM_PERMISSION_KEY_SET: ReadonlySet<string> = new Set(
+  ROLE_FORM_AREAS.flatMap(({ permissionKeys }) => permissionKeys),
+);
+
+export const REQUIRED_VIEW_PERMISSION_KEY: Readonly<Partial<Record<string, string>>> = {
+  "products:create": "products:view",
+  "products:edit": "products:view",
+  "prices:manage": "products:view",
+  "stock:manage": "products:view",
+  "orders:handle": "orders:view",
+  "accounts:write": "accounts:read",
+  "accounts:delete": "accounts:read",
+  "customers:write": "customers:read",
+  "contacts:write": "contacts:read",
+  "contacts:delete": "contacts:read",
+  "pipeline:configure": "pipeline:read",
+  "deals:read": "pipeline:read",
+  "deals:write": "deals:read",
+  "deals:delete": "deals:read",
+  "tasks:write": "tasks:read",
+  "activities:write": "activities:read",
+  "tickets:write": "tickets:read",
+  "tickets:manage": "tickets:read",
+};
 
 export const OWNER_ONLY_CAPABILITIES = [
   "Bank details",

@@ -4,6 +4,7 @@ import type { SidebarNavItem } from "@outfiqe/components";
 import { isStaffUserRole } from "@outfiqe/utils";
 import {
   Award,
+  BadgePercent,
   BanknoteArrowUp,
   Bike,
   HandCoins,
@@ -23,6 +24,7 @@ import {
   Store,
   Tags,
   Trophy,
+  Undo2,
   User,
   Wallet,
 } from "lucide-react";
@@ -129,6 +131,8 @@ const BRAND_NAV: SidebarNavItem[] = [
   { id: "products", href: "/products", label: "Products", icon: Package },
   { id: "tag-reviews", href: "/tag-reviews", label: "Tag reviews", icon: Tags },
   { id: "orders", href: "/manage-orders", label: "Orders", icon: ShoppingBag },
+  { id: "returns", href: "/manage-returns", label: "Returns", icon: Undo2 },
+  { id: "discounts", href: "/manage-discounts", label: "Discounts", icon: BadgePercent },
   { id: "pickup-locations", href: "/pickup-locations", label: "Pickup locations", icon: MapPin },
   { id: "wallet", href: "/wallet", label: "Wallet", icon: Wallet },
   { id: "compliance", href: "/compliance", label: "Compliance", icon: ShieldCheck },

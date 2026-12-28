@@ -30,6 +30,19 @@ describe("hubBodySchema", () => {
     expect(parsed.isActive).toBe(true);
   });
 
+  it("leaves the shelf spot count out when it isn't sent", () => {
+    expect(hubBodySchema.parse(validHub).shelfSpotCount).toBeUndefined();
+  });
+
+  it("accepts a shelf spot count from 0 to 500", () => {
+    expect(issuePathsFor({ ...validHub, shelfSpotCount: 0 })).toEqual([]);
+    expect(issuePathsFor({ ...validHub, shelfSpotCount: 500 })).toEqual([]);
+  });
+
+  it.each([-1, 501, 1.5])("rejects a shelf spot count of %s", (shelfSpotCount) => {
+    expect(issuePathsFor({ ...validHub, shelfSpotCount })).toContain("shelfSpotCount");
+  });
+
   it("rejects a time that isn't 24-hour HH:mm", () => {
     expect(issuePathsFor({ ...validHub, openTime: "9am" })).toContain("openTime");
   });

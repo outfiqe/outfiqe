@@ -7,6 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { expectBlocked } from "@test/blockedControls";
 import { mswServer } from "@test/integration/msw/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -188,7 +189,8 @@ describe("PipelinePage", () => {
     renderPipelinePage();
 
     expect(await screen.findByLabelText("Move to")).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "New opportunity" })).not.toBeInTheDocument();
+    expectBlocked("New opportunity");
+    expectBlocked("Edit stages");
   });
 
   it("shows an error toast and doesn't invalidate the board when a move is rejected", async () => {

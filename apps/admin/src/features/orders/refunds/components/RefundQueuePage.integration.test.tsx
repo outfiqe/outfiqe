@@ -89,8 +89,8 @@ describe("RefundQueuePage", () => {
     const user = userEvent.setup();
     renderQueue();
 
-    const bankCard = (await screen.findByText("Rs. 1,500 to Asha Rai")).closest("article");
-    const waitingCard = screen.getByText("Rs. 1,500 to Bikash Thapa").closest("article");
+    const bankCard = (await screen.findByText("Rs. 1,500 to Asha Rai")).closest("li");
+    const waitingCard = screen.getByText("Rs. 1,500 to Bikash Thapa").closest("li");
     if (!bankCard || !waitingCard) throw new Error("Refund cards did not render");
 
     expect(within(waitingCard).getByText(/Waiting for the customer/)).toBeInTheDocument();
@@ -112,14 +112,14 @@ describe("RefundQueuePage", () => {
     await waitFor(() => expect(markPaidBody).toEqual({ transferReference: "NBL-77821" }));
   });
 
-  it("names the order in the card and offers Open order as a button beside Mark as paid", async () => {
+  it("names the order in the row and offers Open order as a button beside Mark as paid", async () => {
     mswServer.use(http.get(QUEUE_URL, () => okJson({ items: [bankRefund], nextCursor: null })));
     renderQueue();
 
-    const card = (await screen.findByText("Rs. 1,500 to Asha Rai")).closest("article");
+    const card = (await screen.findByText("Rs. 1,500 to Asha Rai")).closest("li");
     if (!card) throw new Error("Refund card did not render");
 
-    expect(within(card).getByRole("heading", { name: /Order #ORDER-1/ })).toBeInTheDocument();
+    expect(within(card).getByText("Order #ORDER-1")).toBeInTheDocument();
     const openOrder = within(card).getByRole("link", { name: "Open order" });
     expect(openOrder).toHaveAttribute("href", "/orders/order-1");
     const markPaid = within(card).getByRole("button", { name: "Mark as paid" });

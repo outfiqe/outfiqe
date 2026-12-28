@@ -40,7 +40,8 @@ type TextFieldName =
   | "closeTime"
   | "pickupRoundTimes"
   | "readyCutoffMinutes"
-  | "partnerCollectionTime";
+  | "partnerCollectionTime"
+  | "shelfSpotCount";
 
 const FIELD_LABEL_CLASS = "text-xs font-normal text-muted-foreground";
 
@@ -62,7 +63,7 @@ export const HubFormModal = ({ hub, onClose }: HubFormModalProps) => {
     onSuccess: onClose,
   });
 
-  const textField = (name: TextFieldName, label: string, hint?: string) => (
+  const textField = (name: TextFieldName, label: string, hint?: string, inputMode?: "numeric") => (
     <FormField
       control={form.control}
       name={name}
@@ -70,7 +71,7 @@ export const HubFormModal = ({ hub, onClose }: HubFormModalProps) => {
         <FormItem className="mt-0 space-y-1.5">
           <FormLabel className={FIELD_LABEL_CLASS}>{label}</FormLabel>
           <FormControl>
-            <Input {...field} />
+            <Input {...field} inputMode={inputMode} />
           </FormControl>
           {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           <FormMessage />
@@ -145,6 +146,13 @@ export const HubFormModal = ({ hub, onClose }: HubFormModalProps) => {
             )}
             {textField("partnerCollectionTime", "Partner collects at (HH:mm)")}
           </div>
+
+          {textField(
+            "shelfSpotCount",
+            "Shelf spots",
+            "How many numbered spots your shelves have. Use 0 if you don't use them.",
+            "numeric",
+          )}
 
           <FormField
             control={form.control}

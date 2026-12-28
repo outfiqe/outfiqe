@@ -25,7 +25,7 @@ balance formula and admin-review rules this UI reflects.
 - `utils/preselectedBankAccountId.ts` — which account the form starts on: the default verified
   account, or the only one if there's just one. With several and no default it starts empty, so
   the earner picks on purpose.
-- `components/WithdrawRequestRow.tsx` / `WithdrawRequestStatusBadge.tsx` — one history entry.
+- `components/WithdrawRequestRow.tsx` — one history entry. Its status wording and colour come from `WITHDRAW_REQUEST_STATUS_DESCRIPTION` in `@outfiqe/components`, shared with the staff page.
 - `components/WithdrawSectionSkeleton.tsx` — a presentational skeleton mirroring
   `WithdrawSection`'s block layout, rendered by the `withdraw` and `wallet` route `loading.tsx`
   files so the client-side transition shows a shaped placeholder instead of the previous page

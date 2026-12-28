@@ -1,19 +1,22 @@
 import { Button, ConfirmModal, FormBanner, Skeleton } from "@outfiqe/design-system";
 import { useState } from "react";
 
+import { PagePendingSkeleton } from "@/components/PagePendingSkeleton";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
 import { getErrorMessage } from "@/lib/errorMessages";
+import { useFeatureFlags } from "@/lib/useFeatureFlags";
 
+import { OUTFIT_OFFERS_FEATURE_FLAG } from "../constants/outfitOffersFeature.constants";
 import { useBrandOutfitOffers } from "../hooks/useBrandOutfitOffers";
 import { useCancelBrandOutfitOffer } from "../hooks/useCancelBrandOutfitOffer";
 import { BrandOutfitOfferCard } from "./BrandOutfitOfferCard";
 
 const ROW_SKELETON_COUNT = 3;
 
-const BrandOutfitOffersPageContent = () => {
+const BrandOutfitOffersList = () => {
   const [cancellingOfferId, setCancellingOfferId] = useState<string | null>(null);
   const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useBrandOutfitOffers();
@@ -88,6 +91,14 @@ const BrandOutfitOffersPageContent = () => {
       />
     </div>
   );
+};
+
+const BrandOutfitOffersPageContent = () => {
+  const { enabledKeys, isPending, isError } = useFeatureFlags();
+
+  if (isPending) return <PagePendingSkeleton />;
+  if (isError || enabledKeys.includes(OUTFIT_OFFERS_FEATURE_FLAG)) return <BrandOutfitOffersList />;
+  return <CrmPageHeader title="Outfit offers" description="Outfit offers aren't available yet." />;
 };
 
 export const BrandOutfitOffersPage = () => (

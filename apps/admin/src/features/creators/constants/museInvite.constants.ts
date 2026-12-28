@@ -1,20 +1,12 @@
+import type { StatusDescription } from "@outfiqe/components";
+
 import type { MuseInviteStatusValue } from "../api/museInvitesSchemas";
 
-export const MUSE_INVITE_STATUS_LABEL: Record<MuseInviteStatusValue, string> = {
-  ACTIVE: "Active",
-  USED: "Used",
-  REVOKED: "Revoked",
-  EXPIRED: "Expired",
-};
-
-export const MUSE_INVITE_STATUS_TONE: Record<
-  MuseInviteStatusValue,
-  "neutral" | "positive" | "success" | "negative"
-> = {
-  ACTIVE: "positive",
-  USED: "success",
-  REVOKED: "negative",
-  EXPIRED: "neutral",
+export const MUSE_INVITE_STATUS_DESCRIPTION: Record<MuseInviteStatusValue, StatusDescription> = {
+  ACTIVE: { label: "Active", tone: "positive" },
+  USED: { label: "Used", tone: "success" },
+  REVOKED: { label: "Revoked", tone: "negative" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
 };
 
 export const MUSE_INVITE_STATUS_QUERY_KEY = "status";

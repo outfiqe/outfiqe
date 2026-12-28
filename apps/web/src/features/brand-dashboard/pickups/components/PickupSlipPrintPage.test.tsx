@@ -64,7 +64,7 @@ describe("PickupSlipPrintPage", () => {
     mockShipment(buildShipment());
     render(<PickupSlipPrintPage fulfilmentGroupId="grp-1" />);
 
-    expect(screen.getByRole("heading", { name: "Order 01234567" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Order #01234567" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Pickup code 7K2M9QAB" })).toBeInTheDocument();
     expect(screen.getByText("2 items in this bag")).toBeInTheDocument();
     expect(screen.getByText("Linen Shirt")).toBeInTheDocument();

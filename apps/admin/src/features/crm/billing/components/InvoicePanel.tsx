@@ -1,10 +1,11 @@
-import { Badge, Button, Drawer, DrawerScrollArea } from "@outfiqe/design-system";
+import { StatusBadge } from "@outfiqe/components";
+import { Button, Drawer, DrawerScrollArea } from "@outfiqe/design-system";
 
 import { MetricRow } from "@/components/MetricParts";
 
-import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDate, formatRupees } from "../../utils/format.utils";
 import type { SubscriptionInvoice } from "../api/billingSchemas";
-import { INVOICE_STATUS_TONE } from "../constants/invoiceStatusTone";
+import { INVOICE_STATUS_DESCRIPTION } from "../constants/invoiceStatus";
 import { PROVIDER_LABELS } from "../constants/providerLabels";
 
 const OPEN_INVOICE_STATUS = "OPEN";
@@ -12,11 +13,13 @@ const OPEN_INVOICE_STATUS = "OPEN";
 export const InvoicePanel = ({
   invoice,
   planName,
+  blockedReason,
   onClose,
   onPay,
 }: {
   invoice: SubscriptionInvoice;
   planName: string;
+  blockedReason?: string;
   onClose: () => void;
   onPay: (invoice: SubscriptionInvoice) => void;
 }) => {
@@ -30,7 +33,7 @@ export const InvoicePanel = ({
       footer={
         status === OPEN_INVOICE_STATUS && (
           <div className="px-5 py-3">
-            <Button size="sm" onClick={() => onPay(invoice)}>
+            <Button size="sm" disabledReason={blockedReason} onClick={() => onPay(invoice)}>
               Pay this invoice
             </Button>
           </div>
@@ -38,10 +41,7 @@ export const InvoicePanel = ({
       }
     >
       <DrawerScrollArea className="p-5">
-        <MetricRow
-          label="Status"
-          value={<Badge tone={INVOICE_STATUS_TONE[status]}>{toPlainWords(status)}</Badge>}
-        />
+        <MetricRow label="Status" value={<StatusBadge {...INVOICE_STATUS_DESCRIPTION[status]} />} />
         <MetricRow label="Plan" value={planName} />
         <MetricRow label="Seats" value={seats.toLocaleString()} />
         <MetricRow label="Covers" value={`${formatDate(periodStart)} – ${formatDate(periodEnd)}`} />

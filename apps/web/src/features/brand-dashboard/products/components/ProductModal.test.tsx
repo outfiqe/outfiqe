@@ -1,8 +1,8 @@
+import type * as SharedComponents from "@outfiqe/components";
 import { createQueryClientWrapper } from "@test/integration/queryClientWrapper";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as PendingPhotoHooks from "@/shared/hooks/usePendingPhotos";
 import { ApiClientError } from "@/shared/lib/apiClient";
 
 import type * as SizeStandardHooks from "../hooks/useSizeStandards";
@@ -43,12 +43,11 @@ vi.mock("../hooks/useSizeStandards", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@/shared/hooks/usePendingPhotos", async (importOriginal) => ({
-  ...(await importOriginal<typeof PendingPhotoHooks>()),
+vi.mock("@outfiqe/components", async (importOriginal) => ({
+  ...(await importOriginal<typeof SharedComponents>()),
   resolvePendingPhotoAssets: mocks.resolvePendingPhotoAssets,
+  PhotoCropPane: () => null,
 }));
-
-vi.mock("@/shared/components/PhotoCropPane", () => ({ PhotoCropPane: () => null }));
 
 beforeEach(() => {
   vi.clearAllMocks();

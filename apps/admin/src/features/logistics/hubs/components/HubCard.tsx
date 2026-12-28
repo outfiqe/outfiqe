@@ -1,4 +1,5 @@
-import { Badge, Button } from "@outfiqe/design-system";
+import { RecordRow, StatusBadge } from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import type { Hub } from "../api/hubsSchemas";
@@ -12,6 +13,7 @@ type HubCardProps = {
 };
 
 const NO_PICKUP_COVERAGE = 0;
+const NO_SHELF_SPOTS = 0;
 
 export const HubCard = ({ hub, canManage }: HubCardProps) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -30,62 +32,73 @@ export const HubCard = ({ hub, canManage }: HubCardProps) => {
     partnerCollectionTime,
     isActive,
     pickupCoverage,
+    shelfSpotCount,
   } = hub;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <p className="font-medium text-foreground">{name}</p>
-            <Badge tone={isActive ? "success" : "neutral"}>{isActive ? "Open" : "Closed"}</Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {address}, {city} · {phone}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {formatWorkingDays(workingDays)} · {openTime}–{closeTime} ({timeZone})
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pickup rounds {pickupRoundTimes.join(", ")} · ready {readyCutoffMinutes} min before ·
-            partner collects {partnerCollectionTime}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {pickupCoverage.length === NO_PICKUP_COVERAGE ? (
-              <span className="text-xs text-muted-foreground">No pickup areas yet.</span>
-            ) : (
-              pickupCoverage.map(({ locationId, label, isExcluded }) => (
-                <span
-                  key={locationId}
-                  className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground"
-                >
-                  {isExcluded ? `Not ${label}` : label}
-                </span>
-              ))
+    <>
+      <RecordRow
+        title={name}
+        details={
+          <>
+            <span className="block">
+              {address}, {city} · {phone}
+            </span>
+            <span className="block">
+              {formatWorkingDays(workingDays)} · {openTime}–{closeTime} ({timeZone})
+            </span>
+            <span className="block">
+              Pickup rounds {pickupRoundTimes.join(", ")} · ready {readyCutoffMinutes} min before ·
+              partner collects {partnerCollectionTime}
+            </span>
+            {shelfSpotCount > NO_SHELF_SPOTS && (
+              <span className="block">Shelf spots: {shelfSpotCount}</span>
             )}
-          </div>
-        </div>
-        {canManage && (
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setIsEditOpen(true)}>
-              Edit
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsPickupCoverageOpen(true)}
-            >
-              Pickup areas
-            </Button>
-          </div>
-        )}
-      </div>
+            <span className="flex flex-wrap gap-1.5 pt-1">
+              {pickupCoverage.length === NO_PICKUP_COVERAGE ? (
+                <span>No pickup areas yet.</span>
+              ) : (
+                pickupCoverage.map(({ locationId, label, isExcluded }) => (
+                  <span
+                    key={locationId}
+                    className="rounded-full bg-muted px-2.5 py-1 text-foreground"
+                  >
+                    {isExcluded ? `Not ${label}` : label}
+                  </span>
+                ))
+              )}
+            </span>
+          </>
+        }
+        trailing={
+          <StatusBadge
+            label={isActive ? "Open" : "Closed"}
+            tone={isActive ? "success" : "neutral"}
+          />
+        }
+        actions={
+          canManage && (
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsEditOpen(true)}>
+                Edit
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPickupCoverageOpen(true)}
+              >
+                Pickup areas
+              </Button>
+            </>
+          )
+        }
+      />
 
       {isEditOpen && <HubFormModal hub={hub} onClose={() => setIsEditOpen(false)} />}
       {isPickupCoverageOpen && (
         <HubPickupCoverageModal hub={hub} onClose={() => setIsPickupCoverageOpen(false)} />
       )}
-    </div>
+    </>
   );
 };

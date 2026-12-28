@@ -62,7 +62,7 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
     title: "Coupons",
     blocks: [
       { kind: "filterTabs", labels: ["Coupons", "Redemption lookup"] },
-      { kind: "filterTabs", labels: ["ACTIVE", "PAUSED", "ARCHIVED"], actionLabel: "New coupon" },
+      { kind: "filterTabs", labels: ["Active", "Paused", "Archived"], actionLabel: "New coupon" },
       {
         kind: "cardRows",
         count: ROW_COUNT,
@@ -73,6 +73,7 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
     sourceFiles: [
       `${FEATURES_DIR}/coupons/components/CouponsPage.tsx`,
       `${FEATURES_DIR}/coupons/components/CouponsListSection.tsx`,
+      `${FEATURES_DIR}/coupons/constants/couponStatus.constants.ts`,
     ],
   },
   "/delivery-zones": {
@@ -216,12 +217,13 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
   "/logistics/bag-tags": {
     title: "Bag stickers",
     description:
-      "Print sheets of QR stickers for riders. Each sticker goes on one bag when it's collected.",
+      "Print sheets of QR stickers for the hub. Each sticker goes on one bag when it's checked in.",
     blocks: [
       {
-        kind: "actionRows",
+        kind: "cardRows",
         count: ROW_COUNT,
-        actionLabel: "Open sheet",
+        hasBadge: false,
+        actionLabels: [],
       },
     ],
     sourceFiles: [`${FEATURES_DIR}/logistics/bag-tags/components/BagTagsPage.tsx`],
@@ -258,7 +260,7 @@ export const commercePageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = 
         count: ROW_COUNT,
         hasTrailingBadge: true,
         textLineCount: 3,
-        actionLabels: ["Print label", "Open"],
+        actionLabels: ["Print label"],
         actionSize: "sm",
       },
     ],

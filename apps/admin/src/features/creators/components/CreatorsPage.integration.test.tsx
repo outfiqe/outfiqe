@@ -81,7 +81,7 @@ describe("CreatorsPage", () => {
     expect(screen.getAllByText("Reused photo")).toHaveLength(1);
   });
 
-  it("filters by the picked status tab", async () => {
+  it("filters by the picked status", async () => {
     const requestedStatuses: (string | null)[] = [];
     mswServer.use(
       http.get(LIST_URL, ({ request }) => {
@@ -92,13 +92,13 @@ describe("CreatorsPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(await screen.findByRole("tab", { name: "Rejected" }));
+    await user.click(await screen.findByRole("button", { name: "Rejected" }));
 
     await waitFor(() => expect(requestedStatuses).toContain("REJECTED"));
     expect(await screen.findByText("No rejected applications.")).toBeInTheDocument();
   });
 
-  it("starts on the tab named in the address", async () => {
+  it("starts on the status named in the address", async () => {
     let requestedStatus: string | null = null;
     mswServer.use(
       http.get(LIST_URL, ({ request }) => {
@@ -110,7 +110,7 @@ describe("CreatorsPage", () => {
 
     expect(await screen.findByText("No approved applications yet.")).toBeInTheDocument();
     expect(requestedStatus).toBe("APPROVED");
-    expect(screen.getByRole("tab", { name: "Approved", selected: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approved", pressed: true })).toBeInTheDocument();
   });
 
   it("searches after typing", async () => {

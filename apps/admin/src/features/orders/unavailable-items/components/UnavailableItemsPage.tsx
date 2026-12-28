@@ -1,4 +1,11 @@
-import { Badge, Button, Skeleton } from "@outfiqe/design-system";
+import {
+  RecordFilterChips,
+  RecordList,
+  RecordRow,
+  RecordToolbar,
+  StatusBadge,
+} from "@outfiqe/components";
+import { Button } from "@outfiqe/design-system";
 import { formatDateTime } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -16,7 +23,7 @@ import {
 } from "../api/unavailableItemsSchemas";
 import {
   REJECTION_NOTE_MIN_LENGTH,
-  UNAVAILABLE_ITEM_STATUS_LABELS,
+  UNAVAILABLE_ITEM_STATUS_DESCRIPTION,
 } from "../constants/unavailableItemLabels";
 import { useDecideUnavailableItem } from "../hooks/useDecideUnavailableItem";
 import { useInfiniteUnavailableItems } from "../hooks/useInfiniteUnavailableItems";
@@ -27,13 +34,15 @@ const UNAVAILABLE_STATUS_FILTER = oneOfFilter<UnavailableItemStatus>(
   DEFAULT_STATUS,
 );
 const AWAITING_REVIEW_STATUS: UnavailableItemStatus = "PENDING";
-const ROW_SKELETON_COUNT = 4;
-const NO_REQUESTS = 0;
-
-const STATUS_TONE: Record<UnavailableItemStatus, "neutral" | "positive" | "negative"> = {
-  PENDING: "neutral",
-  APPROVED: "positive",
-  REJECTED: "negative",
+const STATUS_FILTER_OPTIONS = UNAVAILABLE_ITEM_STATUSES.map((value) => ({
+  value,
+  label: UNAVAILABLE_ITEM_STATUS_DESCRIPTION[value].label,
+}));
+const REPORT_NOUN = { singular: "report", plural: "reports" };
+const EMPTY_MESSAGE: Record<UnavailableItemStatus, string> = {
+  PENDING: "No reports waiting for review.",
+  APPROVED: "No approved reports yet.",
+  REJECTED: "No rejected reports.",
 };
 
 const validateRejectionNote = (trimmedValue: string) =>
@@ -47,6 +56,7 @@ export const UnavailableItemsPage = () => {
     data: unavailableItemPages,
     isLoading,
     error,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -77,34 +87,27 @@ export const UnavailableItemsPage = () => {
       <BrandCancellationRequests />
 
       <h2 className="mt-8 font-display text-lg font-bold text-foreground">Unavailable items</h2>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {UNAVAILABLE_ITEM_STATUSES.map((tabStatus) => (
-          <button
-            key={tabStatus}
-            type="button"
-            onClick={() => setStatus(tabStatus)}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-              status === tabStatus
-                ? "bg-foreground text-background"
-                : "border border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {UNAVAILABLE_ITEM_STATUS_LABELS[tabStatus]}
-          </button>
-        ))}
-      </div>
+      <RecordToolbar>
+        <RecordFilterChips
+          label="Filter by status"
+          options={STATUS_FILTER_OPTIONS}
+          value={status}
+          onChange={setStatus}
+        />
+      </RecordToolbar>
 
-      <div className="mt-6 space-y-3">
-        {isLoading &&
-          Array.from({ length: ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-            <Skeleton key={rowIndex} className="h-28 w-full rounded-xl" />
-          ))}
-        {error && <p className="text-sm text-destructive">Couldn&apos;t load reports.</p>}
-        {!isLoading && !error && requests.length === NO_REQUESTS && (
-          <p className="text-sm text-muted-foreground">Nothing here right now.</p>
-        )}
-
-        {requests.map((request) => {
+      <RecordList
+        label="Unavailable items"
+        noun={REPORT_NOUN}
+        records={requests}
+        isLoading={isLoading}
+        errorMessage={error ? "Couldn't load reports." : null}
+        onRetry={() => void refetch()}
+        emptyMessage={EMPTY_MESSAGE[status]}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        onLoadMore={() => void fetchNextPage()}
+        renderRecord={(request) => {
           const {
             id,
             orderId,
@@ -118,66 +121,52 @@ export const UnavailableItemsPage = () => {
             createdAt,
           } = request;
           const isAwaitingReview = request.status === AWAITING_REVIEW_STATUS;
-          return (
-            <article key={id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-base font-bold text-foreground">
-                    {brandName}: {productName} · {sizeLabel} × {qty}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Rs. {(unitPrice * qty).toLocaleString()} · {formatDateTime(createdAt)}
-                  </p>
-                  <p className="text-sm text-foreground">{reason}</p>
-                  {decisionNote && (
-                    <p className="text-sm text-muted-foreground">Our note: {decisionNote}</p>
-                  )}
-                  <Link
-                    to="/orders/$orderId"
-                    params={{ orderId }}
-                    className="mt-1 inline-block text-sm font-medium text-foreground underline"
-                  >
-                    Open order
-                  </Link>
-                </div>
-                <Badge tone={STATUS_TONE[request.status]} showDot={false}>
-                  {UNAVAILABLE_ITEM_STATUS_LABELS[request.status]}
-                </Badge>
-              </div>
-              {canManageOrders && isAwaitingReview && (
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => decide.mutate({ requestId: id, isApproved: true })}
-                    disabled={decide.isPending}
-                  >
-                    Approve and refund
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setRequestBeingRejected(request)}
-                    disabled={decide.isPending}
-                  >
-                    Reject
-                  </Button>
-                </div>
-              )}
-            </article>
-          );
-        })}
 
-        {hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void fetchNextPage()}
-            isLoading={isFetchingNextPage}
-            className="mx-auto"
-          >
-            Load more
-          </Button>
-        )}
-      </div>
+          return (
+            <RecordRow
+              title={`${brandName}: ${productName} · ${sizeLabel} × ${qty}`}
+              details={
+                <>
+                  <span className="block">
+                    Rs. {(unitPrice * qty).toLocaleString()} · {formatDateTime(createdAt)}
+                  </span>
+                  <span className="block text-foreground">{reason}</span>
+                  {decisionNote && <span className="block">Our note: {decisionNote}</span>}
+                </>
+              }
+              trailing={<StatusBadge {...UNAVAILABLE_ITEM_STATUS_DESCRIPTION[request.status]} />}
+              actions={
+                <>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/orders/$orderId" params={{ orderId }}>
+                      Open order
+                    </Link>
+                  </Button>
+                  {canManageOrders && isAwaitingReview && (
+                    <>
+                      <Button
+                        size="sm"
+                        onClick={() => decide.mutate({ requestId: id, isApproved: true })}
+                        disabled={decide.isPending}
+                      >
+                        Approve and refund
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setRequestBeingRejected(request)}
+                        disabled={decide.isPending}
+                      >
+                        Reject
+                      </Button>
+                    </>
+                  )}
+                </>
+              }
+            />
+          );
+        }}
+      />
 
       <TextPromptModal
         key={requestBeingRejected?.id ?? "none"}

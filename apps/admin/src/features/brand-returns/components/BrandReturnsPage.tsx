@@ -1,79 +1,30 @@
-import { Badge, Button, FormBanner, Skeleton } from "@outfiqe/design-system";
-import { formatDateTime } from "@outfiqe/utils";
+import { BRAND_PAGE_COPY, BrandReturnRow } from "@outfiqe/components";
+import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
 
-import { formatShortOrderId } from "@/features/brand-orders/utils/shipmentStatus.utils";
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
+import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
 import { getErrorMessage } from "@/lib/errorMessages";
 
-import { BRAND_RETURN_STATUS, type BrandReturn } from "../api/brandReturnsSchemas";
-import { BRAND_RETURN_SOURCE_LABEL } from "../constants/brandReturns.constants";
 import { useBrandReturns } from "../hooks/useBrandReturns";
 import { useConfirmBrandReturn } from "../hooks/useConfirmBrandReturn";
-import {
-  describeReturnLine,
-  describeReturnStatus,
-  isAwaitingBrandConfirmation,
-} from "../utils/brandReturns.utils";
 
 const ROW_SKELETON_COUNT = 4;
-const ROW_CLASS_NAME = "space-y-2 rounded-xl border border-border bg-card p-4";
-
-type ReturnRowProps = {
-  brandReturn: BrandReturn;
-  isConfirming: boolean;
-  onConfirm: (brandReturnId: string) => void;
-};
-
-const ReturnRow = ({ brandReturn, isConfirming, onConfirm }: ReturnRowProps) => {
-  const { id, orderId, source, status, lines, droppedOffAt } = brandReturn;
-
-  return (
-    <li className={ROW_CLASS_NAME}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">
-          Order {formatShortOrderId(orderId)} · {BRAND_RETURN_SOURCE_LABEL[source]}
-        </h2>
-        <Badge
-          tone={status === BRAND_RETURN_STATUS.CONFIRMED ? "positive" : "neutral"}
-          showDot={false}
-        >
-          {describeReturnStatus(brandReturn)}
-        </Badge>
-      </div>
-      <ul className="break-words text-sm text-muted-foreground">
-        {lines.map((line, lineIndex) => (
-          <li key={lineIndex}>{describeReturnLine(line)}</li>
-        ))}
-      </ul>
-      {droppedOffAt && (
-        <p className="text-xs text-muted-foreground">
-          Handed over <time dateTime={droppedOffAt}>{formatDateTime(droppedOffAt)}</time>
-        </p>
-      )}
-      {isAwaitingBrandConfirmation(brandReturn) && (
-        <Button size="sm" isLoading={isConfirming} onClick={() => onConfirm(id)}>
-          Confirm received
-        </Button>
-      )}
-    </li>
-  );
-};
 
 const BrandReturnsPageContent = () => {
   const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useBrandReturns();
   const confirmReturn = useConfirmBrandReturn();
+  const { can } = useBrandWorkspaceAccess();
+  const canViewOrders = can(BRAND_PERMISSION.ORDERS_VIEW);
   const brandReturns = data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <div>
-      <CrmPageHeader
-        title="Returns"
-        description="Items our rider brings back. Confirm when you have them; items in good condition go back into your stock. If you don't confirm within 48 hours, we confirm for you."
-      />
+      <CrmPageHeader title="Returns" description={BRAND_PAGE_COPY.RETURNS} />
 
       <div className="mt-6 space-y-3">
         {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
@@ -83,24 +34,36 @@ const BrandReturnsPageContent = () => {
         {isLoading && (
           <div role="status" aria-label="Loading returns" className="space-y-3">
             {Array.from({ length: ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
-              <Skeleton key={rowIndex} className="h-24 w-full rounded-xl" />
+              <Skeleton key={rowIndex} className="h-28 w-full rounded-2xl" />
             ))}
           </div>
         )}
         {data && brandReturns.length === 0 && (
-          <p className="text-sm text-muted-foreground">No returns right now.</p>
+          <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            No returns right now.
+          </p>
         )}
 
         {brandReturns.length > 0 && (
-          <ul className="space-y-3">
-            {brandReturns.map((brandReturn) => (
-              <ReturnRow
-                key={brandReturn.id}
-                brandReturn={brandReturn}
-                isConfirming={confirmReturn.isPending && confirmReturn.variables === brandReturn.id}
-                onConfirm={confirmReturn.mutate}
-              />
-            ))}
+          <ul aria-label="Returns" className="space-y-3">
+            {brandReturns.map((brandReturn) => {
+              const { id, fulfilmentGroupId } = brandReturn;
+              return (
+                <li key={id}>
+                  <BrandReturnRow
+                    {...brandPlatformComponents}
+                    brandReturn={brandReturn}
+                    href={
+                      canViewOrders && fulfilmentGroupId
+                        ? `/brand/orders/${fulfilmentGroupId}`
+                        : undefined
+                    }
+                    isConfirming={confirmReturn.isPending && confirmReturn.variables === id}
+                    onConfirm={() => confirmReturn.mutate(id)}
+                  />
+                </li>
+              );
+            })}
           </ul>
         )}
 

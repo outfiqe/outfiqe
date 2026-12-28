@@ -118,7 +118,7 @@ describe("WithdrawRequestsListSection", () => {
 
     const { router } = renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "REJECTED" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rejected" }));
 
     await waitFor(() => expect(router.state.location.search).toEqual({ status: "REJECTED" }));
     await waitFor(() => expect(requestedStatuses).toContain("REJECTED"));

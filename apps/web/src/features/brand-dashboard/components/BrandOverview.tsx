@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandOrderRow } from "@outfiqe/components";
 import {
   Button,
   CLICKABLE_STAT_CARD_CLASS_NAME,
@@ -21,6 +22,7 @@ import {
   BrandDashboardTour,
   TourReplayLink,
 } from "@/features/product-tour";
+import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
 import { useOverviewPeriod } from "@/shared/hooks/useOverviewPeriod";
 import { formatRupees } from "@/shared/lib/formatRupees";
 
@@ -29,7 +31,6 @@ import type {
   BrandOverviewTrendPoint,
 } from "../api/brandOverviewSchemas";
 import { useBrandOverview } from "../hooks/useBrandOverview";
-import { BrandShipmentRow } from "../shipments/components/BrandShipmentRow";
 import { BrandOverviewDetails } from "./BrandOverviewDetails";
 
 const KPI_CARD_COUNT = 7;
@@ -197,7 +198,12 @@ const RecentOrders = ({ overview }: { overview: BrandOverviewData }) => (
     ) : (
       <div className="mt-4 space-y-3">
         {overview.recentOrders.map((shipment) => (
-          <BrandShipmentRow key={shipment.id} shipment={shipment} />
+          <BrandOrderRow
+            key={shipment.id}
+            {...brandPlatformComponents}
+            shipment={shipment}
+            href={`/manage-orders/${shipment.id}`}
+          />
         ))}
       </div>
     )}

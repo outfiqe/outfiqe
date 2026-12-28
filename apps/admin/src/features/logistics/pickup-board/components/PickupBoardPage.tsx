@@ -1,4 +1,4 @@
-import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
@@ -10,8 +10,7 @@ import { useInfinitePickupBoard } from "../hooks/useInfinitePickupBoard";
 import { PickupLocationCard } from "./PickupLocationCard";
 import { RiderTasksSection } from "./RiderTasksSection";
 
-const LOADING_CARD_COUNT = 3;
-const NO_LOCATIONS = 0;
+const PICKUP_LOCATION_NOUN = { singular: "pickup location", plural: "pickup locations" };
 
 export const PickupBoardPage = () => {
   const { canUse } = usePlatformPermissions();
@@ -43,51 +42,31 @@ export const PickupBoardPage = () => {
           Waiting for a rider
         </h2>
 
-        {boardQuery.isError && (
-          <FormBanner>
-            We couldn&apos;t load the pickup board.{" "}
-            <button
-              type="button"
-              className="cursor-pointer underline"
-              onClick={() => void boardQuery.refetch()}
-            >
-              Try again
-            </button>
-          </FormBanner>
-        )}
-
-        {isLoading && (
-          <div className="space-y-3" aria-busy="true" aria-label="Loading pickup board">
-            {Array.from({ length: LOADING_CARD_COUNT }).map((_, index) => (
-              <Skeleton key={index} className="h-32 w-full rounded-xl" />
-            ))}
-          </div>
-        )}
-
-        {selectedHub && !isLoading && !boardQuery.isError && locations.length === NO_LOCATIONS && (
-          <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Nothing waiting. Every ready bag already has a rider.
-          </p>
-        )}
-
-        {selectedHub &&
-          locations.map((location) => (
-            <PickupLocationCard
-              key={location.pickupLocationId}
-              hub={selectedHub}
-              location={location}
-              canManage={canManageRounds}
-            />
-          ))}
-
-        {boardQuery.hasNextPage && (
-          <Button
-            variant="outline"
-            onClick={() => void boardQuery.fetchNextPage()}
-            isLoading={boardQuery.isFetchingNextPage}
-          >
-            Load more
-          </Button>
+        {(isLoading || selectedHub) && (
+          <RecordList
+            label="Pickup locations waiting for a rider"
+            noun={PICKUP_LOCATION_NOUN}
+            records={locations.map((location) => ({
+              ...location,
+              id: location.pickupLocationId,
+            }))}
+            isLoading={isLoading}
+            errorMessage={boardQuery.isError ? "We couldn't load the pickup board." : null}
+            onRetry={() => void boardQuery.refetch()}
+            emptyMessage="Nothing waiting. Every ready bag already has a rider."
+            hasMore={boardQuery.hasNextPage}
+            isLoadingMore={boardQuery.isFetchingNextPage}
+            onLoadMore={() => void boardQuery.fetchNextPage()}
+            renderRecord={(location) =>
+              selectedHub && (
+                <PickupLocationCard
+                  hub={selectedHub}
+                  location={location}
+                  canManage={canManageRounds}
+                />
+              )
+            }
+          />
         )}
       </section>
 

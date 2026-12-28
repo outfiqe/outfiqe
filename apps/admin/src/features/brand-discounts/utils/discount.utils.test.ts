@@ -5,7 +5,6 @@ import type { ProductDiscount } from "@/features/brand-products/api/brandProduct
 import type { DiscountFormValues } from "../schemas/discountForm.schema";
 import {
   calculateSalePrice,
-  describeDiscountSize,
   toDiscountFormValues,
   toSetDiscountBody,
   toUpdateDiscountBody,
@@ -106,19 +105,5 @@ describe("calculateSalePrice", () => {
   it("returns nothing while the amount is empty or not a number", () => {
     expect(calculateSalePrice(2000, { ...percentValues, percentOff: "" })).toBeNull();
     expect(calculateSalePrice(2000, { ...percentValues, percentOff: "abc" })).toBeNull();
-  });
-});
-
-describe("describeDiscountSize", () => {
-  it("names a percentage or a rupee amount", () => {
-    expect(describeDiscountSize(percentDiscount)).toBe("20% off");
-    expect(
-      describeDiscountSize({
-        ...percentDiscount,
-        discountType: "FIXED",
-        percentBasisPoints: null,
-        fixedAmount: 1500,
-      }),
-    ).toBe("Rs. 1,500 off");
   });
 });

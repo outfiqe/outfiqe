@@ -4,7 +4,7 @@ import { useApiMutation } from "@outfiqe/hooks";
 import { MetricSection } from "@/components/MetricParts";
 import { getErrorMessage } from "@/lib/errorMessages";
 
-import { toPlainWords } from "../../utils/format.utils";
+import { NO_PERMISSION_REASON } from "../../constants/blockedReasons";
 import { crmTicketsApi } from "../api/ticketsApi";
 import {
   TICKET_STATUSES,
@@ -12,6 +12,7 @@ import {
   type TicketWithComments,
 } from "../api/ticketsSchemas";
 import { TICKETS_QUERY_KEY, toTicketQueryKey } from "../constants/ticketQueryKeys";
+import { TICKET_STATUS_DESCRIPTION } from "../constants/ticketStatus";
 
 const UNASSIGNED_VALUE = "";
 
@@ -50,10 +51,11 @@ export const TicketHandlingSection = ({
             key={status}
             size="sm"
             variant={status === currentStatus ? "default" : "outline"}
-            disabled={!canWrite || status === currentStatus || changeStatus.isPending}
+            disabledReason={canWrite ? undefined : NO_PERMISSION_REASON}
+            disabled={status === currentStatus || changeStatus.isPending}
             onClick={() => changeStatus.mutate(status)}
           >
-            {toPlainWords(status)}
+            {TICKET_STATUS_DESCRIPTION[status].label}
           </Button>
         ))}
       </div>

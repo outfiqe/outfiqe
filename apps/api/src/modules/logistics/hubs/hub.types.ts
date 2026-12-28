@@ -15,6 +15,7 @@ export type HubView = {
   readyCutoffMinutes: number;
   partnerCollectionTime: string;
   isActive: boolean;
+  shelfSpotCount: number;
   pickupCoverage: CoverageRuleView[];
 };
 

@@ -1,3 +1,5 @@
+import type { StatusDescription } from "@outfiqe/components";
+
 import type {
   SupportCategoryValue,
   SupportPriorityValue,
@@ -5,20 +7,12 @@ import type {
   SupportStatusValue,
 } from "../api/supportSchemas";
 
-export const STATUS_LABELS: Record<SupportStatusValue, string> = {
-  NEW: "New",
-  OPEN: "Open",
-  WAITING_ON_CUSTOMER: "Waiting on customer",
-  RESOLVED: "Resolved",
-  CLOSED: "Closed",
-};
-
-export const STATUS_TONE: Record<SupportStatusValue, "neutral" | "positive" | "negative"> = {
-  NEW: "negative",
-  OPEN: "neutral",
-  WAITING_ON_CUSTOMER: "neutral",
-  RESOLVED: "positive",
-  CLOSED: "neutral",
+export const STATUS_DESCRIPTION: Record<SupportStatusValue, StatusDescription> = {
+  NEW: { label: "New", tone: "negative" },
+  OPEN: { label: "Open", tone: "neutral" },
+  WAITING_ON_CUSTOMER: { label: "Waiting on customer", tone: "neutral" },
+  RESOLVED: { label: "Resolved", tone: "positive" },
+  CLOSED: { label: "Closed", tone: "neutral" },
 };
 
 export const CATEGORY_LABELS: Record<SupportCategoryValue, string> = {

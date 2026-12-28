@@ -1,4 +1,7 @@
+import { BAG_TAG_CODE_LENGTH } from "@outfiqe/utils";
 import { z } from "zod";
+
+import { typedCodeSchema } from "../logistics.schemas.js";
 
 const MAX_SCANNED_CODE_LENGTH = 40;
 const MAX_COUNTED_UNITS = 500;
@@ -16,7 +19,13 @@ export const checkInPickupSchema = z.object({
   hubId: z.uuid(),
   code: scannedCodeSchema,
   countedUnits: z.number().int().min(0).max(MAX_COUNTED_UNITS),
+  bagTagCode: typedCodeSchema(
+    BAG_TAG_CODE_LENGTH,
+    "That isn't a valid bag sticker code.",
+  ).optional(),
 });
+
+export const bagLookupQuerySchema = z.object({ hubId: z.uuid(), code: scannedCodeSchema });
 
 export const fulfilmentGroupIdParamSchema = z.object({ groupId: z.uuid() });
 
@@ -54,6 +63,7 @@ export const rebookParcelSchema = z.object({
 });
 
 export type CheckInPickupBody = z.infer<typeof checkInPickupSchema>;
+export type BagLookupQuery = z.infer<typeof bagLookupQuerySchema>;
 export type FulfilmentGroupIdParam = z.infer<typeof fulfilmentGroupIdParamSchema>;
 export type RecordInspectionBody = z.infer<typeof recordInspectionSchema>;
 export type OrderIdParam = z.infer<typeof orderIdParamSchema>;

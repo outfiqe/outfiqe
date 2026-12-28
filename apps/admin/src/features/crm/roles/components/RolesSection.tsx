@@ -16,24 +16,26 @@ import {
 } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 import { BrandOwnerOnlyNote } from "@/features/brand-workspace/components/BrandOwnerOnlyNote";
 import { getBrandStaffErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import {
-  type BrandPermissionAreaGroup,
+  type BrandPermissionSectionGroup,
   buildBrandRolePermissionKeys,
-  groupBrandPermissionAreas,
+  groupBrandPermissionSections,
   listRoleAreaLabels,
-  selectBrandPermissionKeys,
+  selectRoleFormPermissionKeys,
+  toggleRolePermissionKey,
 } from "@/features/brand-workspace/utils/brandRoleBuilder.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
 import { crmApi } from "../../api/crmApi";
 import type { Permission, Role } from "../../api/crmSchemas";
+import { NO_PERMISSION_REASON, OWNER_ONLY_REASON } from "../../constants/blockedReasons";
 import {
   organizationNameFormSchema,
   type OrganizationNameFormValues,
@@ -47,11 +49,11 @@ const ORGANIZATION_QUERY_KEY = ["crm-organization"];
 const ROLES_MANAGE_PERMISSION_KEY = "roles:manage";
 const ORGANIZATION_UPDATE_PERMISSION_KEY = "org:update";
 
-const NO_BRAND_AREAS_SUMMARY = "No brand areas";
+const NO_AREAS_SUMMARY = "No areas yet";
 
 const describeBrandRoleAreas = (permissionKeys: string[]): string => {
   const areaLabels = listRoleAreaLabels(permissionKeys);
-  return areaLabels.length > 0 ? areaLabels.join(", ") : NO_BRAND_AREAS_SUMMARY;
+  return areaLabels.length > 0 ? areaLabels.join(", ") : NO_AREAS_SUMMARY;
 };
 
 const NON_SELECTABLE_PERMISSION_KEYS = new Set(["platform:access", "org:transfer_ownership"]);
@@ -74,7 +76,7 @@ const groupSelectablePermissions = (permissions: Permission[]): PermissionGroup[
 
 type RoleFormModalProps = {
   permissionGroups: PermissionGroup[];
-  brandAreaGroups: BrandPermissionAreaGroup[] | null;
+  brandSections: BrandPermissionSectionGroup[] | null;
   editingRole: Role | null;
   viewerIsSuperAdmin: boolean;
   viewerPermissionKeys: string[];
@@ -83,18 +85,19 @@ type RoleFormModalProps = {
 
 const RoleFormModal = ({
   permissionGroups,
-  brandAreaGroups,
+  brandSections,
   editingRole,
   viewerIsSuperAdmin,
   viewerPermissionKeys,
   onClose,
 }: RoleFormModalProps) => {
+  const formId = useId();
   const form = useForm<RoleFormValues>({
     resolver: zodResolver(roleFormSchema),
     defaultValues: {
       name: editingRole?.name ?? "",
-      permissionKeys: brandAreaGroups
-        ? selectBrandPermissionKeys(editingRole?.permissionKeys ?? [])
+      permissionKeys: brandSections
+        ? selectRoleFormPermissionKeys(editingRole?.permissionKeys ?? [])
         : (editingRole?.permissionKeys ?? []),
     },
     mode: FORM_VALIDATION_MODE,
@@ -108,17 +111,27 @@ const RoleFormModal = ({
     !viewerPermissionKeys.includes(permissionKey) &&
     !rolesOwnOriginalPermissionKeys.has(permissionKey);
 
+  const offeredViewKeys = new Set(
+    brandSections
+      ?.flatMap(({ areaGroups }) => areaGroups.flatMap(({ permissions }) => permissions))
+      .map(({ key }) => key)
+      .filter((key) => !isPermissionBeyondViewersOwnGrant(key)),
+  );
+
   const toggleKey = (key: string) => {
     const current = form.getValues("permissionKeys");
-    const next = current.includes(key)
+    const toggledAlone = current.includes(key)
       ? current.filter((existingKey) => existingKey !== key)
       : [...current, key];
+    const next = brandSections
+      ? toggleRolePermissionKey(current, key, offeredViewKeys)
+      : toggledAlone;
     form.setValue("permissionKeys", next, { shouldValidate: true, shouldTouch: true });
   };
 
   const save = useApiMutation({
     mutationFn: (values: RoleFormValues) => {
-      const permissionKeys = brandAreaGroups
+      const permissionKeys = brandSections
         ? buildBrandRolePermissionKeys(values.permissionKeys, editingRole?.permissionKeys ?? [])
         : values.permissionKeys;
       const body = { name: values.name.trim(), permissionKeys };
@@ -152,9 +165,33 @@ const RoleFormModal = ({
   };
 
   return (
-    <Modal open onClose={onClose} title={editingRole ? "Edit role" : "New role"}>
+    <Modal
+      open
+      onClose={onClose}
+      title={editingRole ? "Edit role" : "New role"}
+      footer={
+        <div className="space-y-3">
+          {save.isError && (
+            <FormBanner>
+              {brandSections ? getBrandStaffErrorMessage(save.error) : getErrorMessage(save.error)}
+            </FormBanner>
+          )}
+          <p className="text-sm text-destructive empty:hidden" role="alert">
+            {form.formState.errors.permissionKeys?.message}
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" form={formId} isLoading={save.isPending}>
+              {editingRole ? "Save role" : "Create role"}
+            </Button>
+          </div>
+        </div>
+      }
+    >
       <Form {...form}>
-        <form onSubmit={submitRole} noValidate className="space-y-4">
+        <form id={formId} onSubmit={submitRole} noValidate className="space-y-4">
           <FormField
             control={form.control}
             name="name"
@@ -173,17 +210,30 @@ const RoleFormModal = ({
 
           <fieldset className="space-y-4">
             <legend className="text-xs text-muted-foreground">Permissions</legend>
-            {brandAreaGroups
-              ? brandAreaGroups.map(({ area, permissions }) => (
-                  <div key={area.id} className="space-y-2">
+            {brandSections
+              ? brandSections.map(({ id, heading, note, areaGroups }) => (
+                  <section key={id} aria-labelledby={`${formId}-${id}`} className="space-y-4">
                     <div>
-                      <p className="text-sm font-semibold text-foreground">{area.label}</p>
-                      <p className="text-xs text-muted-foreground">{area.description}</p>
+                      <h3
+                        id={`${formId}-${id}`}
+                        className="font-display text-base font-bold text-foreground"
+                      >
+                        {heading}
+                      </h3>
+                      {note && <p className="text-xs text-muted-foreground">{note}</p>}
                     </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {permissions.map(renderPermissionCheckbox)}
-                    </div>
-                  </div>
+                    {areaGroups.map(({ area, permissions }) => (
+                      <fieldset key={area.id} className="space-y-2">
+                        <legend className="text-sm font-semibold text-foreground">
+                          {area.label}
+                        </legend>
+                        <p className="text-xs text-muted-foreground">{area.description}</p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {permissions.map(renderPermissionCheckbox)}
+                        </div>
+                      </fieldset>
+                    ))}
+                  </section>
                 ))
               : permissionGroups.map((permissionGroup) => (
                   <div key={permissionGroup.group} className="space-y-2">
@@ -193,29 +243,9 @@ const RoleFormModal = ({
                     </div>
                   </div>
                 ))}
-            <p className="text-sm text-destructive" role="alert">
-              {form.formState.errors.permissionKeys?.message}
-            </p>
           </fieldset>
 
-          {brandAreaGroups && <BrandOwnerOnlyNote />}
-
-          {save.isError && (
-            <FormBanner>
-              {brandAreaGroups
-                ? getBrandStaffErrorMessage(save.error)
-                : getErrorMessage(save.error)}
-            </FormBanner>
-          )}
-
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" isLoading={save.isPending}>
-              {editingRole ? "Save role" : "Create role"}
-            </Button>
-          </div>
+          {brandSections && <BrandOwnerOnlyNote />}
         </form>
       </Form>
     </Modal>
@@ -255,7 +285,13 @@ const DeleteRoleModal = ({ role, onClose }: { role: Role; onClose: () => void })
   );
 };
 
-const OrganizationNameCard = ({ currentName }: { currentName: string }) => {
+const OrganizationNameCard = ({
+  currentName,
+  blockedReason,
+}: {
+  currentName: string;
+  blockedReason: string | undefined;
+}) => {
   const form = useForm<OrganizationNameFormValues>({
     resolver: zodResolver(organizationNameFormSchema),
     defaultValues: { name: currentName },
@@ -289,7 +325,7 @@ const OrganizationNameCard = ({ currentName }: { currentName: string }) => {
                 Organization name
               </FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input {...field} readOnly={Boolean(blockedReason)} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -297,6 +333,7 @@ const OrganizationNameCard = ({ currentName }: { currentName: string }) => {
         />
         <Button
           type="submit"
+          disabledReason={blockedReason}
           disabled={isUnchanged}
           isLoading={rename.isPending}
           className="mt-[22px]"
@@ -324,6 +361,8 @@ export const RolesSection = ({
   const canManageRoles = isBrandWorkspace
     ? viewerIsSuperAdmin
     : viewerIsSuperAdmin || viewerPermissionKeys.includes(ROLES_MANAGE_PERMISSION_KEY);
+  const manageBlockedReason = isBrandWorkspace ? OWNER_ONLY_REASON : NO_PERMISSION_REASON;
+  const rolesBlockedReason = canManageRoles ? undefined : manageBlockedReason;
   const canRenameOrganization =
     viewerIsSuperAdmin || viewerPermissionKeys.includes(ORGANIZATION_UPDATE_PERMISSION_KEY);
 
@@ -343,11 +382,11 @@ export const RolesSection = ({
     [permissions],
   );
 
-  const brandAreaGroups = useMemo(
-    () => (isBrandWorkspace ? groupBrandPermissionAreas(permissions ?? []) : null),
+  const brandSections = useMemo(
+    () => (isBrandWorkspace ? groupBrandPermissionSections(permissions ?? []) : null),
     [isBrandWorkspace, permissions],
   );
-  const hasSelectablePermissions = (brandAreaGroups ?? permissionGroups).length > 0;
+  const hasSelectablePermissions = (brandSections ?? permissionGroups).length > 0;
 
   const [creating, setCreating] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
@@ -355,13 +394,16 @@ export const RolesSection = ({
 
   return (
     <div className="space-y-8">
-      {canRenameOrganization && <OrganizationNameCard currentName={organizationName} />}
+      <OrganizationNameCard
+        currentName={organizationName}
+        blockedReason={canRenameOrganization ? undefined : NO_PERMISSION_REASON}
+      />
 
       <div>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-foreground">Roles</h2>
-          {canManageRoles && hasSelectablePermissions && (
-            <Button size="sm" onClick={() => setCreating(true)}>
+          {(rolesBlockedReason || hasSelectablePermissions) && (
+            <Button size="sm" disabledReason={rolesBlockedReason} onClick={() => setCreating(true)}>
               New role
             </Button>
           )}
@@ -400,12 +442,22 @@ export const RolesSection = ({
                 </p>
               </div>
 
-              {canManageRoles && !role.isBuiltIn && (
+              {!role.isBuiltIn && (
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setEditingRole(role)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabledReason={rolesBlockedReason}
+                    onClick={() => setEditingRole(role)}
+                  >
                     Edit
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setDeletingRole(role)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabledReason={rolesBlockedReason}
+                    onClick={() => setDeletingRole(role)}
+                  >
                     Delete
                   </Button>
                 </div>
@@ -420,7 +472,7 @@ export const RolesSection = ({
       {(creating || editingRole) && (
         <RoleFormModal
           permissionGroups={permissionGroups}
-          brandAreaGroups={brandAreaGroups}
+          brandSections={brandSections}
           editingRole={editingRole}
           viewerIsSuperAdmin={viewerIsSuperAdmin}
           viewerPermissionKeys={viewerPermissionKeys}

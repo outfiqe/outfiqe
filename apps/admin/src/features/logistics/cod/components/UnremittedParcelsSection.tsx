@@ -1,4 +1,5 @@
-import { Button, Checkbox, FormBanner } from "@outfiqe/design-system";
+import { RecordList } from "@outfiqe/components";
+import { Button, FilterChip } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import type { CodPartnerSummary, UnremittedParcel } from "../api/codSchemas";
@@ -13,6 +14,7 @@ import { RecordRemittanceModal } from "./RecordRemittanceModal";
 import { UnremittedParcelsTable } from "./UnremittedParcelsTable";
 
 const NO_TICKED_PARCELS = 0;
+const PARCEL_NOUN = { singular: "parcel", plural: "parcels" };
 
 type UnremittedParcelsSectionProps = { partner: CodPartnerSummary; canManage: boolean };
 
@@ -52,33 +54,32 @@ export const UnremittedParcelsSection = ({ partner, canManage }: UnremittedParce
         <h2 id="unremitted-parcels-heading" className="text-lg font-semibold text-foreground">
           Cash {partner.partnerName} still holds
         </h2>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-          <Checkbox
-            checked={isOnlyOverdue}
-            onChange={(event) => switchOverdueFilter(event.target.checked)}
-          />
+        <FilterChip isSelected={isOnlyOverdue} onClick={() => switchOverdueFilter(!isOnlyOverdue)}>
           Only overdue parcels
-        </label>
+        </FilterChip>
       </div>
 
-      {parcelsQuery.isError && <FormBanner>We couldn&apos;t load these parcels.</FormBanner>}
-      <UnremittedParcelsTable
-        parcels={parcels}
+      <RecordList
+        label="Cash parcels not paid in"
+        noun={PARCEL_NOUN}
+        records={parcels.map((parcel) => ({ ...parcel, id: parcel.shipmentId }))}
         isLoading={parcelsQuery.isPending}
-        canTick={canManage}
-        feeByShipmentId={feeByShipmentId}
-        onToggleParcel={toggleParcel}
-        onChangeFee={changePartnerFee}
+        errorMessage={parcelsQuery.isError ? "We couldn't load these parcels." : null}
+        onRetry={() => void parcelsQuery.refetch()}
+        emptyMessage="Every delivered cash parcel from this partner has been paid in."
+        hasMore={parcelsQuery.hasNextPage}
+        isLoadingMore={parcelsQuery.isFetchingNextPage}
+        onLoadMore={() => void parcelsQuery.fetchNextPage()}
+        renderRecords={(unpaidParcels) => (
+          <UnremittedParcelsTable
+            parcels={unpaidParcels}
+            canTick={canManage}
+            feeByShipmentId={feeByShipmentId}
+            onToggleParcel={toggleParcel}
+            onChangeFee={changePartnerFee}
+          />
+        )}
       />
-      {parcelsQuery.hasNextPage && (
-        <Button
-          variant="outline"
-          onClick={() => void parcelsQuery.fetchNextPage()}
-          isLoading={parcelsQuery.isFetchingNextPage}
-        >
-          Show more parcels
-        </Button>
-      )}
 
       {canManage && hasTickedParcels && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">

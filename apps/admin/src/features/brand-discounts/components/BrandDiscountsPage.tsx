@@ -1,15 +1,9 @@
-import {
-  Badge,
-  Button,
-  ConfirmModal,
-  FormBanner,
-  SearchInput,
-  Table,
-  type TableColumn,
-} from "@outfiqe/design-system";
+import { BRAND_PAGE_COPY, BrandDiscountRow } from "@outfiqe/components";
+import { Button, ConfirmModal, FormBanner, SearchInput, Skeleton } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
 import { useState } from "react";
 
+import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import type { BrandProduct } from "@/features/brand-products/api/brandProductsSchemas";
 import { useBrandProducts } from "@/features/brand-products/hooks/useBrandProducts";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
@@ -17,14 +11,13 @@ import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPerm
 import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
-import { formatDate, formatRupees } from "@/features/crm/utils/format.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { useRemoveDiscount } from "../hooks/useDiscountMutations";
-import { describeDiscountSize } from "../utils/discount.utils";
 import { DiscountFormModal } from "./DiscountFormModal";
 
 const SEARCH_DEBOUNCE_MS = 300;
+const ROW_SKELETON_COUNT = 4;
 
 const BrandDiscountsPageContent = () => {
   const [searchText, setSearchText] = useState("");
@@ -38,75 +31,9 @@ const BrandDiscountsPageContent = () => {
     useBrandProducts(search, canViewProducts);
   const products = data?.pages.flatMap((page) => page.products) ?? [];
 
-  const columns: TableColumn<BrandProduct>[] = [
-    {
-      key: "product",
-      header: "Product",
-      render: ({ name }) => <span className="font-medium text-foreground">{name}</span>,
-    },
-    {
-      key: "listPrice",
-      header: "List price",
-      render: ({ price }) => formatRupees(price),
-    },
-    {
-      key: "sale",
-      header: "Sale",
-      render: ({ activeDiscount, effectivePrice }) =>
-        activeDiscount ? (
-          <span className="flex flex-col max-sm:items-end">
-            <span className="flex items-center gap-2">
-              {formatRupees(effectivePrice)}
-              <Badge tone="positive" showDot={false}>
-                {describeDiscountSize(activeDiscount)}
-              </Badge>
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {activeDiscount.endsAt
-                ? `Until ${formatDate(activeDiscount.endsAt)}`
-                : "Until you remove it"}
-            </span>
-          </span>
-        ) : (
-          <span className="text-muted-foreground">No sale</span>
-        ),
-    },
-    {
-      key: "actions",
-      header: <span className="sr-only">Actions</span>,
-      align: "right",
-      cardRole: "actions",
-      render: (product) => (
-        <span className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`${product.activeDiscount ? "Edit sale for" : "Start sale for"} ${product.name}`}
-            onClick={() => setProductBeingPriced(product)}
-          >
-            {product.activeDiscount ? "Edit" : "Start sale"}
-          </Button>
-          {product.activeDiscount && (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={`Remove sale for ${product.name}`}
-              onClick={() => setProductBeingRemoved(product)}
-            >
-              Remove
-            </Button>
-          )}
-        </span>
-      ),
-    },
-  ];
-
   return (
     <div>
-      <CrmPageHeader
-        title="Discounts"
-        description="Put a product on sale for a while. Shoppers see the sale price next to the list price."
-      />
+      <CrmPageHeader title="Discounts" description={BRAND_PAGE_COPY.DISCOUNTS} />
 
       {canViewProducts ? (
         <>
@@ -117,32 +44,42 @@ const BrandDiscountsPageContent = () => {
             className="mt-5 max-w-sm"
           />
 
-          <div className="mt-6">
+          <div className="mt-6 space-y-3">
             {removeDiscount.isError && (
-              <div className="mb-3">
-                <FormBanner>{getBrandActionErrorMessage(removeDiscount.error)}</FormBanner>
-              </div>
+              <FormBanner>{getBrandActionErrorMessage(removeDiscount.error)}</FormBanner>
             )}
             {error && <FormBanner>{getErrorMessage(error)}</FormBanner>}
-            {!error && (
-              <Table
-                caption="Product discounts"
-                columns={columns}
-                rows={products}
-                rowKey={({ id }) => id}
-                stackOnMobile
-                isLoading={isLoading}
-                emptyState={
-                  <p className="p-6 text-sm text-muted-foreground">
-                    {search ? `No products match "${search}".` : "No products to put on sale yet."}
-                  </p>
-                }
-              />
+            {isLoading && (
+              <div role="status" aria-label="Loading products" className="space-y-3">
+                {Array.from({ length: ROW_SKELETON_COUNT }, (_unused, rowIndex) => (
+                  <Skeleton key={rowIndex} className="h-28 w-full rounded-2xl" />
+                ))}
+              </div>
+            )}
+            {data && !error && products.length === 0 && (
+              <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                {search ? `No products match "${search}".` : "No products to put on sale yet."}
+              </p>
+            )}
+            {!error && products.length > 0 && (
+              <ul aria-label="Product discounts" className="space-y-3">
+                {products.map((product) => (
+                  <li key={product.id}>
+                    <BrandDiscountRow
+                      {...brandPlatformComponents}
+                      product={product}
+                      href={`/brand/products/${product.id}`}
+                      onEditSale={() => setProductBeingPriced(product)}
+                      onRemoveSale={() => setProductBeingRemoved(product)}
+                    />
+                  </li>
+                ))}
+              </ul>
             )}
             {hasNextPage && (
               <Button
                 variant="outline"
-                className="mx-auto mt-4"
+                className="mx-auto"
                 isLoading={isFetchingNextPage}
                 onClick={() => void fetchNextPage()}
               >

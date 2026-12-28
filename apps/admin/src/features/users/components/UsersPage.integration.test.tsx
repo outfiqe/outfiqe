@@ -1,10 +1,9 @@
 import { Toaster } from "@outfiqe/design-system";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mswServer } from "@test/integration/msw/server";
-import { render, screen, waitFor } from "@testing-library/react";
+import { renderWithRouter } from "@test/renderWithRouter";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { UsersPage } from "@/features/users/components/UsersPage";
@@ -30,16 +29,14 @@ const activeUser = {
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
-const renderPage = () => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      {children}
+const renderPage = () =>
+  renderWithRouter(
+    <>
+      <UsersPage />
       <Toaster />
-    </QueryClientProvider>
+    </>,
+    { path: "/users" },
   );
-  return render(<UsersPage />, { wrapper });
-};
 
 const mockUsersList = (users: unknown[]) => {
   mswServer.use(
@@ -80,6 +77,17 @@ describe("UsersPage", () => {
     expect(await screen.findByText("Start typing to find an account.")).toBeInTheDocument();
   });
 
+  it("remembers the search for the way back without putting it in the URL", async () => {
+    const user = userEvent.setup();
+    mockUsersList([activeUser]);
+
+    const { router } = renderPage();
+    await user.type(await screen.findByPlaceholderText(/search by name/i), "ava");
+
+    await waitFor(() => expect(router.state.location.state).toMatchObject({ recordSearch: "ava" }));
+    expect(router.state.location.search).toEqual({});
+  });
+
   it("finds a user by search and suspends them with a reason", async () => {
     const user = userEvent.setup();
     mockUsersOnlyWhenSearching([activeUser]);
@@ -90,7 +98,7 @@ describe("UsersPage", () => {
     );
 
     renderPage();
-    await user.type(screen.getByPlaceholderText(/search by name/i), "ava");
+    await user.type(await screen.findByPlaceholderText(/search by name/i), "ava");
 
     await screen.findByText("Ava Martinez");
     await user.click(screen.getByRole("button", { name: "Suspend" }));
@@ -130,7 +138,7 @@ describe("UsersPage", () => {
     );
 
     renderPage();
-    await user.type(screen.getByPlaceholderText(/search by name/i), "ava");
+    await user.type(await screen.findByPlaceholderText(/search by name/i), "ava");
 
     await screen.findByText("Ava Martinez");
     await user.click(screen.getByRole("button", { name: "Suspend" }));
@@ -148,7 +156,7 @@ describe("UsersPage", () => {
     mockUsersList([{ ...activeUser, id: "admin-1", name: "Site Admin", role: "ADMIN" }]);
 
     renderPage();
-    await user.type(screen.getByPlaceholderText(/search by name/i), "admin");
+    await user.type(await screen.findByPlaceholderText(/search by name/i), "admin");
 
     await screen.findByText("Site Admin");
     expect(screen.queryByRole("button", { name: "Suspend" })).not.toBeInTheDocument();

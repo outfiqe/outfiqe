@@ -4,7 +4,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { UserRole } from "@/features/auth/types";
-import { getBrandProductsFirstPageServer, ProductsSection } from "@/features/brand-dashboard";
+import {
+  BRAND_PRODUCTS_QUERY_KEY,
+  getBrandProductsFirstPageServer,
+  ProductsSection,
+} from "@/features/brand-dashboard";
 import { getQueryClient } from "@/shared/lib/getQueryClient";
 
 import { requireDashboardSession } from "../requireDashboardSession";
@@ -17,7 +21,7 @@ const DashboardProductsPage = async () => {
 
   const queryClient = getQueryClient();
   await queryClient.prefetchInfiniteQuery({
-    queryKey: ["brand-products"],
+    queryKey: BRAND_PRODUCTS_QUERY_KEY,
     queryFn: () => getBrandProductsFirstPageServer(accessToken),
     initialPageParam: undefined,
     getNextPageParam: getNextCursorPageParam,

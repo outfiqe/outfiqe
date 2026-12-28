@@ -1,3 +1,5 @@
+import { COMMISSION_STATUS_DESCRIPTION } from "@outfiqe/components";
+
 import { cn } from "@/shared/lib/cn";
 
 import { CommissionStatus, type CommissionStatusValue } from "../api/commissionSchemas";
@@ -26,7 +28,7 @@ export const CommissionStatusBadge = ({ status }: CommissionStatusBadgeProps) =>
         BAD_STATUSES.has(status) && "bg-red-100 text-red-800",
       )}
     >
-      {status}
+      {COMMISSION_STATUS_DESCRIPTION[status].label}
     </span>
   );
 };
