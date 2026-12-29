@@ -107,7 +107,8 @@ Status wording and colours are `StatusDescription` maps in each topic's `constan
     keys).
 - `shipments/` — parcels, against `/api/logistics/hub/shipments`.
   - `ParcelsPage` (`/logistics/parcels`, `?queue=`) — To book / Ready to hand over / With the
-    partner / Finished. `ParcelCard` shows the code large with a copy button, the cash to
+    partner / Finished, each with a count (`useParcelCounts`), and a search box for the parcel
+    code or number, order number or recipient. `ParcelCard` shows the code large with a copy button, the cash to
     collect, a "Label needs printing" badge, `ManualBookingForm` (the partner's parcel number)
     and "Change partner" (`RebookParcelModal`). `ParcelBookingActions` decides what booking help
     to show: "Booking with …" while a connected partner is booking it, the partner's reason and
