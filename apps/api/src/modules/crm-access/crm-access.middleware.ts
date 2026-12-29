@@ -14,7 +14,6 @@ import { platformAccessService } from "#modules/platform-access/platform-access.
 
 import { crmAccessErrors } from "./crm-access.errors.js";
 import { crmAccessRepository } from "./crm-access.repository.js";
-import { crmAccessService } from "./crm-access.service.js";
 import type { MembershipWithRole, OrganizationRecord } from "./crm-access.types.js";
 import { extractSubdomain, resolveTenantHostname } from "./crm-access.utils.js";
 

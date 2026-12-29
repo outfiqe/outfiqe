@@ -63,7 +63,7 @@ export const ParcelsPage = () => {
           value: searchText,
           onValueChange: setSearchText,
           label: "Search parcels",
-          placeholder: "Parcel code or number, order number or recipient",
+          placeholder: "Parcel, order or recipient",
         }}
       >
         <RecordFilterChips

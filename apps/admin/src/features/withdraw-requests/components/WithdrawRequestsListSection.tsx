@@ -132,7 +132,7 @@ export const WithdrawRequestsListSection = () => {
           value: searchText,
           onValueChange: setSearchText,
           label: "Search withdraw requests",
-          placeholder: "Requester name",
+          placeholder: "Person or brand name",
         }}
       >
         <RecordFilterChips
