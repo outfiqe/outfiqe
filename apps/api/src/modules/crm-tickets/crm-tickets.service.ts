@@ -14,6 +14,7 @@ import type {
   TicketListFilters,
   TicketPage,
   TicketRecord,
+  TicketScopeFilters,
   TicketSubjectRef,
   TicketWithComments,
 } from "./crm-tickets.types.js";
@@ -110,6 +111,13 @@ export const crmTicketsService = {
     const rows = await crmTicketsRepository.listTickets(organizationId, filters, page);
     const { items, nextCursor } = buildCursorPage(rows, page.limit, (ticket) => ticket.id);
     return { tickets: items, nextCursor };
+  },
+
+  async countTickets(
+    organizationId: string,
+    filters: TicketScopeFilters,
+  ): Promise<Record<CrmTicketStatus, number>> {
+    return crmTicketsRepository.countTicketsByStatus(organizationId, filters);
   },
 
   async getTicket(organizationId: string, ticketId: string): Promise<TicketWithComments> {

@@ -1,12 +1,16 @@
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import { CrmTicketStatus } from "#generated/prisma/enums.js";
+import { toStatusCounts } from "#lib/status-counts.utils.js";
 
-import { RESOLVED_TICKET_STATUSES } from "./crm-tickets.constants.js";
+import { NO_TICKETS_BY_STATUS, RESOLVED_TICKET_STATUSES } from "./crm-tickets.constants.js";
 import type {
   CreateTicketInput,
   TicketCommentRecord,
   TicketListFilters,
   TicketRecord,
+  TicketScopeFilters,
+  TicketSearch,
   TicketWithComments,
 } from "./crm-tickets.types.js";
 
@@ -90,6 +94,33 @@ const toCommentRecord = (row: CommentRow): TicketCommentRecord => ({
   createdAt: row.createdAt.toISOString(),
 });
 
+const ticketSearchWhere = ({
+  text,
+  includesCustomerName,
+}: TicketSearch): Prisma.CrmTicketWhereInput => {
+  const textMatch = { contains: text, mode: "insensitive" } as const;
+  return {
+    OR: [
+      { title: textMatch },
+      ...(includesCustomerName ? [{ customerUser: { name: textMatch } }] : []),
+    ],
+  };
+};
+
+const ticketScopeWhere = (
+  organizationId: string,
+  filters: TicketScopeFilters,
+): Prisma.CrmTicketWhereInput => ({
+  organizationId,
+  ...(filters.search ? ticketSearchWhere(filters.search) : {}),
+  ...(filters.assigneeMembershipId ? { assigneeMembershipId: filters.assigneeMembershipId } : {}),
+  ...(filters.type ? { type: filters.type } : {}),
+  ...(filters.unassignedOnly ? { assigneeMembershipId: null } : {}),
+  ...(filters.createdFrom || filters.createdTo
+    ? { createdAt: { gte: filters.createdFrom, lte: filters.createdTo } }
+    : {}),
+});
+
 export const crmTicketsRepository = {
   async createTicket(input: CreateTicketInput): Promise<TicketRecord> {
     const row = await prisma.crmTicket.create({
@@ -115,17 +146,9 @@ export const crmTicketsRepository = {
   ): Promise<TicketRecord[]> {
     const rows = await prisma.crmTicket.findMany({
       where: {
-        organizationId,
+        ...ticketScopeWhere(organizationId, filters),
         ...(filters.status ? { status: filters.status } : {}),
-        ...(filters.assigneeMembershipId
-          ? { assigneeMembershipId: filters.assigneeMembershipId }
-          : {}),
-        ...(filters.type ? { type: filters.type } : {}),
         ...(filters.activeOnly ? { status: { in: ACTIVE_TICKET_STATUSES } } : {}),
-        ...(filters.unassignedOnly ? { assigneeMembershipId: null } : {}),
-        ...(filters.createdFrom || filters.createdTo
-          ? { createdAt: { gte: filters.createdFrom, lte: filters.createdTo } }
-          : {}),
       },
       orderBy: [{ status: "asc" }, { createdAt: "desc" }, { id: "desc" }],
       take: page.limit + 1,
@@ -133,6 +156,18 @@ export const crmTicketsRepository = {
       select: ticketSelect,
     });
     return rows.map(toTicketRecord);
+  },
+
+  async countTicketsByStatus(
+    organizationId: string,
+    filters: TicketScopeFilters,
+  ): Promise<Record<CrmTicketStatus, number>> {
+    const statusRows = await prisma.crmTicket.groupBy({
+      by: ["status"],
+      where: ticketScopeWhere(organizationId, filters),
+      _count: { _all: true },
+    });
+    return toStatusCounts(NO_TICKETS_BY_STATUS, statusRows);
   },
 
   async findTicket(organizationId: string, ticketId: string): Promise<TicketWithComments | null> {

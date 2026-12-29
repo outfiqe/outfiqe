@@ -1,6 +1,7 @@
 import { isFuture } from "date-fns/isFuture";
 import { z } from "zod";
 
+import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import { DeliveryFailureReason, TrackingEventCode } from "#generated/prisma/enums.js";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -36,11 +37,18 @@ const pageSchema = {
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 };
 
-export const listShipmentsQuerySchema = z.object({
+const shipmentScopeShape = {
   hubId: z.uuid(),
+  q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional(),
+};
+
+export const listShipmentsQuerySchema = z.object({
+  ...shipmentScopeShape,
   queue: z.enum(SHIPMENT_QUEUE).default(SHIPMENT_QUEUE.TO_BOOK),
   ...pageSchema,
 });
+
+export const countShipmentsQuerySchema = z.object(shipmentScopeShape);
 
 export const listOrdersToPackQuerySchema = z.object({ hubId: z.uuid(), ...pageSchema });
 
@@ -70,6 +78,7 @@ export const recordParcelEventSchema = z
   );
 
 export type ListShipmentsQuery = z.infer<typeof listShipmentsQuerySchema>;
+export type CountShipmentsQuery = z.infer<typeof countShipmentsQuerySchema>;
 export type ListOrdersToPackQuery = z.infer<typeof listOrdersToPackQuerySchema>;
 export type ShipmentIdParam = z.infer<typeof shipmentIdParamSchema>;
 export type RecordParcelEventBody = z.infer<typeof recordParcelEventSchema>;

@@ -1,14 +1,20 @@
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import type { WithdrawOwnerType, WithdrawWindowType } from "#generated/prisma/enums.js";
 import {
   LedgerEntryKind,
   WithdrawRequestSource,
   WithdrawRequestStatus,
 } from "#generated/prisma/enums.js";
+import { toStatusCounts } from "#lib/status-counts.utils.js";
 import logger from "#lib/winston.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
-import { DEFAULT_WITHDRAW_POLICY, RESERVED_WITHDRAW_STATUSES } from "./withdraw.constants.js";
+import {
+  DEFAULT_WITHDRAW_POLICY,
+  NO_WITHDRAW_REQUESTS_BY_STATUS,
+  RESERVED_WITHDRAW_STATUSES,
+} from "./withdraw.constants.js";
 import type {
   ClaimedLedgerRows,
   CreateWithdrawRequestInput,
@@ -31,6 +37,11 @@ const NO_AMOUNT = 0;
 
 const ownerWhere = (owner: OwnerContext): { creatorId: string } | { brandId: string } =>
   owner.ownerType === "CREATOR" ? { creatorId: owner.creatorId } : { brandId: owner.brandId };
+
+const requesterNameWhere = (searchText: string): Prisma.WithdrawRequestWhereInput => {
+  const nameMatch = { name: { contains: searchText, mode: "insensitive" } } as const;
+  return { OR: [{ creator: nameMatch }, { brand: nameMatch }] };
+};
 
 export const withdrawRepository = {
   async getOrCreateActivePolicy(
@@ -246,9 +257,17 @@ export const withdrawRepository = {
     return client.withdrawRequest.findUnique({ where: { id } });
   },
 
-  async listAllAdmin(params: { status?: WithdrawRequestStatus; cursor?: string; limit: number }) {
+  async listAllAdmin(params: {
+    q?: string;
+    status?: WithdrawRequestStatus;
+    cursor?: string;
+    limit: number;
+  }) {
     return prisma.withdrawRequest.findMany({
-      where: params.status ? { status: params.status } : undefined,
+      where: {
+        ...(params.q ? requesterNameWhere(params.q) : {}),
+        ...(params.status ? { status: params.status } : {}),
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: params.limit + 1,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
@@ -259,6 +278,15 @@ export const withdrawRepository = {
         brandBankAccount: { select: { accountNumberLast4: true, qrCodeImageUrl: true } },
       },
     });
+  },
+
+  async countAllAdminByStatus(q?: string): Promise<Record<WithdrawRequestStatus, number>> {
+    const statusRows = await prisma.withdrawRequest.groupBy({
+      by: ["status"],
+      where: q ? requesterNameWhere(q) : {},
+      _count: { _all: true },
+    });
+    return toStatusCounts(NO_WITHDRAW_REQUESTS_BY_STATUS, statusRows);
   },
 
   async approveDirect(id: string, adminId: string, client: DbClient = prisma): Promise<boolean> {

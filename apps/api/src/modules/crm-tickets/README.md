@@ -29,6 +29,8 @@ notification.
   `/:id/assignee`, `/:id/comments`), behind the tenant / auth / advanced-features chain and
   `tickets:read` / `tickets:write` / `tickets:manage` (assignment) permissions.
 - `crm-tickets.schemas.ts` — Zod validation.
+- `GET /api/crm/tickets/counts` — how many tickets each status has in this organization. It takes
+  the list's filters apart from status, so each chip shows what picking it would list.
 - `crm-tickets.integration.test.ts` — the forward-only lifecycle + `resolvedAt` stamp, the
   comment thread, the assignment event (spied), subject and cross-tenant isolation, and
   cursor pagination across two pages.
@@ -45,6 +47,9 @@ assignment.
 
 ## Non-obvious rationale
 
+- **`?q=` searches the title, and the customer's name only for a member who holds
+  `customers:read`.** Matching names for someone who can't view customers would let them find out
+  who the customers are one search at a time. Tickets have no ticket number.
 - **`GET /tickets` is cursor-paginated.** `DEFAULT_TICKET_PAGE_SIZE`/`MAX_TICKET_PAGE_SIZE` existed
   in `crm-tickets.constants.ts` from early on but were never actually wired into the query — the
   endpoint fetched every ticket matching the filter with no `take` at all, getting slower as a

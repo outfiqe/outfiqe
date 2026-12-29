@@ -289,8 +289,11 @@ It is safe to run again and refuses to run in production.
 - `shipments/` — the hub's parcel queues: `GET /hub/orders-to-pack` (orders with a bag waiting to
   be packed; a bag emptied by inspection is in neither of its lists), `GET /hub/shipments?queue=`
   (`TO_BOOK`, `TO_HAND_OVER`, `WITH_PARTNER`, `FINISHED`), `GET /hub/shipments/:shipmentId`
-  (contents, booking and the event timeline), and `POST /hub/shipments/:shipmentId/events` (a
+  (contents, booking and the event timeline), `GET /hub/shipments/counts` (how many parcels each
+  queue of the hub holds; same permissions as the list), and `POST /hub/shipments/:shipmentId/events` (a
   status a partner gave by phone; corrections can leave a final status and are audit-logged).
+  The list and the counts take `?q=`, matched by `shipment-search.utils.ts` against the parcel
+  code, the order number, the recipient's name and the partner's parcel number.
   `shipment-booking.repository.ts` holds the booking reads and writes the hub and partner updates
   share; `shipment.utils.ts` `toParcelBookingSummary` is the one booking shape every answer uses
   (status, connection, both references, the partner's tracking link and any failure reason).

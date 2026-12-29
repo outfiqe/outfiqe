@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import { CrmTicketStatus, CrmTicketType } from "#generated/prisma/enums.js";
 
 import {
@@ -8,15 +9,25 @@ import {
   TICKET_SUBJECT_TYPES,
 } from "./crm-tickets.constants.js";
 
+const ticketScopeShape = {
+  q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional(),
+  assigneeMembershipId: z.uuid().optional(),
+  type: z.enum(CrmTicketType).optional(),
+  unassignedOnly: z.literal("true").optional().transform(Boolean),
+  createdFrom: z.coerce.date().optional(),
+  createdTo: z.coerce.date().optional(),
+};
+
+const isDateRangeOrdered = ({ createdFrom, createdTo }: { createdFrom?: Date; createdTo?: Date }) =>
+  !createdFrom || !createdTo || createdFrom <= createdTo;
+
+const DATE_RANGE_ORDER_ERROR = { message: "The start date must be on or before the end date." };
+
 export const listTicketsQuerySchema = z
   .object({
+    ...ticketScopeShape,
     status: z.enum(CrmTicketStatus).optional(),
-    assigneeMembershipId: z.uuid().optional(),
-    type: z.enum(CrmTicketType).optional(),
     activeOnly: z.literal("true").optional().transform(Boolean),
-    unassignedOnly: z.literal("true").optional().transform(Boolean),
-    createdFrom: z.coerce.date().optional(),
-    createdTo: z.coerce.date().optional(),
     cursor: z.uuid().optional(),
     limit: z.coerce
       .number()
@@ -26,9 +37,11 @@ export const listTicketsQuerySchema = z
       .optional()
       .default(DEFAULT_TICKET_PAGE_SIZE),
   })
-  .refine(({ createdFrom, createdTo }) => !createdFrom || !createdTo || createdFrom <= createdTo, {
-    message: "The start date must be on or before the end date.",
-  });
+  .refine(isDateRangeOrdered, DATE_RANGE_ORDER_ERROR);
+
+export const countTicketsQuerySchema = z
+  .object(ticketScopeShape)
+  .refine(isDateRangeOrdered, DATE_RANGE_ORDER_ERROR);
 
 export const createTicketSchema = z.object({
   type: z.enum(CrmTicketType),
@@ -52,6 +65,7 @@ export const addCommentSchema = z.object({
 });
 
 export type ListTicketsQuery = z.infer<typeof listTicketsQuerySchema>;
+export type CountTicketsQuery = z.infer<typeof countTicketsQuerySchema>;
 export type CreateTicketBody = z.infer<typeof createTicketSchema>;
 export type TicketIdParams = z.infer<typeof ticketIdParamsSchema>;
 export type ChangeStatusBody = z.infer<typeof changeStatusSchema>;

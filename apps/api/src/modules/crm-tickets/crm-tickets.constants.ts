@@ -15,6 +15,15 @@ export const RESOLVED_TICKET_STATUSES: CrmTicketStatus[] = [
   CrmTicketStatus.CLOSED,
 ];
 
+export const CUSTOMERS_READ_PERMISSION = "customers:read";
+
+export const NO_TICKETS_BY_STATUS: Readonly<Record<CrmTicketStatus, number>> = {
+  [CrmTicketStatus.OPEN]: 0,
+  [CrmTicketStatus.IN_PROGRESS]: 0,
+  [CrmTicketStatus.RESOLVED]: 0,
+  [CrmTicketStatus.CLOSED]: 0,
+};
+
 export const DEFAULT_TICKET_PAGE_SIZE = 50;
 
 export const MAX_TICKET_PAGE_SIZE = 200;

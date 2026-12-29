@@ -11,6 +11,7 @@ import { requirePlatformNavItem } from "#modules/platform-nav-access/platform-na
 import { withdrawController } from "./withdraw.controller.js";
 import {
   approveWithdrawRequestSchema,
+  countAdminWithdrawRequestsQuerySchema,
   createWithdrawRequestSchema,
   listAdminWithdrawRequestsQuerySchema,
   listWithdrawRequestsQuerySchema,
@@ -52,6 +53,13 @@ withdrawRoutes.get(
   ...requireWithdrawRequestsRead,
   validate({ query: listAdminWithdrawRequestsQuerySchema }),
   withdrawController.listAllAdmin,
+);
+
+withdrawRoutes.get(
+  "/admin/requests/counts",
+  ...requireWithdrawRequestsRead,
+  validate({ query: countAdminWithdrawRequestsQuerySchema }),
+  withdrawController.countAllAdmin,
 );
 
 withdrawRoutes.patch(

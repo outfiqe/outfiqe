@@ -8,6 +8,7 @@ import { prisma } from "#db/prisma.js";
 import { eventBus } from "#events/event-bus.js";
 import { UserRole } from "#generated/prisma/enums.js";
 import { generateTokenpair } from "#lib/generate-token-pair.utils.js";
+import { crmAccessRepository } from "#modules/crm-access/crm-access.repository.js";
 import { seedTenantOrganization } from "#test/integration/crm-fixtures.js";
 import { ensureProductType } from "#test/integration/product-fixtures.js";
 import { testApp } from "#test/integration/test-app.js";
@@ -406,5 +407,118 @@ describe("CRM tickets", () => {
       .set("Host", other.host)
       .set("Authorization", other.auth);
     expect(listOther.body.data).toEqual({ tickets: [], nextCursor: null });
+  });
+});
+
+type TicketsTenant = Awaited<ReturnType<typeof seedTicketsTenant>>;
+
+const addTicket = (
+  tenant: TicketsTenant,
+  title: string,
+  status: "OPEN" | "IN_PROGRESS" | "RESOLVED" = "OPEN",
+  customerUserId: string | null = null,
+) =>
+  prisma.crmTicket.create({
+    data: {
+      organizationId: tenant.organization.id,
+      type: "COMPLAINT",
+      status,
+      title,
+      description: "x",
+      customerUserId,
+    },
+  });
+
+const getAs = (
+  { host, auth }: Pick<TicketsTenant, "host" | "auth">,
+  path: string,
+  query: Record<string, string> = {},
+) => request(testApp).get(path).query(query).set("Host", host).set("Authorization", auth);
+
+const listedTitles = (body: { data: { tickets: { title: string }[] } }) =>
+  body.data.tickets.map(({ title }) => title).sort();
+
+describe("CRM ticket search and counts", () => {
+  it("searches by title or customer name, together with the status filter", async () => {
+    const tenant = await seedTicketsTenant();
+    await addTicket(tenant, "Torn parcel");
+    await addTicket(tenant, "Refund please", "RESOLVED", tenant.customer.id);
+    await addTicket(tenant, "Torn label", "RESOLVED");
+
+    const byTitle = await getAs(tenant, "/api/crm/tickets", { q: "  torn  " });
+    const byTitleAndStatus = await getAs(tenant, "/api/crm/tickets", {
+      q: "torn",
+      status: "RESOLVED",
+    });
+    const byCustomer = await getAs(tenant, "/api/crm/tickets", { q: "ticket shopper" });
+
+    expect(listedTitles(byTitle.body)).toEqual(["Torn label", "Torn parcel"]);
+    expect(listedTitles(byTitleAndStatus.body)).toEqual(["Torn label"]);
+    expect(listedTitles(byCustomer.body)).toEqual(["Refund please"]);
+  });
+
+  it("counts each status for the search text and ignores the selected status", async () => {
+    const tenant = await seedTicketsTenant();
+    await addTicket(tenant, "Torn parcel");
+    await addTicket(tenant, "Torn label", "IN_PROGRESS");
+    await addTicket(tenant, "Late order");
+
+    const counts = await getAs(tenant, "/api/crm/tickets/counts", {
+      q: "torn",
+      status: "OPEN",
+    });
+
+    expect(counts.status).toBe(200);
+    expect(counts.body.data).toEqual({ OPEN: 1, IN_PROGRESS: 1, RESOLVED: 0, CLOSED: 0 });
+  });
+
+  it("never counts or lists another organization's tickets", async () => {
+    const tenant = await seedTicketsTenant();
+    const otherTenant = await seedTicketsTenant();
+    await addTicket(tenant, "Torn parcel");
+    await addTicket(otherTenant, "Torn parcel elsewhere");
+    await addTicket(otherTenant, "Torn label elsewhere");
+
+    const counts = await getAs(tenant, "/api/crm/tickets/counts", { q: "torn" });
+    const list = await getAs(tenant, "/api/crm/tickets", { q: "torn" });
+    const outsider = await getAs(
+      { host: tenant.host, auth: otherTenant.auth },
+      "/api/crm/tickets/counts",
+    );
+
+    expect(counts.body.data.OPEN).toBe(1);
+    expect(listedTitles(list.body)).toEqual(["Torn parcel"]);
+    expect(outsider.status).toBe(403);
+  });
+
+  it("does not match customer names for a member who cannot view customers", async () => {
+    const tenant = await seedTicketsTenant();
+    await addTicket(tenant, "Refund please", "OPEN", tenant.customer.id);
+    const agent = await createUser("Support Agent", UserRole.ADMIN);
+    const role = await crmAccessRepository.createRole({
+      organizationId: tenant.organization.id,
+      name: "Tickets only",
+      isBuiltIn: false,
+      permissionKeys: ["tickets:read"],
+    });
+    await prisma.membership.create({
+      data: {
+        organizationId: tenant.organization.id,
+        userId: agent.id,
+        roleId: role.id,
+        status: "ACTIVE",
+      },
+    });
+    const asAgent = { host: tenant.host, auth: authHeaderFor(agent.id) };
+
+    const byCustomer = await getAs(asAgent, "/api/crm/tickets", { q: "Ticket Shopper" });
+    const byCustomerCounts = await getAs(asAgent, "/api/crm/tickets/counts", {
+      q: "Ticket Shopper",
+    });
+    const byTitle = await getAs(asAgent, "/api/crm/tickets", { q: "refund" });
+
+    expect(byCustomer.body.data.tickets).toEqual([]);
+    expect(byCustomerCounts.body.data.OPEN).toBe(0);
+    expect(listedTitles(byTitle.body)).toEqual(["Refund please"]);
   });
 });
