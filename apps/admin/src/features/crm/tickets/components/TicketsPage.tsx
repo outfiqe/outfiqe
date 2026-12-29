@@ -27,6 +27,7 @@ import { useForm } from "react-hook-form";
 import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 import { oneOfFilter, rawTextFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { toDayRange } from "../../activities/utils/taskDue.utils";
@@ -42,14 +43,17 @@ import {
 } from "../../relationships/components/CustomerSearchField";
 import { formatDate, toPlainWords } from "../../utils/format.utils";
 import { crmTicketsApi } from "../api/ticketsApi";
-import { TICKET_STATUSES, TICKET_TYPES, type TicketStatusValue } from "../api/ticketsSchemas";
+import { TICKET_STATUSES, TICKET_TYPES } from "../api/ticketsSchemas";
 import { TICKETS_QUERY_KEY } from "../constants/ticketQueryKeys";
 import { TICKET_STATUS_DESCRIPTION } from "../constants/ticketStatus";
+import {
+  NO_STATUS_FILTER,
+  STILL_OPEN_FILTER,
+  type TicketStatusFilter,
+} from "../constants/ticketStatusFilter";
+import { useTicketCounts } from "../hooks/useTicketCounts";
 import { ticketFormSchema, type TicketFormValues } from "../schemas/ticketForm.schema";
-
-const NO_STATUS_FILTER = "";
-const STILL_OPEN_FILTER = "ACTIVE";
-type TicketStatusFilter = TicketStatusValue | typeof NO_STATUS_FILTER | typeof STILL_OPEN_FILTER;
+import { countForStatusFilter, toStatusParams } from "../utils/ticketStatusFilter.utils";
 
 const TICKET_STATUS_FILTER = oneOfFilter<TicketStatusFilter>(
   [...TICKET_STATUSES, STILL_OPEN_FILTER],
@@ -65,11 +69,6 @@ const STATUS_FILTER_OPTIONS: { value: TicketStatusFilter; label: string }[] = [
   })),
 ];
 const TICKET_NOUN = { singular: "ticket", plural: "tickets" };
-
-const toStatusParams = (statusFilter: TicketStatusFilter) => {
-  if (statusFilter === STILL_OPEN_FILTER) return { activeOnly: "true" } as const;
-  return statusFilter ? { status: statusFilter } : {};
-};
 
 const toAssigneeParams = (assigneeFilter: string) => {
   if (assigneeFilter === UNASSIGNED_FILTER) return { unassignedOnly: "true" } as const;
@@ -194,6 +193,7 @@ const NewTicketModal = ({ open, onClose }: { open: boolean; onClose: () => void 
 };
 
 const TICKETS_WRITE_PERMISSION = "tickets:write";
+const CUSTOMERS_READ_PERMISSION = "customers:read";
 
 export const TicketsPage = () => {
   const { organization, hasPermission, getBlockedReason } = useCrmPermissions();
@@ -203,6 +203,19 @@ export const TicketsPage = () => {
   const [dateFrom, setDateFrom] = useSearchFilter("from", rawTextFilter);
   const [dateTo, setDateTo] = useSearchFilter("to", rawTextFilter);
   const hasFilters = Boolean(statusFilter || assigneeFilter || dateFrom || dateTo);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
+
+  const ticketScope = {
+    q: searchTerm || undefined,
+    ...toAssigneeParams(assigneeFilter),
+    createdFrom: toDayRange(dateFrom, "start"),
+    createdTo: toDayRange(dateTo, "end"),
+  };
+  const { data: statusCounts } = useTicketCounts(ticketScope);
+  const statusFilterOptions = STATUS_FILTER_OPTIONS.map((option) => ({
+    ...option,
+    count: countForStatusFilter(statusCounts, option.value),
+  }));
 
   const {
     data: ticketPages,
@@ -213,15 +226,9 @@ export const TicketsPage = () => {
     isFetchingNextPage,
     fetchNextPage,
   } = useInfiniteCursorPage(
-    [...TICKETS_QUERY_KEY, statusFilter, assigneeFilter, dateFrom, dateTo],
+    [...TICKETS_QUERY_KEY, statusFilter, assigneeFilter, dateFrom, dateTo, searchTerm],
     (cursor) =>
-      crmTicketsApi.listTickets({
-        ...toStatusParams(statusFilter),
-        ...toAssigneeParams(assigneeFilter),
-        createdFrom: toDayRange(dateFrom, "start"),
-        createdTo: toDayRange(dateTo, "end"),
-        cursor,
-      }),
+      crmTicketsApi.listTickets({ ...ticketScope, ...toStatusParams(statusFilter), cursor }),
   );
   const tickets = ticketPages?.pages.flatMap((page) => page.tickets) ?? [];
 
@@ -246,10 +253,19 @@ export const TicketsPage = () => {
         }
       />
 
-      <RecordToolbar>
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search tickets",
+          placeholder: hasPermission(CUSTOMERS_READ_PERMISSION)
+            ? "Ticket title or customer name"
+            : "Ticket title",
+        }}
+      >
         <RecordFilterChips
           label="Filter by status"
-          options={STATUS_FILTER_OPTIONS}
+          options={statusFilterOptions}
           value={statusFilter}
           onChange={setStatusFilter}
         />
@@ -286,7 +302,7 @@ export const TicketsPage = () => {
         errorMessage={error ? getErrorMessage(error) : null}
         onRetry={() => void refetch()}
         emptyMessage={
-          hasFilters
+          hasFilters || searchTerm
             ? "No tickets match your filters."
             : "No tickets yet. When a customer has a problem, add it here so your team can follow it."
         }

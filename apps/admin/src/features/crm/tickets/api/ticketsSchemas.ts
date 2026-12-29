@@ -6,6 +6,9 @@ export type TicketTypeValue = (typeof TICKET_TYPES)[number];
 export const TICKET_STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const;
 export type TicketStatusValue = (typeof TICKET_STATUSES)[number];
 
+export const ticketStatusCountsSchema = z.record(z.enum(TICKET_STATUSES), z.number());
+export type TicketStatusCounts = z.infer<typeof ticketStatusCountsSchema>;
+
 export const ticketSchema = z.object({
   id: z.string(),
   organizationId: z.string(),

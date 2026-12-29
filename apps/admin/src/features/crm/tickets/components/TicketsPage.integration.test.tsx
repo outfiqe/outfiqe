@@ -77,6 +77,12 @@ const mockCommon = (
     http.get(`${API_BASE}/crm/tickets`, () =>
       HttpResponse.json({ success: true, data: { tickets: [TICKET], nextCursor: null } }),
     ),
+    http.get(`${API_BASE}/crm/tickets/counts`, () =>
+      HttpResponse.json({
+        success: true,
+        data: { OPEN: 2, IN_PROGRESS: 1, RESOLVED: 0, CLOSED: 4 },
+      }),
+    ),
   );
 };
 
@@ -306,5 +312,43 @@ describe("TicketsPage", () => {
     expect(screen.getByText("Describe the problem or request.")).toBeInTheDocument();
     expect(screen.getByText("Choose the customer this ticket is about.")).toBeInTheDocument();
     expect(createRequested).not.toHaveBeenCalled();
+  });
+});
+
+describe("TicketsPage search and counts", () => {
+  it("shows a number on each status chip", async () => {
+    mockCommon();
+    renderTicketsPage();
+
+    expect(await screen.findByRole("button", { name: "Open (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Still open (3)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All (7)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Resolved" })).toBeInTheDocument();
+  });
+
+  it("sends the search text with the list and the counts, keeping it out of the URL", async () => {
+    mockCommon();
+    const listSearches: (string | null)[] = [];
+    const countSearches: (string | null)[] = [];
+    mswServer.use(
+      http.get(`${API_BASE}/crm/tickets`, ({ request }) => {
+        listSearches.push(new URL(request.url).searchParams.get("q"));
+        return HttpResponse.json({ success: true, data: { tickets: [], nextCursor: null } });
+      }),
+      http.get(`${API_BASE}/crm/tickets/counts`, ({ request }) => {
+        countSearches.push(new URL(request.url).searchParams.get("q"));
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderTicketsPage();
+
+    await user.type(await screen.findByLabelText("Search tickets"), "torn");
+
+    await waitFor(() => expect(listSearches).toContain("torn"));
+    await waitFor(() => expect(countSearches).toContain("torn"));
+    expect(await screen.findByText("No tickets match your filters.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
+    expect(router.state.location.href).not.toContain("torn");
   });
 });

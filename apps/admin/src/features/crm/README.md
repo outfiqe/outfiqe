@@ -208,8 +208,9 @@ support reports, and review the organization's audit log — against the `/api/c
   buttons, assignee `<Select>`) and `TicketCommentsSection.tsx` (internal comment thread).
 - `tickets/components/TicketsPage.tsx` — the Customer tickets page (route `/crm/support`, titled
   "Customer tickets" so it isn't confused with the support requests brands send to Outfiqe): a
-  ticket list on the shared record list, with status filter chips, assignee and date filters; clicking a
-  row opens that ticket's page. "New ticket" modal collects type / title / description / a customer
+  ticket list on the shared record list, with search, status filter chips that show counts
+  (`hooks/useTicketCounts.ts`, `utils/ticketStatusFilter.utils.ts`), assignee and date filters;
+  clicking a row opens that ticket's page. "New ticket" modal collects type / title / description / a customer
   picked via `CustomerSearchField` (the same debounced-search pattern as `PartnerSearchField`, over
   `crmRelationshipsApi.listCustomers`). "New ticket", the status buttons, and the comment form are
   all gated on `tickets:write`; the assignee `<Select>` is gated on the stricter `tickets:manage`
