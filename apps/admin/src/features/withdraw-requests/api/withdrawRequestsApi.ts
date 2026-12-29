@@ -4,6 +4,8 @@ import { apiClient } from "@/lib/apiClient";
 
 import {
   adminWithdrawRequestSchema,
+  type WithdrawRequestCounts,
+  withdrawRequestCountsSchema,
   type WithdrawRequestStatusValue,
 } from "./withdrawRequestsSchemas";
 
@@ -14,9 +16,13 @@ const withdrawRequestPageSchema = z.object({
 export type WithdrawRequestPage = z.infer<typeof withdrawRequestPageSchema>;
 
 export const withdrawRequestsApi = {
-  async list(status?: WithdrawRequestStatusValue, cursor?: string): Promise<WithdrawRequestPage> {
+  async list(
+    status?: WithdrawRequestStatusValue,
+    { searchTerm, cursor }: { searchTerm?: string; cursor?: string } = {},
+  ): Promise<WithdrawRequestPage> {
     const params = new URLSearchParams();
     if (status) params.set("status", status);
+    if (searchTerm) params.set("q", searchTerm);
     if (cursor) params.set("cursor", cursor);
 
     const query = params.toString();
@@ -24,6 +30,13 @@ export const withdrawRequestsApi = {
       `/withdraw/admin/requests${query ? `?${query}` : ""}`,
     );
     return withdrawRequestPageSchema.parse(res.data);
+  },
+
+  async countByStatus(searchTerm?: string): Promise<WithdrawRequestCounts> {
+    const res = await apiClient.get<WithdrawRequestCounts>("/withdraw/admin/requests/counts", {
+      params: { q: searchTerm || undefined },
+    });
+    return withdrawRequestCountsSchema.parse(res.data);
   },
 
   async approve(id: string, identityCrossCheckConfirmed?: boolean): Promise<void> {

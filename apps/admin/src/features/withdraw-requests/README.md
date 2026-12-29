@@ -9,8 +9,11 @@ ceiling).
 
 ## Structure
 
-- `api/withdrawRequestsApi.ts` / `api/withdrawRequestsSchemas.ts` — `GET /withdraw/admin/requests`, `PATCH /:id/approve|reject|mark-paid`.
+- `api/withdrawRequestsApi.ts` / `api/withdrawRequestsSchemas.ts` — `GET /withdraw/admin/requests` (and `/counts`), `PATCH /:id/approve|reject|mark-paid`.
 - `hooks/useInfiniteWithdrawRequests.ts` — the paginated, status-tabbed queue.
+- `hooks/useWithdrawRequestCounts.ts` — how many requests each status has for the current search.
+- `constants/withdrawRequestsQueryKeys.ts` — the key both queries share, so an action refreshes
+  the list and the counts together.
 - `components/WithdrawRequestsListSection.tsx` — the queue: tabs by status, per-row actions, and a
   "View bank details" reveal borrowed from `../bank-accounts` (see below).
 - `components/WithdrawRequestsPage.tsx` — the route's top-level wrapper.
@@ -18,7 +21,7 @@ ceiling).
 ## Funnel
 
 **Admin-facing:** a row marked "Account closure" is the final payout of an account being closed.
-Staff create it from the Account closures page (Pay out balance); it is reviewed and paid like any other. Filter by status, approve/reject/mark-paid a request from its row. Each row
+Staff create it from the Account closures page (Pay out balance); it is reviewed and paid like any other. Search by requester name, filter by status (each chip shows its count), approve/reject/mark-paid a request from its row. Each row
 already shows the owner's uploaded bank QR code; "View bank details" reveals the real account
 number next to it, so an admin keying a manual bank transfer for a payout doesn't have to leave
 this screen to look the account up. Reject and mark-paid prompt for a reason/reference via the

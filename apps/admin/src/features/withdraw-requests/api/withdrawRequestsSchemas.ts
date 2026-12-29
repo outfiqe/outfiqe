@@ -15,6 +15,9 @@ const statusValues = [
 export const withdrawRequestStatusSchema = z.enum(statusValues);
 export type WithdrawRequestStatusValue = z.infer<typeof withdrawRequestStatusSchema>;
 
+export const withdrawRequestCountsSchema = z.record(withdrawRequestStatusSchema, z.number());
+export type WithdrawRequestCounts = z.infer<typeof withdrawRequestCountsSchema>;
+
 export const adminWithdrawRequestSchema = z.object({
   id: z.string(),
   source: z.enum(["STANDARD", "ACCOUNT_CLOSURE"]),
