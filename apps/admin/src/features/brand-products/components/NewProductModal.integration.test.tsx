@@ -79,6 +79,7 @@ const fillRequiredFields = async () => {
   await userEvent.type(screen.getByLabelText("Name"), "Linen shirt");
   await userEvent.type(screen.getByLabelText("Price (Rs.)"), "2500");
   await userEvent.selectOptions(screen.getByLabelText("Product type"), "shirt");
+  await userEvent.click(screen.getByRole("radio", { name: /^Men/ }));
   await userEvent.selectOptions(screen.getByLabelText("Categories"), "men");
   await userEvent.selectOptions(screen.getByLabelText("Size standard"), "ss-1");
 };
@@ -140,6 +141,7 @@ describe("New product", () => {
           name: "Linen shirt",
           price: 2500,
           type: "shirt",
+          audience: "MEN",
           categories: ["men"],
           sizeStandardId: "ss-1",
           sizes: [{ standardLabelId: "l-s", stock: 5 }],
@@ -162,6 +164,7 @@ describe("New product", () => {
     expect(await screen.findByText("Enter a product name")).toBeInTheDocument();
     expect(screen.getByText("Choose a product type")).toBeInTheDocument();
     expect(screen.getByText("Choose at least one category")).toBeInTheDocument();
+    expect(screen.getByText("Choose who it's for")).toBeInTheDocument();
     expect(screen.getByLabelText("Size standard")).toHaveAttribute("aria-invalid", "true");
   });
 

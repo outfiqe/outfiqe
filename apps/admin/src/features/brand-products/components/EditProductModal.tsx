@@ -17,6 +17,7 @@ import { useProductPhotos } from "../hooks/useProductPhotos";
 import { buildProductFormSchema, type ProductFormValues } from "../schemas/productForm.schema";
 import { buildProductUpdate, toProductEditFormValues } from "../utils/productEdit.utils";
 import { toFitTypeSlugs } from "../utils/productSizes.utils";
+import { ProductAudienceFormField } from "./ProductAudienceFormField";
 import { ProductBasicsFields } from "./ProductBasicsFields";
 import { ProductCategoriesField } from "./ProductCategoriesField";
 import { ProductDisclosureFields } from "./ProductDisclosureFields";
@@ -150,6 +151,7 @@ export const EditProductModal = ({
                     onCreateSizeStandard={openSizeStandardForm}
                   />
                 )}
+                <ProductAudienceFormField />
                 <ProductCategoriesField categories={categories.data ?? []} />
               </>
             )}

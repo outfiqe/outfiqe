@@ -92,6 +92,7 @@ describe("BrandProductDetail", () => {
           ],
           description: "Soft and light.",
           material: "Linen",
+          audience: "UNISEX",
         })}
         isMissingSizeChart={false}
         takesSizeChart
@@ -106,6 +107,7 @@ describe("BrandProductDetail", () => {
     expect(screen.getByRole("columnheader", { name: "Height (cm)" })).toBeInTheDocument();
     expect(screen.getByText("Soft and light.")).toBeInTheDocument();
     expect(screen.getByText("men, summer")).toBeInTheDocument();
+    expect(screen.getByText("Unisex")).toBeInTheDocument();
     expect(screen.queryByText("Warranty")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See it on Outfiqe" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));

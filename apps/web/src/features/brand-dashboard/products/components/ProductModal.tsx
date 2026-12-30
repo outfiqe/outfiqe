@@ -7,6 +7,7 @@ import {
   PhotoCropPane,
   PRODUCT_CROP_BOX_STYLE,
   PRODUCT_PHOTO_ASPECT,
+  ProductAudienceField,
   resolvePendingPhotoAssets,
   usePendingPhotos,
 } from "@outfiqe/components";
@@ -273,6 +274,12 @@ export const ProductModal = ({ open, onClose }: ProductModalProps) => {
               ))}
             </select>
           </div>
+
+          <ProductAudienceField
+            value={form.watch("audience") ?? null}
+            onChange={(audience) => form.setValue("audience", audience, { shouldValidate: true })}
+            errorMessage={form.formState.errors.audience?.message}
+          />
 
           <ProductSizesSection
             sizeStandardId={form.watch("sizeStandardId")}

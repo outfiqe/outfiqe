@@ -9,6 +9,7 @@ export const toNewProductFormValues = (): ProductFormValues => ({
   name: EMPTY_TEXT,
   price: EMPTY_TEXT,
   type: EMPTY_TEXT,
+  audience: EMPTY_TEXT,
   categories: [],
   lowStock: false,
   isThrift: false,
@@ -45,6 +46,7 @@ export const buildProductCreate = ({
     sizes: toSizeInputs(values.sizes, supportsFitRanges),
   };
 
+  if (values.audience !== EMPTY_TEXT) creation.audience = values.audience;
   if (values.lowStock) creation.lowStock = true;
   if (supportsFitRanges && values.isStretchable !== null) {
     creation.isStretchable = values.isStretchable;

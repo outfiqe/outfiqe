@@ -37,4 +37,7 @@ export * from "./BrandReturnRow";
 export * from "./BrandSaleRow";
 export * from "./BrandTagReviewCard";
 export * from "./BrandTagReviewFilters";
+export * from "./LabelProductsModal";
 export * from "./OverviewListCard";
+export * from "./ProductAudienceField";
+export * from "./UnlabelledProductsNotice";

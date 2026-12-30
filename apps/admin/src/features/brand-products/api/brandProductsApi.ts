@@ -3,6 +3,11 @@ import { apiClient } from "@/lib/apiClient";
 import {
   type AssignableProductType,
   assignableProductTypeListSchema,
+  type AudienceLabelInput,
+  type AudienceLabelResult,
+  audienceLabelResultSchema,
+  type AudienceSummary,
+  audienceSummarySchema,
   type BrandProduct,
   type BrandProductPage,
   brandProductPageSchema,
@@ -23,6 +28,23 @@ export const brandProductsApi = {
       params: { search, cursor },
     });
     return brandProductPageSchema.parse(res.data);
+  },
+
+  async listUnlabelled(cursor?: string): Promise<BrandProductPage> {
+    const res = await apiClient.get<BrandProductPage>("/products/mine", {
+      params: { cursor, isUnlabelled: true },
+    });
+    return brandProductPageSchema.parse(res.data);
+  },
+
+  async getAudienceSummary(): Promise<AudienceSummary> {
+    const res = await apiClient.get<AudienceSummary>("/products/mine/audience-summary");
+    return audienceSummarySchema.parse(res.data);
+  },
+
+  async labelAudience(input: AudienceLabelInput): Promise<AudienceLabelResult> {
+    const res = await apiClient.patch<AudienceLabelResult>("/products/mine/audience", input);
+    return audienceLabelResultSchema.parse(res.data);
   },
 
   async getById(productId: string): Promise<BrandProduct> {

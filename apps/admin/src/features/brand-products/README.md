@@ -19,7 +19,7 @@ Lets brand members list, add, edit and delete products, keep their size charts a
   - pages: `BrandProductsPage` (card grid), `BrandProductDetailPage`, and `ProductUploadNotices`;
   - `BrandProductActionModals`: the dialogs below (and the sale dialog from `brand-discounts`) for both pages;
   - dialogs: `NewProductModal`, `EditProductModal`, `SizeChartModal`, `StockModal`, `DeleteProductModal`;
-  - fields shared by the new and edit forms: `ProductBasicsFields`, `ProductTypeField`, `ProductCategoriesField`, `ProductSizesSection` (with `ProductSizesField`), `ProductDisclosureFields`, `ThriftListingFields`, `ProductPhotosField`;
+  - fields shared by the new and edit forms: `ProductBasicsFields`, `ProductTypeField`, `ProductAudienceFormField`, `ProductCategoriesField`, `ProductSizesSection` (with `ProductSizesField`), `ProductDisclosureFields`, `ThriftListingFields`, `ProductPhotosField`;
   - size chart pieces: `FitRangeInputs`, `FabricStretchField`, `SizeChartWarnings`.
 
 The cards, the detail layout and the card menu come from `@outfiqe/components`, shared with the main site.
@@ -33,6 +33,7 @@ User-facing flow: Brand > Products shows one card per product. Search, open a ca
 - Card menu and detail page: Edit, Size chart (only for types that take one) and Delete (`products:edit`, confirmed by product name), Manage stock (`stock:manage`) and Sale price (`prices:manage`). Changing the type while editing asks for a size standard and new sizes with stock.
 - The detail page links to the product on the main site once it is live, and returns to the list after a delete.
 - Size standards, in the list header, opens `/brand/size-standards`.
+- Products that don't say who they're for (Women, Men or Unisex) raise a notice above the list. "Label products" (`products:edit`) labels up to 50 at once through `PATCH /products/mine/audience`. New products must have an answer; older unlabelled ones can still be edited without one.
 
 Technical flow: component -> hook -> `brandProductsApi` -> API -> product service. Photos are cropped and uploaded on submit, through the same pieces (`@outfiqe/components`) and upload pipeline as the main site. Stock edits are sent as deltas from the level the member saw.
 

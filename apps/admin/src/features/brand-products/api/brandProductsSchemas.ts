@@ -1,4 +1,10 @@
-import { type FitRange, THRIFT_CONDITION_VALUES, type ThriftCondition } from "@outfiqe/utils";
+import {
+  type FitRange,
+  PRODUCT_AUDIENCE_VALUES,
+  type ProductAudience,
+  THRIFT_CONDITION_VALUES,
+  type ThriftCondition,
+} from "@outfiqe/utils";
 import { z } from "zod";
 
 import type { DisclosureFieldName } from "../constants/brandProducts.constants";
@@ -56,6 +62,7 @@ export const brandProductSchema = z.object({
   type: z.string(),
   categories: z.array(z.string()).default([]),
   categorySlugs: z.array(z.string()),
+  audience: z.enum(PRODUCT_AUDIENCE_VALUES).nullable().default(null),
   isStretchable: z.boolean().nullable(),
   isThrift: z.boolean(),
   thriftConditionRating: z.enum(THRIFT_CONDITION_VALUES).nullable(),
@@ -75,6 +82,14 @@ export const brandProductPageSchema = z.object({
 });
 export type BrandProductPage = z.infer<typeof brandProductPageSchema>;
 
+export const audienceSummarySchema = z.object({ unlabelledCount: z.number() });
+export type AudienceSummary = z.infer<typeof audienceSummarySchema>;
+
+export const audienceLabelResultSchema = z.object({ updatedCount: z.number() });
+export type AudienceLabelResult = z.infer<typeof audienceLabelResultSchema>;
+
+export type AudienceLabelInput = { productIds: string[]; audience: ProductAudience };
+
 export const brandProductSizeListSchema = z.array(brandProductSizeSchema);
 
 export type StockAdjustment = { sizeId: string; delta: number };
@@ -91,6 +106,7 @@ export type ProductUpdateInput = Partial<{
   name: string;
   price: number;
   type: string;
+  audience: ProductAudience;
   categories: string[];
   lowStock: boolean;
   sizeStandardId: string;
@@ -137,6 +153,7 @@ export type ProductCreateInput = {
   name: string;
   price: number;
   type: string;
+  audience?: ProductAudience;
   categories: string[];
   sizeStandardId: string;
   sizes: ProductSizeInput[];

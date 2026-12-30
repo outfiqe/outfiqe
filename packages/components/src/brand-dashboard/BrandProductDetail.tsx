@@ -1,5 +1,5 @@
 import { Button, Table, type TableColumn } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, PRODUCT_AUDIENCE_LABEL } from "@outfiqe/utils";
 import type { ReactNode } from "react";
 
 import { formatHeightRange, formatWeightRange } from "../size-chart/sizeChart.utils";
@@ -61,6 +61,7 @@ export const BrandProductDetail = ({
     effectivePrice,
     activeDiscount,
     categories,
+    audience,
     sizes,
     isStretchable,
     isThrift,
@@ -75,6 +76,7 @@ export const BrandProductDetail = ({
   const showsFitRanges = takesSizeChart || sizes.some(({ fitRange }) => fitRange !== null);
   const otherImageUrls = imageUrls.filter((otherImageUrl) => otherImageUrl !== imageUrl);
   const productFacts = [
+    { label: "Made for", value: audience ? PRODUCT_AUDIENCE_LABEL[audience] : null },
     { label: "Categories", value: categories.join(", ") },
     { label: "Second-hand condition", value: isThrift ? thriftConditionNotes : null },
     { label: "Material", value: material },

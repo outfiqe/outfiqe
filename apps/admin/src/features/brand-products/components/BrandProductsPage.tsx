@@ -17,6 +17,7 @@ import { useBrandProducts } from "../hooks/useBrandProducts";
 import { useProductUploadReadiness } from "../hooks/useProductUploadReadiness";
 import { BrandProductActionModals } from "./BrandProductActionModals";
 import { NewProductModal } from "./NewProductModal";
+import { ProductAudienceReminder } from "./ProductAudienceReminder";
 import { ProductUploadNotices } from "./ProductUploadNotices";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -71,6 +72,9 @@ const BrandProductsPageContent = () => {
       />
 
       <ProductUploadNotices {...uploadReadiness} />
+      <ProductAudienceReminder
+        labellingBlockedReason={getBlockedReason(BRAND_PERMISSION.PRODUCTS_EDIT)}
+      />
 
       <SearchInput
         value={searchText}

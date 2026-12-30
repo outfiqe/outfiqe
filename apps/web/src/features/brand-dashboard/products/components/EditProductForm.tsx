@@ -7,6 +7,7 @@ import {
   PhotoCropPane,
   PRODUCT_CROP_BOX_STYLE,
   PRODUCT_PHOTO_ASPECT,
+  ProductAudienceField,
   resolvePendingPhotoAssets,
   usePendingPhotos,
 } from "@outfiqe/components";
@@ -59,6 +60,7 @@ export const EditProductForm = ({ product, onClose }: EditProductFormProps) => {
       name: product.name,
       price: product.price,
       type: originalType,
+      audience: product.audience ?? undefined,
       categories: product.categorySlugs,
       imageUrls: product.imageUrls,
       imageAssetIds: product.imageUrls.map(() => null),
@@ -254,6 +256,12 @@ export const EditProductForm = ({ product, onClose }: EditProductFormProps) => {
             sizesError={form.formState.errors.sizes?.message}
           />
         )}
+
+        <ProductAudienceField
+          value={form.watch("audience") ?? null}
+          onChange={(audience) => form.setValue("audience", audience, { shouldValidate: true })}
+          errorMessage={form.formState.errors.audience?.message}
+        />
 
         <ProductDisclosureInputs registerField={form.register} errors={form.formState.errors} />
 

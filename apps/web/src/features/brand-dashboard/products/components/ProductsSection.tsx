@@ -17,6 +17,7 @@ import { useBrandProductActions } from "../hooks/useBrandProductActions";
 import { useBrandProducts } from "../hooks/useBrandProducts";
 import { BrandProductActionModals } from "./BrandProductActionModals";
 import { BusinessDetailsRequiredNotice } from "./BusinessDetailsRequiredNotice";
+import { ProductAudienceReminder } from "./ProductAudienceReminder";
 import { ProductModal } from "./ProductModal";
 import { SizeStandardsModal } from "./SizeStandardsModal";
 
@@ -67,6 +68,7 @@ export const ProductsSection = () => {
 
       {businessDetailsGap && <BusinessDetailsRequiredNotice gap={businessDetailsGap} />}
       {needsCoveredPickupLocation && <PickupAddressRequiredBanner />}
+      <ProductAudienceReminder />
 
       {isPending && (
         <div className={`mt-6 ${BRAND_PRODUCT_GRID_CLASS_NAME}`}>

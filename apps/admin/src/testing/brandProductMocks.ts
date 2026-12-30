@@ -8,6 +8,7 @@ export const CATEGORIES_URL = `${API_BASE}/categories`;
 export const SIZE_STANDARDS_URL = `${API_BASE}/size-standards`;
 
 export const PICKUP_LOCATIONS_URL = `${API_BASE}/logistics/brand/pickup-locations`;
+export const AUDIENCE_SUMMARY_URL = `${API_BASE}/products/mine/audience-summary`;
 export const BUSINESS_DETAILS_URL = `${API_BASE}/brand-compliance/me`;
 
 export const buildPickupLocationResponse = (overrides: Record<string, unknown> = {}) => ({
@@ -41,6 +42,7 @@ export const serveProductOptions = ({
   standards = [TOPS_STANDARD],
 }: { standards?: unknown[] } = {}) =>
   mswServer.use(
+    http.get(AUDIENCE_SUMMARY_URL, () => respondWithData({ unlabelledCount: 0 })),
     http.get(PRODUCT_TYPES_URL, () =>
       respondWithData([
         { id: "t-1", slug: "shirt", label: "Shirt", supportsFitRanges: true },
@@ -74,6 +76,7 @@ export const buildBrandProductResponse = (overrides: Record<string, unknown> = {
   type: "shirt",
   categories: ["Men"],
   categorySlugs: ["men"],
+  audience: "MEN",
   isStretchable: null,
   isThrift: false,
   thriftConditionRating: null,

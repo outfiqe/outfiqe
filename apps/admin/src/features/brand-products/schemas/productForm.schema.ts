@@ -1,4 +1,8 @@
-import { findFitRangeDraftProblem, THRIFT_CONDITION_VALUES } from "@outfiqe/utils";
+import {
+  findFitRangeDraftProblem,
+  PRODUCT_AUDIENCE_VALUES,
+  THRIFT_CONDITION_VALUES,
+} from "@outfiqe/utils";
 import { z } from "zod";
 
 import { wholeNumberText } from "@/lib/formFields";
@@ -44,6 +48,7 @@ const productFieldsSchema = z.object({
     `Enter a price of at least ${PRODUCT_PRICE_MIN}.`,
   ),
   type: z.string().min(1, "Choose a product type"),
+  audience: z.union([z.enum(PRODUCT_AUDIENCE_VALUES), z.literal("")]),
   categories: z.array(z.string()).min(1, "Choose at least one category"),
   lowStock: z.boolean(),
   isThrift: z.boolean(),
@@ -72,6 +77,9 @@ export const buildProductFormSchema = ({ savedType, fitTypeSlugs }: ProductFormR
   productFieldsSchema.superRefine((values, context) => {
     const reject = (path: (string | number)[], message: string) =>
       context.addIssue({ code: "custom", message, path });
+
+    const isNewProduct = savedType === null;
+    if (isNewProduct && values.audience === "") reject(["audience"], "Choose who it's for");
 
     if (values.isThrift) {
       if (values.thriftConditionRating === "") {
