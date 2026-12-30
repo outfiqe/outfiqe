@@ -121,6 +121,7 @@ describe("PartnerDetailPage", () => {
                 productName: "Oversized Coat",
                 imageUrl: "https://img.test/coat.jpg",
                 price: 4500,
+                audience: "UNISEX",
                 isThrift: true,
                 isLive: true,
                 tagClickCount: 2,
@@ -158,6 +159,7 @@ describe("PartnerDetailPage", () => {
     const panel = await screen.findByRole("dialog", { name: "Oversized Coat" });
     expect(within(panel).getByText("Rs. 4,500")).toBeInTheDocument();
     expect(within(panel).getByText("Thrift")).toBeInTheDocument();
+    expect(within(panel).getByText("Unisex")).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "See it on Outfiqe" })).toHaveAttribute(
       "href",
       expect.stringContaining("/product/p-1"),

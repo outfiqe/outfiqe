@@ -1,5 +1,5 @@
 import type { ProductStatus } from "@outfiqe/types";
-import { THRIFT_CONDITION_VALUES } from "@outfiqe/utils";
+import { PRODUCT_AUDIENCE_VALUES, THRIFT_CONDITION_VALUES } from "@outfiqe/utils";
 import { z } from "zod";
 
 const statusValues = ["PENDING", "APPROVED", "REJECTED"] satisfies ProductStatus[];
@@ -34,6 +34,7 @@ export const productSchema = z.object({
   sizes: z.array(reviewProductSizeSchema),
   isStretchable: z.boolean().nullable(),
   categories: z.array(z.string()),
+  audience: z.enum(PRODUCT_AUDIENCE_VALUES).nullable().default(null),
   imageUrl: z.string().nullable(),
   lowStock: z.boolean(),
   status: productStatusSchema,

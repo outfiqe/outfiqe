@@ -1,3 +1,4 @@
+import type { ProductAudience } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { apiClient } from "@/lib/apiClient";
@@ -10,15 +11,21 @@ const productPageSchema = z.object({
 });
 export type ProductPage = z.infer<typeof productPageSchema>;
 
+export type ProductReviewFilters = {
+  status: ProductStatusValue;
+  isThrift?: boolean;
+  isUnlabelled?: boolean;
+};
+
 export const productsApi = {
   async list(
-    status: ProductStatusValue,
+    { status, isThrift, isUnlabelled }: ProductReviewFilters,
     cursor?: string,
-    isThrift?: boolean,
   ): Promise<ProductPage> {
     const params = new URLSearchParams({ status });
     if (cursor) params.set("cursor", cursor);
     if (isThrift !== undefined) params.set("isThrift", String(isThrift));
+    if (isUnlabelled) params.set("isUnlabelled", "true");
 
     const res = await apiClient.get<ProductPage>(`/products/review?${params.toString()}`);
     return productPageSchema.parse(res.data);
@@ -30,5 +37,9 @@ export const productsApi = {
 
   async reject(id: string): Promise<void> {
     await apiClient.post(`/products/${id}/reject`);
+  },
+
+  async labelAudience(id: string, audience: ProductAudience): Promise<void> {
+    await apiClient.patch(`/products/${id}/audience`, { audience });
   },
 };

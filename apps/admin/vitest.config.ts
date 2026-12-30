@@ -151,6 +151,7 @@ export default defineConfig({
         "src/features/platform-commission/components/BrandExemptionsSection.tsx",
         "src/features/products/components/ProductsPage.tsx",
         "src/features/products/components/ProductDetailModal.tsx",
+        "src/features/products/components/ProductAudienceLabel.tsx",
         "src/features/announcements/**/*.{ts,tsx}",
         "src/components/ImpersonationLinkExpired.tsx",
         "src/lib/tenantHost.ts",

@@ -10,7 +10,11 @@ import {
 } from "@outfiqe/components";
 import { Button, FilterChip, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
+import {
+  PRODUCT_AUDIENCE_LABEL,
+  type ProductAudience,
+  THRIFT_CONDITION_LABEL,
+} from "@outfiqe/utils";
 import { useState } from "react";
 
 import { brandPlatformComponents } from "@/components/brandPlatformComponents";
@@ -29,6 +33,10 @@ const PRODUCTS_STATUS_FILTER = oneOfFilter<ProductStatusValue>(TABS, "PENDING");
 const THRIFT_FILTER_VALUES = ["all", "true"] as const;
 type ThriftFilterValue = (typeof THRIFT_FILTER_VALUES)[number];
 const PRODUCTS_THRIFT_FILTER = oneOfFilter<ThriftFilterValue>(THRIFT_FILTER_VALUES, "all");
+const AUDIENCE_FILTER_VALUES = ["all", "unlabelled"] as const;
+type AudienceFilterValue = (typeof AUDIENCE_FILTER_VALUES)[number];
+const PRODUCTS_AUDIENCE_FILTER = oneOfFilter<AudienceFilterValue>(AUDIENCE_FILTER_VALUES, "all");
+const NO_AUDIENCE_LABEL = "No audience label";
 
 const PRODUCT_NOUN = { singular: "product", plural: "products" };
 const ROW_IMAGE_SIZES = "56px";
@@ -47,6 +55,8 @@ export const ProductsPage = () => {
   const canReviewProducts = canUse(PLATFORM_MANAGE_PERMISSION.CATALOG);
   const [tab, setTab] = useSearchFilter("status", PRODUCTS_STATUS_FILTER);
   const [thriftFilter, setThriftFilter] = useSearchFilter("thrift", PRODUCTS_THRIFT_FILTER);
+  const [audienceFilter, setAudienceFilter] = useSearchFilter("audience", PRODUCTS_AUDIENCE_FILTER);
+  const isShowingUnlabelledOnly = audienceFilter === "unlabelled";
   const [detailProductId, setDetailProductId] = useState<string | null>(null);
 
   const {
@@ -57,7 +67,11 @@ export const ProductsPage = () => {
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useInfiniteProducts(tab, thriftFilter === "true" ? true : undefined);
+  } = useInfiniteProducts({
+    status: tab,
+    isThrift: thriftFilter === "true" ? true : undefined,
+    isUnlabelled: isShowingUnlabelledOnly,
+  });
   const products = productsQuery?.pages.flatMap((page) => page.products) ?? [];
   const detailProduct = detailProductId
     ? (products.find((product) => product.id === detailProductId) ?? null)
@@ -73,6 +87,14 @@ export const ProductsPage = () => {
   const reject = useApiMutation({
     successMessage: "Product rejected.",
     mutationFn: (id: string) => productsApi.reject(id),
+    invalidateKeys: [["products"]],
+    onError: (mutationError) => toast.error(getErrorMessage(mutationError)),
+  });
+
+  const labelAudience = useApiMutation({
+    successMessage: "Label saved.",
+    mutationFn: ({ id, audience }: { id: string; audience: ProductAudience }) =>
+      productsApi.labelAudience(id, audience),
     invalidateKeys: [["products"]],
     onError: (mutationError) => toast.error(getErrorMessage(mutationError)),
   });
@@ -94,6 +116,12 @@ export const ProductsPage = () => {
         >
           Thrift
         </FilterChip>
+        <FilterChip
+          isSelected={isShowingUnlabelledOnly}
+          onClick={() => setAudienceFilter(isShowingUnlabelledOnly ? "all" : "unlabelled")}
+        >
+          {NO_AUDIENCE_LABEL}
+        </FilterChip>
       </RecordToolbar>
 
       <RecordList
@@ -103,7 +131,9 @@ export const ProductsPage = () => {
         isLoading={isLoading}
         errorMessage={error ? "Couldn't load products." : null}
         onRetry={() => void refetch()}
-        emptyMessage={EMPTY_MESSAGE[tab]}
+        emptyMessage={
+          isShowingUnlabelledOnly ? "Every product here says who it's for." : EMPTY_MESSAGE[tab]
+        }
         hasMore={hasNextPage}
         isLoadingMore={isFetchingNextPage}
         onLoadMore={() => void fetchNextPage()}
@@ -118,6 +148,7 @@ export const ProductsPage = () => {
           price,
           productType,
           categories,
+          audience,
           isThrift,
           thriftConditionRating,
           thriftConditionNotes,
@@ -139,7 +170,13 @@ export const ProductsPage = () => {
                 <span className="block">
                   {brand.name} · {formatRupees(price)}
                 </span>
-                <span className="block">{[productType.label, ...categories].join(" · ")}</span>
+                <span className="block">
+                  {[
+                    productType.label,
+                    audience ? PRODUCT_AUDIENCE_LABEL[audience] : NO_AUDIENCE_LABEL,
+                    ...categories,
+                  ].join(" · ")}
+                </span>
                 {isThrift && (
                   <span className="block font-medium text-thrift-strong">
                     {thriftConditionRating
@@ -192,7 +229,8 @@ export const ProductsPage = () => {
           onClose={() => setDetailProductId(null)}
           onApprove={() => approve.mutate(detailProduct.id)}
           onReject={() => reject.mutate(detailProduct.id)}
-          isMutating={approve.isPending || reject.isPending}
+          onLabelAudience={(audience) => labelAudience.mutate({ id: detailProduct.id, audience })}
+          isMutating={approve.isPending || reject.isPending || labelAudience.isPending}
           canReview={canReviewProducts}
         />
       )}
