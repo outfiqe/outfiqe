@@ -22,6 +22,7 @@ const NOT_USED_ELSEWHERE = {
   productImages: { none: {} },
   creatorLookImages: { none: {} },
   heroSlides: { none: {} },
+  heroSlidePhoneImages: { none: {} },
   outfitPhoto: { is: null },
   collections: { none: {} },
   bannerForBrands: { none: {} },

@@ -429,6 +429,7 @@ model Product {
   taggedInLooks CreatorLookProduct[]
   tagClicks     CreatorLookTagClick[]
   savedBy       SavedProduct[]
+  heroSlides    HeroSlideProduct[]
   collections   CollectionProduct[]
   images        ProductImage[]
   cartItems     CartItem[]
@@ -756,23 +757,49 @@ model UserTourProgress {
 }
 
 model HeroSlide {
-  id           String                @id @default(uuid()) @db.Uuid
-  tag          String
-  title        String
-  description  String
-  imageUrl     String?               @map("image_url")
-  imageAssetId String?               @map("image_asset_id") @db.Uuid
-  imageAsset   ImageProcessingAsset? @relation(fields: [imageAssetId], references: [id], onDelete: SetNull)
-  ctaLabel     String                @map("cta_label")
-  ctaHref      String                @map("cta_href")
-  status       HeroSlideStatus       @default(DRAFT)
-  sortOrder    Int                   @default(0) @map("sort_order")
-  createdAt    DateTime              @default(now()) @map("created_at")
-  updatedAt    DateTime              @updatedAt @map("updated_at")
+  id                String                @id @default(uuid()) @db.Uuid
+  tag               String
+  title             String
+  description       String
+  imageUrl          String?               @map("image_url")
+  imageAssetId      String?               @map("image_asset_id") @db.Uuid
+  imageAsset        ImageProcessingAsset? @relation("HeroSlideImage", fields: [imageAssetId], references: [id], onDelete: SetNull)
+  focusX            Int                   @default(50) @map("focus_x")
+  focusY            Int                   @default(50) @map("focus_y")
+  phoneImageUrl     String?               @map("phone_image_url")
+  phoneImageAssetId String?               @map("phone_image_asset_id") @db.Uuid
+  phoneImageAsset   ImageProcessingAsset? @relation("HeroSlidePhoneImage", fields: [phoneImageAssetId], references: [id], onDelete: SetNull)
+  titleTone         HeroTitleTone         @default(LIGHT) @map("title_tone")
+  isSponsored       Boolean               @default(false) @map("is_sponsored")
+  ctaLabel          String                @map("cta_label")
+  ctaHref           String                @map("cta_href")
+  status            HeroSlideStatus       @default(DRAFT)
+  sortOrder         Int                   @default(0) @map("sort_order")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+  products          HeroSlideProduct[]
 
   @@index([status, sortOrder])
   @@index([imageAssetId])
+  @@index([phoneImageAssetId])
   @@map("hero_slides")
+}
+
+model HeroSlideProduct {
+  heroSlideId String    @map("hero_slide_id") @db.Uuid
+  productId   String    @map("product_id") @db.Uuid
+  sortOrder   Int       @default(0) @map("sort_order")
+  heroSlide   HeroSlide @relation(fields: [heroSlideId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([heroSlideId, productId])
+  @@index([productId])
+  @@map("hero_slide_products")
+}
+
+enum HeroTitleTone {
+  LIGHT
+  DARK_FIRST_LINE
 }
 
 enum HeroSlideStatus {
@@ -4413,7 +4440,8 @@ model ImageProcessingAsset {
 
   productImages         ProductImage[]
   creatorLookImages     CreatorLookImage[]
-  heroSlides            HeroSlide[]
+  heroSlides            HeroSlide[]            @relation("HeroSlideImage")
+  heroSlidePhoneImages  HeroSlide[]            @relation("HeroSlidePhoneImage")
   outfitPhoto           OutfitPhoto?
   collections           Collection[]
   bannerForBrands       Brand[]                @relation("BrandBannerImage")

@@ -203,6 +203,29 @@ const collectHeroSlides: Collector = async ({ fallbackOwnerId, remaining }) => {
   );
 };
 
+const collectHeroSlidePhoneImages: Collector = async ({ fallbackOwnerId, remaining }) => {
+  const rows = await prisma.heroSlide.findMany({
+    where: { phoneImageAssetId: null, phoneImageUrl: { not: null } },
+    ...takeClause(remaining),
+    orderBy: { createdAt: "asc" },
+    select: { id: true, phoneImageUrl: true },
+  });
+  return rows.flatMap(({ id, phoneImageUrl }) =>
+    phoneImageUrl
+      ? [
+          {
+            label: `hero_slide phone image ${id}`,
+            url: phoneImageUrl,
+            ownerId: fallbackOwnerId,
+            qualityTier: "hero" as const,
+            link: (phoneImageAssetId: string) =>
+              prisma.heroSlide.update({ where: { id }, data: { phoneImageAssetId } }),
+          },
+        ]
+      : [],
+  );
+};
+
 const collectCollections: Collector = async ({ fallbackOwnerId, remaining }) => {
   const rows = await prisma.collection.findMany({
     where: { imageAssetId: null, imageUrl: { not: null } },
@@ -317,6 +340,7 @@ const COLLECTORS: { name: string; collect: Collector }[] = [
   { name: "look images", collect: collectLookImages },
   { name: "review images", collect: collectReviewImages },
   { name: "hero slides", collect: collectHeroSlides },
+  { name: "hero slide phone images", collect: collectHeroSlidePhoneImages },
   { name: "collections", collect: collectCollections },
   { name: "brand banners", collect: collectBrandBanners },
   { name: "brand avatars", collect: collectBrandAvatars },
