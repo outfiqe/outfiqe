@@ -49,12 +49,18 @@ export type CreateTicketInput = {
   createdByMembershipId: string | null;
 };
 
-export type TicketListFilters = {
-  status?: CrmTicketStatus;
+export type TicketSearch = { text: string; includesCustomerName: boolean };
+
+export type TicketScopeFilters = {
+  search?: TicketSearch;
   assigneeMembershipId?: string;
   type?: TicketRecord["type"];
-  activeOnly?: boolean;
   unassignedOnly?: boolean;
   createdFrom?: Date;
   createdTo?: Date;
+};
+
+export type TicketListFilters = TicketScopeFilters & {
+  status?: CrmTicketStatus;
+  activeOnly?: boolean;
 };

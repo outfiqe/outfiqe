@@ -11,6 +11,7 @@ import {
   addCommentSchema,
   assignTicketSchema,
   changeStatusSchema,
+  countTicketsQuerySchema,
   createTicketSchema,
   listTicketsQuerySchema,
   ticketIdParamsSchema,
@@ -31,6 +32,13 @@ crmTicketsRoutes.get(
   requirePermission(TICKETS_READ),
   validate({ query: listTicketsQuerySchema }),
   crmTicketsController.listTickets,
+);
+crmTicketsRoutes.get(
+  "/tickets/counts",
+  ...tenantChain,
+  requirePermission(TICKETS_READ),
+  validate({ query: countTicketsQuerySchema }),
+  crmTicketsController.countTickets,
 );
 crmTicketsRoutes.post(
   "/tickets",

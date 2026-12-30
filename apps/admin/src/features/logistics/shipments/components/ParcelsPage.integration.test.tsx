@@ -4,7 +4,7 @@ import { renderWithRouter } from "@test/renderWithRouter";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildHub, emptyPage, HUBS_URL, okJson } from "../../testing/logisticsFixtures";
 import { ParcelLabelPrintPage } from "./ParcelLabelPrintPage";
@@ -70,6 +70,13 @@ const parcelLabel = {
     status: "BOOKED",
   },
 };
+
+const COUNTS_URL = `${SHIPMENTS_URL}/counts`;
+const NO_PARCEL_COUNTS = { TO_BOOK: 0, TO_HAND_OVER: 0, WITH_PARTNER: 0, FINISHED: 0 };
+
+beforeEach(() => {
+  mswServer.use(http.get(COUNTS_URL, () => okJson(NO_PARCEL_COUNTS)));
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -168,6 +175,47 @@ describe("ParcelsPage", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
     await waitFor(() => expect(wasRetried).toBe(true));
+  });
+});
+
+describe("ParcelsPage search and counts", () => {
+  it("searches the queue, shows queue counts and says when nothing matches", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.get(COUNTS_URL, ({ request }) =>
+        okJson({
+          ...NO_PARCEL_COUNTS,
+          WITH_PARTNER: new URL(request.url).searchParams.get("q") === "nobody" ? 4 : 9,
+        }),
+      ),
+      http.get(SHIPMENTS_URL, ({ request }) =>
+        new URL(request.url).searchParams.get("q")
+          ? okJson(emptyPage)
+          : okJson({ items: [parcelToBook], nextCursor: null }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ParcelsPage />, { path: "/logistics/parcels" });
+    expect(await screen.findByText("OFQ-7K2M-9QAB")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "With the partner (9)" })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Search parcels"), "nobody");
+
+    expect(await screen.findByText('No parcels match "nobody".')).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "With the partner (4)" })).toBeInTheDocument();
+  });
+
+  it("keeps the queue usable without numbers when the counts fail", async () => {
+    mswServer.use(
+      http.get(HUBS_URL, () => okJson({ hubs: [buildHub()] })),
+      http.get(COUNTS_URL, () => new Response(null, { status: 500 })),
+      http.get(SHIPMENTS_URL, () => okJson({ items: [parcelToBook], nextCursor: null })),
+    );
+
+    renderWithRouter(<ParcelsPage />, { path: "/logistics/parcels" });
+
+    expect(await screen.findByText("OFQ-7K2M-9QAB")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "With the partner" })).toBeInTheDocument();
   });
 });
 

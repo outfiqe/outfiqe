@@ -5,26 +5,37 @@ import {
   type TicketPage,
   ticketPageSchema,
   ticketSchema,
+  type TicketStatusCounts,
+  ticketStatusCountsSchema,
   type TicketStatusValue,
   type TicketTypeValue,
   type TicketWithComments,
   ticketWithCommentsSchema,
 } from "./ticketsSchemas";
 
+export type TicketScopeParams = {
+  q?: string;
+  assigneeMembershipId?: string;
+  unassignedOnly?: "true";
+  createdFrom?: string;
+  createdTo?: string;
+};
+
 export const crmTicketsApi = {
   async listTickets(
-    filters: {
+    filters: TicketScopeParams & {
       status?: TicketStatusValue;
-      assigneeMembershipId?: string;
       activeOnly?: "true";
-      unassignedOnly?: "true";
-      createdFrom?: string;
-      createdTo?: string;
       cursor?: string;
     } = {},
   ): Promise<TicketPage> {
     const res = await apiClient.get<TicketPage>("/crm/tickets", { params: filters });
     return ticketPageSchema.parse(res.data);
+  },
+
+  async countTickets(filters: TicketScopeParams): Promise<TicketStatusCounts> {
+    const res = await apiClient.get<TicketStatusCounts>("/crm/tickets/counts", { params: filters });
+    return ticketStatusCountsSchema.parse(res.data);
   },
 
   async getTicket(ticketId: string): Promise<TicketWithComments> {

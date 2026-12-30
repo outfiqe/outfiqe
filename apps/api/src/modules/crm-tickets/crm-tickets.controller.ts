@@ -7,24 +7,52 @@ import { validated } from "#middlewares/validate.js";
 import {
   getCrmMembership,
   getResolvedOrganization,
+  hasCrmPermission,
 } from "#modules/crm-access/crm-access.middleware.js";
 
+import { CUSTOMERS_READ_PERMISSION } from "./crm-tickets.constants.js";
 import type {
   AddCommentBody,
   AssignTicketBody,
   ChangeStatusBody,
+  CountTicketsQuery,
   CreateTicketBody,
   ListTicketsQuery,
   TicketIdParams,
 } from "./crm-tickets.schemas.js";
 import { crmTicketsService } from "./crm-tickets.service.js";
+import type { TicketSearch } from "./crm-tickets.types.js";
+
+const toTicketSearch = (res: Response, searchText?: string): TicketSearch | undefined => {
+  if (!searchText) return undefined;
+  const includesCustomerName = hasCrmPermission(
+    getResolvedOrganization(res),
+    getCrmMembership(res),
+    CUSTOMERS_READ_PERMISSION,
+  );
+  return { text: searchText, includesCustomerName };
+};
 
 export const crmTicketsController = {
   async listTickets(_req: Request, res: Response) {
-    const { cursor, limit, ...filters } = validated.query<ListTicketsQuery>(res);
+    const { cursor, limit, q, ...filters } = validated.query<ListTicketsQuery>(res);
     const organization = getResolvedOrganization(res);
-    const page = await crmTicketsService.listTickets(organization.id, filters, { cursor, limit });
+    const page = await crmTicketsService.listTickets(
+      organization.id,
+      { ...filters, search: toTicketSearch(res, q) },
+      { cursor, limit },
+    );
     sendSuccess(res, page, "CRM tickets.");
+  },
+
+  async countTickets(_req: Request, res: Response) {
+    const { q, ...filters } = validated.query<CountTicketsQuery>(res);
+    const organization = getResolvedOrganization(res);
+    const counts = await crmTicketsService.countTickets(organization.id, {
+      ...filters,
+      search: toTicketSearch(res, q),
+    });
+    sendSuccess(res, counts, "CRM ticket counts.");
   },
 
   async createTicket(_req: Request, res: Response) {

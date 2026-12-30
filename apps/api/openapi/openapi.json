@@ -63678,17 +63678,12 @@
         ],
         "parameters": [
           {
-            "name": "status",
+            "name": "q",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "OPEN",
-                "IN_PROGRESS",
-                "RESOLVED",
-                "CLOSED"
-              ]
+              "maxLength": 100
             }
           },
           {
@@ -63714,15 +63709,6 @@
             }
           },
           {
-            "name": "activeOnly",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "const": "true"
-            }
-          },
-          {
             "name": "unassignedOnly",
             "in": "query",
             "required": false,
@@ -63742,6 +63728,29 @@
             "in": "query",
             "required": false,
             "schema": {}
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "IN_PROGRESS",
+                "RESOLVED",
+                "CLOSED"
+              ]
+            }
+          },
+          {
+            "name": "activeOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "true"
+            }
           },
           {
             "name": "cursor",
@@ -65468,6 +65477,223 @@
                       "success": false,
                       "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crm/tickets/counts": {
+      "get": {
+        "operationId": "get-api-crm-tickets-counts",
+        "summary": "Count tickets",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Runs inside one CRM organization, picked from the request's host.\n- The organization needs an active CRM subscription or trial.\n- CRM permission: `tickets:read`.\n\nDefined in `apps/api/src/modules/crm-tickets/crm-tickets.routes.ts`.",
+        "tags": [
+          "CRM tickets"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "assigneeMembershipId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COMPLAINT",
+                "REQUEST"
+              ]
+            }
+          },
+          {
+            "name": "unassignedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "true"
+            }
+          },
+          {
+            "name": "createdFrom",
+            "in": "query",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "name": "createdTo",
+            "in": "query",
+            "required": false,
+            "schema": {}
+          },
+          {
+            "name": "X-Forwarded-Host",
+            "in": "header",
+            "required": false,
+            "description": "The organization's CRM host, like `meridian.outfiqe.com`. Leave it out to use the platform's own CRM.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ADVANCED_FEATURES_LOCKED": {
+                    "summary": "This feature needs an active CRM subscription. Your trial has ended.",
+                    "value": {
+                      "success": false,
+                      "message": "This feature needs an active CRM subscription. Your trial has ended.",
+                      "code": "ADVANCED_FEATURES_LOCKED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ORGANIZATION_NOT_FOUND": {
+                    "summary": "No CRM organization is configured.",
+                    "value": {
+                      "success": false,
+                      "message": "No CRM organization is configured.",
+                      "code": "ORGANIZATION_NOT_FOUND"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
                     }
                   }
                 }
@@ -84392,6 +84618,15 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
             "name": "queue",
             "in": "query",
             "required": false,
@@ -86868,6 +87103,141 @@
                       "success": false,
                       "message": "Too many requests. Please try again later.",
                       "code": "RATE_LIMITED"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logistics/hub/shipments/counts": {
+      "get": {
+        "operationId": "get-api-logistics-hub-shipments-counts",
+        "summary": "Count shipments",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:logistics:read`, `platform:logistics:manage`.\n\nDefined in `apps/api/src/modules/logistics/shipments/shipment.routes.ts`.",
+        "tags": [
+          "Logistics shipments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hubId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
                     }
                   }
                 }
@@ -154576,6 +154946,15 @@
         ],
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -155339,6 +155718,131 @@
                           "code": "invalid_type",
                           "path": [
                             "reason"
+                          ],
+                          "message": "Invalid input: expected string, received undefined"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/withdraw/admin/requests/counts": {
+      "get": {
+        "operationId": "get-api-withdraw-admin-requests-counts",
+        "summary": "Count all admin",
+        "description": "**Who can call it:** Signed in. Send `Authorization: Bearer <access token>`.\n- Platform staff only.\n- Platform permission: any one of `platform:withdraw:read`, `platform:withdraw:manage`.\n\nDefined in `apps/api/src/modules/withdraw/withdraw.routes.ts`.",
+        "tags": [
+          "Withdraw"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "description": "No integration test records this response yet, so only the envelope is shown."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNAUTHORIZED": {
+                    "summary": "Authentication required.",
+                    "value": {
+                      "success": false,
+                      "message": "Authentication required.",
+                      "code": "UNAUTHORIZED"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "summary": "You do not have permission to do this.",
+                    "value": {
+                      "success": false,
+                      "message": "You do not have permission to do this.",
+                      "code": "FORBIDDEN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION_ERROR": {
+                    "summary": "Invalid request",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid request",
+                      "code": "VALIDATION_ERROR",
+                      "details": [
+                        {
+                          "code": "invalid_type",
+                          "expected": "string",
+                          "path": [
+                            "name"
                           ],
                           "message": "Invalid input: expected string, received undefined"
                         }

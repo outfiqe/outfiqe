@@ -2,6 +2,7 @@ import { RecordFilterChips, RecordList, RecordToolbar } from "@outfiqe/component
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { HubPicker } from "../../components/HubPicker";
@@ -10,14 +11,11 @@ import { useSelectedHub } from "../../hooks/useSelectedHub";
 import { PARCEL_QUEUES, type ParcelQueue } from "../api/parcelsSchemas";
 import { PARCEL_QUEUE_LABELS } from "../constants/parcelLabels";
 import { useInfiniteParcels } from "../hooks/useInfiniteParcels";
+import { useParcelCounts } from "../hooks/useParcelCounts";
 import { ParcelCard } from "./ParcelCard";
 
 const [DEFAULT_QUEUE] = PARCEL_QUEUES;
 const PARCEL_QUEUE_FILTER = oneOfFilter<ParcelQueue>([...PARCEL_QUEUES], DEFAULT_QUEUE);
-const QUEUE_FILTER_OPTIONS = PARCEL_QUEUES.map((queue) => ({
-  value: queue,
-  label: PARCEL_QUEUE_LABELS[queue],
-}));
 const PARCEL_NOUN = { singular: "parcel", plural: "parcels" };
 
 const EMPTY_QUEUE_MESSAGES: Record<ParcelQueue, string> = {
@@ -31,9 +29,16 @@ export const ParcelsPage = () => {
   const { canUse } = usePlatformPermissions();
   const canManage = canUse(PLATFORM_MANAGE_PERMISSION.LOGISTICS);
   const [queue, setQueue] = useSearchFilter("queue", PARCEL_QUEUE_FILTER);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
   const { openHubs, selectedHub, selectHub, isLoadingHubs, hasHubsError, retryHubs } =
     useSelectedHub();
-  const parcelsQuery = useInfiniteParcels(selectedHub?.id ?? null, queue);
+  const parcelsQuery = useInfiniteParcels(selectedHub?.id ?? null, queue, searchTerm);
+  const { data: queueCounts } = useParcelCounts(selectedHub?.id ?? null, searchTerm);
+  const queueFilterOptions = PARCEL_QUEUES.map((filterQueue) => ({
+    value: filterQueue,
+    label: PARCEL_QUEUE_LABELS[filterQueue],
+    count: queueCounts?.[filterQueue],
+  }));
   const parcels = parcelsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const isLoading = isLoadingHubs || (selectedHub !== null && parcelsQuery.isPending);
 
@@ -53,10 +58,17 @@ export const ParcelsPage = () => {
         <HubPicker openHubs={openHubs} selectedHubId={selectedHub.id} onSelectHub={selectHub} />
       )}
 
-      <RecordToolbar>
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search parcels",
+          placeholder: "Parcel, order or recipient",
+        }}
+      >
         <RecordFilterChips
           label="Filter by queue"
-          options={QUEUE_FILTER_OPTIONS}
+          options={queueFilterOptions}
           value={queue}
           onChange={setQueue}
         />
@@ -70,7 +82,9 @@ export const ParcelsPage = () => {
           isLoading={isLoading}
           errorMessage={parcelsQuery.isError ? "We couldn't load these parcels." : null}
           onRetry={() => void parcelsQuery.refetch()}
-          emptyMessage={EMPTY_QUEUE_MESSAGES[queue]}
+          emptyMessage={
+            searchTerm ? `No parcels match "${searchTerm}".` : EMPTY_QUEUE_MESSAGES[queue]
+          }
           hasMore={parcelsQuery.hasNextPage}
           isLoadingMore={parcelsQuery.isFetchingNextPage}
           onLoadMore={() => void parcelsQuery.fetchNextPage()}

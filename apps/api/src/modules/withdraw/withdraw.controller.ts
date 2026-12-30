@@ -8,6 +8,7 @@ import { buildBrandActor } from "#modules/brand-activity/brand-activity.utils.js
 
 import type {
   ApproveWithdrawRequestBody,
+  CountAdminWithdrawRequestsQuery,
   CreateWithdrawRequestBody,
   ListAdminWithdrawRequestsQuery,
   ListWithdrawRequestsQuery,
@@ -51,6 +52,12 @@ export const withdrawController = {
     const query = validated.query<ListAdminWithdrawRequestsQuery>(res);
     const page = await withdrawService.listAllAdmin(query);
     sendSuccess(res, page, "Withdrawal requests.");
+  },
+
+  async countAllAdmin(_req: Request, res: Response) {
+    const query = validated.query<CountAdminWithdrawRequestsQuery>(res);
+    const counts = await withdrawService.countAllAdmin(query);
+    sendSuccess(res, counts, "Withdrawal request counts.");
   },
 
   async approve(_req: Request, res: Response) {

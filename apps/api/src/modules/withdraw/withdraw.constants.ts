@@ -42,6 +42,14 @@ export const DEFAULT_WITHDRAW_POLICY: Record<WithdrawOwnerType, WithdrawPolicyDe
   },
 };
 
+export const NO_WITHDRAW_REQUESTS_BY_STATUS: Readonly<Record<WithdrawRequestStatus, number>> = {
+  [WithdrawRequestStatus.PENDING]: 0,
+  [WithdrawRequestStatus.UNDER_REVIEW]: 0,
+  [WithdrawRequestStatus.APPROVED]: 0,
+  [WithdrawRequestStatus.PAID]: 0,
+  [WithdrawRequestStatus.REJECTED]: 0,
+};
+
 export const RESERVED_WITHDRAW_STATUSES: WithdrawRequestStatus[] = [
   WithdrawRequestStatus.PENDING,
   WithdrawRequestStatus.UNDER_REVIEW,

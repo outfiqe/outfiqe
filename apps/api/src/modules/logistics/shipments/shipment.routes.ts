@@ -6,6 +6,7 @@ import { platformGuards } from "#modules/platform-access/platform-access.guards.
 import { logisticsStaffWriteRateLimit } from "../logistics.rate-limits.js";
 import { logisticsShipmentController } from "./shipment.controller.js";
 import {
+  countShipmentsQuerySchema,
   listOrdersToPackQuerySchema,
   listShipmentsQuerySchema,
   recordParcelEventSchema,
@@ -26,6 +27,13 @@ logisticsHubShipmentRoutes.get(
   ...platformGuards.logisticsRead,
   validate({ query: listShipmentsQuerySchema }),
   logisticsShipmentController.listShipments,
+);
+
+logisticsHubShipmentRoutes.get(
+  "/shipments/counts",
+  ...platformGuards.logisticsRead,
+  validate({ query: countShipmentsQuerySchema }),
+  logisticsShipmentController.countShipments,
 );
 
 logisticsHubShipmentRoutes.get(

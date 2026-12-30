@@ -4,7 +4,7 @@ import { renderWithRouter } from "@test/renderWithRouter";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { WithdrawRequestsListSection } from "./WithdrawRequestsListSection";
 
@@ -31,6 +31,13 @@ const withdrawRequest = (overrides: Partial<Record<string, unknown>> = {}) => ({
 });
 
 const okJson = (data: unknown) => HttpResponse.json({ success: true, message: "ok", data });
+
+const COUNTS_URL = `${API_BASE}/withdraw/admin/requests/counts`;
+const NO_REQUEST_COUNTS = { PENDING: 0, UNDER_REVIEW: 0, APPROVED: 0, PAID: 0, REJECTED: 0 };
+
+beforeEach(() => {
+  mswServer.use(http.get(COUNTS_URL, () => okJson(NO_REQUEST_COUNTS)));
+});
 
 const renderSection = () =>
   renderWithRouter(
@@ -475,5 +482,63 @@ describe("WithdrawRequestsListSection", () => {
     renderSection();
 
     expect(await screen.findByText("Reference: TXN-119")).toBeInTheDocument();
+  });
+});
+
+describe("WithdrawRequestsListSection search and counts", () => {
+  it("searches by requester name and says when nothing matches", async () => {
+    const searchedNames: (string | null)[] = [];
+    mswServer.use(
+      http.get(`${API_BASE}/withdraw/admin/requests`, ({ request }) => {
+        const searchedName = new URL(request.url).searchParams.get("q");
+        searchedNames.push(searchedName);
+        return okJson({ items: searchedName ? [] : [withdrawRequest()], nextCursor: null });
+      }),
+    );
+    const user = userEvent.setup();
+    renderSection();
+    expect(await screen.findByText(/Asha Rai/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Search withdraw requests"), "nobody");
+
+    expect(await screen.findByText('No requests match "nobody".')).toBeInTheDocument();
+    expect(searchedNames).toContain("nobody");
+  });
+
+  it("shows how many requests each status has and refreshes after an approval", async () => {
+    let pendingCount = 2;
+    mswServer.use(
+      http.get(COUNTS_URL, () => okJson({ ...NO_REQUEST_COUNTS, PENDING: pendingCount })),
+      http.get(`${API_BASE}/withdraw/admin/requests`, () =>
+        okJson({ items: [withdrawRequest()], nextCursor: null }),
+      ),
+      http.patch(`${API_BASE}/withdraw/admin/requests/request-1/approve`, () => {
+        pendingCount = 1;
+        return okJson(null);
+      }),
+    );
+    const user = userEvent.setup();
+    renderSection();
+
+    expect(await screen.findByRole("button", { name: "Pending (2)" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+
+    expect(await screen.findByRole("button", { name: "Pending (1)" })).toBeInTheDocument();
+  });
+
+  it("keeps the list usable without numbers when the counts fail", async () => {
+    mswServer.use(
+      http.get(COUNTS_URL, () =>
+        HttpResponse.json({ success: false, message: "Server error." }, { status: 500 }),
+      ),
+      http.get(`${API_BASE}/withdraw/admin/requests`, () =>
+        okJson({ items: [withdrawRequest()], nextCursor: null }),
+      ),
+    );
+
+    renderSection();
+
+    expect(await screen.findByText(/Asha Rai/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pending" })).toBeInTheDocument();
   });
 });

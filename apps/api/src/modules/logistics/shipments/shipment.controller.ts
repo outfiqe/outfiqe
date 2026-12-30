@@ -5,6 +5,7 @@ import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 
 import type {
+  CountShipmentsQuery,
   ListOrdersToPackQuery,
   ListShipmentsQuery,
   RecordParcelEventBody,
@@ -18,6 +19,13 @@ export const logisticsShipmentController = {
       validated.query<ListShipmentsQuery>(res),
     );
     sendSuccess(res, page, "Parcels.");
+  },
+
+  async countShipments(_req: Request, res: Response) {
+    const counts = await logisticsShipmentService.countHubShipments(
+      validated.query<CountShipmentsQuery>(res),
+    );
+    sendSuccess(res, counts, "Parcel counts.");
   },
 
   async getShipment(_req: Request, res: Response) {

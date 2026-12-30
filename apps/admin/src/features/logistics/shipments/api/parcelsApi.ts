@@ -12,6 +12,8 @@ import {
   type ParcelPage,
   parcelPageSchema,
   type ParcelQueue,
+  type ParcelQueueCounts,
+  parcelQueueCountsSchema,
   type RecordParcelUpdateBody,
   type ReturnCheckInBody,
   type ReturnedParcel,
@@ -21,9 +23,22 @@ import {
 const HUB_SHIPMENTS_PATH = "/logistics/hub/shipments";
 
 export const parcelsApi = {
-  async listParcels(hubId: string, queue: ParcelQueue, cursor?: string): Promise<ParcelPage> {
-    const res = await apiClient.get(HUB_SHIPMENTS_PATH, { params: { hubId, queue, cursor } });
+  async listParcels(
+    hubId: string,
+    queue: ParcelQueue,
+    { searchTerm, cursor }: { searchTerm?: string; cursor?: string } = {},
+  ): Promise<ParcelPage> {
+    const res = await apiClient.get(HUB_SHIPMENTS_PATH, {
+      params: { hubId, queue, q: searchTerm || undefined, cursor },
+    });
     return parcelPageSchema.parse(res.data);
+  },
+
+  async countParcels(hubId: string, searchTerm?: string): Promise<ParcelQueueCounts> {
+    const res = await apiClient.get(`${HUB_SHIPMENTS_PATH}/counts`, {
+      params: { hubId, q: searchTerm || undefined },
+    });
+    return parcelQueueCountsSchema.parse(res.data);
   },
 
   async getParcel(shipmentId: string): Promise<ParcelDetail> {

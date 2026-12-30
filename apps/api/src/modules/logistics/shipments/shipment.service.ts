@@ -10,9 +10,11 @@ import { TRACKING_SUBJECT_KIND } from "../tracking/tracking.constants.js";
 import { logisticsTrackingService } from "../tracking/tracking.service.js";
 import { logisticsShipmentRepository } from "./shipment.repository.js";
 import type {
+  CountShipmentsQuery,
   ListOrdersToPackQuery,
   ListShipmentsQuery,
   RecordParcelEventBody,
+  ShipmentQueue,
 } from "./shipment.schemas.js";
 import type { OrderToPackView, ShipmentDetailView, ShipmentSummaryView } from "./shipment.types.js";
 import {
@@ -36,17 +38,29 @@ export const logisticsShipmentService = {
   async listHubShipments({
     hubId,
     queue,
+    q,
     cursor,
     limit,
   }: ListShipmentsQuery): Promise<{ items: ShipmentSummaryView[]; nextCursor: string | null }> {
     const shipments = await logisticsShipmentRepository.listShipmentsForHub({
       hubId,
       queue,
+      ...(q ? { searchText: q } : {}),
       ...(cursor ? { cursor } : {}),
       limit,
     });
     const { items, nextCursor } = buildCursorPage(shipments, limit, (shipment) => shipment.id);
     return { items: items.map(toShipmentSummaryView), nextCursor };
+  },
+
+  async countHubShipments({
+    hubId,
+    q,
+  }: CountShipmentsQuery): Promise<Record<ShipmentQueue, number>> {
+    return logisticsShipmentRepository.countShipmentsByQueue({
+      hubId,
+      ...(q ? { searchText: q } : {}),
+    });
   },
 
   getShipmentDetail: requireShipmentDetail,

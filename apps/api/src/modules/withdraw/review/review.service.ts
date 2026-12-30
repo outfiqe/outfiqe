@@ -18,6 +18,7 @@ import { withdrawErrors } from "../withdraw.errors.js";
 import { withdrawRepository } from "../withdraw.repository.js";
 import type {
   ApproveWithdrawRequestBody,
+  CountAdminWithdrawRequestsQuery,
   ListAdminWithdrawRequestsQuery,
 } from "../withdraw.schemas.js";
 import type {
@@ -229,6 +230,12 @@ export const withdrawReviewService = {
     const { items: pagedRows, nextCursor } = buildCursorPage(rows, query.limit, (row) => row.id);
 
     return { items: pagedRows.map(toAdminWithdrawRequestView), nextCursor };
+  },
+
+  async countAllAdmin({
+    q,
+  }: CountAdminWithdrawRequestsQuery): Promise<Record<WithdrawRequestStatus, number>> {
+    return withdrawRepository.countAllAdminByStatus(q);
   },
 
   async approve(

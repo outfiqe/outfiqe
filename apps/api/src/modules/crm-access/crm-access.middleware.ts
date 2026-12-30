@@ -14,7 +14,6 @@ import { platformAccessService } from "#modules/platform-access/platform-access.
 
 import { crmAccessErrors } from "./crm-access.errors.js";
 import { crmAccessRepository } from "./crm-access.repository.js";
-import { crmAccessService } from "./crm-access.service.js";
 import type { MembershipWithRole, OrganizationRecord } from "./crm-access.types.js";
 import { extractSubdomain, resolveTenantHostname } from "./crm-access.utils.js";
 
@@ -50,6 +49,12 @@ export const getResolvedOrganization = (res: Response): OrganizationRecord => {
   return organization;
 };
 
+export const hasCrmPermission = (
+  { superAdminMembershipId }: { superAdminMembershipId: string | null },
+  { id, role }: { id: string; role: { permissionKeys: string[] } },
+  permissionKey: string,
+): boolean => superAdminMembershipId === id || role.permissionKeys.includes(permissionKey);
+
 export const requirePermission = (permissionKey: string) => {
   const enforcePermission = async (_req: Request, res: Response, next: NextFunction) => {
     const principal = requireAuthPrincipal(res);
@@ -64,8 +69,7 @@ export const requirePermission = (permissionKey: string) => {
       return next(new AppError("FORBIDDEN", FORBIDDEN_MESSAGE, HTTP_STATUS.FORBIDDEN));
     }
 
-    const isSuperAdmin = organization.superAdminMembershipId === membership.id;
-    if (!isSuperAdmin && !membership.role.permissionKeys.includes(permissionKey)) {
+    if (!hasCrmPermission(organization, membership, permissionKey)) {
       return next(new AppError("FORBIDDEN", FORBIDDEN_MESSAGE, HTTP_STATUS.FORBIDDEN));
     }
 

@@ -10,6 +10,9 @@ export const PARCEL_QUEUES = ["TO_BOOK", "TO_HAND_OVER", "WITH_PARTNER", "FINISH
 export const parcelQueueSchema = z.enum(PARCEL_QUEUES);
 export type ParcelQueue = z.infer<typeof parcelQueueSchema>;
 
+export const parcelQueueCountsSchema = z.record(parcelQueueSchema, z.number());
+export type ParcelQueueCounts = z.infer<typeof parcelQueueCountsSchema>;
+
 export const PARCEL_EVENT_CODES = [
   "HANDED_TO_PARTNER",
   "IN_TRANSIT",

@@ -12,7 +12,9 @@ frequent sums than a creator, so they're governed by separate policy rows, not o
 - `withdraw.errors.ts` — `withdrawErrors`, the errors this module raises from more than one place.
 - `withdraw.routes.ts` — user-facing: `GET /policy`, `GET /eligibility`, `POST /requests`,
   `GET /requests` (all `?ownerType=CREATOR|BUSINESS` for the GETs, `ownerType` in the body for the
-  POST). Admin: `GET /admin/requests` (`?status=`), `PATCH /admin/requests/:id/approve|reject|
+  POST). Admin: `GET /admin/requests` (`?status=`, `?q=` on the creator's
+  or brand's name), `GET /admin/requests/counts` (`?q=`, how many requests each status has; same
+  permissions as the list), `PATCH /admin/requests/:id/approve|reject|
 mark-paid`, `PUT /admin/policy` (versioned — creates a new active row for the given `ownerType`,
   deactivating the previous one for that `ownerType` only).
 - `withdraw.controller.ts` — reads validated input + the auth principal, calls the service.

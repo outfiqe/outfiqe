@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import {
   WithdrawOwnerType,
   WithdrawRequestStatus,
@@ -38,12 +39,18 @@ export type ListWithdrawRequestsQuery = z.infer<typeof listWithdrawRequestsQuery
 export const withdrawRequestIdParamSchema = z.object({ id: z.uuid() });
 export type WithdrawRequestIdParam = z.infer<typeof withdrawRequestIdParamSchema>;
 
+const requesterSearchSchema = z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional();
+
 export const listAdminWithdrawRequestsQuerySchema = z.object({
+  q: requesterSearchSchema,
   status: z.enum(WithdrawRequestStatus).optional(),
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 });
 export type ListAdminWithdrawRequestsQuery = z.infer<typeof listAdminWithdrawRequestsQuerySchema>;
+
+export const countAdminWithdrawRequestsQuerySchema = z.object({ q: requesterSearchSchema });
+export type CountAdminWithdrawRequestsQuery = z.infer<typeof countAdminWithdrawRequestsQuerySchema>;
 
 export const approveWithdrawRequestSchema = z.object({
   identityCrossCheckConfirmed: z.boolean().optional(),

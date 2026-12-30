@@ -19,11 +19,14 @@ import type { RevealedBankAccount } from "@/features/bank-accounts/api/bankAccou
 import { ApiClientError } from "@/lib/apiClient";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { withdrawRequestsApi } from "../api/withdrawRequestsApi";
 import type { WithdrawRequestStatusValue } from "../api/withdrawRequestsSchemas";
+import { WITHDRAW_REQUESTS_QUERY_KEY } from "../constants/withdrawRequestsQueryKeys";
 import { useInfiniteWithdrawRequests } from "../hooks/useInfiniteWithdrawRequests";
+import { useWithdrawRequestCounts } from "../hooks/useWithdrawRequestCounts";
 
 const TABS: WithdrawRequestStatusValue[] = [
   "PENDING",
@@ -34,10 +37,6 @@ const TABS: WithdrawRequestStatusValue[] = [
 ];
 const WITHDRAW_REQUESTS_STATUS_FILTER = oneOfFilter<WithdrawRequestStatusValue>(TABS, "PENDING");
 
-const STATUS_FILTER_OPTIONS = TABS.map((status) => ({
-  value: status,
-  label: WITHDRAW_REQUEST_STATUS_DESCRIPTION[status].label,
-}));
 const WITHDRAW_REQUEST_NOUN = { singular: "request", plural: "requests" };
 
 const OWNER_TYPE_LABEL: Record<string, string> = {
@@ -56,6 +55,7 @@ export const WithdrawRequestsListSection = () => {
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
   const [markPaidTargetId, setMarkPaidTargetId] = useState<string | null>(null);
   const [revealedById, setRevealedById] = useState<Record<string, RevealedBankAccount>>({});
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
 
   const {
     data: requestsQuery,
@@ -65,10 +65,14 @@ export const WithdrawRequestsListSection = () => {
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useInfiniteWithdrawRequests(tab);
+  } = useInfiniteWithdrawRequests(tab, searchTerm);
   const requests = requestsQuery?.pages.flatMap((page) => page.items) ?? [];
-
-  const WITHDRAW_REQUESTS_QUERY_KEY = ["withdraw-requests"];
+  const { data: statusCounts } = useWithdrawRequestCounts(searchTerm);
+  const statusFilterOptions = TABS.map((status) => ({
+    value: status,
+    label: WITHDRAW_REQUEST_STATUS_DESCRIPTION[status].label,
+    count: statusCounts?.[status],
+  }));
 
   const approve = useApiMutation({
     successMessage: "Withdrawal approved.",
@@ -123,10 +127,17 @@ export const WithdrawRequestsListSection = () => {
 
   return (
     <div>
-      <RecordToolbar>
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search withdraw requests",
+          placeholder: "Person or brand name",
+        }}
+      >
         <RecordFilterChips
           label="Filter by status"
-          options={STATUS_FILTER_OPTIONS}
+          options={statusFilterOptions}
           value={tab}
           onChange={setTab}
         />
@@ -139,7 +150,7 @@ export const WithdrawRequestsListSection = () => {
         isLoading={isLoading}
         errorMessage={error ? "Couldn't load requests." : null}
         onRetry={() => void refetch()}
-        emptyMessage="Nothing here right now."
+        emptyMessage={searchTerm ? `No requests match "${searchTerm}".` : "Nothing here right now."}
         hasMore={hasNextPage}
         isLoadingMore={isFetchingNextPage}
         onLoadMore={() => void fetchNextPage()}
