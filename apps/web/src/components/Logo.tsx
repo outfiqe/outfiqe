@@ -21,7 +21,7 @@ export const Logo = ({ size = "md", className, wordmarkClassName }: LogoProps) =
   return (
     <Link
       href="/"
-      aria-label="Outfique home"
+      aria-label="Outfiqe home"
       className={cn(
         "inline-flex items-center gap-2 font-display font-bold tracking-tight",
         className,

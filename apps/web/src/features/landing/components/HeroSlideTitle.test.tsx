@@ -22,4 +22,17 @@ describe("HeroSlideTitle", () => {
       screen.getByRole("heading", { level: SECONDARY_HEADING_LEVEL, name: "Retro High Street" }),
     ).toBeInTheDocument();
   });
+
+  it("reads a two-line title as separate words", () => {
+    render(<HeroSlideTitle title={"Dress\nDifferent."} isPageHeading />);
+
+    expect(screen.getByRole("heading", { name: "Dress Different." })).toBeInTheDocument();
+  });
+
+  it("darkens only the first line when the photo is bright behind it", () => {
+    render(<HeroSlideTitle title={"Dress\nDifferent."} isPageHeading tone="DARK_FIRST_LINE" />);
+
+    expect(screen.getByText("Dress")).toHaveClass("sm:text-neutral-900");
+    expect(screen.getByRole("heading")).toHaveClass("text-white");
+  });
 });

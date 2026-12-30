@@ -26,20 +26,34 @@ const SHOP_LINKS = [
 ];
 
 const SEARCH_FORM_CLASS =
-  "flex min-w-0 flex-1 items-center gap-2 rounded-full bg-muted px-4 py-2.5 text-muted-foreground " +
+  "flex min-w-0 flex-1 items-center gap-2 rounded-full px-4 py-2.5 " +
   "transition-all duration-300 lg:max-w-md " +
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring";
 
-export const SiteHeader = () => {
+const SEARCH_COLOR_CLASS = "bg-muted text-muted-foreground";
+const SEARCH_COLOR_OVER_HERO_CLASS = "bg-background/60 text-foreground";
+
+type SiteHeaderProps = {
+  isOverHero?: boolean;
+};
+
+export const SiteHeader = ({ isOverHero = false }: SiteHeaderProps) => {
   const pathname = usePathname();
   const isCondensed = useHeaderCondense();
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const { isShopper } = useAuth();
   const { data: cart } = useCart();
   const cartCount = cart?.itemCount ?? 0;
+  const searchFormClass = cn(
+    SEARCH_FORM_CLASS,
+    isOverHero ? SEARCH_COLOR_OVER_HERO_CLASS : SEARCH_COLOR_CLASS,
+  );
+  const navLinkColorClass = isOverHero
+    ? "text-foreground hover:text-primary-strong"
+    : "text-muted-foreground hover:text-foreground";
 
   return (
-    <HeaderBar condensed={isCondensed}>
+    <HeaderBar condensed={isCondensed} floating={isOverHero}>
       <Logo
         wordmarkClassName="hidden sm:inline"
         className={cn(
@@ -51,11 +65,11 @@ export const SiteHeader = () => {
       <ShopExploreToggle size="header" className="hidden shrink-0 lg:flex" />
 
       {isExploreRoute(pathname) ? (
-        <ExploreSearchBox placeholder="Search muses & drops" formClassName={SEARCH_FORM_CLASS} />
+        <ExploreSearchBox placeholder="Search muses & drops" formClassName={searchFormClass} />
       ) : (
         <ProductSearchBox
           placeholder="Search fashion, brands & categories"
-          formClassName={SEARCH_FORM_CLASS}
+          formClassName={searchFormClass}
         />
       )}
 
@@ -66,7 +80,10 @@ export const SiteHeader = () => {
               <Link
                 key={label}
                 href={href}
-                className="shrink-0 whitespace-nowrap text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className={cn(
+                  "shrink-0 whitespace-nowrap text-sm transition-colors",
+                  navLinkColorClass,
+                )}
               >
                 {label}
               </Link>
@@ -80,7 +97,10 @@ export const SiteHeader = () => {
           >
             <button
               type="button"
-              className="flex items-center gap-1 whitespace-nowrap text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className={cn(
+                "flex items-center gap-1 whitespace-nowrap text-sm transition-colors",
+                navLinkColorClass,
+              )}
             >
               Leaderboard
               <ChevronDown

@@ -41,6 +41,21 @@ describe("HeaderBar", () => {
     expect(header.firstElementChild).not.toHaveClass(firstClassOf(barExpandedClass));
   });
 
+  it("stays in the page flow by default", () => {
+    render(<HeaderBar>Site nav</HeaderBar>);
+
+    expect(screen.getByRole("banner")).toHaveClass("sticky");
+  });
+
+  it("floats over the page content as a see-through box when asked", () => {
+    render(<HeaderBar floating>Site nav</HeaderBar>);
+
+    const header = screen.getByRole("banner");
+    expect(header).toHaveClass("fixed");
+    expect(header).not.toHaveClass("sticky");
+    expect(header.firstElementChild).toHaveClass("bg-background/70");
+  });
+
   it("animates the condense change with a CSS transition rather than a library", () => {
     render(<HeaderBar>Site nav</HeaderBar>);
 

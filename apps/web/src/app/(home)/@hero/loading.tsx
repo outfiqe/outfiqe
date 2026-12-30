@@ -1,8 +1,18 @@
 import { Skeleton } from "@outfiqe/design-system";
 
+import {
+  HERO_HEIGHT_CLASS,
+  HERO_PULLS_NEXT_SECTION_UP_CLASS,
+} from "@/features/landing/constants/heroLayout";
+import { cn } from "@/shared/lib/cn";
+
 const HeroLoading = () => (
-  <section role="status" aria-label="Loading highlights" className="pb-4 sm:px-6 lg:px-10">
-    <Skeleton className="h-48 rounded-none sm:h-105 sm:rounded-3xl" />
+  <section
+    role="status"
+    aria-label="Loading highlights"
+    className={HERO_PULLS_NEXT_SECTION_UP_CLASS}
+  >
+    <Skeleton className={cn("rounded-none", HERO_HEIGHT_CLASS)} />
   </section>
 );
 
