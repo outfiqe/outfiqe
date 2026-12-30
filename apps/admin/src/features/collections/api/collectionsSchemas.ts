@@ -16,11 +16,3 @@ export const collectionSchema = z.object({
   productCount: z.number(),
 });
 export type Collection = z.infer<typeof collectionSchema>;
-
-export const productSearchResultSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  brand: z.string(),
-  price: z.number(),
-});
-export type ProductSearchResult = z.infer<typeof productSearchResultSchema>;

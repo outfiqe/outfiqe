@@ -1,18 +1,15 @@
 import { z } from "zod";
 
 import { apiClient } from "@/lib/apiClient";
+import { type ProductSummary, productSummarySchema } from "@/lib/productSearchApi";
 
 import {
   type Collection,
   collectionSchema,
   type CollectionStatusValue,
-  type ProductSearchResult,
-  productSearchResultSchema,
 } from "./collectionsSchemas";
 
 const listSchema = z.array(collectionSchema);
-const productSearchSchema = z.object({ products: z.array(productSearchResultSchema) });
-type ProductSearchResponse = z.infer<typeof productSearchSchema>;
 
 export type CreateCollectionInput = {
   name: string;
@@ -43,17 +40,9 @@ export const collectionsApi = {
     return collectionSchema.parse(res.data);
   },
 
-  async listProducts(id: string): Promise<ProductSearchResult[]> {
-    const res = await apiClient.get<ProductSearchResult[]>(`/collections/admin/${id}/products`);
-    return z.array(productSearchResultSchema).parse(res.data);
-  },
-
-  async searchProducts(query: string): Promise<ProductSearchResult[]> {
-    if (!query.trim()) return [];
-    const res = await apiClient.get<ProductSearchResponse>(
-      `/products?q=${encodeURIComponent(query)}`,
-    );
-    return productSearchSchema.parse(res.data).products;
+  async listProducts(id: string): Promise<ProductSummary[]> {
+    const res = await apiClient.get<ProductSummary[]>(`/collections/admin/${id}/products`);
+    return z.array(productSummarySchema).parse(res.data);
   },
 
   async setProducts(id: string, productIds: string[]): Promise<void> {

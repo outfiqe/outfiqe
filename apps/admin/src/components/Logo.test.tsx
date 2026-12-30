@@ -15,7 +15,7 @@ describe("Logo", () => {
     render(<Logo />);
 
     const expectedWebHref = import.meta.env.VITE_WEB_URL ?? "http://localhost:3000";
-    const link = screen.getByRole("link", { name: "Outfique home" });
+    const link = screen.getByRole("link", { name: "Outfiqe home" });
     expect(link).toHaveAttribute("href", expectedWebHref);
     expect(link).toHaveTextContent("outfiqe.");
   });
@@ -32,7 +32,7 @@ describe("Logo", () => {
 
     render(<Logo />);
 
-    expect(screen.getByRole("link", { name: "Outfique home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Outfiqe home" })).toHaveAttribute(
       "href",
       `https://studio.${BASE_DOMAIN}`,
     );
