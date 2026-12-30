@@ -106,10 +106,10 @@ describe("LabelProductsModal", () => {
     );
     render(<LabelProductsModal {...buildModalProps({ products })} />);
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Select all shown" }));
+    await userEvent.click(screen.getByLabelText("Select all shown"));
 
     expect(screen.getByText("Mark 50 selected as")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Product number 50" })).toBeDisabled();
+    expect(screen.getByLabelText("Product number 50")).toBeDisabled();
   });
 
   it("offers a retry when products fail to load", async () => {
