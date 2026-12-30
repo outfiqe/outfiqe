@@ -18,7 +18,11 @@ import {
   resolveDisplayCategories,
   TasteCategories,
 } from "@/features/landing";
-import { getProductsFirstPageServer, getProductTypesServer } from "@/features/products";
+import {
+  getProductsFirstPageServer,
+  getProductTypesServer,
+  productListQueryKey,
+} from "@/features/products";
 import { ALL_TYPE_ID } from "@/shared/components/CategoryTypeFilters";
 import { getQueryClient } from "@/shared/lib/getQueryClient";
 
@@ -51,16 +55,7 @@ export const TasteResultsSlot = async ({ categorySlug, typeId }: TasteResultsSlo
     queryClient.prefetchQuery({ queryKey: ["product-types"], queryFn: getProductTypesServer }),
     activeCategorySlug
       ? queryClient.prefetchInfiniteQuery({
-          queryKey: [
-            "products",
-            activeCategorySlug,
-            activeType,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-          ],
+          queryKey: productListQueryKey({ category: activeCategorySlug, type: activeType }),
           queryFn: async () => {
             const firstPage = await getProductsFirstPageServer({
               category: activeCategorySlug,

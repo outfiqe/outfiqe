@@ -4,19 +4,10 @@ import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import type { ProductPage } from "../api/productSchemas";
+import { productListQueryKey } from "../utils/productListQueryKey";
 import { useInfiniteProducts } from "./useInfiniteProducts";
 
-const productsKey = [
-  "products",
-  "tops",
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-];
+const productsKey = productListQueryKey({ category: "tops" });
 
 const realPage: ProductPage = {
   products: [

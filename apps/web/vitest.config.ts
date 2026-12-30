@@ -86,6 +86,7 @@ export default defineConfig({
         "src/features/brand-profile/components/BrandProfile.tsx",
         "src/features/product-detail/api/getProductDetailServer.ts",
         "src/features/products/api/getProductsServer.ts",
+        "src/features/products/utils/productListQueryKey.ts",
         "src/features/creator-leaderboard/components/CreatorLeaderboardTabs.tsx",
         "src/features/explore/feed/components/FeedFilterTabs.tsx",
         "src/features/explore/components/ExploreSidebarNav.tsx",

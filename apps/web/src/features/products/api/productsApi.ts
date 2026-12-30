@@ -1,7 +1,8 @@
-import { type ProductAudience, type ProductSort, toProductAudienceParam } from "@outfiqe/utils";
+import { toProductAudienceParam } from "@outfiqe/utils";
 
 import { apiClient } from "@/shared/lib/apiClient";
 
+import type { ProductListFilters } from "../utils/productListQueryKey";
 import {
   type ProductPage,
   productPageSchema,
@@ -9,18 +10,7 @@ import {
   productSuggestionSchema,
 } from "./productSchemas";
 
-type ListProductsInput = {
-  category?: string;
-  type?: string;
-  sort?: ProductSort;
-  q?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  inStock?: boolean;
-  thrift?: boolean;
-  audience?: ProductAudience;
-  cursor?: string;
-};
+type ListProductsInput = ProductListFilters & { cursor?: string };
 
 export const productsApi = {
   async list({
