@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, CheriqIcon, Tooltip } from "@outfiqe/design-system";
-import { THRIFT_CONDITION_LABEL, type ThriftCondition } from "@outfiqe/utils";
+import { type ProductAudience, THRIFT_CONDITION_LABEL, type ThriftCondition } from "@outfiqe/utils";
 import { Shirt, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -13,6 +13,8 @@ import { AppImage } from "@/shared/components/AppImage";
 import { type TrendingRank, TrendingRankBadge } from "@/shared/components/TrendingRankBadge";
 import { cn } from "@/shared/lib/cn";
 import type { ResponsiveImage } from "@/shared/lib/responsiveImage";
+
+import { ProductAudienceBadge } from "./ProductAudienceBadge";
 
 const PRODUCT_CARD_SIZES = "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw";
 
@@ -31,6 +33,7 @@ export interface ExploreProduct {
   type?: ProductType;
   lowStock?: boolean;
   isNew?: boolean;
+  audience?: ProductAudience | null;
   isThrift?: boolean;
   thriftConditionRating?: ThriftCondition | null;
   image?: string;
@@ -80,6 +83,7 @@ export const ProductCard = ({ product, onToggleSaved, trendingRank }: ProductCar
     unitsSold,
     lowStock,
     isNew,
+    audience,
     isThrift,
     thriftConditionRating,
     image,
@@ -174,10 +178,16 @@ export const ProductCard = ({ product, onToggleSaved, trendingRank }: ProductCar
 
         {!image && <Shirt className="size-16 text-foreground/25" strokeWidth={1} />}
 
-        {isThrift && (
-          <span className="absolute bottom-2.5 left-2.5 rounded-full bg-thrift px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-thrift-foreground">
-            Thrift{thriftConditionRating && ` · ${THRIFT_CONDITION_LABEL[thriftConditionRating]}`}
-          </span>
+        {(isThrift || audience) && (
+          <div className="absolute inset-x-2.5 bottom-2.5 flex flex-wrap gap-1">
+            {isThrift && (
+              <span className="rounded-full bg-thrift px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-thrift-foreground">
+                Thrift
+                {thriftConditionRating && ` · ${THRIFT_CONDITION_LABEL[thriftConditionRating]}`}
+              </span>
+            )}
+            {audience && <ProductAudienceBadge audience={audience} />}
+          </div>
         )}
       </div>
 

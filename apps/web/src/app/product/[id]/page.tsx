@@ -85,6 +85,7 @@ const ProductPage = async ({ params }: ProductPageProps) => {
           inStock,
           ratingValue: product.avgRating,
           reviewCount: product.reviewCount,
+          audience: product.audience,
         })}
       />
     </div>

@@ -76,6 +76,14 @@ describe("productSchema", () => {
     expect(offer.availability).toBe("https://schema.org/OutOfStock");
   });
 
+  it("says who a labelled product is for", () => {
+    expect(productSchema(base)).not.toHaveProperty("audience");
+    expect(productSchema({ ...base, audience: "WOMEN" }).audience).toEqual({
+      "@type": "PeopleAudience",
+      suggestedGender: "female",
+    });
+  });
+
   it("only includes aggregateRating when there are reviews", () => {
     expect(productSchema(base)).not.toHaveProperty("aggregateRating");
     const rated = productSchema({ ...base, ratingValue: 4.6, reviewCount: 12 });

@@ -1,4 +1,4 @@
-import { THRIFT_CONDITION_VALUES } from "@outfiqe/utils";
+import { PRODUCT_AUDIENCE_VALUES, THRIFT_CONDITION_VALUES } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { responsiveImageSchema } from "@/shared/lib/responsiveImage";
@@ -7,6 +7,8 @@ export const productTypeSchema = z.string();
 
 export const thriftConditionSchema = z.enum(THRIFT_CONDITION_VALUES);
 export type ThriftCondition = z.infer<typeof thriftConditionSchema>;
+
+export const productAudienceSchema = z.enum(PRODUCT_AUDIENCE_VALUES);
 
 export const publicProductSchema = z.object({
   id: z.string(),
@@ -19,6 +21,7 @@ export const publicProductSchema = z.object({
   categorySlugs: z.array(z.string()),
   imageUrl: z.string().nullable(),
   image: responsiveImageSchema.nullish(),
+  audience: productAudienceSchema.nullish(),
   lowStock: z.boolean(),
   isNew: z.boolean(),
   isSaved: z.boolean(),

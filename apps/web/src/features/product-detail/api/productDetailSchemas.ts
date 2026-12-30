@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { productTypeSchema, thriftConditionSchema } from "@/features/products/api/productSchemas";
+import {
+  productAudienceSchema,
+  productTypeSchema,
+  thriftConditionSchema,
+} from "@/features/products/api/productSchemas";
 import { responsiveImageSchema } from "@/shared/lib/responsiveImage";
 
 const fitRangeSchema = z.object({
@@ -61,6 +65,7 @@ export const productDetailSchema = z
     categorySlugs: z.array(z.string()),
     imageUrl: z.string().nullable(),
     image: responsiveImageSchema.nullish(),
+    audience: productAudienceSchema.nullish(),
     lowStock: z.boolean(),
     isNew: z.boolean(),
     isThrift: z.boolean(),

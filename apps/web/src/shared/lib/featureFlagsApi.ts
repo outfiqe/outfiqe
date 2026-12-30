@@ -8,7 +8,8 @@ export type FeatureFlagKey =
   | "outfit_try_on"
   | "outfit_public_feed"
   | "size_fit"
-  | "khalti_payments";
+  | "khalti_payments"
+  | "audience_filter";
 
 const myFeatureFlagsSchema = z.object({ enabledKeys: z.array(z.string()) });
 

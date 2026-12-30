@@ -53,6 +53,7 @@ describe("ProductInformation", () => {
         product={{
           ...bareProduct,
           material: "Linen",
+          audience: "WOMEN",
           seller: {
             legalName: "Sample Shop",
             registeredAddress: "Somewhere",
