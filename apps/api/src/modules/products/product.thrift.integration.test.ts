@@ -104,6 +104,7 @@ const buildCreateBody = (
   overrides: Record<string, unknown> = {},
 ) => ({
   name: "Secondhand Trench Coat",
+  audience: "UNISEX",
   price: 3_500,
   type: "tops",
   categories: [categorySlug],

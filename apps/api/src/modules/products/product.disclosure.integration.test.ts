@@ -36,6 +36,7 @@ const prepareProductBody = async (brandId: string) => {
   });
   return {
     name: "Example Jacket",
+    audience: "UNISEX",
     price: 3_200,
     type: "tops",
     categories: [category.slug],

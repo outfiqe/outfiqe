@@ -197,6 +197,7 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
     route("get", "/api/categories/admin", ...CATALOG_READ),
     route("post", "/api/categories", "platform:catalog:manage"),
     route("post", "/api/categories/reorder", "platform:catalog:manage"),
+    route("patch", `/api/products/${SOME_ID}/audience`, "platform:catalog:manage"),
     route("patch", `/api/categories/${SOME_ID}`, "platform:catalog:manage"),
     route("get", "/api/collections/admin", ...CATALOG_READ),
     route("get", `/api/collections/admin/${SOME_ID}/products`, ...CATALOG_READ),

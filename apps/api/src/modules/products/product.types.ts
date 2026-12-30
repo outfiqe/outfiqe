@@ -1,5 +1,5 @@
 import type { ProductDisclosureFields, ResponsiveImage, SellerDisclosure } from "@outfiqe/types";
-import type { FitRange, FitSizeMatch } from "@outfiqe/utils";
+import type { FitRange, FitSizeMatch, ProductAudience } from "@outfiqe/utils";
 
 import type {
   DiscountType,
@@ -45,6 +45,7 @@ export type ProductRecord = {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+  audience: ProductAudience | null;
   isThrift: boolean;
   thriftConditionRating: ThriftCondition | null;
   thriftConditionNotes: string | null;
@@ -166,6 +167,14 @@ export type ProductForReview = Omit<ProductWithStock, "productType"> & {
 
 export type ProductReviewSummary = Omit<ProductForReview, "categories"> & { categories: string[] };
 
+export type ProductAudienceRow = { id: string; audience: ProductAudience | null };
+
+export type ProductAudienceUpdateResult = { updatedCount: number };
+
+export type ProductAudienceSummary = { unlabelledCount: number };
+
+export type StaffAudienceUpdate = { product: ProductReviewSummary; hasChanged: boolean };
+
 export type ProductReviewPage = {
   products: ProductReviewSummary[];
   nextCursor: string | null;
@@ -185,6 +194,7 @@ export type ProductBrandSummary = {
   lowStock: boolean;
   status: ProductStatus;
   createdAt: Date;
+  audience: ProductAudience | null;
   sizes: BrandProductSizeWithFit[];
   sizeStandardId: string | null;
   isStretchable: boolean | null;
@@ -218,6 +228,7 @@ export type CreateProductInput = {
   sizes: CreateProductSizeInput[];
   sizeStandardId?: string;
   isStretchable?: boolean | null;
+  audience: ProductAudience;
   isThrift?: boolean;
   thriftConditionRating?: ThriftCondition;
   thriftConditionNotes?: string;
@@ -244,6 +255,7 @@ export type PublicProduct = {
   categorySlugs: string[];
   imageUrl: string | null;
   image: ResponsiveImage | null;
+  audience: ProductAudience | null;
   lowStock: boolean;
   isNew: boolean;
   isSaved: boolean;
@@ -270,6 +282,7 @@ export type ProductSearchFilter = {
   maxPrice?: number;
   inStockOnly?: boolean;
   thrift?: boolean;
+  audiences?: readonly ProductAudience[];
 };
 
 export type ProductSearchParams = ProductSearchFilter & {

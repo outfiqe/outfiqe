@@ -54,6 +54,11 @@ export const withBrandAndCategories = {
   },
 };
 
+export const withReviewDetails = {
+  ...withBrandAndCategories,
+  productType: { select: { slug: true, label: true, supportsFitRanges: true } },
+};
+
 export const withTotalStock = <T extends { sizes: { stock: number }[] }>(
   rows: T[],
 ): (Omit<T, "sizes"> & { totalStock: number })[] =>

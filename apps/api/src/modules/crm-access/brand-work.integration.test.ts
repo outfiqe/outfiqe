@@ -133,6 +133,7 @@ const postNewProduct = async (workspace: BrandWorkspace, staffUserId: string) =>
   });
   return inWorkspace(workspace, "post", "/api/products", staffUserId).send({
     name: "Staff Created Jacket",
+    audience: "UNISEX",
     price: NEW_PRODUCT_PRICE,
     type: "tops",
     categories: [category.slug],

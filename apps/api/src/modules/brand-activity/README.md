@@ -9,7 +9,7 @@ An append-only record of what happens in a brand's dashboard: who changed what, 
 - `brand-activity.constants.ts` — page-size bounds, the 730-day retention settings, `BRAND_ACTIVITY_AREAS` (the filter groups, each a list of `BrandActivityAction`s), `BRAND_ACTIVITY_TARGET_TYPE` and `OWNER_ONLY_ATTEMPT`.
 - `brand-activity.types.ts` — the shapes of a recorded change (`ActivityChanges`, a map of field to `{ from, to }`), the actor, the list records and filters.
 - `brand-activity.utils.ts` — `buildBrandActor(req, res)` (signed-in user id plus `req.ip`), and the pure helpers writers use to build `changes`: `diffTrackedFields`, `toAddedField`, `toRemovedField`, `hasChanges`.
-- `brand-activity.repository.ts` — `insert(client, entry)` (takes a transaction client; snapshots the actor's brand role from `brand_memberships`), `list` and `listFilterOptions` (read through `prismaRead`, actor names joined in a batch), `deleteExpiredBatch`.
+- `brand-activity.repository.ts` — `insert(client, entry)` (takes a transaction client; snapshots the actor's brand role from `brand_memberships`), `insertMany` (the same for one actor's bulk change, resolving the role once), `list` and `listFilterOptions` (read through `prismaRead`, actor names joined in a batch), `deleteExpiredBatch`.
 - `brand-activity.recorder.ts` — `recordDeniedAccess`, the best-effort write used when a permission is refused.
 - `brand-activity.retention.ts` — `runBrandActivityRetentionSweep`, scheduled daily from `src/jobs/scheduled-jobs.ts`.
 - `brand-activity.service.ts`, `brand-activity.controller.ts`, `brand-activity.routes.ts`, `brand-activity.schemas.ts` — the read endpoints.

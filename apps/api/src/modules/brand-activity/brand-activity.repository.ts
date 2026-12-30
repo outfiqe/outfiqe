@@ -87,22 +87,34 @@ const resolveActorBrandRole = async (
   throw new Error(`user ${userId} has no role in brand ${brandId}`);
 };
 
+const toActivityData = (input: RecordBrandActivityInput, actorBrandRole: BrandRole) => ({
+  brandId: input.brandId,
+  actorUserId: input.actor.userId,
+  actorBrandRole,
+  action: input.action,
+  outcome: input.outcome ?? BrandActivityOutcome.SUCCESS,
+  attemptedPermission: input.attemptedPermission ?? null,
+  targetType: input.target.type,
+  targetId: input.target.id,
+  changes: input.changes ?? {},
+  ipAddress: input.actor.ipAddress,
+});
+
 export const brandActivityRepository = {
   async insert(client: DbClient, input: RecordBrandActivityInput): Promise<void> {
     const actorBrandRole = await resolveActorBrandRole(client, input.actor.userId, input.brandId);
-    await client.brandActivityLog.create({
-      data: {
-        brandId: input.brandId,
-        actorUserId: input.actor.userId,
-        actorBrandRole,
-        action: input.action,
-        outcome: input.outcome ?? BrandActivityOutcome.SUCCESS,
-        attemptedPermission: input.attemptedPermission ?? null,
-        targetType: input.target.type,
-        targetId: input.target.id,
-        changes: input.changes ?? {},
-        ipAddress: input.actor.ipAddress,
-      },
+    await client.brandActivityLog.create({ data: toActivityData(input, actorBrandRole) });
+  },
+
+  async insertMany(
+    client: DbClient,
+    { brandId, actor }: Pick<RecordBrandActivityInput, "brandId" | "actor">,
+    entries: Omit<RecordBrandActivityInput, "brandId" | "actor">[],
+  ): Promise<void> {
+    if (entries.length === 0) return;
+    const actorBrandRole = await resolveActorBrandRole(client, actor.userId, brandId);
+    await client.brandActivityLog.createMany({
+      data: entries.map((entry) => toActivityData({ ...entry, brandId, actor }, actorBrandRole)),
     });
   },
 

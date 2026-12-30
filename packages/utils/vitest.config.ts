@@ -14,6 +14,7 @@ export default defineConfig({
         "src/notifications/isExternalNotificationPath.ts",
         "src/notifications/brandStaffAlertCopy.ts",
         "src/post-layout/index.ts",
+        "src/product-audience/index.ts",
         "src/look-category/index.ts",
         "src/platform-access/index.ts",
         "src/user-role/index.ts",

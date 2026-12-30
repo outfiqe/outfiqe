@@ -1,3 +1,5 @@
+import type { ProductAudience } from "@outfiqe/utils";
+
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
 
@@ -190,6 +192,7 @@ export const crmPartnerRepository = {
         product_name: string;
         image_url: string | null;
         price: number;
+        audience: ProductAudience | null;
         is_thrift: boolean;
         is_live: boolean;
         tag_click_count: number;
@@ -198,7 +201,7 @@ export const crmPartnerRepository = {
       }[]
     >(Prisma.sql`
       WITH brand_products AS (
-        SELECT id, name, image_url, price, is_thrift, status
+        SELECT id, name, image_url, price, audience, is_thrift, status
           FROM products
          WHERE brand_id = ${brandId}::uuid
       ),
@@ -222,7 +225,7 @@ export const crmPartnerRepository = {
           GROUP BY oi.product_id
       )
       SELECT bp.id AS product_id, bp.name AS product_name,
-             bp.image_url, bp.price, bp.is_thrift,
+             bp.image_url, bp.price, bp.audience, bp.is_thrift,
              bp.status = 'APPROVED' AS is_live,
              COALESCE(c.cnt, 0) AS tag_click_count,
              COALESCE(s.order_cnt, 0) AS attributed_order_count,
@@ -239,6 +242,7 @@ export const crmPartnerRepository = {
       productName: row.product_name,
       imageUrl: row.image_url,
       price: row.price,
+      audience: row.audience,
       isThrift: row.is_thrift,
       isLive: row.is_live,
       tagClickCount: row.tag_click_count,

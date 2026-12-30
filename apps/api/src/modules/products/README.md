@@ -15,6 +15,7 @@ The product catalogue: brands list, edit, discount and restock products; the adm
   and `assertBusinessDetailsProvided`, the check before a new product.
 - `product.utils.ts`, `product.constants.ts`, `product.types.ts`, `product.schemas.ts` — mappers, named values, shapes and request validation.
 - `product.jobs.ts` — the nightly inventory-ledger reconciliation.
+- `audience/` — the Women/Men/Unisex label: `audience.service.ts` (the brand's unlabelled count and bulk labelling, and staff labelling of one product) and `audience.repository.ts` (row locks and brand-scoped writes).
 - `catalog/` — public browsing: `catalog.service.ts` (`productCatalogService`: listing with filters and sort, search, `autocomplete`, the trending/sale/new-arrival rails, brand storefronts, the product page with its size chart, `listFitting` for `GET /products/fits`, batched `isSaved` flags) and `catalog.repository.ts` (`productCatalogRepository`: the public filters including the fit-range condition, the thrift sold-out exclusion, per-page sales stats).
 - `discounts/` — brand-funded discounts: `discount.service.ts` (set/update/remove with the discount ceiling, each recorded in the brand activity log in the same transaction) and `discount.repository.ts`.
 - `product.activity.ts` — writes the brand activity entries for create, update (price change is its own entry), delete and size-chart changes, inside the caller's transaction. The discount and stock services write theirs the same way (see `../brand-activity/README.md`).
@@ -209,6 +210,10 @@ If `products` grows large enough that a first-time index build becomes a concern
 
 `search_products` is created with `SET pg_trgm.word_similarity_threshold = ...`. On a managed Postgres (production is Supabase) a non-superuser may set that parameter on a function only once the `pg_trgm` library is loaded in the session; otherwise the migration fails with `permission denied to set parameter`. Earlier migrations got away with it because something before them in the same deploy had already called a `pg_trgm` function. `20260917154458_load_pg_trgm_before_search_function` exists for that reason: it calls `similarity()` once so the migration after it always finds the extension loaded. Any future migration that recreates a function with a `pg_trgm.*` setting should be preceded by the same call.
 
+The audience filter added an eleventh argument, `p_audiences`. Its migration drops the ten-argument
+signature; a previous API version still resolves to the new function because the argument has a
+default.
+
 ## `GET /products/autocomplete` is a small, cached slice of `search_products`
 
 `productService.autocomplete` doesn't have its own SQL function — it calls `productRepository.searchProductIds` with a small fixed `AUTOCOMPLETE_LIMIT` (6) and no filters, the same ranked-id path `listPublic`'s search branch uses, then hydrates via `listApprovedByIds` and maps to a minimal `ProductSuggestion { id, name, brand, imageUrl }` instead of the full public product shape — a typeahead dropdown doesn't need stock/category/pricing data.
@@ -342,6 +347,36 @@ products still in review and answers 404 for another brand's or a deleted produc
 product attribute, never an earned collectible.
 
 **`cursor` on `GET /products` is opaque but not unchecked.** `publicProductsCursorSchema` accepts either a UUID (the `id`-keyset branches) or text that `isOpaqueCursor` can decode to an object (the trending snapshot and search offset branches), capped at `PUBLIC_PRODUCTS_CURSOR_MAX_LENGTH`. Anything else is a 422 `VALIDATION_ERROR`. Before this, `decodeCursor` swallowed bad input and every branch quietly fell back to page one, so a stale or tampered cursor looked like a successful first page.
+
+## Audience — who a product is for
+
+`Product.audience` is `WOMEN`, `MEN`, `UNISEX` or null. Creating a product requires it; an update may
+change it but never clear it. Products listed before the label existed stay null: they appear
+everywhere until someone picks an audience filter. There is no backfill, because guessing who a
+product is for would hide it from shoppers on the strength of the guess.
+
+**User-facing flow.** A shopper picks Women, Men or Unisex. Women shows `WOMEN` and `UNISEX`, Men
+shows `MEN` and `UNISEX`, Unisex shows only `UNISEX`. The rule lives once, in
+`PRODUCT_AUDIENCES_SHOWN_FOR` (`@outfiqe/utils`). A brand sees how many of its products are
+unlabelled and labels up to 50 at once. Outfiqe staff can label any product, whatever its status.
+
+**Technical flow.**
+
+- `GET /products?audience=women|men|unisex` → `listPublic` → `buildPublicWhere` for browsing, or the
+  `p_audiences` argument of `search_products` when `q` is set. Like every other filter, it bypasses
+  the unfiltered trending and sale snapshots, so a cached ranking is never shown under a filter.
+- `GET /products/mine?isUnlabelled=true` and `GET /products/mine/audience-summary` for the brand's
+  backlog.
+- `PATCH /products/mine/audience` → `setMineAudience`: locks the rows, requires every id to be a
+  live product of the brand (otherwise 404 and nothing changes), updates them and writes one
+  `PRODUCT_UPDATED` activity entry per product whose label actually changed. `updatedCount` counts
+  every selected product, including those that already had the label.
+- `GET /products/review?isUnlabelled=true` and `PATCH /products/:id/audience` for staff. A real change
+  writes a `product.audience-changed` platform audit entry.
+
+The `audience_filter` feature flag only controls whether the screens show the filter and labels. The
+API accepts the parameter either way. The brand page listing (`/brands/:id/products`), the fit finder
+and autocomplete do not filter by audience.
 
 ## Disclosure fields and seller details
 

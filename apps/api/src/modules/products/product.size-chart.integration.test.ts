@@ -83,6 +83,7 @@ const postProduct = async (session: BrandOwnerSession, productBody: Record<strin
     .set("Authorization", session.authHeader)
     .send({
       name: "Chart Kurta",
+      audience: "UNISEX",
       price: 2_500,
       type: await createProductType(true),
       categories: [await createCategory()],

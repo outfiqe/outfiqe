@@ -32,6 +32,12 @@ export const FEATURE_FLAG_REGISTRY = [
     description:
       "Lets people pay with Khalti at checkout, for build offers and for CRM plans. Payments already made with Khalti can still be checked and refunded.",
   },
+  {
+    key: "audience_filter",
+    label: "Women, Men and Unisex filter",
+    description:
+      "Shows the Women, Men and Unisex filter in the shop, and the labels on product cards. Turn it on once most products are labelled.",
+  },
 ] as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAG_REGISTRY)[number]["key"];

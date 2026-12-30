@@ -14,6 +14,7 @@ import { productErrors } from "../product.errors.js";
 import { productRepository } from "../product.repository.js";
 import type { ListReviewProductsQuery } from "../product.schemas.js";
 import type { ProductRecord, ProductReviewPage } from "../product.types.js";
+import { toReviewSummary } from "../product.utils.js";
 
 const requirePendingProduct = async (productId: string): Promise<ProductRecord> => {
   const product = await productRepository.findById(productId);
@@ -46,20 +47,20 @@ export const productReviewService = {
   async listForReview({
     status: rawStatus,
     isThrift,
+    isUnlabelled,
     cursor,
     limit,
   }: ListReviewProductsQuery): Promise<ProductReviewPage> {
     const status = rawStatus ?? ProductStatus.PENDING;
-    const rows = await productRepository.listForReview(status, { cursor, limit, isThrift });
+    const rows = await productRepository.listForReview(status, {
+      cursor,
+      limit,
+      isThrift,
+      isUnlabelled,
+    });
 
     const { items: pagedProducts, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);
-    return {
-      products: pagedProducts.map(({ categories, ...rest }) => ({
-        ...rest,
-        categories: categories.map((category) => category.name),
-      })),
-      nextCursor,
-    };
+    return { products: pagedProducts.map(toReviewSummary), nextCursor };
   },
 
   async approve(productId: string, adminUserId: string): Promise<{ name: string }> {

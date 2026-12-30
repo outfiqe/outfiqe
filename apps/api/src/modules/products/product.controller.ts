@@ -1,3 +1,4 @@
+import { PRODUCT_AUDIENCE_LABEL } from "@outfiqe/utils";
 import type { Request, Response } from "express";
 
 import { HTTP_STATUS } from "#constants/http.constants.js";
@@ -12,6 +13,7 @@ import { platformAudit } from "#modules/platform-audit/platform-audit.service.js
 import type {
   AdjustStockBody,
   AutocompleteQuery,
+  BulkUpdateProductAudienceBody,
   CreateProductBody,
   ListFittingProductsQuery,
   ListMineProductsQuery,
@@ -19,6 +21,7 @@ import type {
   ListReviewProductsQuery,
   ProductIdParam,
   SetProductDiscountBody,
+  UpdateProductAudienceBody,
   UpdateProductBody,
   UpdateProductDiscountBody,
   UpdateSizeChartBody,
@@ -125,6 +128,35 @@ export const productController = {
     const { id } = validated.params<ProductIdParam>(res);
     const product = await productService.getMineById(actor, id);
     sendSuccess(res, product, "Your product.");
+  },
+
+  async getMineAudienceSummary(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const summary = await productService.getMineAudienceSummary(actor);
+    sendSuccess(res, summary, "Your unlabelled products.");
+  },
+
+  async setMineAudience(req: Request, res: Response) {
+    const actor = buildBrandActor(req, res);
+    const body = validated.body<BulkUpdateProductAudienceBody>(res);
+
+    const result = await productService.setMineAudience(actor, body);
+    sendSuccess(res, result, "Products labelled.");
+  },
+
+  async setAudienceForReview(req: Request, res: Response) {
+    const { id } = validated.params<ProductIdParam>(res);
+    const { audience } = validated.body<UpdateProductAudienceBody>(res);
+
+    const { product, hasChanged } = await productService.setAudienceForReview(id, audience);
+    if (hasChanged) {
+      await recordProductReviewAudit(req, res, {
+        action: PLATFORM_AUDIT_ACTION.PRODUCT_AUDIENCE_CHANGED,
+        summary: `Labelled the product ${product.name} as ${PRODUCT_AUDIENCE_LABEL[audience]}`,
+        productId: id,
+      });
+    }
+    sendSuccess(res, product, "Product labelled.");
   },
 
   async listForReview(_req: Request, res: Response) {

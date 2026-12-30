@@ -15,6 +15,7 @@ import { productController } from "./product.controller.js";
 import {
   adjustStockSchema,
   autocompleteQuerySchema,
+  bulkUpdateProductAudienceSchema,
   createProductSchema,
   listFittingProductsQuerySchema,
   listMineProductsQuerySchema,
@@ -22,6 +23,7 @@ import {
   listReviewProductsQuerySchema,
   productIdParamSchema,
   setProductDiscountSchema,
+  updateProductAudienceSchema,
   updateProductDiscountSchema,
   updateProductSchema,
   updateSizeChartSchema,
@@ -50,6 +52,11 @@ productRoutes.get(
   ...requireBrandOwner,
   validate({ query: listMineProductsQuerySchema }),
   productController.listMine,
+);
+productRoutes.get(
+  "/mine/audience-summary",
+  ...requireBrandOwner,
+  productController.getMineAudienceSummary,
 );
 productRoutes.get(
   "/mine/:id",
@@ -99,6 +106,19 @@ productRoutes.post(
   requireSellerAgreements,
   validate({ body: createProductSchema }),
   productController.create,
+);
+productRoutes.patch(
+  "/mine/audience",
+  ...requireBrandOwner,
+  requireSellerAgreements,
+  validate({ body: bulkUpdateProductAudienceSchema }),
+  productController.setMineAudience,
+);
+productRoutes.patch(
+  "/:id/audience",
+  ...platformGuards.catalogManage,
+  validate({ params: productIdParamSchema, body: updateProductAudienceSchema }),
+  productController.setAudienceForReview,
 );
 productRoutes.patch(
   "/:id",

@@ -268,6 +268,7 @@ describe("GET /api/crm/partners/:creatorId", () => {
         productId: product.id,
         imageUrl: null,
         price: 1500,
+        audience: null,
         isThrift: false,
         isLive: true,
       }),

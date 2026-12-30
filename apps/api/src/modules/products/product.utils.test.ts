@@ -59,6 +59,7 @@ const buildProduct = (overrides: Partial<ProductFixture> = {}): ProductFixture =
   rating3Count: 0,
   rating4Count: 0,
   rating5Count: 0,
+  audience: null,
   isThrift: false,
   thriftConditionRating: null,
   thriftConditionNotes: null,
@@ -111,6 +112,14 @@ describe("isLowStock", () => {
 
   it("is false above the threshold", () => {
     expect(isLowStock(6)).toBe(false);
+  });
+});
+
+describe("product audience in product views", () => {
+  it("carries the label, or null, into the public and brand views", () => {
+    expect(toPublicProduct(buildProduct({ audience: "MEN" })).audience).toBe("MEN");
+    expect(toPublicProduct(buildProduct()).audience).toBeNull();
+    expect(toBrandSummary(buildProduct({ audience: "WOMEN" })).audience).toBe("WOMEN");
   });
 });
 
@@ -392,6 +401,7 @@ describe("toProductActivityState", () => {
     manufacturerName: null,
     sizeStandardId: null,
     isStretchable: null,
+    audience: null,
     isThrift: false,
     thriftConditionRating: null,
     thriftConditionNotes: null,

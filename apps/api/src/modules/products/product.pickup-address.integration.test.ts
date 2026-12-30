@@ -34,6 +34,7 @@ const uploadProduct = async ({ authHeader, brandId }: BrandOwnerSession) => {
     .set("Authorization", authHeader)
     .send({
       name: "Pickup Ready Jacket",
+      audience: "UNISEX",
       price: 3_200,
       type: "tops",
       categories: [category.slug],

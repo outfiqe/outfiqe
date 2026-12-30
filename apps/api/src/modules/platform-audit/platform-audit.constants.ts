@@ -73,6 +73,7 @@ export const PLATFORM_AUDIT_ACTION = {
   BRAND_APPLICATION_REJECTED: "brand-application.rejected",
   PRODUCT_APPROVED: "product.approved",
   PRODUCT_REJECTED: "product.rejected",
+  PRODUCT_AUDIENCE_CHANGED: "product.audience-changed",
   BRAND_VERIFICATION_APPROVED: "brand-verification.approved",
   BRAND_VERIFICATION_REJECTED: "brand-verification.rejected",
   BRAND_VERIFICATION_REOPENED: "brand-verification.reopened",

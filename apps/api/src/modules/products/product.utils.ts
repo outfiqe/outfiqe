@@ -23,6 +23,8 @@ import type {
   ProductBrandSummary,
   ProductDiscountRecord,
   ProductDiscountView,
+  ProductForReview,
+  ProductReviewSummary,
   ProductSuggestion,
   ProductWithBrand,
   ProductWithOptionalStock,
@@ -89,6 +91,7 @@ export const toPublicProduct = (product: ProductWithOptionalStock): PublicProduc
     imageUrl,
     totalStock,
     lowStock,
+    audience,
     isThrift,
     thriftConditionRating,
     thriftConditionNotes,
@@ -117,6 +120,7 @@ export const toPublicProduct = (product: ProductWithOptionalStock): PublicProduc
     categorySlugs: categories.map((category) => category.slug),
     imageUrl,
     image: imageUrl ? toResponsiveImage(imageUrl, images?.[0]?.imageAsset ?? null) : null,
+    audience,
     lowStock: totalStock === undefined ? lowStock : isLowStock(totalStock),
     isNew: isNew(createdAt),
     isSaved: false,
@@ -164,6 +168,14 @@ export const toBrandSummary = ({
     isSoldOut: isThriftSoldOut(isThrift, totalStock),
   };
 };
+
+export const toReviewSummary = ({
+  categories,
+  ...rest
+}: ProductForReview): ProductReviewSummary => ({
+  ...rest,
+  categories: categories.map((category) => category.name),
+});
 
 export const hasCompleteSizeChart = (
   supportsFitRanges: boolean,
