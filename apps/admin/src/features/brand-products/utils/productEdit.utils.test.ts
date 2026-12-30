@@ -24,6 +24,7 @@ const product: BrandProduct = {
   type: "shirt",
   categories: [],
   categorySlugs: ["men"],
+  audience: null,
   isStretchable: true,
   isThrift: false,
   thriftConditionRating: null,
@@ -42,6 +43,14 @@ const savedImages = product.imageUrls.map((url) => ({ url, assetId: null }));
 const permissions = { canChangePrice: true, canChangeType: true, supportsFitRanges: true };
 
 describe("buildProductUpdate", () => {
+  it("sends the audience only once one is chosen", () => {
+    const values: ProductFormValues = { ...toProductEditFormValues(product), audience: "UNISEX" };
+
+    expect(buildProductUpdate({ product, values, images: savedImages, ...permissions })).toEqual({
+      audience: "UNISEX",
+    });
+  });
+
   it("sends nothing when nothing changed", () => {
     const values = toProductEditFormValues(product);
 

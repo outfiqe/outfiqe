@@ -29,6 +29,7 @@ const product = (
     productType?: { slug: string; label: string; supportsFitRanges: boolean };
     sizes?: ReviewSize[];
     isStretchable?: boolean | null;
+    audience?: "WOMEN" | "MEN" | "UNISEX" | null;
   } = {},
 ) => ({
   id,
@@ -38,6 +39,7 @@ const product = (
   sizes: [],
   isStretchable: null,
   categories: [],
+  audience: null,
   imageUrl: null,
   lowStock: false,
   status: "PENDING" as const,
@@ -309,6 +311,34 @@ describe("ProductsPage", () => {
     await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("lists unlabelled products and labels one from its details", async () => {
+    const requestedFilters: (string | null)[] = [];
+    const savedLabels: unknown[] = [];
+    mswServer.use(
+      http.get(`${API_BASE}/products/review`, ({ request }) => {
+        requestedFilters.push(new URL(request.url).searchParams.get("isUnlabelled"));
+        return okJson({ products: [product("product-1", "Everyday Tee")], nextCursor: null });
+      }),
+      http.patch(`${API_BASE}/products/product-1/audience`, async ({ request }) => {
+        savedLabels.push(await request.json());
+        return okJson(product("product-1", "Everyday Tee", { audience: "UNISEX" }));
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("Jacket · No audience label")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "No audience label" }));
+    await waitFor(() => expect(requestedFilters).toEqual([null, "true"]));
+
+    await user.click(await screen.findByRole("button", { name: "View Everyday Tee" }));
+    const dialog = await screen.findByRole("dialog", { name: "Everyday Tee" });
+    await user.click(within(dialog).getByRole("button", { name: "Unisex" }));
+
+    await waitFor(() => expect(savedLabels).toEqual([{ audience: "UNISEX" }]));
   });
 
   it("approves a product from inside the detail modal", async () => {

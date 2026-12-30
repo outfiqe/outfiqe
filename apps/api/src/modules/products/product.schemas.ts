@@ -4,8 +4,11 @@ import {
   FIT_WEIGHT_KG_MAX,
   FIT_WEIGHT_KG_MIN,
   isFitRangeOrdered,
+  parseProductAudience,
+  PRODUCT_AUDIENCE_VALUES,
   PRODUCT_SORT,
   PRODUCT_SORT_VALUES,
+  toProductAudienceParam,
 } from "@outfiqe/utils";
 import { z } from "zod";
 
@@ -37,6 +40,14 @@ const STOCK_MAX = 100_000;
 const DISCOUNT_PERCENT_BASIS_POINTS_MIN = 1;
 const THRIFT_CONDITION_NOTES_MIN = 3;
 const THRIFT_CONDITION_NOTES_MAX = 500;
+const AUDIENCE_BULK_UPDATE_MAX_PRODUCTS = 50;
+
+export const productAudienceSchema = z.enum(PRODUCT_AUDIENCE_VALUES);
+
+const audienceFilterSchema = z
+  .enum(PRODUCT_AUDIENCE_VALUES.map(toProductAudienceParam))
+  .transform(parseProductAudience)
+  .optional();
 
 export const productTypeSlugSchema = z.string().trim().min(1).max(TYPE_SLUG_MAX);
 export const categorySlugFieldSchema = z.string().trim().min(1).max(60);
@@ -104,6 +115,7 @@ const productFieldsSchema = z.object({
   lowStock: z.boolean().optional(),
   sizes: productSizesSchema,
   sizeStandardId: z.uuid(),
+  audience: productAudienceSchema,
   isStretchable: z.boolean().nullable().optional(),
   isThrift: z.boolean().optional(),
   thriftConditionRating: z.enum(ThriftCondition).optional(),
@@ -165,6 +177,20 @@ export const updateProductSchema = productFieldsSchema
   });
 
 export const productIdParamSchema = z.object({ id: z.uuid() });
+
+export const updateProductAudienceSchema = z.object({ audience: productAudienceSchema });
+
+export const bulkUpdateProductAudienceSchema = z.object({
+  productIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(AUDIENCE_BULK_UPDATE_MAX_PRODUCTS)
+    .refine(hasUniqueValues, { message: "Each product can only be picked once." }),
+  audience: productAudienceSchema,
+});
+
+export type UpdateProductAudienceBody = z.infer<typeof updateProductAudienceSchema>;
+export type BulkUpdateProductAudienceBody = z.infer<typeof bulkUpdateProductAudienceSchema>;
 
 export const adjustStockSchema = z.object({
   adjustments: z
@@ -258,6 +284,7 @@ const booleanFilterSchema = z
 export const listReviewProductsQuerySchema = z.object({
   status: productStatusSchema.optional(),
   isThrift: booleanFilterSchema,
+  isUnlabelled: booleanFilterSchema,
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 });
@@ -284,6 +311,7 @@ export const listPublicProductsQuerySchema = z.object({
   maxPrice: z.coerce.number().int().min(FILTER_PRICE_MIN).max(PRICE_MAX).optional(),
   inStock: booleanFilterSchema,
   thrift: booleanFilterSchema,
+  audience: audienceFilterSchema,
   cursor: publicProductsCursorSchema.optional(),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 });
@@ -305,6 +333,7 @@ export const listBrandProductsQuerySchema = z.object({
 
 export const listMineProductsQuerySchema = z.object({
   search: z.string().trim().min(1).max(SEARCH_QUERY_MAX_LENGTH).optional(),
+  isUnlabelled: booleanFilterSchema,
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
 });

@@ -4,6 +4,7 @@ import { AccountStatus, ProductStatus } from "#generated/prisma/enums.js";
 import { SIZE_FIT_COLUMNS_SELECT, toFitColumns, toFitRange } from "#lib/fit-range.utils.js";
 import type { DbClient } from "#types/db.types.js";
 
+import { productAudienceRepository } from "./audience/audience.repository.js";
 import { productCatalogRepository } from "./catalog/catalog.repository.js";
 import { productDiscountRepository } from "./discounts/discount.repository.js";
 import { productInventoryRepository } from "./inventory/inventory.repository.js";
@@ -11,6 +12,7 @@ import {
   toWithTotalStockAndSizes,
   withActiveDiscount,
   withBrandAndCategories,
+  withReviewDetails,
   withTotalStockAndSizes,
 } from "./product.query-helpers.js";
 import type {
@@ -43,6 +45,7 @@ const ACTIVITY_SCALAR_SELECT = {
   manufacturerName: true,
   sizeStandardId: true,
   isStretchable: true,
+  audience: true,
   isThrift: true,
   thriftConditionRating: true,
   thriftConditionNotes: true,
@@ -212,12 +215,13 @@ export const productRepository = {
 
   async listByBrandId(
     brandId: string,
-    params: { search?: string; cursor?: string; limit: number },
+    params: { search?: string; isUnlabelled?: boolean; cursor?: string; limit: number },
   ): Promise<ProductWithStockSizesAndImages[]> {
     const rows = await prisma.product.findMany({
       where: {
         brandId,
         deletedAt: null,
+        audience: params.isUnlabelled ? null : undefined,
         ...(params.search ? { name: { contains: params.search, mode: "insensitive" } } : {}),
       },
       include: { ...withBrandAndCategories, ...withImages, ...withActiveDiscount() },
@@ -243,14 +247,16 @@ export const productRepository = {
 
   async listForReview(
     status: ProductStatus,
-    params: { cursor?: string; limit: number; isThrift?: boolean },
+    params: { cursor?: string; limit: number; isThrift?: boolean; isUnlabelled?: boolean },
   ): Promise<ProductForReview[]> {
     const rows = await prisma.product.findMany({
-      where: { status, deletedAt: null, isThrift: params.isThrift },
-      include: {
-        ...withBrandAndCategories,
-        productType: { select: { slug: true, label: true, supportsFitRanges: true } },
+      where: {
+        status,
+        deletedAt: null,
+        isThrift: params.isThrift,
+        audience: params.isUnlabelled ? null : undefined,
       },
+      include: withReviewDetails,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: params.limit + 1,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
@@ -279,6 +285,8 @@ export const productRepository = {
     });
     return { updatedSizeCount, product: toWithTotalStockAndSizes(product) };
   },
+
+  ...productAudienceRepository,
 
   ...productCatalogRepository,
 

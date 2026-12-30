@@ -33,6 +33,7 @@ const buildProduct = (overrides: Partial<BrandProduct> = {}): BrandProduct => ({
   type: "tops",
   categories: [],
   categorySlugs: [],
+  audience: null,
   imageUrl: null,
   imageUrls: [],
   lowStock: false,

@@ -1,4 +1,4 @@
-import { PRODUCT_SORT } from "@outfiqe/utils";
+import { PRODUCT_AUDIENCES_SHOWN_FOR, PRODUCT_SORT, type ProductAudience } from "@outfiqe/utils";
 import { millisecondsInSecond } from "date-fns/constants";
 import { LRUCache } from "lru-cache";
 
@@ -64,7 +64,7 @@ const hydrateSavedFlags = async (
 type PublicProductFilters = Pick<
   ListPublicProductsQuery,
   "minPrice" | "maxPrice" | "inStock" | "thrift"
-> & { categoryId?: string; productTypeId?: string };
+> & { categoryId?: string; productTypeId?: string; audiences?: readonly ProductAudience[] };
 
 type PublicProductRow = Parameters<typeof toPublicProduct>[0];
 
@@ -75,8 +75,15 @@ const hasNoBrowseFilters = ({
   maxPrice,
   inStock,
   thrift,
+  audiences,
 }: PublicProductFilters): boolean =>
-  !categoryId && !productTypeId && !minPrice && !maxPrice && !inStock && thrift === undefined;
+  !categoryId &&
+  !productTypeId &&
+  !minPrice &&
+  !maxPrice &&
+  !inStock &&
+  thrift === undefined &&
+  !audiences;
 
 const toCountedProductPage = async (
   rows: PublicProductRow[],
@@ -89,7 +96,15 @@ const toCountedProductPage = async (
 };
 
 const searchPublicProducts = async (
-  { categoryId, productTypeId, minPrice, maxPrice, inStock, thrift }: PublicProductFilters,
+  {
+    categoryId,
+    productTypeId,
+    minPrice,
+    maxPrice,
+    inStock,
+    thrift,
+    audiences,
+  }: PublicProductFilters,
   { query, cursor, limit }: { query: string; cursor?: string; limit: number },
   viewerId?: string,
 ): Promise<PublicProductPage> => {
@@ -104,6 +119,7 @@ const searchPublicProducts = async (
     maxPrice,
     inStockOnly: inStock,
     thrift,
+    audiences,
   });
   const rows = await productCatalogRepository.listApprovedByIds(ids);
   const nextOffset = offset + ids.length;
@@ -190,6 +206,7 @@ export const productCatalogService = {
       maxPrice,
       inStock,
       thrift,
+      audience,
       cursor,
       limit,
     }: ListPublicProductsQuery,
@@ -198,7 +215,16 @@ export const productCatalogService = {
     const productTypeId = typeSlug ? (await productTypeService.getBySlug(typeSlug)).id : undefined;
     const categoryId = category ? (await categoryService.getBySlug(category)).id : undefined;
 
-    const browseFilters = { categoryId, productTypeId, minPrice, maxPrice, inStock, thrift };
+    const audiences = audience ? PRODUCT_AUDIENCES_SHOWN_FOR[audience] : undefined;
+    const browseFilters = {
+      categoryId,
+      productTypeId,
+      minPrice,
+      maxPrice,
+      inStock,
+      thrift,
+      audiences,
+    };
 
     if (q) return searchPublicProducts(browseFilters, { query: q, cursor, limit }, viewerId);
 
@@ -220,6 +246,7 @@ export const productCatalogService = {
       maxPrice,
       inStockOnly: inStock,
       thrift,
+      audiences,
       sort,
     };
     const [rows, counts] = await Promise.all([

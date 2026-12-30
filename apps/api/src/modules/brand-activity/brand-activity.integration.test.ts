@@ -111,6 +111,7 @@ const createProductViaApi = async (session: BrandOwnerSession): Promise<ProductR
     .set("Authorization", session.authHeader)
     .send({
       name: "Activity Kurta",
+      audience: "UNISEX",
       price: INITIAL_PRICE,
       type: "tops",
       categories: [await createCategorySlug()],

@@ -73,6 +73,7 @@ const createProductThroughApi = async (brandId: string, authHeader: string) => {
     .set("Authorization", authHeader)
     .send({
       name: "Ledger Jacket",
+      audience: "UNISEX",
       price: 3_200,
       type: "tops",
       categories: [categorySlug],

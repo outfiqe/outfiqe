@@ -1,3 +1,4 @@
+import { PRODUCT_AUDIENCE_VALUES } from "@outfiqe/utils";
 import { z } from "zod";
 
 export const relationshipListReasonSchema = z
@@ -76,6 +77,7 @@ export const partnerDetailSchema = partnerSummarySchema.extend({
       productName: z.string(),
       imageUrl: z.string().nullable(),
       price: z.number(),
+      audience: z.enum(PRODUCT_AUDIENCE_VALUES).nullable().default(null),
       isThrift: z.boolean(),
       isLive: z.boolean(),
       tagClickCount: z.number(),

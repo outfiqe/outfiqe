@@ -15,6 +15,8 @@
   descriptive and doesn't depend on client JS. There is no marketing intro paragraph; the results
   count under it is the only sub-line.
 - `components/ShopResults.tsx` — the client page body: reads `category`/`type`/`sort` from the URL, resolves `category` against `useCategories()` for the type-filter pills, fetches via `useInfiniteProducts`, and renders the results count (`N pieces from M brands`), the `CategoryTypeFilters` row when a category is active, and the same product grid + infinite-scroll sentinel pattern already used by `landing/CategoryResults` and `explore`. It renders no heading of its own — the server `<h1>` is the page's only title.
+- `hooks/useShopFilters.ts` reads every filter from the URL and writes one change at a time while keeping the rest, so type, thrift, sort and audience always combine.
+- `components/ShopEmptyState.tsx` names the filter that found nothing and offers "Show all pieces".
 
 ## Funnel
 
@@ -24,7 +26,11 @@
 
 **`?thrift=true` is "a separate section" for thrift listings, without a new route.** `ThriftOnlyToggle` renders unconditionally — not gated behind an active `category` the way `CategoryTypeFilters` is — since thrift items stay filed under their real categories rather than a category of their own; the toggle needs to work standalone (`/shop?thrift=true`, the nav's "Thrift" link) and scoped (`/shop?category=dresses&thrift=true`) identically. It's a plain composable filter, not folded into `sort`: thrift narrows the result set, it doesn't rank it.
 
+**`?audience=women|men|unisex`** comes from `AudienceFilter` (`@/shared/components`), with All as the default. Women also shows unisex pieces, and so does Men; Unisex shows only unisex. The API applies that rule. Products a brand hasn't labelled yet appear only under All.
+
 ## Non-obvious rationale
+
+**The audience filter is behind the `audience_filter` feature flag**, so it can wait until most products have a label. While the flag is off, `audience` in the URL is ignored. A link that carries an audience waits for the flag before loading, so shoppers never see the wrong products first. The page's canonical URL leaves the audience out.
 
 **Not a `/category/[slug]` dynamic route, deliberately.** The page is entirely query-param driven (`/shop?category=slug`) rather than a `[slug]` segment, per the same reasoning `CategoryResults` already had: categories are admin-managed and change often, and a query-param page needs no route regeneration or slug-to-page mapping to stay correct — it just reads whatever `category` value is in the URL and resolves it against the live category list at request time. The SEO cost of a query-param facet (weaker than a clean `/category/[slug]` URL) is mitigated by `generateMetadata` setting a filter-aware canonical and a real server `<h1>` per category, and by the category URLs being listed in `sitemap.ts`. A dedicated clean-URL category route is a documented open recommendation, not a bug in this design.
 

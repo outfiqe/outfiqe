@@ -15,6 +15,7 @@ const validValues = {
   name: "Linen shirt",
   price: "2500",
   type: "shirt",
+  audience: "MEN",
   categories: ["men"],
   sizeStandardId: "ss-1",
   sizes: [
@@ -36,6 +37,16 @@ describe("buildProductFormSchema", () => {
     expect(issueMessages({ type: "" })).toContain("Choose a product type");
     expect(issueMessages({ categories: [] })).toContain("Choose at least one category");
     expect(issueMessages({ sizeStandardId: "" })).toContain("Choose a size standard");
+  });
+
+  it("asks who a new product is for but lets an older unlabelled one be saved", () => {
+    expect(issueMessages({ audience: "" })).toContain("Choose who it's for");
+
+    const savedProductSchema = buildProductFormSchema({
+      savedType: "shirt",
+      fitTypeSlugs: new Set(["shirt"]),
+    });
+    expect(savedProductSchema.safeParse({ ...validValues, audience: "" }).success).toBe(true);
   });
 
   it("asks for at least one offered size", () => {

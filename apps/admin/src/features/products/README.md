@@ -38,6 +38,8 @@ it simply disappears from `products`, closing the modal with no extra effect nee
 
 ## Non-obvious rationale
 
+**The "No audience label" chip (`?audience=unlabelled`)** lists products whose brand hasn't said who they're for. Staff who can review products set Women, Men or Unisex from the product's details (`ProductAudienceLabel`, `PATCH /products/:id/audience`), whatever its status.
+
 **The thrift filter's URL value is `?thrift=true`, not `?thrift=thrift`.** The toggle used to
 encode its own "on" state as the literal string `"thrift"` — the same word as the query key
 itself — producing a tautological-looking `?thrift=thrift` in the URL. `oneOfFilter`'s allowed

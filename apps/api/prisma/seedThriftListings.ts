@@ -1,6 +1,6 @@
 import "../src/config/load-env.js";
 
-import { ProductStatus, ThriftCondition } from "../src/generated/prisma/enums.js";
+import { ProductAudience, ProductStatus, ThriftCondition } from "../src/generated/prisma/enums.js";
 import { prisma } from "../src/shared/db/prisma.js";
 
 const unsplashUrl = (id: string) =>
@@ -15,6 +15,7 @@ type ThriftSeed = {
   conditionRating: ThriftCondition;
   conditionNotes: string;
   status: ProductStatus;
+  audience: ProductAudience | null;
   stock: number;
   photo: string;
 };
@@ -30,6 +31,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Barely worn, no visible flaws — button studs still crisp.",
     status: ProductStatus.APPROVED,
     stock: 1,
+    audience: ProductAudience.UNISEX,
     photo: "1578102718171-ec1f91680562",
   },
   {
@@ -42,6 +44,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Small fade near the collar from washing, otherwise great condition.",
     status: ProductStatus.APPROVED,
     stock: 1,
+    audience: ProductAudience.MEN,
     photo: "1622598661631-3a46559a4817",
   },
   {
@@ -54,6 +57,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "One tiny pull on the left sleeve, barely noticeable when worn.",
     status: ProductStatus.APPROVED,
     stock: 1,
+    audience: ProductAudience.WOMEN,
     photo: "1633769573304-90d2d44eef0c",
   },
   {
@@ -66,6 +70,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Authentic vintage fade with light wear on the knees — adds to the character.",
     status: ProductStatus.APPROVED,
     stock: 1,
+    audience: ProductAudience.WOMEN,
     photo: "1515886657613-9f3515b0c78f",
   },
   {
@@ -78,6 +83,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Worn once for a formal event, dry-cleaned and stored carefully.",
     status: ProductStatus.APPROVED,
     stock: 1,
+    audience: ProductAudience.MEN,
     photo: "1632255658477-9ac8f313ea41",
   },
   {
@@ -90,6 +96,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Soft, broken-in cotton with a small crack in the print, expected for its age.",
     status: ProductStatus.APPROVED,
     stock: 1,
+    audience: ProductAudience.UNISEX,
     photo: "1534404483017-8743b4e935cd",
   },
   {
@@ -102,6 +109,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Classic wash, minor wear at the cuffs — the one unit already sold.",
     status: ProductStatus.APPROVED,
     stock: 0,
+    audience: null,
     photo: "1516762689617-e1cffcef479d",
   },
   {
@@ -114,6 +122,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Only tried on, tags removed but never worn out.",
     status: ProductStatus.PENDING,
     stock: 1,
+    audience: ProductAudience.WOMEN,
     photo: "1525507119028-ed4c629a60a3",
   },
   {
@@ -126,6 +135,7 @@ const THRIFT_SEED: ThriftSeed[] = [
     conditionNotes: "Visible sun fading on the brim, structurally solid.",
     status: ProductStatus.PENDING,
     stock: 1,
+    audience: null,
     photo: "1529399447871-731cff7f696b",
   },
 ];
@@ -172,6 +182,7 @@ async function main() {
         price: seed.price,
         productTypeId,
         status: seed.status,
+        audience: seed.audience,
         isThrift: true,
         thriftConditionRating: seed.conditionRating,
         thriftConditionNotes: seed.conditionNotes,

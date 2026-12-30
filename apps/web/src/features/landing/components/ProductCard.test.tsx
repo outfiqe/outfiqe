@@ -10,6 +10,7 @@ const useAuthMock = vi.fn((): { isAuthenticated: boolean; isWorkAccount?: boolea
   isAuthenticated: false,
 }));
 const wishlistMutationState = { isPending: false };
+const audienceFlagState = { isEnabled: true };
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
@@ -21,6 +22,9 @@ vi.mock("@/features/auth/context/AuthContext", () => ({
 vi.mock("@/features/wishlist", () => ({
   useToggleWishlist: () => ({ mutate, isPending: wishlistMutationState.isPending }),
   WORK_ACCOUNT_CANNOT_SAVE_PRODUCT_MESSAGE: "Staff and rider accounts can't save products.",
+}));
+vi.mock("@/shared/hooks/useFeatureFlag", () => ({
+  useFeatureFlag: () => audienceFlagState.isEnabled,
 }));
 vi.mock("next/link", () => ({
   __esModule: true,
@@ -46,6 +50,20 @@ beforeEach(() => {
   mutate.mockClear();
   useAuthMock.mockReturnValue({ isAuthenticated: false });
   wishlistMutationState.isPending = false;
+  audienceFlagState.isEnabled = true;
+});
+
+describe("ProductCard audience label", () => {
+  it("shows who a labelled product is for", () => {
+    render(<ProductCard product={buildProduct({ audience: "UNISEX" })} />);
+    expect(screen.getByText("Unisex")).toBeInTheDocument();
+  });
+
+  it("hides the label while the audience filter is switched off", () => {
+    audienceFlagState.isEnabled = false;
+    render(<ProductCard product={buildProduct({ audience: "UNISEX" })} />);
+    expect(screen.queryByText("Unisex")).not.toBeInTheDocument();
+  });
 });
 
 describe("ProductCard rating display", () => {

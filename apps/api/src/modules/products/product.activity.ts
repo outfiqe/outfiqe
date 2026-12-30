@@ -1,3 +1,5 @@
+import type { ProductAudience } from "@outfiqe/utils";
+
 import { BrandActivityAction } from "#generated/prisma/enums.js";
 import { BRAND_ACTIVITY_TARGET_TYPE } from "#modules/brand-activity/brand-activity.constants.js";
 import { brandActivityRepository } from "#modules/brand-activity/brand-activity.repository.js";
@@ -11,7 +13,7 @@ import {
 import type { DbClient } from "#types/db.types.js";
 
 import { PRODUCT_UPDATE_ACTIVITY_FIELDS, SIZE_CHART_ACTIVITY_FIELDS } from "./product.constants.js";
-import type { ProductActivitySource } from "./product.types.js";
+import type { ProductActivitySource, ProductAudienceRow } from "./product.types.js";
 import { toProductActivityState } from "./product.utils.js";
 
 type ProductActivityContext = {
@@ -77,6 +79,30 @@ export const recordProductUpdated = async (
     });
   }
 };
+
+export const recordProductAudiencesChanged = (
+  client: DbClient,
+  {
+    brandId,
+    actor,
+    audience,
+    relabelledProducts,
+  }: {
+    brandId: string;
+    actor: BrandActor;
+    audience: ProductAudience;
+    relabelledProducts: ProductAudienceRow[];
+  },
+): Promise<void> =>
+  brandActivityRepository.insertMany(
+    client,
+    { brandId, actor },
+    relabelledProducts.map((product) => ({
+      action: BrandActivityAction.PRODUCT_UPDATED,
+      target: productTarget(product.id),
+      changes: { audience: { from: product.audience, to: audience } },
+    })),
+  );
 
 export const recordProductDeleted = (
   client: DbClient,

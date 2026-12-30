@@ -5,15 +5,17 @@ import {
   StretchBadge,
 } from "@outfiqe/components";
 import { Button, Modal } from "@outfiqe/design-system";
-import { formatDate, THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
+import { formatDate, type ProductAudience, THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
 
 import type { Product } from "../api/productsSchemas";
+import { ProductAudienceLabel } from "./ProductAudienceLabel";
 
 type ProductDetailModalProps = {
   product: Product;
   onClose: () => void;
   onApprove: () => void;
   onReject: () => void;
+  onLabelAudience: (audience: ProductAudience) => void;
   isMutating: boolean;
   canReview: boolean;
 };
@@ -23,6 +25,7 @@ export const ProductDetailModal = ({
   onClose,
   onApprove,
   onReject,
+  onLabelAudience,
   isMutating,
   canReview,
 }: ProductDetailModalProps) => {
@@ -35,6 +38,7 @@ export const ProductDetailModal = ({
     price,
     productType,
     categories,
+    audience,
     isThrift,
     thriftConditionRating,
     thriftConditionNotes,
@@ -78,6 +82,13 @@ export const ProductDetailModal = ({
           <p className="mt-3 text-sm text-muted-foreground">
             {productType.label} &middot; {categories.join(", ")}
           </p>
+
+          <ProductAudienceLabel
+            audience={audience}
+            canChange={canReview}
+            isSaving={isMutating}
+            onChange={onLabelAudience}
+          />
 
           {productType.supportsFitRanges && sizes.length > 0 && (
             <section aria-labelledby="review-size-chart-heading" className="mt-4">

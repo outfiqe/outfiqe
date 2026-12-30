@@ -1,5 +1,9 @@
 import { expectBlocked } from "@test/blockedControls";
-import { buildBrandProductResponse, serveProductOptions } from "@test/brandProductMocks";
+import {
+  AUDIENCE_SUMMARY_URL,
+  buildBrandProductResponse,
+  serveProductOptions,
+} from "@test/brandProductMocks";
 import {
   API_BASE,
   mockBrandWorkspace,
@@ -59,6 +63,36 @@ describe("BrandProductsPage", () => {
     expect(within(card).getByText("Rs. 2,500")).toBeInTheDocument();
     expect(within(card).getByText("Live")).toBeInTheDocument();
     expect(within(card).getByText("Low stock")).toBeInTheDocument();
+  });
+
+  it("lets an editor label products that don't say who they're for", async () => {
+    mockBrandWorkspace({ permissionKeys: FULL_ACCESS });
+    serveProducts([buildBrandProductResponse({ audience: null })]);
+    const labelled: unknown[] = [];
+    mswServer.use(
+      http.get(AUDIENCE_SUMMARY_URL, () => respondWithData({ unlabelledCount: 1 })),
+      http.patch(`${PRODUCTS_URL}/audience`, async ({ request }) => {
+        labelled.push(await request.json());
+        return respondWithData({ updatedCount: 1 });
+      }),
+    );
+    renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Label products" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Linen shirt" }));
+    await userEvent.click(screen.getByRole("button", { name: "Unisex" }));
+
+    await waitFor(() => expect(labelled).toEqual([{ productIds: ["p-1"], audience: "UNISEX" }]));
+  });
+
+  it("keeps labelling disabled for someone who can only view products", async () => {
+    mockBrandWorkspace({ permissionKeys: ["products:view"] });
+    serveProducts([buildBrandProductResponse({ audience: null })]);
+    mswServer.use(http.get(AUDIENCE_SUMMARY_URL, () => respondWithData({ unlabelledCount: 1 })));
+    renderWithRouter(<BrandProductsPage />, { path: "/brand/products" });
+
+    await screen.findByText(/1 product doesn't say who it's for/);
+    expectBlocked("Label products");
   });
 
   it("links to the size standards page from the header", async () => {

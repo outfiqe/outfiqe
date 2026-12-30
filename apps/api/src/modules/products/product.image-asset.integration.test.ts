@@ -78,6 +78,7 @@ const buildProductBody = (
   categorySlug: string,
 ) => ({
   name: "Asset Linked Jacket",
+  audience: "UNISEX",
   price: 3_200,
   type: "tops",
   categories: [categorySlug],

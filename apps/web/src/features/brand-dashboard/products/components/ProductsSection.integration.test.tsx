@@ -40,6 +40,7 @@ const listedProduct = {
   type: "tops",
   categories: [],
   categorySlugs: [],
+  audience: null,
   imageUrl: null,
   imageUrls: [],
   lowStock: false,
@@ -79,6 +80,14 @@ const stubPickupLocations = (pickupLocations: (typeof coveredMainPickupLocation)
   );
 };
 
+const stubUnlabelledCount = (unlabelledCount: number) => {
+  mswServer.use(
+    http.get("/api/products/mine/audience-summary", () =>
+      HttpResponse.json({ success: true, message: "ok", data: { unlabelledCount } }),
+    ),
+  );
+};
+
 const stubBusinessDetails = (verification: { status: string } | null) => {
   mswServer.use(
     http.get("/api/brand-compliance/me", () =>
@@ -95,6 +104,7 @@ beforeEach(() => {
   } as ReturnType<typeof useAuth>);
   stubPickupLocations([coveredMainPickupLocation]);
   stubBusinessDetails({ status: "SUBMITTED" });
+  stubUnlabelledCount(0);
 });
 
 describe("ProductsSection", () => {
@@ -131,6 +141,40 @@ describe("ProductsSection", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 
     expect(screen.getByRole("dialog")).toHaveTextContent("This product is live.");
+  });
+
+  it("lets the owner label products that don't say who they're for", async () => {
+    const labelled: unknown[] = [];
+    let remainingProducts = [listedProduct];
+    mswServer.use(
+      http.get("/api/products/mine", () =>
+        HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: { products: remainingProducts, nextCursor: null },
+        }),
+      ),
+      http.get("/api/products/mine/audience-summary", () =>
+        HttpResponse.json({
+          success: true,
+          message: "ok",
+          data: { unlabelledCount: remainingProducts.length },
+        }),
+      ),
+      http.patch("/api/products/mine/audience", async ({ request }) => {
+        labelled.push(await request.json());
+        remainingProducts = [];
+        return HttpResponse.json({ success: true, message: "ok", data: { updatedCount: 1 } });
+      }),
+    );
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Label products" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Linen Shirt" }));
+    await userEvent.click(screen.getByRole("button", { name: "Women" }));
+
+    expect(await screen.findByText("All done. Every product says who it's for.")).toBeVisible();
+    expect(labelled).toEqual([{ productIds: ["product-1"], audience: "WOMEN" }]);
   });
 
   it("shows the empty state when the fetch succeeds with zero products", async () => {

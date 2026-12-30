@@ -18,6 +18,7 @@ import {
   FollowTargetType,
   HeroSlideStatus,
   PostLayout,
+  ProductAudience,
   ProductStatus,
   TagApprovalSource,
   TagReviewStatus,
@@ -1343,6 +1344,18 @@ const seedProductTypes = async (): Promise<Map<string, string>> => {
   return new Map(rows.map((row) => [row.slug, row.id]));
 };
 
+const SEED_AUDIENCE_ROTATION = [
+  ProductAudience.UNISEX,
+  ProductAudience.MEN,
+  ProductAudience.WOMEN,
+  null,
+];
+
+const toSeedAudience = (productType: string, index: number) =>
+  productType === "dresses"
+    ? ProductAudience.WOMEN
+    : SEED_AUDIENCE_ROTATION[index % SEED_AUDIENCE_ROTATION.length];
+
 const seedProducts = async (brands: { id: string }[], productTypeIdBySlug: Map<string, string>) => {
   const existing = await prisma.product.count();
   if (existing > 0) return;
@@ -1350,7 +1363,7 @@ const seedProducts = async (brands: { id: string }[], productTypeIdBySlug: Map<s
   const categories = await prisma.category.findMany({ select: { id: true, slug: true } });
   const categoryIdBySlug = new Map(categories.map((category) => [category.slug, category.id]));
 
-  for (const seedProduct of SEED_PRODUCTS) {
+  for (const [index, seedProduct] of SEED_PRODUCTS.entries()) {
     const productTypeId = productTypeIdBySlug.get(seedProduct.type);
     if (!productTypeId) continue;
     await prisma.product.create({
@@ -1360,6 +1373,7 @@ const seedProducts = async (brands: { id: string }[], productTypeIdBySlug: Map<s
         price: seedProduct.price,
         productTypeId,
         status: ProductStatus.APPROVED,
+        audience: toSeedAudience(seedProduct.type, index),
         categories: {
           connect: seedProduct.categorySlugs
             .map((slug) => categoryIdBySlug.get(slug))

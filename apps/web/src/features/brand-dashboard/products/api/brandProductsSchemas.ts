@@ -1,3 +1,4 @@
+import { PRODUCT_AUDIENCE_VALUES, type ProductAudience } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { thriftConditionSchema } from "@/features/products/api/productSchemas";
@@ -36,6 +37,7 @@ export const brandProductSchema = z.object({
   type: z.string(),
   categories: z.array(z.string()),
   categorySlugs: z.array(z.string()),
+  audience: z.enum(PRODUCT_AUDIENCE_VALUES).nullable().default(null),
   imageUrl: z.string().nullable(),
   imageUrls: z.array(z.string()),
   lowStock: z.boolean(),
@@ -62,3 +64,11 @@ export const brandProductPageSchema = z.object({
   nextCursor: z.string().nullable(),
 });
 export type BrandProductPage = z.infer<typeof brandProductPageSchema>;
+
+export const audienceSummarySchema = z.object({ unlabelledCount: z.number() });
+export type AudienceSummary = z.infer<typeof audienceSummarySchema>;
+
+export const audienceLabelResultSchema = z.object({ updatedCount: z.number() });
+export type AudienceLabelResult = z.infer<typeof audienceLabelResultSchema>;
+
+export type AudienceLabelInput = { productIds: string[]; audience: ProductAudience };

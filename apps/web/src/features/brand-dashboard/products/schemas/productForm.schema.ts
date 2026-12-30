@@ -1,4 +1,4 @@
-import { type FitRange, toFitRange } from "@outfiqe/utils";
+import { type FitRange, PRODUCT_AUDIENCE_VALUES, toFitRange } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { thriftConditionSchema } from "@/features/products/api/productSchemas";
@@ -21,6 +21,8 @@ export const productSizeFormSchema = z.object({
 });
 export type ProductSizeFormRow = z.infer<typeof productSizeFormSchema>;
 
+const audienceSchema = z.enum(PRODUCT_AUDIENCE_VALUES, { error: "Choose who it's for" });
+
 const PICK_SIZE_STANDARD_MESSAGE = "Pick a size standard";
 
 const THRIFT_CONDITION_REQUIRED_MESSAGE =
@@ -41,6 +43,7 @@ export const productFormSchema = z
     name: z.string().trim().min(NAME_MIN, "Enter a product name").max(NAME_MAX),
     price: z.number().int().min(1, "Enter a price"),
     type: z.string().min(1, "Select a type"),
+    audience: audienceSchema,
     categories: z.array(z.string()).min(1, "Select at least one category"),
     imageUrls: z.array(z.url()).max(MAX_IMAGES).optional(),
     imageAssetIds: z.array(z.uuid().nullable()).max(MAX_IMAGES).optional(),
@@ -71,6 +74,7 @@ export const buildEditProductFormSchema = (originalType: string) =>
       name: z.string().trim().min(NAME_MIN, "Enter a product name").max(NAME_MAX),
       price: z.number().int().min(1, "Enter a price"),
       type: z.string().min(1, "Select a type"),
+      audience: audienceSchema.optional(),
       categories: z.array(z.string()).min(1, "Select at least one category"),
       imageUrls: z.array(z.url()).max(MAX_IMAGES).optional(),
       imageAssetIds: z.array(z.uuid().nullable()).max(MAX_IMAGES).optional(),

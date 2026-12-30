@@ -37,6 +37,7 @@ export const PRODUCT_ACTIVITY_SCALAR_FIELDS = [
   "manufacturerName",
   "sizeStandardId",
   "isStretchable",
+  "audience",
   "isThrift",
   "thriftConditionRating",
   "thriftConditionNotes",

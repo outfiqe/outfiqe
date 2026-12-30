@@ -1,10 +1,6 @@
 import { useInfiniteCursorPage } from "@outfiqe/hooks";
 
-import { productsApi } from "../api/productsApi";
-import type { ProductStatusValue } from "../api/productsSchemas";
+import { type ProductReviewFilters, productsApi } from "../api/productsApi";
 
-export const useInfiniteProducts = (status: ProductStatusValue, isThrift?: boolean) => {
-  return useInfiniteCursorPage(["products", status, isThrift], (cursor) =>
-    productsApi.list(status, cursor, isThrift),
-  );
-};
+export const useInfiniteProducts = (filters: ProductReviewFilters) =>
+  useInfiniteCursorPage(["products", filters], (cursor) => productsApi.list(filters, cursor));

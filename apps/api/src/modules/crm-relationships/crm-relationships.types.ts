@@ -1,3 +1,5 @@
+import type { ProductAudience } from "@outfiqe/utils";
+
 export type RelationshipListReason = "ORGANIZATION_NOT_LINKED_TO_BRAND" | null;
 
 export type PartnerSummary = {
@@ -35,6 +37,7 @@ export type PartnerProductBreakdownRow = {
   productName: string;
   imageUrl: string | null;
   price: number;
+  audience: ProductAudience | null;
   isThrift: boolean;
   isLive: boolean;
   tagClickCount: number;

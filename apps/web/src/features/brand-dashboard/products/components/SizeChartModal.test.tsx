@@ -34,6 +34,7 @@ const product: BrandProduct = {
   type: "kurta",
   categories: [],
   categorySlugs: [],
+  audience: null,
   imageUrl: null,
   imageUrls: [],
   lowStock: false,

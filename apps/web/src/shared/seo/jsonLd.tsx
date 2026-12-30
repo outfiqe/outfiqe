@@ -1,3 +1,5 @@
+import type { ProductAudience } from "@outfiqe/utils";
+
 import {
   absoluteUrl,
   contactEmail,
@@ -93,7 +95,14 @@ export interface ProductSchemaInput {
   inStock: boolean;
   ratingValue?: number | null;
   reviewCount?: number;
+  audience?: ProductAudience | null;
 }
+
+const SCHEMA_GENDER: Record<ProductAudience, string> = {
+  WOMEN: "female",
+  MEN: "male",
+  UNISEX: "unisex",
+};
 
 export const productSchema = (product: ProductSchemaInput): JsonLdNode => {
   const url = absoluteUrl(product.path);
@@ -105,6 +114,14 @@ export const productSchema = (product: ProductSchemaInput): JsonLdNode => {
     description: product.description,
     ...(product.image ? { image: [product.image] } : {}),
     brand: { "@type": "Brand", name: product.brandName },
+    ...(product.audience
+      ? {
+          audience: {
+            "@type": "PeopleAudience",
+            suggestedGender: SCHEMA_GENDER[product.audience],
+          },
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       url,

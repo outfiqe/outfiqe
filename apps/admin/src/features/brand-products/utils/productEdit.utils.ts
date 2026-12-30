@@ -13,6 +13,7 @@ export const toProductEditFormValues = (product: BrandProduct): ProductFormValue
   name: product.name,
   price: String(product.price),
   type: product.type,
+  audience: product.audience ?? "",
   categories: product.categorySlugs,
   lowStock: product.lowStock,
   isThrift: product.isThrift,
@@ -101,6 +102,9 @@ export const buildProductUpdate = ({
   if (canChangePrice && editedPrice !== product.price) update.price = editedPrice;
   if (!haveSameMembers(product.categorySlugs, values.categories)) {
     update.categories = values.categories;
+  }
+  if (values.audience !== "" && values.audience !== product.audience) {
+    update.audience = values.audience;
   }
   if (values.lowStock !== product.lowStock) update.lowStock = values.lowStock;
 

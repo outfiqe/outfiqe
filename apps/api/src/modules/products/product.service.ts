@@ -14,6 +14,7 @@ import { logisticsPickupCoverage } from "#modules/logistics/logistics.pickup-cov
 import { productTypeService } from "#modules/product-types/product-type.service.js";
 import { sizeStandardService } from "#modules/size-standards/size-standard.service.js";
 
+import { productAudienceService } from "./audience/audience.service.js";
 import { productCatalogService } from "./catalog/catalog.service.js";
 import { productDiscountService } from "./discounts/discount.service.js";
 import { productInventoryService, recordNewSizeStock } from "./inventory/inventory.service.js";
@@ -165,6 +166,7 @@ export const productService = {
       sizes,
       sizeStandardId,
       isStretchable,
+      audience,
       isThrift,
       thriftConditionRating,
       thriftConditionNotes,
@@ -199,6 +201,7 @@ export const productService = {
       imageUrls,
       imageAssetIds,
       lowStock,
+      audience,
       isThrift,
       thriftConditionRating: isThrift ? thriftConditionRating : undefined,
       thriftConditionNotes: isThrift ? thriftConditionNotes : undefined,
@@ -243,6 +246,7 @@ export const productService = {
       sizes,
       sizeStandardId,
       isStretchable,
+      audience,
       isThrift,
       thriftConditionRating,
       thriftConditionNotes,
@@ -300,6 +304,7 @@ export const productService = {
           sizes: sizeChanges,
           sizeStandardId: isTypeChange ? sizeStandardId : undefined,
           isStretchable: stretchAfterTypeChange,
+          audience,
           isThrift,
           thriftConditionRating: isThrift === false ? null : (thriftConditionRating ?? undefined),
           thriftConditionNotes: isThrift === false ? null : (thriftConditionNotes ?? undefined),
@@ -366,10 +371,15 @@ export const productService = {
 
   async listMine(
     actor: BrandActor,
-    { search, cursor, limit }: ListMineProductsQuery,
+    { search, isUnlabelled, cursor, limit }: ListMineProductsQuery,
   ): Promise<ProductBrandSummaryPage> {
     const brandId = await requireBrandAccess(actor, BrandPermission.PRODUCTS_VIEW);
-    const rows = await productRepository.listByBrandId(brandId, { search, cursor, limit });
+    const rows = await productRepository.listByBrandId(brandId, {
+      search,
+      isUnlabelled,
+      cursor,
+      limit,
+    });
 
     const { items: pagedProducts, nextCursor } = buildCursorPage(rows, limit, (row) => row.id);
     return { products: pagedProducts.map(toBrandSummary), nextCursor };
@@ -381,6 +391,8 @@ export const productService = {
     if (!product) throw productErrors.notFound();
     return toBrandSummary(product);
   },
+
+  ...productAudienceService,
 
   ...productCatalogService,
 

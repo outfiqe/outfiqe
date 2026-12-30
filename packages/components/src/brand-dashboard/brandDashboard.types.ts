@@ -1,4 +1,4 @@
-import type { FitRange } from "@outfiqe/utils";
+import type { FitRange, ProductAudience } from "@outfiqe/utils";
 import type { ComponentType } from "react";
 
 import type { RecordLinkProps } from "../record-list/recordList.types";
@@ -45,6 +45,7 @@ export type BrandProductDetailProduct = BrandProductCardProduct &
   BrandDiscountRowProduct & {
     imageUrls: string[];
     categories: string[];
+    audience?: ProductAudience | null;
     sizes: { id: string; label: string; stock: number; fitRange: FitRange | null }[];
     isStretchable: boolean | null;
     isThrift: boolean;

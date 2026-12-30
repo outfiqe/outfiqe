@@ -16,6 +16,7 @@ export const toExploreProduct = (product: PublicProduct): ExploreProduct => ({
   lowStock: product.lowStock,
   isNew: product.isNew,
   isSaved: product.isSaved,
+  audience: product.audience,
   isThrift: product.isThrift,
   thriftConditionRating: product.thriftConditionRating,
   image: product.imageUrl ?? undefined,

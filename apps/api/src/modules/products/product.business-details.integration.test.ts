@@ -46,6 +46,7 @@ const uploadProduct = async ({ authHeader, brandId }: BrandOwnerSession) => {
     .set("Authorization", authHeader)
     .send({
       name: "Example Jacket",
+      audience: "UNISEX",
       material: "Cotton",
       countryOfOrigin: "Nepal",
       price: 3_200,

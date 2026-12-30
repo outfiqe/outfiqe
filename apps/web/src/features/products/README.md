@@ -12,6 +12,7 @@ The shared product data layer: product lists and product types, used by the home
 - `api/toExploreProduct.ts` — maps a `PublicProduct` to the shape `landing`'s `ProductCard` draws.
 - `components/ProductsLoadError.tsx` — the "couldn't load, try again" message shared by the shop, search and category lists, so a failed request never reads as an empty catalogue. It is the product wording of the app-wide `shared/components/LoadErrorNotice.tsx`, which the bag, stash and orders use too.
 - `hooks/useInfiniteProducts.ts` — cursor-paginated product lists.
+- `utils/productListQueryKey.ts` — the one cache key for a product list. The homepage's server prefetch and the hook must both use it, or the browser loads the same products again.
 - `hooks/useProductAutocomplete.ts` — product suggestions for the search box.
 - `hooks/useProductTypes.ts` — `useProductTypes` and `useAssignableProductTypes`.
 - `index.ts` — what other features import.

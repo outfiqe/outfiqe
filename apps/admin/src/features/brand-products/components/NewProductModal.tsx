@@ -24,6 +24,7 @@ import { BUSINESS_DETAILS_QUERY_KEY } from "../hooks/useProductUploadReadiness";
 import { buildProductFormSchema, type ProductFormValues } from "../schemas/productForm.schema";
 import { buildProductCreate, toNewProductFormValues } from "../utils/newProduct.utils";
 import { clearFitRanges, toFitTypeSlugs } from "../utils/productSizes.utils";
+import { ProductAudienceFormField } from "./ProductAudienceFormField";
 import { ProductBasicsFields } from "./ProductBasicsFields";
 import { ProductCategoriesField } from "./ProductCategoriesField";
 import { ProductDisclosureFields } from "./ProductDisclosureFields";
@@ -141,6 +142,7 @@ export const NewProductModal = ({ onClose }: NewProductModalProps) => {
                 productTypes={productTypes.data ?? []}
                 onTypeChange={dropFitDataThatNoLongerApplies}
               />
+              <ProductAudienceFormField />
               <ProductCategoriesField categories={categories.data ?? []} />
               <ProductSizesSection
                 supportsFitRanges={supportsFitRanges}

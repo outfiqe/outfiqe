@@ -1,5 +1,10 @@
 import type { SellerDisclosure } from "@outfiqe/types";
-import { type FitMeasurements, PRODUCT_SORT, type ProductSort } from "@outfiqe/utils";
+import {
+  type FitMeasurements,
+  PRODUCT_SORT,
+  type ProductAudience,
+  type ProductSort,
+} from "@outfiqe/utils";
 
 import { SELLABLE_BRAND_WHERE } from "#constants/sellable-brand.constants.js";
 import { prisma } from "#db/prisma.js";
@@ -56,6 +61,7 @@ type PublicFilter = {
   maxPrice?: number;
   inStockOnly?: boolean;
   thrift?: boolean;
+  audiences?: readonly ProductAudience[];
   sort?: ProductSort;
 };
 
@@ -89,6 +95,7 @@ const buildPublicWhere = (filter: PublicFilter): Prisma.ProductWhereInput => ({
   productTypeId: filter.productTypeId,
   brandId: filter.brandId,
   isThrift: filter.thrift,
+  audience: filter.audiences ? { in: [...filter.audiences] } : undefined,
   price:
     filter.minPrice !== undefined || filter.maxPrice !== undefined
       ? { gte: filter.minPrice, lte: filter.maxPrice }
@@ -104,6 +111,11 @@ const buildPublicWhere = (filter: PublicFilter): Prisma.ProductWhereInput => ({
       : undefined,
   NOT: excludeSoldOutThrift,
 });
+
+const toAudienceArraySql = (audiences: readonly ProductAudience[] | undefined): Prisma.Sql =>
+  audiences
+    ? Prisma.sql`ARRAY[${Prisma.join([...audiences])}]::"ProductAudience"[]`
+    : Prisma.sql`NULL::"ProductAudience"[]`;
 
 const EMPTY_SALES_STATS: ProductSalesStats = { creatorBuyerCount: 0, unitsSold: 0 };
 
@@ -190,7 +202,8 @@ export const productCatalogRepository = {
         ${params.minPrice ?? null}::int,
         ${params.maxPrice ?? null}::int,
         ${params.inStockOnly ?? false},
-        ${params.thrift ?? null}
+        ${params.thrift ?? null},
+        ${toAudienceArraySql(params.audiences)}
       )
     `);
 

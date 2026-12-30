@@ -1,3 +1,4 @@
+import { PRODUCT_AUDIENCE_LABEL } from "@outfiqe/utils";
 import Link from "next/link";
 
 import type { ProductDetail } from "../api/productDetailSchemas";
@@ -19,8 +20,9 @@ const DetailEntries = ({ entries }: { entries: { label: string; value: string }[
 );
 
 export const ProductInformation = ({ product }: { product: ProductDetail }) => {
-  const { description, seller } = product;
+  const { description, seller, audience } = product;
   const detailEntries = toFilledEntries([
+    { label: "Made for", value: audience ? PRODUCT_AUDIENCE_LABEL[audience] : null },
     { label: "Material", value: product.material },
     { label: "Country of origin", value: product.countryOfOrigin },
     { label: "Care instructions", value: product.careInstructions },

@@ -26,6 +26,7 @@ export * from "./platform-nav";
 export * from "./policy-documents";
 export * from "./policy-markup";
 export * from "./post-layout";
+export * from "./product-audience";
 export * from "./product-sort";
 export * from "./product-type";
 export * from "./public-build-sort";

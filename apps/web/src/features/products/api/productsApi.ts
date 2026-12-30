@@ -1,7 +1,8 @@
-import type { ProductSort } from "@outfiqe/utils";
+import { toProductAudienceParam } from "@outfiqe/utils";
 
 import { apiClient } from "@/shared/lib/apiClient";
 
+import type { ProductListFilters } from "../utils/productListQueryKey";
 import {
   type ProductPage,
   productPageSchema,
@@ -9,17 +10,7 @@ import {
   productSuggestionSchema,
 } from "./productSchemas";
 
-type ListProductsInput = {
-  category?: string;
-  type?: string;
-  sort?: ProductSort;
-  q?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  inStock?: boolean;
-  thrift?: boolean;
-  cursor?: string;
-};
+type ListProductsInput = ProductListFilters & { cursor?: string };
 
 export const productsApi = {
   async list({
@@ -31,6 +22,7 @@ export const productsApi = {
     maxPrice,
     inStock,
     thrift,
+    audience,
     cursor,
   }: ListProductsInput): Promise<ProductPage> {
     const params = new URLSearchParams();
@@ -42,6 +34,7 @@ export const productsApi = {
     if (maxPrice !== undefined) params.set("maxPrice", String(maxPrice));
     if (inStock !== undefined) params.set("inStock", String(inStock));
     if (thrift !== undefined) params.set("thrift", String(thrift));
+    if (audience) params.set("audience", toProductAudienceParam(audience));
     if (cursor) params.set("cursor", cursor);
 
     const res = await apiClient.get<ProductPage>(`/products?${params.toString()}`);

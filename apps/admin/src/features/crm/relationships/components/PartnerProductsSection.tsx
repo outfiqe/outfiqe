@@ -1,4 +1,5 @@
 import { Drawer, DrawerScrollArea } from "@outfiqe/design-system";
+import { PRODUCT_AUDIENCE_LABEL } from "@outfiqe/utils";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
@@ -19,7 +20,7 @@ const PartnerProductPanel = ({
   product: PartnerProduct;
   onClose: () => void;
 }) => {
-  const { productId, productName, imageUrl, price, isThrift, isLive } = product;
+  const { productId, productName, imageUrl, price, audience, isThrift, isLive } = product;
 
   return (
     <Drawer
@@ -52,6 +53,10 @@ const PartnerProductPanel = ({
         <div>
           <MetricRow label="Price" value={formatRupees(price)} />
           <MetricRow label="Type" value={isThrift ? "Thrift" : "New"} />
+          <MetricRow
+            label="Made for"
+            value={audience ? PRODUCT_AUDIENCE_LABEL[audience] : "Not set"}
+          />
           <MetricRow label="On sale now" value={isLive ? "Yes" : "No"} />
           <MetricRow label="Tag clicks" value={product.tagClickCount.toLocaleString()} />
           <MetricRow

@@ -419,6 +419,8 @@ model Product {
   sizeStandard   BrandSizeStandard? @relation(fields: [sizeStandardId], references: [id], onDelete: SetNull)
   isStretchable  Boolean?           @map("is_stretchable")
 
+  audience ProductAudience? @map("audience")
+
   isThrift              Boolean          @default(false) @map("is_thrift")
   thriftConditionRating ThriftCondition? @map("thrift_condition_rating")
   thriftConditionNotes  String?          @map("thrift_condition_notes")
@@ -452,6 +454,7 @@ model Product {
   @@index([brandId])
   @@index([productTypeId])
   @@index([isThrift])
+  @@index([audience])
   @@index([sizeStandardId])
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "products_name_trgm_idx")
   @@index([searchVector], type: Gin, map: "products_search_vector_idx")
@@ -1274,6 +1277,12 @@ enum ProductStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum ProductAudience {
+  WOMEN
+  MEN
+  UNISEX
 }
 
 enum ThriftCondition {
