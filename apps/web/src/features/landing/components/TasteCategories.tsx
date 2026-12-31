@@ -99,12 +99,12 @@ export const TasteCategories = () => {
 
   return (
     <section className="relative px-6 pb-4 pt-4 sm:pb-6 sm:pt-6 lg:px-10">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
         <div>
           <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
             Explore your taste
           </h2>
-          <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+          <p className="mt-1.5 text-sm text-muted-foreground">
             Pick a look you like. We&apos;ll show you what fits it, across every brand we carry.
           </p>
         </div>
