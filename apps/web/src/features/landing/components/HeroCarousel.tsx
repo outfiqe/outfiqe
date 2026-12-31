@@ -36,7 +36,7 @@ export const HeroCarousel = ({ slides }: HeroCarouselProps) => {
   const [autoplayPlugin] = useState(() =>
     Autoplay({ delay: AUTOPLAY_DELAY_MS, playOnInit: false, stopOnFocusIn: true }),
   );
-  const { isPlaying, toggleAutoplay } = useHeroAutoplay(
+  const { isPlaying, toggleAutoplay, hoverPauseHandlers } = useHeroAutoplay(
     api,
     hasMultipleSlides && isLargerThanPhone && prefersReducedMotion === false,
   );
@@ -52,7 +52,11 @@ export const HeroCarousel = ({ slides }: HeroCarouselProps) => {
   }, [api]);
 
   return (
-    <section aria-label="Highlights" className={HERO_PULLS_NEXT_SECTION_UP_CLASS}>
+    <section
+      aria-label="Highlights"
+      className={HERO_PULLS_NEXT_SECTION_UP_CLASS}
+      {...hoverPauseHandlers}
+    >
       <Carousel
         opts={{ loop: hasMultipleSlides }}
         plugins={[autoplayPlugin]}

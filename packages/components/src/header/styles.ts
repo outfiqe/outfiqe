@@ -21,4 +21,4 @@ export const barExpandedClass =
   "max-w-7xl border-transparent bg-background px-6 py-4 shadow-none lg:px-10";
 
 export const barFloatingExpandedClass =
-  "max-w-7xl border-border/60 bg-background/70 px-4 py-2.5 shadow-lg backdrop-blur-lg lg:px-6";
+  "max-w-7xl border-border/60 bg-background/50 px-4 py-2.5 shadow-lg backdrop-blur-xs lg:px-6";

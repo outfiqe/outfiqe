@@ -55,6 +55,38 @@ describe("useHeroAutoplay", () => {
     expect(result.current.isPlaying).toBe(true);
   });
 
+  it("waits while the mouse is over the slide and goes on afterwards", () => {
+    const { carousel } = buildFakeCarousel();
+    const { result } = renderHook(() => useHeroAutoplay(carousel, true));
+
+    act(() => result.current.hoverPauseHandlers.onMouseEnter());
+    expect(result.current.isPlaying).toBe(false);
+
+    act(() => result.current.hoverPauseHandlers.onMouseLeave());
+    expect(result.current.isPlaying).toBe(true);
+  });
+
+  it("stays paused after the mouse leaves when the visitor paused it", () => {
+    const { carousel } = buildFakeCarousel();
+    const { result } = renderHook(() => useHeroAutoplay(carousel, true));
+
+    act(() => result.current.toggleAutoplay());
+    act(() => result.current.hoverPauseHandlers.onMouseEnter());
+    act(() => result.current.hoverPauseHandlers.onMouseLeave());
+
+    expect(result.current.isPlaying).toBe(false);
+  });
+
+  it("never starts from the mouse leaving when motion is not allowed", () => {
+    const { carousel } = buildFakeCarousel();
+    const { result } = renderHook(() => useHeroAutoplay(carousel, false));
+
+    act(() => result.current.hoverPauseHandlers.onMouseEnter());
+    act(() => result.current.hoverPauseHandlers.onMouseLeave());
+
+    expect(result.current.isPlaying).toBe(false);
+  });
+
   it("follows the slideshow when it stops on its own, such as on keyboard focus", () => {
     const { carousel, autoplay } = buildFakeCarousel();
     const { result } = renderHook(() => useHeroAutoplay(carousel, true));
