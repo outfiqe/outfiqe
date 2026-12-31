@@ -13,7 +13,7 @@ export const ALL_AUDIENCES = "ALL";
 
 export type AudienceChoice = ProductAudience | typeof ALL_AUDIENCES;
 
-const AUDIENCE_CHOICES: { value: AudienceChoice; label: string }[] = [
+export const AUDIENCE_CHOICES: { value: AudienceChoice; label: string }[] = [
   { value: ALL_AUDIENCES, label: "All" },
   ...PRODUCT_AUDIENCE_VALUES.map((audience) => ({
     value: audience,
@@ -24,14 +24,13 @@ const AUDIENCE_CHOICES: { value: AudienceChoice; label: string }[] = [
 type AudienceFilterProps = {
   value: AudienceChoice;
   onChange: (audience: AudienceChoice) => void;
-  className?: string;
 };
 
-export const AudienceFilter = ({ value, onChange, className }: AudienceFilterProps) => (
+export const AudienceFilter = ({ value, onChange }: AudienceFilterProps) => (
   <div
     role="group"
     aria-label="Show clothing for"
-    className={cn("inline-flex shrink-0 rounded-full border border-border p-1", className)}
+    className="inline-flex shrink-0 rounded-full border border-border p-1"
   >
     {AUDIENCE_CHOICES.map((choice) => {
       const isSelected = choice.value === value;
