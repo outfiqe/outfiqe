@@ -74,6 +74,7 @@ export default defineConfig({
         "src/shared/hooks/useOptimisticFollow.ts",
         "src/features/landing/context/CategorySelectionContext.tsx",
         "src/features/landing/components/CategoryResults.tsx",
+        "src/features/landing/constants/tasteLayout.ts",
         "src/features/landing/components/ProductRail.tsx",
         "src/features/landing/hooks/useHeroAutoplay.ts",
         "src/features/landing/components/HeroCarouselControls.tsx",

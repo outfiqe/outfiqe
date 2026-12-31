@@ -33,10 +33,10 @@ const HomeLayout = ({
       <main className={MAIN_KEEPS_FOOTER_BELOW_FOLD_CLASS_NAME}>
         {hero}
         {taste}
+        {creatorLooks}
         {trending}
         {sale}
         {collections}
-        {creatorLooks}
         {newArrivals}
         <BrandCallout />
       </main>
