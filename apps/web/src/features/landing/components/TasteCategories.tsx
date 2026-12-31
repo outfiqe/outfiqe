@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { visibleTasteCategories } from "@/features/categories/utils/visibleTasteCategories";
-import { type AudienceChoice, AudienceFilter } from "@/shared/components/AudienceFilter";
+import type { AudienceChoice } from "@/shared/components/AudienceFilter";
 import { getAvatarColor } from "@/shared/lib/avatarColor";
 import { cn } from "@/shared/lib/cn";
 
@@ -19,6 +19,7 @@ import {
 } from "../utils/resolveTasteCategories";
 import { scrollToTasteResults } from "../utils/scrollToTasteResults";
 import { toTasteFilterQuery } from "../utils/tasteFilterQuery";
+import { AudienceHangTags } from "./AudienceHangTags";
 import { CustomizeTasteModal } from "./CustomizeTasteModal";
 
 const SCROLL_STEP_PX = 320;
@@ -109,11 +110,7 @@ export const TasteCategories = () => {
           </p>
         </div>
         {isAudienceFilterEnabled && !hasNoCategories && (
-          <AudienceFilter
-            value={audience}
-            onChange={selectAudience}
-            className="w-full bg-card sm:w-auto [&>button]:flex-1"
-          />
+          <AudienceHangTags value={audience} onChange={selectAudience} />
         )}
       </div>
 
