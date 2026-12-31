@@ -1,6 +1,8 @@
 name: Coverage gate
 
 on:
+  push:
+    branches: [test/coverage-folder-patterns]
   pull_request:
     branches: [main]
     paths-ignore:
@@ -134,7 +136,7 @@ jobs:
           retention-days: 1
       - name: Run with coverage (fails below the 80% thresholds in vitest.config.ts)
         if: matrix.turbo-filter
-        run: pnpm exec turbo run test:coverage --concurrency=1 --filter='${{ matrix.turbo-filter }}'
+        run: pnpm exec turbo run test:coverage --continue --concurrency=1 --filter='${{ matrix.turbo-filter }}'
 
   coverage:
     name: Coverage gate
