@@ -62,7 +62,7 @@ export const HeroSlideView = ({ slide, isFirstSlide }: HeroSlideViewProps) => {
         <p
           className={cn(
             "mt-3 line-clamp-2 max-w-md text-sm text-white drop-shadow-sm sm:text-base",
-            hasBrightPhoto && "sm:text-neutral-900 sm:drop-shadow-none",
+            hasBrightPhoto && "sm:not-dark:text-neutral-900 sm:not-dark:drop-shadow-none",
           )}
         >
           {description}
