@@ -20,6 +20,10 @@ Draws the Outfiqe logo as a PNG for emails, from the same logo definition the si
 
 - **Why a PNG route, not the SVG.** Gmail and Outlook don't display SVG in email. Drawing the PNG from the shared definition, rather than exporting a copy, means a logo change reaches emails with no manual re-export. That includes emails already sent, because an email loads its images when it's opened.
 - **When a change shows up.** On the next deploy. Some email apps (Gmail's image proxy, for one) keep their own copy of an image for a while, so an old copy can linger in those apps for a short time.
-- **Why a TTF copy of Cabinet Grotesk.** The image renderer only reads TTF/OTF/WOFF, and the design system ships the font as WOFF2. `assets/fonts/cabinet-grotesk-700.ttf` is that same weight (700, the header's `font-bold`) converted once. If the display font ever changes, replace this file too.
+- **Why a TTF copy of Cabinet Grotesk.** The image renderer only reads TTF/OTF/WOFF, and the design system ships the font as WOFF2. `assets/fonts/cabinet-grotesk-700.ttf` is that same weight (700, the header's `font-bold`) converted once. The site's title font has since changed to Bricolage Grotesque; see Follow-ups.
 - **Why colours come from `brand-palette.ts`, not `tokens.css`.** The route can't read a CSS file from the design-system package once it's deployed. `LIGHT_THEME_BRAND_TOKENS` mirrors the tokens it needs, and a design-system test fails if they ever differ from `tokens.css`.
 - **Why there's no test of the PNG itself.** The renderer's final PNG step (sharp) rejects data created inside Vitest's module sandbox, so the route can't be rendered in a unit test. The lockup test covers everything that decides what the image looks like.
+
+## Follow-ups
+
+- The emailed logo still uses Cabinet Grotesk while the site header uses Bricolage Grotesque at weight 800. Add a TTF of that weight to `assets/fonts/`, then update the route, `EMAIL_LOGO_FONT_FAMILY` and `EMAIL_LOGO_FONT_WEIGHT` to match.
