@@ -31,7 +31,7 @@
     },
     "budget": {
       "sectionLabel": "Total and budget",
-      "rupees": "Rs {amount}",
+      "rupees": "Rs. {amount}",
       "total": "Total: {total}",
       "itemCount": "{count, plural, one {# item} other {# items}}",
       "fullyAvailable": "Fully available",
@@ -152,7 +152,7 @@
       "save": "Save",
       "buildName": "Build name",
       "buildNamePlaceholder": "Dashain look",
-      "budget": "Budget (Rs)",
+      "budget": "Budget (Rs.)",
       "noBudget": "No budget",
       "perPerson": "Items each person can add",
       "noLimit": "No limit",
@@ -283,9 +283,9 @@
       "price": "Price",
       "priceRanges": {
         "any": "Any price",
-        "under5k": "Under Rs 5,000",
-        "from5kTo10k": "Rs 5,000–10,000",
-        "over10k": "Rs 10,000+"
+        "under5k": "Under Rs. 5,000",
+        "from5kTo10k": "Rs. 5,000–10,000",
+        "over10k": "Rs. 10,000+"
       },
       "inStockOnly": "Everything in stock",
       "sortLabel": "Sort by",
@@ -381,7 +381,7 @@
       "creator": "Muse",
       "pickCreator": "Pick a muse",
       "pickCreatorFirst": "Pick the muse you want to pay.",
-      "amount": "Amount (Rs)",
+      "amount": "Amount (Rs.)",
       "wholeRupees": "Enter the amount in whole rupees.",
       "payWith": "Pay with",
       "method": {

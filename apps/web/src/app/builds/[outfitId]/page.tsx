@@ -1,3 +1,4 @@
+import { formatRupees } from "@outfiqe/utils";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -14,7 +15,7 @@ const PRIVATE_BUILD_METADATA: Metadata = { title: BUILD_FALLBACK_TITLE, robots: 
 
 const describeBuild = (itemCount: number, total: number, contributorNames: string): string => {
   const credit = contributorNames ? `, put together by ${contributorNames}` : "";
-  return `${itemCount} pieces, Rs ${total.toLocaleString("en-IN")} in all${credit} on Outfiqe. Tap any piece to shop it.`;
+  return `${itemCount} pieces, ${formatRupees(total)} in all${credit} on Outfiqe. Tap any piece to shop it.`;
 };
 
 export const generateMetadata = async ({ params }: BuildRouteProps): Promise<Metadata> => {

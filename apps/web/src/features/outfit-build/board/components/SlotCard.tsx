@@ -2,11 +2,11 @@
 
 import { useDroppable } from "@dnd-kit/core";
 import { Button, cn, OutfitSlotIcon } from "@outfiqe/design-system";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { Plus, RefreshCw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AppImage } from "@/shared/components/AppImage";
-import { formatLakhAmount } from "@/shared/lib/nepalFormatting";
 
 import type { OutfitProduct, OutfitSlot } from "../../api/outfitSchemas";
 import { PersonAvatar } from "../../components/PersonAvatar";
@@ -142,7 +142,7 @@ export const SlotCard = ({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {tBudget("rupees", { amount: formatLakhAmount(product.price) })} ·{" "}
+                  {tBudget("rupees", { amount: formatRupeeAmount(product.price) })} ·{" "}
                   {product.brand.name}
                 </p>
                 <AvailabilityLabel availability={product.availability} className="mt-1" />

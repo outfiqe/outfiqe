@@ -1,13 +1,13 @@
 "use client";
 
 import { Button, FilterChip, Input, Modal, ScrollRow, Skeleton } from "@outfiqe/design-system";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import type { PublicProduct } from "@/features/products/api/productSchemas";
 import type { PublicProductType } from "@/features/products/api/productTypesApi";
 import { AppImage } from "@/shared/components/AppImage";
-import { formatLakhAmount } from "@/shared/lib/nepalFormatting";
 
 import type { OutfitProduct, OutfitSlot } from "../../api/outfitSchemas";
 import {
@@ -61,7 +61,7 @@ const ReplacementSuggestions = ({
             key={suggestion.id}
             name={suggestion.name}
             imageUrl={suggestion.imageUrl}
-            details={`${tBudget("rupees", { amount: formatLakhAmount(suggestion.price) })} · ${suggestion.brand.name}`}
+            details={`${tBudget("rupees", { amount: formatRupeeAmount(suggestion.price) })} · ${suggestion.brand.name}`}
             onPick={() => onPick(suggestion)}
           />
         ))}
@@ -174,7 +174,7 @@ export const ProductPickerModal = ({
               key={product.id}
               name={product.name}
               imageUrl={product.imageUrl}
-              details={`${tBudget("rupees", { amount: formatLakhAmount(product.effectivePrice) })} · ${product.brand}${product.lowStock ? ` · ${t("lowStock")}` : ""}`}
+              details={`${tBudget("rupees", { amount: formatRupeeAmount(product.effectivePrice) })} · ${product.brand}${product.lowStock ? ` · ${t("lowStock")}` : ""}`}
               onPick={() => pickProduct(product)}
             />
           ))}

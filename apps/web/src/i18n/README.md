@@ -4,7 +4,9 @@
 
 English and Nepali text for the web app, using next-intl. Outfit Build is the first feature
 written this way; other screens are still English only and move over as they are touched. Dates
-use Nepal time and prices use lakh format everywhere a translated screen shows them.
+use Nepal time everywhere a translated screen shows them. Prices group by thousands like the rest of
+the site: the `budget.rupees` message adds the currency (`Rs.` or `रु`) around `formatRupeeAmount`
+from `@outfiqe/utils`.
 
 There is no language switch in the app at the moment (see Non-obvious rationale). Everything below
 still works and follows the `NEXT_LOCALE` cookie, so a switch can be added back without other changes.

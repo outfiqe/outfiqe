@@ -1,4 +1,4 @@
-import { formatLakhAmount } from "@/shared/lib/nepalFormatting";
+import { formatRupees } from "@outfiqe/utils";
 
 import type { RiderEarningsSummary as RiderEarningsTotals } from "../api/riderEarningsSchemas";
 
@@ -15,9 +15,7 @@ export const RiderEarningsSummary = ({ summary }: RiderEarningsSummaryProps) => 
       {totals.map(({ label, amount }) => (
         <div key={label} className="rounded-2xl border border-border bg-card p-3">
           <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="mt-1 text-lg font-semibold text-foreground">
-            Rs. {formatLakhAmount(amount)}
-          </dd>
+          <dd className="mt-1 text-lg font-semibold text-foreground">{formatRupees(amount)}</dd>
         </div>
       ))}
     </dl>

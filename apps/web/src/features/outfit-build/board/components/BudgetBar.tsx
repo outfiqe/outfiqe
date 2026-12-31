@@ -1,9 +1,8 @@
 "use client";
 
 import { cn, ProgressBar } from "@outfiqe/design-system";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { useTranslations } from "next-intl";
-
-import { formatLakhAmount } from "@/shared/lib/nepalFormatting";
 
 type BudgetBarProps = {
   total: number;
@@ -15,7 +14,7 @@ type BudgetBarProps = {
 export const BudgetBar = ({ total, budget, itemCount, isFullyAvailable }: BudgetBarProps) => {
   const t = useTranslations("outfitBuild.budget");
   const isOverBudget = budget !== null && total > budget;
-  const totalText = t("rupees", { amount: formatLakhAmount(total) });
+  const totalText = t("rupees", { amount: formatRupeeAmount(total) });
 
   return (
     <section aria-label={t("sectionLabel")} className="rounded-xl border border-border bg-card p-4">
@@ -42,10 +41,10 @@ export const BudgetBar = ({ total, budget, itemCount, isFullyAvailable }: Budget
             role={isOverBudget ? "alert" : undefined}
           >
             {isOverBudget
-              ? t("overBy", { amount: t("rupees", { amount: formatLakhAmount(total - budget) }) })
+              ? t("overBy", { amount: t("rupees", { amount: formatRupeeAmount(total - budget) }) })
               : t("leftOf", {
-                  left: t("rupees", { amount: formatLakhAmount(budget - total) }),
-                  budget: t("rupees", { amount: formatLakhAmount(budget) }),
+                  left: t("rupees", { amount: formatRupeeAmount(budget - total) }),
+                  budget: t("rupees", { amount: formatRupeeAmount(budget) }),
                 })}
           </p>
         </div>

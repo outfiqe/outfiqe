@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import type { ReactNode } from "react";
 
 import type { Cart } from "@/features/cart";
@@ -45,7 +46,7 @@ export const CheckoutSummary = ({
 
       <div className="flex justify-between py-2 text-sm text-muted-foreground">
         <span>Subtotal</span>
-        <span>Rs. {subtotal.toLocaleString()}</span>
+        <span>{formatRupees(subtotal)}</span>
       </div>
       {couponSlot ? (
         <div className="py-2">{couponSlot}</div>
@@ -53,7 +54,7 @@ export const CheckoutSummary = ({
         appliedCoupon && (
           <div className="flex justify-between py-2 text-sm text-primary-strong">
             <span>{appliedCoupon.code}</span>
-            <span>-Rs. {appliedCoupon.discountAmount.toLocaleString()}</span>
+            <span>-{formatRupees(appliedCoupon.discountAmount)}</span>
           </div>
         )
       )}
@@ -64,7 +65,7 @@ export const CheckoutSummary = ({
             ? "Set once your address is checked"
             : deliveryFee === FREE_DELIVERY_FEE
               ? "Free"
-              : `Rs. ${deliveryFee.toLocaleString()}`}
+              : formatRupees(deliveryFee)}
         </span>
       </div>
       {deliveryWindowLabel && (
@@ -76,12 +77,12 @@ export const CheckoutSummary = ({
       {codFee > 0 && (
         <div className="flex justify-between py-2 text-sm text-muted-foreground">
           <span>COD handling</span>
-          <span>Rs. {codFee.toLocaleString()}</span>
+          <span>{formatRupees(codFee)}</span>
         </div>
       )}
       <div className="mt-2 flex justify-between border-t border-border pt-3 font-display text-lg font-extrabold text-foreground">
         <span>Total</span>
-        <span>Rs. {total.toLocaleString()}</span>
+        <span>{formatRupees(total)}</span>
       </div>
 
       {!isOnline && (
@@ -101,7 +102,7 @@ export const CheckoutSummary = ({
             ? "You're offline"
             : paymentMethod === PaymentMethod.COD
               ? "Place order"
-              : `Pay Rs. ${total.toLocaleString()}`}
+              : `Pay ${formatRupees(total)}`}
       </Button>
     </div>
   );

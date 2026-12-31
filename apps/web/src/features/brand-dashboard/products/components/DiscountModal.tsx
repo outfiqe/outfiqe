@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, DateInput, Input, Label, Modal, Select, toast } from "@outfiqe/design-system";
-import { isPastDateInputValue, toDateInputValue, toDayEndIso } from "@outfiqe/utils";
+import { formatRupees, isPastDateInputValue, toDateInputValue, toDayEndIso } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
@@ -106,7 +106,7 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
       open
       onClose={close}
       title={`Sale price — ${product.name}`}
-      description={`List price Rs. ${product.price.toLocaleString()}`}
+      description={`List price ${formatRupees(product.price)}`}
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           {existing ? (
@@ -162,8 +162,7 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
               onChange={(event) => setPercentOff(Number(event.target.value))}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Rs. {Math.round(product.price * (1 - percentOff / 100)).toLocaleString()} effective
-              price
+              {formatRupees(Math.round(product.price * (1 - percentOff / 100)))} effective price
             </p>
           </div>
         ) : (
@@ -178,7 +177,7 @@ export const DiscountModal = ({ product, onClose }: DiscountModalProps) => {
               onChange={(event) => setFixedAmount(Number(event.target.value))}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Rs. {Math.max(product.price - fixedAmount, 1).toLocaleString()} effective price
+              {formatRupees(Math.max(product.price - fixedAmount, 1))} effective price
             </p>
           </div>
         )}

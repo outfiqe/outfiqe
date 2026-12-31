@@ -1,6 +1,5 @@
 import type { OrderRefundCause } from "@outfiqe/types";
-
-import { formatRupees } from "@/shared/lib/formatRupees";
+import { formatRupees } from "@outfiqe/utils";
 
 import {
   FulfilmentStatus,

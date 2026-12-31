@@ -47,7 +47,7 @@ describe("BuildCardMessage", () => {
     expect(screen.getByText("Sita Rai started an outfit build")).toBeInTheDocument();
     const link = await screen.findByRole("link", { name: /Dashain look/ });
     expect(link).toHaveAttribute("href", "/builds/outfit-1");
-    expect(screen.getByText("0 items · Rs 7,450")).toBeInTheDocument();
+    expect(screen.getByText("0 items · Rs. 7,450")).toBeInTheDocument();
   });
 
   it("says so when the build can't be opened", async () => {

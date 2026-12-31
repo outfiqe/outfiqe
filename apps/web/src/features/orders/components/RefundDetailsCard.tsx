@@ -16,6 +16,7 @@ import {
   Select,
 } from "@outfiqe/design-system";
 import { RefundDestinationKind } from "@outfiqe/types";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -106,7 +107,7 @@ export const RefundDetailsCard = ({ orderId, refundDestination }: RefundDetailsC
         className="font-display text-base font-extrabold text-foreground"
       >
         {canEdit
-          ? `Where should we send your Rs. ${amountAwaitingDetails.toLocaleString()} refund?`
+          ? `Where should we send your ${formatRupees(amountAwaitingDetails)} refund?`
           : "Refund account"}
       </h2>
 
