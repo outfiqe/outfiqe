@@ -84,7 +84,7 @@ These checks are for the reader's comfort. The API enforces access.
 6. **Public pages:** `buildPageMetadata` from `@/shared/seo`, one `h1`, and an entry in `src/shared/seo/routes.ts` for a static page or `sitemapSources.ts` for pages made from data. Signed-in pages set only a `title`: the dashboard layout already blocks indexing.
 7. Pages with `SiteFooter` put `MAIN_KEEPS_FOOTER_BELOW_FOLD_CLASS_NAME` on `<main>`.
 8. Handle loading, empty, error with retry, guest, and wrong role.
-9. Write a `*.integration.test.tsx` for the main component with `mswServer`, and unit tests for utils. Make sure `coverage.include` in `apps/web/vitest.config.ts` covers the new files.
+9. Write a `*.integration.test.tsx` for the main component with `mswServer`, and unit tests for utils.
 10. Write or update the feature README.
 11. A brand page also exists in `apps/admin`: load the `admin-architecture` skill and change both.
 
@@ -142,6 +142,6 @@ New code uses the first column. Leave old code alone unless the task is to chang
 - [ ] It works by keyboard, at 360px, in light and dark.
 - [ ] New UI came from the design system or `packages/components`, or was approved.
 - [ ] Public page: metadata, heading order and sitemap. Signed-in page: session check and menu entry.
-- [ ] Tests, README and `coverage.include` are updated in the same change.
+- [ ] Tests and README are updated in the same change.
 - [ ] A brand page matches its copy in the workspace.
 - [ ] You named the existing file each new file mirrors.

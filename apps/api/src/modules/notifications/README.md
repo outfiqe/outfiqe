@@ -399,13 +399,9 @@ its own request. Routing it through the event bus would add a redundant durabili
 a real, if small, delivery-order/latency cost) for a signal whose only job is syncing other open
 tabs of the same user, which the REST response itself already confirms succeeded.
 
-**Coverage note:** `notification.events.ts` and `notification.socket.ts` are intentionally left
-out of `vitest.config.ts`'s `coverage.include` — matching the same convention `xp.events.ts`/
-`xp.socket.ts` and `achievement.events.ts`/`achievement.socket.ts` already follow (only the pure
-`.utils.ts` files are gated). These are thin consumer-registration wiring with no meaningful unit
-boundary short of standing up a real Redis Streams round-trip, which no consumer module in this
-codebase currently does in tests; `notification.service.integration.test.ts` exercises the same
-write logic these handlers call into directly against a real DB instead.
+**Coverage note:** `notification.events.ts` and `notification.socket.ts` have no tests of their own.
+They only register consumers, and `notification.service.integration.test.ts` tests the write logic they
+call against a real database. Coverage still counts them.
 
 ## Hidden accounts
 

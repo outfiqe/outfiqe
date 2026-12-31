@@ -69,7 +69,7 @@ Files:
   Security page. Each wraps
   the matching API call in a React Query mutation/query. Every hook has a colocated
   `*.integration.test.tsx` (MSW-mocked requests, matching the pattern in
-  `apps/web/src/testing/README.md`); `hooks/**` is in `vitest.config.ts`'s `coverage.include`.
+  `apps/web/src/testing/README.md`).
   `useStartOAuthLink` (the "Connect" button) asks the API for the provider URL and then sends the
   browser there; it is a request rather than a plain link because the endpoint needs the access
   token, which a navigation cannot carry. `useConfirmOAuthLink` (used by

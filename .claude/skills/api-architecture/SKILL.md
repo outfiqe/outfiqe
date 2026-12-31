@@ -100,7 +100,7 @@ For staff routes, reading accepts the read key or the manage key, and changing a
 6. **New staff page:** add its key in `packages/utils/src/platform-nav` (also to `SERVER_ENFORCED_PLATFORM_NAV_KEYS` when the API checks it) and its permissions in `packages/utils/src/platform-access`.
 7. Outbox handler: register it in `src/processes/consumers.ts`. Job: add it to `src/jobs/scheduled-jobs.ts`.
 8. Write the integration test beside the module. Put shared setup in `src/testing/integration/<module>-fixtures.ts`.
-9. Make sure `coverage.include` in `apps/api/vitest.config.ts` covers the new files.
+9. Write tests for every new file. Coverage counts everything under `src/`, so an untested file lowers it.
 10. Write or update the module README.
 11. Regenerate the API reference: `pnpm --filter @outfiqe/api docs:openapi`.
 12. Changed a response or a request? List every caller in `apps/web`, `apps/admin` and `packages`, and update their Zod schemas in the same change.
@@ -159,6 +159,6 @@ New code uses the first column. Leave old code alone unless the task is to chang
 - [ ] Lists have a limit, a cursor and an index that matches the sort.
 - [ ] Tests cover success, 401 or 403, 404 for someone else's record, 409 for a repeated change, 422 for bad input, and the page limits.
 - [ ] Writes that belong together share one transaction.
-- [ ] The README and `openapi.json` match the code, and new files are in `coverage.include`.
+- [ ] The README and `openapi.json` match the code, and every new file has tests.
 - [ ] A migration is announced with the warning from `CLAUDE.md`.
 - [ ] You named the existing file each new file mirrors.

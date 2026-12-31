@@ -140,8 +140,7 @@ and without the flag they were bundled into every page that showed the notificat
   this package's own class sets and CSS transitions, and the height-var effect into a hook here, so
   that behaviour needed colocated tests rather than app-level coverage. Mirrors
   `packages/design-system`'s setup (same `unit` project shape, same 80% thresholds).
-  `coverage.include` only lists files with colocated tests (`HeaderBar.tsx`,
-  `useHeaderHeightVar.ts`, `NotificationBell.tsx`); widen it as more components get them.
+  Coverage counts every file under `src/`, so a new component needs its own tests.
 - **`NotificationBell` sizes its icon from the trigger (`[&_svg]:size-6 lg:[&_svg]:size-5`), not from
   the `<Bell />` element.** A `size-*` class on an icon inside a design-system `Button` is dead —
   `Button`'s own `[&_svg]:size-4` is a higher-specificity descendant rule that wins. See

@@ -125,7 +125,7 @@ Never run Vitest in watch mode in this environment. Always use `vitest run`, nev
 Before you report a task as complete, go through these in order:
 
 1. **Reread every change as a stranger would.** Any name, function or block that doesn't announce its purpose on its own is a defect. Fix it now (see [Readability](#readability-the-code-is-the-documentation)). Remove any comment that isn't [very important](#comments-only-when-very-important).
-2. **Tests** for new or changed behavior are in the same change, and every new source file is added to its app's `coverage.include`.
+2. **Tests** for new or changed behavior are in the same change.
 3. **Lint and typecheck** the affected packages. Both must be clean with no suppressions. Report the real result.
 4. **Tests run in the pull request's CI**, not on the developer's machine (see [Testing](#testing)). Until CI has passed, say "tests not run yet".
 5. **Module README** is created or updated if the module is new or its structure or flow changed, and **`openapi.json`** is regenerated if the API changed (see [API reference docs](#api-reference-docs-update-them-with-every-api-change)).
@@ -269,7 +269,7 @@ Create or update it in the same change that creates the module or changes its st
 A move, split or rename changes structure only, never behavior:
 
 - Move with `git mv` so history follows the file, and put nothing else in that commit: no logic change, no "while I'm here" fix.
-- Rewrite every reference in the same commit: imports, lazy `import()`, `vi.mock` / `vi.importActual` paths, `coverage.include` entries, README file names, and plain-string paths such as the page-skeleton `sourceFiles` in `apps/admin`. A typecheck only catches the imports.
+- Rewrite every reference in the same commit: imports, lazy `import()`, `vi.mock` / `vi.importActual` paths, README file names, and plain-string paths such as the page-skeleton `sourceFiles` in `apps/admin`. A typecheck only catches the imports.
 - Copy exact line ranges rather than retyping them. Before committing, confirm that every non-import line still exists and that a split test file has the same number of test cases as before.
 - Rename only local things (a variable, parameter or private function) unless the task is about renaming an export.
 - On Windows, lint-staged can fail with "The command line is too long" on a large move. Split it into smaller commits that each typecheck. Never use `--no-verify`.
@@ -442,7 +442,7 @@ Every change that adds or modifies behavior ships with tests in the same commit.
 | Integration | Real DB and Redis, not mocked                                       | `*.integration.test.ts`; `vitest run --project integration`                                    |
 | Component   | Web/admin components rendered and driven with React Testing Library | In the `unit` project under `jsdom` (`apps/web/src/testing/setup.ts` and the admin equivalent) |
 
-- **Coverage:** 80% lines, functions, branches and statements, enforced per app by `coverage.thresholds` in each `vitest.config.ts`. Coverage is measured only against each app's `coverage.include` allowlist, so make sure every new file is covered there, or the threshold check will silently pass on unrelated files. Prefer a folder pattern (`src/features/addresses/**/*.{ts,tsx}`) to a single path.
+- **Coverage:** 80% lines, functions, branches and statements, enforced per app by `coverage.thresholds` in each `vitest.config.ts`. Coverage counts every source file under `src/`, so a new file is measured without being listed anywhere. `coverage.exclude` holds only tests, test helpers, generated files and startup files. Never add a file there to hide missing tests.
 - **Reference tests** to copy patterns from: `apps/api/src/shared/utils/*.test.ts`, `apps/web/src/components/ProductGridSkeleton.test.tsx`, `apps/admin/src/components/Logo.test.tsx`.
 
 ### While iterating

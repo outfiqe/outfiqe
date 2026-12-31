@@ -81,7 +81,7 @@ Route → page → section → hook → api object → `apiClient`. The api obje
 5. Need a new manage permission? It starts in the API and needs a migration (see the `api-architecture` skill). Then add the same key to `src/lib/platformManagePermissions.ts`.
 6. Add the page to the matching `*PageSkeletonSpecs.ts` in `src/components/page-skeletons`, with its `sourceFiles`. A test compares the skeleton's text with those files.
 7. Handle loading, empty, no search result, error with retry, and "can read but not act".
-8. Write a `*.integration.test.tsx` with `mswServer` and `renderWithRouter`. Test the permission case with `platformPermissionsMock`. Make sure `coverage.include` in `apps/admin/vitest.config.ts` covers the new files.
+8. Write a `*.integration.test.tsx` with `mswServer` and `renderWithRouter`. Test the permission case with `platformPermissionsMock`.
 9. Write or update the feature README.
 
 ## Recipe: a new brand workspace page
@@ -145,5 +145,5 @@ New code uses the first column. Leave old code alone unless the task is to chang
 - [ ] Every action refreshes both the list and its counts, and asks first when it cannot be undone.
 - [ ] Search, filters, load more, empty and error all work together.
 - [ ] A brand page matches its copy in `apps/web`.
-- [ ] Tests, README and `coverage.include` are updated in the same change.
+- [ ] Tests and README are updated in the same change.
 - [ ] You named the existing file each new file mirrors.
