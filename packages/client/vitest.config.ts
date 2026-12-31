@@ -6,11 +6,8 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      include: [
-        "src/client/sessionRefresh.ts",
-        "src/errors/retryPolicy.ts",
-        "src/errors/fieldIssues.ts",
-      ],
+      include: ["src/**/*.ts"],
+      exclude: ["src/**/*.test.ts"],
       thresholds: {
         lines: COVERAGE_THRESHOLD,
         functions: COVERAGE_THRESHOLD,
