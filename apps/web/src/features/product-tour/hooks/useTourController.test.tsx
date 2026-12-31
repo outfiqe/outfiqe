@@ -1,8 +1,7 @@
+import { TOUR_OUTCOME, type TourProgress } from "@outfiqe/client";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { TourProgress } from "../api/toursSchemas";
-import { TOUR_OUTCOME } from "../constants/tourOutcome";
 import { useTourLaunch } from "../context/TourLaunchContext";
 import { useRecordTourOutcome } from "./useRecordTourOutcome";
 import { useTourController } from "./useTourController";

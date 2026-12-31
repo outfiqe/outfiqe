@@ -21,3 +21,5 @@ export * from "./useNotificationSocket";
 export * from "./usePresenceSocket";
 export * from "./useSendMessage";
 export * from "./useStartConversation";
+export * from "./useTourPlayback";
+export * from "./useTourProgress";

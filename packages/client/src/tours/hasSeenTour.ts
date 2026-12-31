@@ -1,4 +1,4 @@
-import type { TourProgress } from "../api/toursSchemas";
+import type { TourProgress } from "./toursSchemas";
 
 export const hasSeenTour = (
   tours: readonly TourProgress[],

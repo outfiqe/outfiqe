@@ -10,6 +10,7 @@ export default defineConfig({
         "src/client/sessionRefresh.ts",
         "src/errors/retryPolicy.ts",
         "src/errors/fieldIssues.ts",
+        "src/tours/**/*.ts",
       ],
       thresholds: {
         lines: COVERAGE_THRESHOLD,

@@ -1,7 +1,10 @@
 import type { TourOutcome } from "@outfiqe/types";
 import { z } from "zod";
 
-import { TOUR_OUTCOME } from "../constants/tourOutcome";
+export const TOUR_OUTCOME = {
+  COMPLETED: "COMPLETED",
+  DISMISSED: "DISMISSED",
+} as const satisfies Record<string, TourOutcome>;
 
 export const tourProgressSchema = z.object({
   tourKey: z.string(),

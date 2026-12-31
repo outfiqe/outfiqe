@@ -1,11 +1,10 @@
+import { TOUR_OUTCOME, type TourProgress } from "@outfiqe/client";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth";
 
-import type { TourProgress } from "../api/toursSchemas";
 import type * as CreatorDashboardTourConstants from "../constants/creatorDashboardTour";
-import { TOUR_OUTCOME } from "../constants/tourOutcome";
 import { useRecordTourOutcome } from "../hooks/useRecordTourOutcome";
 import { useTourProgress } from "../hooks/useTourProgress";
 import { CreatorDashboardTour } from "./CreatorDashboardTour";

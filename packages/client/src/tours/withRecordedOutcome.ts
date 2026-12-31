@@ -1,4 +1,4 @@
-import type { RecordTourOutcomeInput, TourProgressList } from "../api/toursSchemas";
+import type { RecordTourOutcomeInput, TourProgressList } from "./toursSchemas";
 
 export const withRecordedOutcome = (
   savedProgress: TourProgressList | undefined,
