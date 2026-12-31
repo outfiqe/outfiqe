@@ -14,18 +14,20 @@ The sections of the public homepage (`/`): the hero carousel, the taste picker a
 - `components/HeroSlideTitle.tsx` — a slide title. Only the first slide is the page `h1`, so the homepage keeps a single top-level heading; the others are `h2`. Short titles get the largest size (`isStatementTitle` in `@outfiqe/utils`).
 - `constants/heroLayout.ts` — the banner height: 16:5 on a computer (460 to 680px), 4:5 on a phone. The loading skeleton uses the same value so nothing jumps.
 - `hooks/useHeroAutoplay.ts` — starts or holds the carousel's autoplay plugin and keeps "is it playing" in step with the plugin's `autoplay:play` / `autoplay:stop` events, so the button label stays right when the slideshow stops on its own.
-- `components/TasteCategories.tsx` — the taste picker: the visitor's chosen categories, with `CustomizeTasteModal` to pick and reorder them.
+- `components/TasteCategories.tsx` — the taste picker: the visitor's chosen categories, with `CustomizeTasteModal` to pick and reorder them. When the `audience_filter` flag is on, the All / Women / Men / Unisex filter sits to the right of the title (under it on a phone). It combines with the category and type, and picking another taste keeps it. Creator looks are never filtered, because a person is not labelled by gender.
 - `components/CustomizeTasteModal.tsx` — choose which categories show and drag them into order.
-- `components/CategoryResults.tsx` — the first ten products (two rows on a computer) for the picked category and product type. "View all" opens the shop with the same choice; the page does not load more on scroll, so the sections below stay reachable.
+- `components/CategoryResults.tsx` — the first ten products (two rows on a computer) for the picked category and product type. "View all" opens the shop with the same choice; the page does not load more on scroll, so the sections below stay reachable. When the `audience_filter` flag is on, the products also follow the All / Women / Men / Unisex choice made in `TasteCategories`.
+- `components/TasteResultsEmptyState.tsx` — says which choice found nothing and offers the whole category again.
 - `components/TrendingNow.tsx`, `components/SaleRail.tsx`, `components/NewArrivals.tsx` — product rails (server components) over `ProductRail`.
 - `components/CreatorLooks.tsx`, `components/LookCard.tsx` — featured creator looks.
 - `components/ProductRail.tsx` — a titled, horizontally scrolling row of `ProductCard`s with a "see more" link. The link only shows when the rail has products. An empty section shows just its "check back soon" message, because a "View all" next to nothing makes the page look broken. `CreatorLooks` ("Explore more") and `CategoryResults` ("View all", once the results have loaded and found something) follow the same rule. These section links use `SECTION_VIEW_ALL_LINK_CLASS_NAME` / `EXPANDED_TAP_AREA_CLASS_NAME` from `shared/lib/tapTarget.ts`: the visible link is 20px tall, so an absolutely positioned `::after` enlarges the tap area to at least 44px without changing the header's layout (WCAG 2.2 target size).
 - `components/ProductCard.tsx` — one product tile with its save (heart) button. When the `audience_filter` flag is on it also shows a Women, Men or Unisex label (`ProductAudienceBadge`). Also used by `collections` and other product grids, through `products`' `toExploreProduct`.
 - `components/BrandCallout.tsx` — the static "list your brand" band at the bottom.
 - `constants/tasteLayout.ts` — the taste tile size, shared with the loading skeleton, and how many results show.
-- `context/CategorySelectionContext.tsx` — the picked taste categories, shared by `TasteCategories` and `CategoryResults`.
+- `context/CategorySelectionContext.tsx` — the picked taste categories and audience, shared by `TasteCategories` and `CategoryResults`.
 - `utils/resolveTasteCategories.ts` — `resolveDisplayCategories` and `resolveActiveCategorySlug`, used on the server and in the browser so both pick the same categories.
 - `utils/scrollToTasteResults.ts` — scrolls the results into view after a pick.
+- `utils/tasteFilterQuery.ts` — the query string for a category, type and audience, used by the homepage and by "View all".
 - `utils/guestHomeRequest.ts` — `shouldServeGuestHome`, the check `proxy.ts` uses to send a visit
   to `/` with nothing to personalise (no session or taste cookie, no query string) to the cached
   homepage. Why that copy exists is in `app/(home)/README.md`.

@@ -16,6 +16,7 @@
   count under it is the only sub-line.
 - `components/ShopResults.tsx` — the client page body: reads `category`/`type`/`sort` from the URL, resolves `category` against `useCategories()` for the type-filter pills, fetches via `useInfiniteProducts`, and renders the results count (`N pieces from M brands`), the `CategoryTypeFilters` row when a category is active, and the same product grid + infinite-scroll sentinel pattern already used by `landing/CategoryResults` and `explore`. It renders no heading of its own — the server `<h1>` is the page's only title.
 - `hooks/useShopFilters.ts` reads every filter from the URL and writes one change at a time while keeping the rest, so type, thrift, sort and audience always combine.
+- `useAudienceChoice` (`@/shared/hooks`) reads the audience and its flag. The homepage taste section uses the same hook.
 - `components/ShopEmptyState.tsx` names the filter that found nothing and offers "Show all pieces".
 
 ## Funnel

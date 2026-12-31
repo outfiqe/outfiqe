@@ -5,6 +5,8 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 import { useAuth } from "@/features/auth";
 import { useTastePreferences } from "@/features/categories/hooks/useTastePreferences";
+import { ALL_AUDIENCES } from "@/shared/components/AudienceFilter";
+import { type AudienceChoiceState, useAudienceChoice } from "@/shared/hooks/useAudienceChoice";
 import { useIsHydrated } from "@/shared/hooks/useIsHydrated";
 import { usePendingSelection } from "@/shared/hooks/usePendingSelection";
 
@@ -15,6 +17,7 @@ type CategorySelection = {
   readonly resetTasteSlugs: () => void;
   readonly pendingCategorySlug: string | null;
   readonly markCategoryPending: (slug: string) => void;
+  readonly audienceChoice: AudienceChoiceState;
 };
 
 const noop = (): void => {};
@@ -26,19 +29,29 @@ const CategorySelectionContext = createContext<CategorySelection>({
   resetTasteSlugs: noop,
   pendingCategorySlug: null,
   markCategoryPending: noop,
+  audienceChoice: {
+    isAudienceFilterEnabled: false,
+    isAudienceUndecided: false,
+    audience: ALL_AUDIENCES,
+    isNavigatingAudience: false,
+    markAudiencePending: noop,
+  },
 });
 
 type CategorySelectionProviderProps = {
   children: ReactNode;
   serverResolvedTasteSlugs?: string[] | null;
+  isAudienceFilterOnFromServer?: boolean;
 };
 
 export const CategorySelectionProvider = ({
   children,
   serverResolvedTasteSlugs = null,
+  isAudienceFilterOnFromServer = false,
 }: CategorySelectionProviderProps) => {
   const searchParamsString = useSearchParams().toString();
   const { pendingValue, markPending } = usePendingSelection<string>(searchParamsString);
+  const audienceChoice = useAudienceChoice(isAudienceFilterOnFromServer);
   const isHydrated = useIsHydrated();
   const { isAuthResolved } = useAuth();
   const {
@@ -62,6 +75,7 @@ export const CategorySelectionProvider = ({
       resetTasteSlugs,
       pendingCategorySlug: pendingValue,
       markCategoryPending: markPending,
+      audienceChoice,
     }),
     [
       storedTasteSlugs,
@@ -70,6 +84,7 @@ export const CategorySelectionProvider = ({
       resetTasteSlugs,
       pendingValue,
       markPending,
+      audienceChoice,
     ],
   );
 

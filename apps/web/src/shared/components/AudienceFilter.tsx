@@ -24,13 +24,14 @@ const AUDIENCE_CHOICES: { value: AudienceChoice; label: string }[] = [
 type AudienceFilterProps = {
   value: AudienceChoice;
   onChange: (audience: AudienceChoice) => void;
+  className?: string;
 };
 
-export const AudienceFilter = ({ value, onChange }: AudienceFilterProps) => (
+export const AudienceFilter = ({ value, onChange, className }: AudienceFilterProps) => (
   <div
     role="group"
     aria-label="Show clothing for"
-    className="inline-flex shrink-0 rounded-full border border-border p-1"
+    className={cn("inline-flex shrink-0 rounded-full border border-border p-1", className)}
   >
     {AUDIENCE_CHOICES.map((choice) => {
       const isSelected = choice.value === value;
@@ -41,7 +42,9 @@ export const AudienceFilter = ({ value, onChange }: AudienceFilterProps) => (
           variant="ghost"
           size="sm"
           aria-pressed={isSelected}
-          onClick={() => onChange(choice.value)}
+          onClick={() => {
+            if (!isSelected) onChange(choice.value);
+          }}
           className={cn(
             "rounded-full px-3 font-medium sm:px-4",
             isSelected

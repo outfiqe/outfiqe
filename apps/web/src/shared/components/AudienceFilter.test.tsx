@@ -27,4 +27,13 @@ describe("AudienceFilter", () => {
 
     expect(chooseAudience.mock.calls).toEqual([["UNISEX"], ["ALL"]]);
   });
+
+  it("does nothing when the current choice is pressed again", async () => {
+    const chooseAudience = vi.fn();
+    render(<AudienceFilter value="WOMEN" onChange={chooseAudience} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Women" }));
+
+    expect(chooseAudience).not.toHaveBeenCalled();
+  });
 });
