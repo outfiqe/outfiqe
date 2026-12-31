@@ -525,7 +525,7 @@ describe("CRM tasks", () => {
     ]);
     expect(counts.body.data).toEqual({ all: 3, overdue: 1, today: 0, upcoming: 1 });
     expect(helperCounts.body.data).toEqual({ all: 1, overdue: 0, today: 0, upcoming: 1 });
-    expect(reversedDay.status).toBe(400);
+    expect(reversedDay.status).toBe(422);
   });
 
   it("rejects a task assigned to someone outside the organization", async () => {
