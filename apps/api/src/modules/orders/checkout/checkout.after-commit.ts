@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { env } from "#config/env.config.js";
 import {
   newOrderNotificationTemplate,
@@ -44,7 +46,7 @@ export const sendOrderConfirmationEmails = (userEmail: string, order: OrderView)
   void sendEmail({
     to: userEmail,
     subject,
-    body: `Order ${order.id} placed — Rs. ${order.total}.`,
+    body: `Order ${order.id} placed — ${formatRupees(order.total)}.`,
     html,
   });
 
@@ -52,7 +54,7 @@ export const sendOrderConfirmationEmails = (userEmail: string, order: OrderView)
   void sendEmail({
     to: env.OPS_NOTIFICATION_EMAIL,
     subject: opsEmail.subject,
-    body: `Order ${order.id} — Rs. ${order.total}.`,
+    body: `Order ${order.id} — ${formatRupees(order.total)}.`,
     html: opsEmail.html,
   });
 };

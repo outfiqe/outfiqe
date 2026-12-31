@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { CreatorLeaderboardCategory } from "#generated/prisma/enums.js";
 
 import {
@@ -21,7 +23,7 @@ export const formatCreatorScoreLabel = (
     case CreatorLeaderboardCategory.MOST_ENGAGED:
       return `${Math.round(score).toLocaleString()} interactions`;
     case CreatorLeaderboardCategory.TOP_SELLER:
-      return `Rs. ${Math.round(score).toLocaleString()} earned`;
+      return `${formatRupees(Math.round(score))} earned`;
     case CreatorLeaderboardCategory.RISING_CREATOR:
       return `${score >= 0 ? "+" : ""}${Math.round(score)}%`;
     case CreatorLeaderboardCategory.MOST_ACHIEVEMENTS:

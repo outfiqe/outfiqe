@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { BrandPermission } from "#constants/enums/brand-permission.enum.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import {
@@ -59,7 +61,7 @@ const requireTier = async (id: string, scope: CommissionScope): Promise<Commissi
 };
 
 const describeTier = ({ minPrice, maxPrice, amount }: CommissionTierRow): string =>
-  `Rs. ${minPrice}–${maxPrice === null ? "and above" : `Rs. ${maxPrice}`} pays Rs. ${amount}`;
+  `${formatRupees(minPrice)}–${maxPrice === null ? "and above" : formatRupees(maxPrice)} pays ${formatRupees(amount)}`;
 
 const recordTierChange = async (
   adminUserId: string,

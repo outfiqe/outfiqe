@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { env } from "#config/env.config.js";
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
@@ -73,7 +75,7 @@ const notifyBuyerPaymentSettled = async (orderId: string, total: number): Promis
   void sendEmail({
     to: user.email,
     subject,
-    body: `Rs. ${total} received for order ${orderId}.`,
+    body: `${formatRupees(total)} received for order ${orderId}.`,
     html,
   });
 };

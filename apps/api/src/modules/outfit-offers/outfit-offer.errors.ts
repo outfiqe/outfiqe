@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { AppError } from "#middlewares/error-handler.js";
 
@@ -28,7 +30,7 @@ export const offerErrors = {
   amountOutOfRange: (minimum: number, maximum: number) =>
     new AppError(
       "OFFER_AMOUNT_OUT_OF_RANGE",
-      `Offers must be between Rs. ${minimum} and Rs. ${maximum}.`,
+      `Offers must be between ${formatRupees(minimum)} and ${formatRupees(maximum)}.`,
       HTTP_STATUS.UNPROCESSABLE_ENTITY,
     ),
 

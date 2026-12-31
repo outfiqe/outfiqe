@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import {
   emailButtonHtml,
   emailEyebrow,
@@ -64,7 +66,7 @@ export const crmSubscriptionRenewalDueTemplate = (
       ${emailLede("Renew to keep pipeline, deals, tickets and reporting available for your team.")}
       ${emailMetaTable([
         { label: "Organization", value: organizationName },
-        { label: "Amount due", value: `Rs. ${amount.toLocaleString()}` },
+        { label: "Amount due", value: formatRupees(amount) },
       ])}
       ${emailButtonHtml("Review billing", billingUrl)}
     `,
