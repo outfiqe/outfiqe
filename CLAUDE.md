@@ -42,13 +42,28 @@ packages/
   image-pipeline/ Image processing queue and workers
 ```
 
+**Who uses what:** `apps/web` serves shoppers, muses, brand accounts and riders. `apps/admin` serves Outfiqe staff, hub and delivery staff, and the brand workspace with its CRM. "Muse" is the word people read; the code says "creator".
+
+### Load the skill for the app you are changing
+
+This file holds the rules. The skills say which existing code to copy, step by step, with real examples.
+
+| Working in                                  | Load                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `apps/api`                                  | `.claude/skills/api-architecture`                                              |
+| `apps/web`                                  | `.claude/skills/web-architecture`                                              |
+| `apps/admin`, including the brand workspace | `.claude/skills/admin-architecture`                                            |
+| More than one app                           | each app's skill                                                               |
+| A UI consistency audit of `apps/web`        | `.claude/skills/ui-consistency`                                                |
+| `packages/*`                                | [Monorepo](#monorepo) below, plus the skill of every app that uses the package |
+
 ### Stack
 
 | Area             | Technology                                                      |
 | ---------------- | --------------------------------------------------------------- |
 | Monorepo         | Turborepo, pnpm workspaces                                      |
 | API              | Express, Zod, Prisma (raw SQL where Prisma can't express it)    |
-| Cache and events | Redis (cache + Redis Streams)                                   |
+| Cache and events | Redis (cache + Redis Streams), BullMQ behind the outbox         |
 | Real-time        | Socket.IO                                                       |
 | UI               | React, Radix primitives, class-variance-authority               |
 | Logging          | Winston via `logger` + `describeError`                          |
@@ -58,7 +73,8 @@ packages/
 ### Load-bearing infrastructure: use it, don't rebuild it
 
 - **Auth** (`apps/api/src/modules/auth`): hashed passwords, short-lived JWT access tokens, and a DB-backed, hashed, TTL'd, rotating refresh-token store. Every protected route goes through `requireAuth` / `requireRole`. Authorization is enforced server-side, never only in the UI.
-- **Domain events** (`apps/api/src/shared/events`): likes, follows, new looks, signups and other domain events travel over Redis Streams, never an in-process event emitter. Consumer groups ack on success, `XAUTOCLAIM` reclaims stuck messages, and after 5 failed attempts a message moves to a dead-letter stream. Delivery is at-least-once, so **every event handler must be idempotent**: a reclaimed message can run twice.
+- **Outbox** (`apps/api/src/shared/outbox`): new features announce a change with `enqueueOutboxEvent(tx, …)` inside the same transaction as the change, so neither can happen without the other. A relay job passes the event to a BullMQ queue and the handler registered for its topic. Handlers can run twice, so they must be idempotent.
+- **Domain events** (`apps/api/src/shared/events`): the older events stay on Redis Streams; don't move them, and don't add new ones there. Likes, follows, new looks, signups and other domain events travel over Redis Streams, never an in-process event emitter. Consumer groups ack on success, `XAUTOCLAIM` reclaims stuck messages, and after 5 failed attempts a message moves to a dead-letter stream. Delivery is at-least-once, so **every event handler must be idempotent**: a reclaimed message can run twice.
 - **Real-time** (`apps/api/src/shared/socket`): Socket.IO with exponential backoff and jitter on reconnect.
 - **Caching:** cache reads fail open. Catch, log via `logger` / `describeError`, then fall back to a live recompute. Follow the `cacheService` usage in `trending` and `creator-looks`.
 - **Scheduled jobs:** `apps/api/src/jobs/` composes the `{ name, run, intervalMs }` / `{ name, run, nextRunAt }` entries that `src/processes/` hands to `startIntervalScheduler` / `startBoundaryScheduler` at boot. Never inline them in `index.ts` or a process file. Job logic stays in its owning module (e.g. `commission.lifecycle.ts`, `trending.service.ts`).
@@ -76,10 +92,21 @@ graphify explain "<concept>"           # focused understanding of one module or 
 - Use `graphify-out/wiki/index.md`, if present, for broad navigation.
 - Don't read `GRAPH_REPORT.md`, walk large source trees, or run broad greps when a Graphify query can answer the question. Open only the files you need to implement or verify the change.
 
+## Before you write code
+
+1. Load the skill for each app you will touch (see the table above).
+2. Open the two existing features most like the one you are building. Tell the user which one you copy and which files you will add or change.
+3. Check the shared packages and `apps/api/src/shared` for every piece you need.
+4. If an API request or response changes, list every place in `apps/web`, `apps/admin` and `packages` that uses it, and update them in the same change.
+
+While you code, copy the style of that reference, even where you would do it differently. No new kind of folder, layer, library or wrapper without approval. If these instructions and the code disagree, tell the user instead of picking one quietly.
+
+**Old and new patterns.** Some code still uses an older version of a pattern. Each skill lists the current one beside the old one. New code uses the current one. Leave old code as it is unless the task is to change it.
+
 ## Commands
 
 ```bash
-pnpm test                                               # unit + integration for every app, no coverage: the final gate
+pnpm test                                               # unit + integration for every app; CI runs this in the pull request
 pnpm test:unit
 pnpm test:integration                                   # needs DATABASE_URL, TEST_DATABASE_URL, REDIS_URL, JWT_SECRET (see .env.test)
 turbo test --filter=...[HEAD^1]                         # changed packages + their dependents
@@ -99,14 +126,14 @@ Before you report a task as complete, go through these in order:
 
 1. **Reread every change as a stranger would.** Any name, function or block that doesn't announce its purpose on its own is a defect. Fix it now (see [Readability](#readability-the-code-is-the-documentation)). Remove any comment that isn't [very important](#comments-only-when-very-important).
 2. **Tests** for new or changed behavior are in the same change, and every new source file is added to its app's `coverage.include`.
-3. **Lint and typecheck** the affected packages. Both must be clean with no suppressions.
-4. **Scoped tests** pass for the changed packages and their dependents.
+3. **Lint and typecheck** the affected packages. Both must be clean with no suppressions. Report the real result.
+4. **Tests run in the pull request's CI**, not on the developer's machine (see [Testing](#testing)). Until CI has passed, say "tests not run yet".
 5. **Module README** is created or updated if the module is new or its structure or flow changed, and **`openapi.json`** is regenerated if the API changed (see [API reference docs](#api-reference-docs-update-them-with-every-api-change)).
 6. **`graphify update .`** has been run.
-7. **`pnpm test` from root** passes. If you can't run it (e.g. no DB or Redis available), say so explicitly. Never report a task as done as if it passed.
-8. **Your summary** names any tradeoff you accepted and any code you touched outside the task's scope.
+7. **Your summary** names the existing file each new file mirrors, any tradeoff you accepted and any code you touched outside the task's scope.
+8. **CI is green** before the change is merged. Never report a check as passed unless it ran and passed.
 
-The same gate applies before committing and before merging to qa, staging or prod.
+Steps 1 to 7 apply before committing. Step 8 applies before merging to dev, qa, staging or prod.
 
 ## When to ask vs. just do it
 
@@ -122,7 +149,7 @@ The same gate applies before committing and before merging to qa, staging or pro
 **Stop and ask first.** Explain what exists, why it doesn't fit, and the realistic options with the one you recommend, so the user can pick a direction:
 
 - An existing pattern looks similar but doesn't fit this case: a different behavior requirement, UX expectation or failure mode. Don't blindly carry over its tradeoff (e.g. silently hiding a section), and don't silently swap in your own alternative.
-- Something genuinely new and large with no existing pattern, such as a new architectural layer, cross-cutting mechanism or abstraction.
+- Something genuinely new and large with no existing pattern, such as a new architectural layer, cross-cutting mechanism or abstraction. Show the closest existing example, suggest one option and wait.
 - A new dependency.
 - A new top-level package under `packages/`.
 - The _shape_ of a fallback UX is a real product decision (e.g. hide a section vs. show a message). Whether a fallback exists at all is not a question; it always does.
@@ -231,6 +258,7 @@ Create or update it in the same change that creates the module or changes its st
 - Keep functions under about 60 lines. Past that, split into named steps in the order they run, keeping every write inside the same transaction. Exceptions, because splitting reads worse: a single SQL query, a single `switch`, a flat mapper, a declarative list, or an orchestrating function that already reads as a list of named steps. In a React component the limit covers the logic above its `return`.
 - Keep lines within 100 characters (Prettier's `printWidth`). Imports, SQL text and single long strings are the exceptions.
 - Use `date-fns` for date arithmetic and comparison in `apps/api` (`addDays`, `subDays`, `isPast`), not raw `Date.now() + ms`. Import each function from its subpath (`date-fns/addDays`), never the barrel.
+- Money that people read is written `Rs. 100,000`: `Rs.`, a space, and commas every three digits, never lakh commas. Use the existing `formatRupees` (`@outfiqe/components`, or `@/shared/lib/formatRupees` in `apps/web`). Don't write another formatter or type `Rs` by hand.
 - Use enums and named constants instead of repeated raw strings or magic values, including small literals (see Naming). A constant used in only one file stays in that file; don't give it a file of its own.
 - Prefer simple, readable code over clever abstractions. Apply DRY where it pays off; avoid premature abstraction.
 - Keep presentation, business logic and data access separate.
@@ -263,14 +291,15 @@ Each module in `apps/api/src/modules/<module>/` owns its local files:
 | `<module>.utils.ts`      | Pure module-only helpers: mappers (`toPublicX`), guards, formatters                  |
 | `<module>.constants.ts`  | Structured constants: lookup maps, enum-keyed records                                |
 | `<module>.guards.ts`     | Load-or-throw checks (`requireActiveLook`) that several parts of the module need     |
+| `<module>.errors.ts`     | Errors the module throws in more than one place (`withdrawErrors.notFound()`)        |
 | `README.md`              | See [Module README.md](#module-readmemd)                                             |
 
-The full layout rules are in `apps/api/README.md`, and `modules/creator-looks/` is the reference module. In short:
+The full layout rules are in `apps/api/README.md`, and `modules/creator-looks/` is the reference for the folder layout. The `api-architecture` skill lists what to copy for each kind of task. In short:
 
 - File names are kebab-case, `<name>.<layer>.ts` (`creator-look.service.ts`). Tests sit beside the file they cover.
 - Every file reads in the same order: imports, constants, local types, private helpers, then one exported object (`<module>Service`, `<module>Repository`, `<module>Controller`).
 - **Split a file into topic folders once it passes about 400 lines**, or earlier if it plainly holds more than one topic. Split by topic, not by layer: `<module>/<topic>/<topic>.service.ts`. Small modules stay flat. Name topic objects `<module><Topic><Layer>` (`creatorLookFeedService`).
-- **The root object stays the only entry point.** `<module>Service` and `<module>Repository` keep their names and methods and spread in each topic object, so a split never changes a caller. Other modules, controllers, sockets and jobs import only the root object. Inside the module, a topic service calls its own topic repository directly.
+- **The root object keeps working after a split.** `<module>Service` and `<module>Repository` keep their names and methods and spread in each topic object, so a split never changes a caller. The module's own controller uses the root object. Another module may import the root object or a topic's service or repository directly (`logistics/rider-pay/rider-pay.repository.js`). Inside the module, a topic service calls its own topic repository directly.
 - **A topic file never imports the root object**, or anything defined in the root file. The root imports every topic, so that cycle crashes at runtime. Put what two topics share in its own file at the module root: `<module>.guards.ts`, `<module>.query-helpers.ts`, `<module>.utils.ts`, `<module>.constants.ts`, or a named concern such as `auth.tokens.ts`.
 - Shared integration-test setup goes in `src/testing/integration/<module>-fixtures.ts`.
 - For a long flow, copy `orders/checkout/`: the orchestrating function reads as a list of steps (`checkout.lines.ts` → `checkout.pricing.ts` → `checkout.attribution.ts` → `checkout.settlement.ts` → `checkout.commit.ts` → `checkout.after-commit.ts`), and every write stays in one transaction.
@@ -284,7 +313,7 @@ The full layout rules are in `apps/api/README.md`, and `modules/creator-looks/` 
 - Status codes come from `HTTP_STATUS` in `#constants/http.constants.js`, never a bare number or a per-file copy. A name that says why a status is used is fine: `const CART_EMPTY_STATUS = HTTP_STATUS.BAD_REQUEST`.
 - Validate every input against the module's Zod schemas.
 - Responses use the existing `{ success, message, data }` envelope, and errors stay consistent.
-- Paginate and filter collections, and test the boundary values of every cursor and limit.
+- Paginate and filter collections, and test the boundary values of every cursor and limit. Build pages with `buildCursorPage` from `#lib/pagination.utils.js`. A new search parameter is called `q`.
 - Follow existing API conventions; don't invent a new pattern when one exists.
 
 ### API reference docs: update them with every API change
@@ -306,6 +335,8 @@ Do filtering, exclusion, joins and aggregation in the query itself. Don't fetch 
 3. Application code, only when the logic isn't a database concern at all (merging separate data sources, display formatting).
 
 This is about where the work happens, not premature tuning, so it applies from the first commit.
+
+Prisma calls live in the repository, not in the service. A service opens the transaction and passes `tx` to repository methods, which take `client: DbClient = prisma`.
 
 ### Errors and failure isolation
 
@@ -348,6 +379,7 @@ Every feature in `src/features/<feature>/` uses the same layer folders in both a
 
 - Web features may also have `context/` (React providers) and `testing/` (shared fixtures).
 - `README.md`, and `index.ts` when other features import from it, stay at the feature root. Nothing else is loose there. Tests sit beside the file they cover.
+- One feature may import from another through its `index.ts` or by a direct path. Both are fine.
 - Component files are PascalCase and everything else is camelCase. A component never lives in an `index.tsx`.
 - **Large features get kebab-case topic folders** with the same layer folders inside (`crm/billing/components/`). Code shared by several topics stays in the feature root's own layer folders. Copy `crm` and `gamification` in admin, or `creator-dashboard`, `outfit-build` and `pwa` in web. The full rules are under "Feature layout" in each app's README.
 - **Split a component file past about 300 to 400 lines** into the pieces it already has: each section, card, modal or group of form fields becomes its own component, labels go to `constants/`, and formatters and form mapping go to `utils/`. The page then reads as a list of its sections, as in `tag-reviews/components/TagReviewMetricsPage.tsx`.
@@ -357,10 +389,11 @@ Every feature in `src/features/<feature>/` uses the same layer folders in both a
 - **Reuse before you create. Never introduce a new UI component or pattern when one already exists.** Inconsistent design hurts the experience of customers and brands. Before building any screen, find the existing screen, row, card, filter, empty state or dialog that does the same job, in either app, and use it. If it lives in one app and a second one needs it, move it to a shared package and use it in both. If it almost fits, extend it. A genuinely new component needs approval first.
 - **One thing, one design.** The same record (a product, order, discount, return, sale, tag review or pickup location) looks and reads the same everywhere it appears. The brand workspace (`apps/admin`) and the brand account on the main site (`apps/web`) share `packages/components/src/brand-dashboard`; change it there, never in one app only. Foundation brand features stay available in both places. A row that stands for a record opens that record's detail.
 - **Design system first.** Before writing a raw `<button>`, `<select>`, `<input type="checkbox">`, dropdown or modal, check `@outfiqe/design-system` (`packages/design-system/src/index.ts`: `Button`, `Input`, `Modal`, `MultiSelect`, `FormBanner`, `Skeleton`, `Toast`, …).
-- If a reusable primitive is missing (e.g. `Select`, `Checkbox`), build it in `packages/design-system` as a Radix primitive with `class-variance-authority` variants, matching `button.tsx` / `modal.tsx`, and export it from `src/index.ts`. A raw HTML element is only right for bespoke, one-off chrome that matches an established local pattern, such as an overlay icon-button on a photo thumbnail (`PostActionsMenu`, `ProductActionsMenu`).
+- If a reusable primitive is missing (e.g. `Select`, `Checkbox`), build it in `packages/design-system` as a Radix primitive with `class-variance-authority` variants, matching `button.tsx` / `modal.tsx`, and export it from `src/index.ts`. A raw HTML element is only right for bespoke, one-off chrome that matches an established local pattern, such as an overlay icon-button on a photo thumbnail (`PostActionsMenu`, `BrandProductActionsMenu`).
 - Prefer small, focused, composable components, and reuse existing components and hooks.
 - Avoid unnecessary `useEffect` and duplicated derived state.
 - Keep business and API logic out of presentation components: component → hook → API client → backend.
+- Give every query key a name in the feature's `constants/`, and write changes with `useApiMutation` from `@outfiqe/hooks` so they refresh the right queries.
 - Extract logic only at a meaningful responsibility or reuse boundary.
 - Give every clickable element that isn't a link or a design system `Button` an explicit `cursor-pointer` class, including full-row and full-card click targets. Browsers don't add it to a `<button>`.
 
@@ -391,7 +424,8 @@ For public, searchable pages (lower priority for authenticated UI):
 
 ## Monorepo
 
-- Respect workspace boundaries and dependency direction. No circular dependencies.
+- Respect workspace boundaries and dependency direction. Apps import packages; a package never imports an app, and apps never import each other. No circular dependencies.
+- A change in `packages/*` reaches every app that uses it. Find those uses first, keep existing exports working or update every caller in the same change, and export new code from the package's `src/index.ts`.
 - Check the shared packages before writing a local implementation.
 - When something is used, or will obviously be needed, by a second app, put it in the matching existing package and import it everywhere. No app-local copies, and no need to ask.
 - Keep app-specific code local. Shared packages are not dumping grounds.
@@ -408,18 +442,17 @@ Every change that adds or modifies behavior ships with tests in the same commit.
 | Integration | Real DB and Redis, not mocked                                       | `*.integration.test.ts`; `vitest run --project integration`                                    |
 | Component   | Web/admin components rendered and driven with React Testing Library | In the `unit` project under `jsdom` (`apps/web/src/testing/setup.ts` and the admin equivalent) |
 
-- **Coverage:** 80% lines, functions, branches and statements, enforced per app by `coverage.thresholds` in each `vitest.config.ts`. Coverage is measured only against each app's `coverage.include` allowlist, so add every new file's path there, or the threshold check will silently pass on unrelated files.
+- **Coverage:** 80% lines, functions, branches and statements, enforced per app by `coverage.thresholds` in each `vitest.config.ts`. Coverage is measured only against each app's `coverage.include` allowlist, so make sure every new file is covered there, or the threshold check will silently pass on unrelated files. Prefer a folder pattern (`src/features/addresses/**/*.{ts,tsx}`) to a single path.
 - **Reference tests** to copy patterns from: `apps/api/src/shared/utils/*.test.ts`, `apps/web/src/components/ProductGridSkeleton.test.tsx`, `apps/admin/src/components/Logo.test.tsx`.
 
 ### While iterating
 
-- Never run the full monorepo suite while iterating. Scope to the changed packages and their dependents (`turbo test --filter=...[HEAD^1]`). Use `pnpm --filter @outfiqe/<app> test` only for a change that is genuinely local to one app.
-- Narrow further to the changed test files where you can.
-- Batch edits into a logical chunk, then run scoped tests once. Don't test after every edit.
-- Prefer unit tests while iterating. Save integration runs for checkpoints: before marking the task complete, or when asked.
-- After a failure, rerun only the failing files once fixed.
+- **The full suite runs in the pull request's CI, never on a developer's machine.** The same goes for the API integration suite.
+- Write the tests in the same change as the code, and say "tests not run yet" until CI has run them.
+- If you need a quick check while iterating, run only the test files you changed (`vitest run <file>`), unit tests first, once per logical chunk of edits.
+- After a CI failure, read the log, fix the cause, and rerun only the failing files if you need to confirm it.
 - Trust Turborepo's cache. Don't pass `--force` or clear it unless a result looks stale or wrong.
-- The full `pnpm test` run is the mandatory final gate (see [Definition of done](#definition-of-done)), not something to run after every edit.
+- A green CI run is the mandatory final gate (see [Definition of done](#definition-of-done)).
 
 ## Git
 
