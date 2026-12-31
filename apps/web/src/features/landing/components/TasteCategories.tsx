@@ -1,12 +1,14 @@
 "use client";
 
 import { Button, Skeleton } from "@outfiqe/design-system";
+import { parseProductAudience } from "@outfiqe/utils";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { visibleTasteCategories } from "@/features/categories/utils/visibleTasteCategories";
+import { AUDIENCE_SEARCH_PARAM } from "@/shared/hooks/useAudienceChoice";
 import { getAvatarColor } from "@/shared/lib/avatarColor";
 import { cn } from "@/shared/lib/cn";
 
@@ -17,6 +19,7 @@ import {
   resolveDisplayCategories,
 } from "../utils/resolveTasteCategories";
 import { scrollToTasteResults } from "../utils/scrollToTasteResults";
+import { toTasteFilterQuery } from "../utils/tasteFilterQuery";
 import { CustomizeTasteModal } from "./CustomizeTasteModal";
 
 const SCROLL_STEP_PX = 320;
@@ -77,7 +80,8 @@ export const TasteCategories = () => {
 
   const selectCategory = (slug: string) => {
     markCategoryPending(slug);
-    router.replace(`/?category=${slug}`, { scroll: false });
+    const audience = parseProductAudience(searchParams.get(AUDIENCE_SEARCH_PARAM));
+    router.replace(`/?${toTasteFilterQuery({ categorySlug: slug, audience })}`, { scroll: false });
     scrollToTasteResults();
   };
 

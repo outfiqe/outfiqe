@@ -1,4 +1,4 @@
-import { getNextCursorPageParam } from "@outfiqe/utils";
+import { getNextCursorPageParam, parseProductAudience } from "@outfiqe/utils";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { cookies } from "next/headers";
 
@@ -29,9 +29,14 @@ import { getQueryClient } from "@/shared/lib/getQueryClient";
 interface TasteResultsSlotProps {
   categorySlug?: string;
   typeId?: string;
+  audienceParam?: string;
 }
 
-export const TasteResultsSlot = async ({ categorySlug, typeId }: TasteResultsSlotProps) => {
+export const TasteResultsSlot = async ({
+  categorySlug,
+  typeId,
+  audienceParam,
+}: TasteResultsSlotProps) => {
   const queryClient = getQueryClient();
 
   const [cookieStore, accessToken] = await Promise.all([cookies(), getServerAccessToken()]);
@@ -46,6 +51,7 @@ export const TasteResultsSlot = async ({ categorySlug, typeId }: TasteResultsSlo
   const displayCategories = resolveDisplayCategories(categories, storedTasteSlugs, deepLinkedSlug);
   const activeCategorySlug = resolveActiveCategorySlug(displayCategories, deepLinkedSlug);
   const activeType = typeId && typeId !== ALL_TYPE_ID ? typeId : undefined;
+  const audience = parseProductAudience(audienceParam);
 
   if (accessToken) {
     queryClient.setQueryData(TASTE_PREFERENCES_QUERY_KEY, signedInTasteSlugs);
@@ -55,11 +61,16 @@ export const TasteResultsSlot = async ({ categorySlug, typeId }: TasteResultsSlo
     queryClient.prefetchQuery({ queryKey: ["product-types"], queryFn: getProductTypesServer }),
     activeCategorySlug
       ? queryClient.prefetchInfiniteQuery({
-          queryKey: productListQueryKey({ category: activeCategorySlug, type: activeType }),
+          queryKey: productListQueryKey({
+            category: activeCategorySlug,
+            type: activeType,
+            audience,
+          }),
           queryFn: async () => {
             const firstPage = await getProductsFirstPageServer({
               category: activeCategorySlug,
               type: activeType,
+              audience,
             });
             if (!firstPage) throw new Error("Products first page unavailable during prefetch");
             return firstPage;

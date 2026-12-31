@@ -7,9 +7,14 @@ import { useCategories } from "@/features/categories/hooks/useCategories";
 import { scrollToTasteResults } from "../utils/scrollToTasteResults";
 import { TasteCategories } from "./TasteCategories";
 
+const { replace, searchParams } = vi.hoisted(() => ({
+  replace: vi.fn(),
+  searchParams: { current: "" },
+}));
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(searchParams.current),
 }));
 
 vi.mock("@/features/categories/hooks/useCategories", () => ({ useCategories: vi.fn() }));
@@ -132,5 +137,22 @@ describe("TasteCategories", () => {
     await userEvent.click(screen.getByRole("button", { name: "Casual" }));
 
     expect(scrollToTasteResults).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the chosen audience when another taste is picked", async () => {
+    searchParams.current = "category=formal&type=shirts&audience=women";
+    vi.mocked(useCategories).mockReturnValue(
+      buildQuerySuccessResult([
+        buildCategory("formal", "Formal"),
+        buildCategory("casual", "Casual"),
+      ]) as ReturnType<typeof useCategories>,
+    );
+
+    render(<TasteCategories />);
+    await userEvent.click(screen.getByRole("button", { name: "Casual" }));
+
+    expect(replace).toHaveBeenLastCalledWith("/?category=casual&audience=women", {
+      scroll: false,
+    });
   });
 });

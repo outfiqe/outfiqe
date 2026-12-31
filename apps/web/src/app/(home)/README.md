@@ -38,7 +38,7 @@ section only, while every other section — and the header, footer and nav — k
   client components use) before prefetching `categories`, `product-types` and the first page of
   `products` for that category. It seeds the resolved pick into `CategorySelectionProvider`
   (`serverResolvedTasteSlugs`) and, when signed in, into the `taste-preferences` query cache.
-  `page.tsx` reads `?category` / `?type` from `searchParams` and passes them in; `default.tsx`
+  `page.tsx` reads `?category` / `?type` / `?audience` from `searchParams` and passes them in; `default.tsx`
   renders the slot with no params for soft-navigation states where `searchParams` is unavailable.
   Picking a taste smooth-scrolls the results section (`id="taste-results"`, `scrollToTasteResults`) to
   the top of the viewport, honoring `prefers-reduced-motion`, so the visitor sees that the grid

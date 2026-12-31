@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Skeleton } from "@outfiqe/design-system";
+import { Skeleton } from "@outfiqe/design-system";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,7 +11,13 @@ import { useCategories } from "@/features/categories/hooks/useCategories";
 import { toExploreProduct } from "@/features/products/api/toExploreProduct";
 import { ProductsLoadError } from "@/features/products/components/ProductsLoadError";
 import { useInfiniteProducts } from "@/features/products/hooks/useInfiniteProducts";
+import {
+  ALL_AUDIENCES,
+  type AudienceChoice,
+  AudienceFilter,
+} from "@/shared/components/AudienceFilter";
 import { ALL_TYPE_ID, CategoryTypeFilters } from "@/shared/components/CategoryTypeFilters";
+import { useAudienceChoice } from "@/shared/hooks/useAudienceChoice";
 import { usePendingSelection } from "@/shared/hooks/usePendingSelection";
 import { formatResultCount } from "@/shared/lib/formatCount";
 import { SECTION_VIEW_ALL_LINK_CLASS_NAME } from "@/shared/lib/tapTarget";
@@ -20,15 +26,11 @@ import { TASTE_RESULTS_COUNT } from "../constants/tasteLayout";
 import { useCategorySelection } from "../context/CategorySelectionContext";
 import { resolveDisplayCategories } from "../utils/resolveTasteCategories";
 import { TASTE_RESULTS_SECTION_ID } from "../utils/scrollToTasteResults";
+import { toTasteFilterQuery } from "../utils/tasteFilterQuery";
 import { ProductCard } from "./ProductCard";
+import { TasteResultsEmptyState } from "./TasteResultsEmptyState";
 
 const NO_RESULTS = 0;
-
-const toShopHref = (categorySlug: string, typeId: string): string => {
-  const params = new URLSearchParams({ category: categorySlug });
-  if (typeId !== ALL_TYPE_ID) params.set("type", typeId);
-  return `/shop?${params.toString()}`;
-};
 
 export const CategoryResults = () => {
   const router = useRouter();
@@ -40,6 +42,13 @@ export const CategoryResults = () => {
   const { pendingCategorySlug, storedTasteSlugs } = useCategorySelection();
   const { pendingValue: pendingType, markPending: markTypePending } =
     usePendingSelection<string>(activeType);
+  const {
+    isAudienceFilterEnabled,
+    isAudienceUndecided,
+    audience,
+    isNavigatingAudience,
+    markAudiencePending,
+  } = useAudienceChoice();
 
   const categories = useCategories();
   const displayCategories = resolveDisplayCategories(
@@ -61,7 +70,8 @@ export const CategoryResults = () => {
   } = useInfiniteProducts({
     category: category?.slug,
     type: effectiveActiveType === ALL_TYPE_ID ? undefined : effectiveActiveType,
-    enabled: isAuthResolved && Boolean(category) && !isNavigatingCategory,
+    audience: audience === ALL_AUDIENCES ? undefined : audience,
+    enabled: isAuthResolved && Boolean(category) && !isNavigatingCategory && !isAudienceUndecided,
   });
 
   if (categories.isLoading || !isAuthResolved) {
@@ -77,14 +87,19 @@ export const CategoryResults = () => {
     : category;
   const { name, slug } = displayCategory;
 
-  const selectType = (typeId: string) => {
-    markTypePending(typeId);
-    const params = new URLSearchParams({ category: slug });
-    if (typeId !== ALL_TYPE_ID) params.set("type", typeId);
-    router.replace(`/?${params.toString()}`, { scroll: false });
+  const applyFilters = (typeId: string, chosenAudience: AudienceChoice) => {
+    if (typeId !== effectiveActiveType) markTypePending(typeId);
+    if (chosenAudience !== audience) markAudiencePending(chosenAudience);
+    const query = toTasteFilterQuery({ categorySlug: slug, typeId, audience: chosenAudience });
+    router.replace(`/?${query}`, { scroll: false });
   };
 
-  const showLoadingGrid = isLoading || isNavigatingCategory || isNavigatingType;
+  const showLoadingGrid =
+    isLoading ||
+    isNavigatingCategory ||
+    isNavigatingType ||
+    isNavigatingAudience ||
+    isAudienceUndecided;
   const loadedPage = productPages?.pages[0];
   const products = loadedPage?.products.slice(0, TASTE_RESULTS_COUNT) ?? [];
   const firstPage = isNavigatingCategory ? undefined : loadedPage;
@@ -111,7 +126,7 @@ export const CategoryResults = () => {
 
         {hasResults && (
           <Link
-            href={toShopHref(slug, effectiveActiveType)}
+            href={`/shop?${toTasteFilterQuery({ categorySlug: slug, typeId: effectiveActiveType, audience })}`}
             className={SECTION_VIEW_ALL_LINK_CLASS_NAME}
           >
             View all
@@ -120,12 +135,20 @@ export const CategoryResults = () => {
         )}
       </div>
 
-      <div className="mt-6">
-        <CategoryTypeFilters
-          activeType={effectiveActiveType}
-          isNavigating={isNavigatingType}
-          onSelectType={selectType}
-        />
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        {isAudienceFilterEnabled && (
+          <AudienceFilter
+            value={audience}
+            onChange={(chosenAudience) => applyFilters(effectiveActiveType, chosenAudience)}
+          />
+        )}
+        <div className="min-w-0 flex-1 basis-40">
+          <CategoryTypeFilters
+            activeType={effectiveActiveType}
+            isNavigating={isNavigatingType}
+            onSelectType={(typeId) => applyFilters(typeId, audience)}
+          />
+        </div>
       </div>
 
       {showLoadingGrid ? (
@@ -133,20 +156,12 @@ export const CategoryResults = () => {
       ) : hasProductsLoadFailed && products.length === 0 ? (
         <ProductsLoadError onRetry={() => void retryLoadingProducts()} />
       ) : products.length === 0 ? (
-        <div className="mt-12 flex flex-col items-start gap-3">
-          {effectiveActiveType === ALL_TYPE_ID ? (
-            <p className="text-sm text-muted-foreground">
-              No pieces in {name} yet. Check back soon.
-            </p>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">No pieces of this type yet.</p>
-              <Button variant="outline" size="sm" onClick={() => selectType(ALL_TYPE_ID)}>
-                Show all {name}
-              </Button>
-            </>
-          )}
-        </div>
+        <TasteResultsEmptyState
+          categoryName={name}
+          hasTypeFilter={effectiveActiveType !== ALL_TYPE_ID}
+          audience={audience}
+          onShowAll={() => applyFilters(ALL_TYPE_ID, ALL_AUDIENCES)}
+        />
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
           {products.map((product) => (

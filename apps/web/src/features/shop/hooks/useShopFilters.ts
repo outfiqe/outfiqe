@@ -1,16 +1,11 @@
 "use client";
 
-import {
-  parseProductAudience,
-  PRODUCT_SORT_VALUES,
-  type ProductSort,
-  toProductAudienceParam,
-} from "@outfiqe/utils";
+import { PRODUCT_SORT_VALUES, type ProductSort, toProductAudienceParam } from "@outfiqe/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { ALL_AUDIENCES, type AudienceChoice } from "@/shared/components/AudienceFilter";
 import { ALL_TYPE_ID } from "@/shared/components/CategoryTypeFilters";
-import { useFeatureFlagState } from "@/shared/hooks/useFeatureFlag";
+import { useAudienceChoice } from "@/shared/hooks/useAudienceChoice";
 import { usePendingSelection } from "@/shared/hooks/usePendingSelection";
 
 const SHOP_BASE_PATH = "/shop";
@@ -23,19 +18,13 @@ const parseSort = (value: string | null): ProductSort | undefined =>
 export const useShopFilters = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isEnabled: isAudienceFilterEnabled, isResolved: isAudienceFlagResolved } =
-    useFeatureFlagState("audience_filter");
+  const { markAudiencePending, ...audienceState } = useAudienceChoice();
 
-  const requestedAudience = parseProductAudience(searchParams.get("audience"));
-  const audienceInUrl: AudienceChoice =
-    (isAudienceFilterEnabled ? requestedAudience : undefined) ?? ALL_AUDIENCES;
   const typeInUrl = searchParams.get("type") ?? ALL_TYPE_ID;
   const thriftOnly = searchParams.get("thrift") === "true";
 
   const { pendingValue: pendingType, markPending: markTypePending } =
     usePendingSelection<string>(typeInUrl);
-  const { pendingValue: pendingAudience, markPending: markAudiencePending } =
-    usePendingSelection<AudienceChoice>(audienceInUrl);
 
   const replaceFilters = (changes: Partial<Record<ShopFilterParam, string | null>>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -66,10 +55,7 @@ export const useShopFilters = () => {
     selectType,
     thriftOnly,
     toggleThriftOnly: () => replaceFilters({ thrift: thriftOnly ? null : "true" }),
-    isAudienceFilterEnabled,
-    isAudienceUndecided: requestedAudience !== undefined && !isAudienceFlagResolved,
-    audience: pendingAudience ?? audienceInUrl,
-    isNavigatingAudience: pendingAudience !== null,
+    ...audienceState,
     selectAudience,
     clearThriftAndAudience: () => replaceFilters({ thrift: null, audience: null }),
   };

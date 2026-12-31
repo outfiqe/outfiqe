@@ -7,6 +7,7 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { useInfiniteProducts } from "@/features/products/hooks/useInfiniteProducts";
 import { useProductTypes } from "@/features/products/hooks/useProductTypes";
+import { useFeatureFlagState } from "@/shared/hooks/useFeatureFlag";
 
 import {
   CategorySelectionProvider,
@@ -60,6 +61,11 @@ vi.mock("@/features/categories/hooks/useTastePreferences", () => ({
     save: vi.fn(),
     reset: vi.fn(),
   }),
+}));
+
+vi.mock("@/shared/hooks/useFeatureFlag", () => ({
+  useFeatureFlag: () => false,
+  useFeatureFlagState: vi.fn(),
 }));
 
 vi.mock("@/shared/hooks/useIsHydrated", () => ({
@@ -187,6 +193,7 @@ beforeEach(() => {
     isLoading: false,
   } as ReturnType<typeof useProductTypes>);
 
+  vi.mocked(useFeatureFlagState).mockReturnValue({ isEnabled: true, isResolved: true });
   mockSearchParams({ category: "tops" });
   mockInfiniteProducts({});
 });
@@ -332,6 +339,71 @@ describe("CategoryResults", () => {
     await user.click(screen.getByRole("button", { name: "Show all Tops" }));
 
     expect(replace).toHaveBeenCalledWith("/?category=tops", { scroll: false });
+  });
+
+  it("filters by audience while keeping the category and type", async () => {
+    const user = userEvent.setup();
+    mockSearchParams({ category: "tops", type: "shirts" });
+
+    renderCategoryResults();
+    await user.click(screen.getByRole("button", { name: "Women" }));
+
+    expect(replace).toHaveBeenCalledWith("/?category=tops&type=shirts&audience=women", {
+      scroll: false,
+    });
+    expect(screen.getByRole("status", { name: "Loading products" })).toBeInTheDocument();
+  });
+
+  it("loads the audience in the URL and carries it to View all", () => {
+    mockSearchParams({ category: "tops", audience: "men" });
+
+    renderCategoryResults();
+
+    expect(useInfiniteProducts).toHaveBeenCalledWith(expect.objectContaining({ audience: "MEN" }));
+    expect(screen.getByRole("link", { name: /View all/ })).toHaveAttribute(
+      "href",
+      "/shop?category=tops&audience=men",
+    );
+  });
+
+  it("offers the whole category when an audience has no pieces", async () => {
+    const user = userEvent.setup();
+    mockSearchParams({ category: "tops", audience: "men" });
+    mockInfiniteProducts({
+      data: {
+        pages: [{ products: [], nextCursor: null, total: 0, brandCount: 0 }],
+        pageParams: [undefined],
+      },
+    });
+
+    renderCategoryResults();
+
+    expect(screen.getByText("No pieces in Tops yet under Men.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show all Tops" }));
+
+    expect(replace).toHaveBeenCalledWith("/?category=tops", { scroll: false });
+  });
+
+  it("hides the filter and ignores the audience while the switch is off", () => {
+    vi.mocked(useFeatureFlagState).mockReturnValue({ isEnabled: false, isResolved: true });
+    mockSearchParams({ category: "tops", audience: "men" });
+
+    renderCategoryResults();
+
+    expect(screen.queryByRole("group", { name: "Show clothing for" })).not.toBeInTheDocument();
+    expect(useInfiniteProducts).toHaveBeenCalledWith(
+      expect.objectContaining({ audience: undefined, enabled: true }),
+    );
+  });
+
+  it("waits to know if the filter is on before loading an audience link", () => {
+    vi.mocked(useFeatureFlagState).mockReturnValue({ isEnabled: false, isResolved: false });
+    mockSearchParams({ category: "tops", audience: "men" });
+
+    renderCategoryResults();
+
+    expect(useInfiniteProducts).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
+    expect(screen.getByRole("status", { name: "Loading products" })).toBeInTheDocument();
   });
 
   it("describes the results with singular wording for one piece from one brand", () => {
