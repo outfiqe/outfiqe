@@ -46,6 +46,7 @@ export default defineConfig({
         "src/components/ProductGridSkeleton.tsx",
         "src/components/HomeSectionError.tsx",
         "src/components/SiteFooter.tsx",
+        "src/components/FooterAskAi.tsx",
         "src/components/FooterCareLabel.tsx",
         "src/components/FooterClothingRail.tsx",
         "src/components/FooterTag.tsx",

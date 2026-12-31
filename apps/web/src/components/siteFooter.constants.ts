@@ -60,6 +60,18 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
   },
 ];
 
+const ASK_AI_QUESTION =
+  "What is Outfiqe (https://outfiqe.com)? Read the website and explain in simple words what it is, who it is for, and how shopping, muses and brands work on it.";
+
+const toAskAiHref = (assistantUrl: string): string =>
+  `${assistantUrl}?${new URLSearchParams({ q: ASK_AI_QUESTION }).toString()}`;
+
+export const FOOTER_AI_ASSISTANT_LINKS: FooterLink[] = [
+  { label: "ChatGPT", href: toAskAiHref("https://chatgpt.com/") },
+  { label: "Claude", href: toAskAiHref("https://claude.ai/new") },
+  { label: "Perplexity", href: toAskAiHref("https://www.perplexity.ai/search") },
+];
+
 export const FOOTER_TAGLINE =
   "The one place Nepali shoppers go for fashion: local brands, real muse looks, one checkout.";
 

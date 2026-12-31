@@ -1,3 +1,4 @@
+import { FooterAskAi } from "./FooterAskAi";
 import { FooterCareLabel } from "./FooterCareLabel";
 import { FooterClothingRail } from "./FooterClothingRail";
 import { FOOTER_TAGLINE } from "./siteFooter.constants";
@@ -8,9 +9,10 @@ export const SiteFooter = () => (
       <p className="font-display text-[clamp(2.75rem,9vw,7.25rem)] font-extrabold leading-[0.9] tracking-tighter">
         Wear it <span className="ml-[0.7em] block text-primary">your way.</span>
       </p>
-      <p className="max-w-xs text-sm leading-relaxed text-background/75 lg:pb-3">
-        {FOOTER_TAGLINE}
-      </p>
+      <div className="flex flex-col gap-5 lg:pb-3">
+        <p className="max-w-xs text-sm leading-relaxed text-background/75">{FOOTER_TAGLINE}</p>
+        <FooterAskAi />
+      </div>
     </div>
 
     <div className="mt-11">
