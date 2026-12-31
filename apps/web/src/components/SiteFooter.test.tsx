@@ -4,9 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SiteFooter } from "./SiteFooter";
 
 vi.mock("./FooterBusinessDetails", () => ({ FooterBusinessDetails: () => null }));
-import { FOOTER_ESSENTIAL_LINKS, FOOTER_LINK_GROUPS } from "./siteFooter.constants";
-
-const ALL_GROUP_LINKS = FOOTER_LINK_GROUPS.flatMap(({ links }) => links);
+import { FOOTER_AI_ASSISTANT_LINKS, FOOTER_LINK_GROUPS } from "./siteFooter.constants";
 
 describe("SiteFooter", () => {
   it("renders the creator-commission disclosure", () => {
@@ -17,49 +15,50 @@ describe("SiteFooter", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the phone menu as one collapsible row per group, holding every link", () => {
-    render(<SiteFooter />);
-
-    const appMenu = screen.getByRole("navigation", { name: "More from Outfiqe" });
-    const groupRows = appMenu.querySelectorAll("details > summary");
-    expect([...groupRows].map((row) => row.textContent)).toEqual(
-      FOOTER_LINK_GROUPS.map(({ title }) => title),
-    );
-    for (const { label, href } of ALL_GROUP_LINKS) {
-      expect(within(appMenu).getByRole("link", { name: label, hidden: true })).toHaveAttribute(
-        "href",
-        href,
-      );
-    }
-  });
-
-  it("starts with every phone menu group closed", () => {
-    render(<SiteFooter />);
-
-    const appMenu = screen.getByRole("navigation", { name: "More from Outfiqe" });
-    for (const group of appMenu.querySelectorAll("details")) {
-      expect(group).not.toHaveAttribute("open");
-    }
-  });
-
-  it("keeps a column per group for larger screens", () => {
+  it("hangs one tag per link group, holding every link", () => {
     render(<SiteFooter />);
 
     for (const { title, links } of FOOTER_LINK_GROUPS) {
-      const column = screen.getByRole("navigation", { name: title });
-      expect(within(column).getAllByRole("link")).toHaveLength(links.length);
+      const tag = screen.getByRole("navigation", { name: title });
+      expect(within(tag).getByRole("heading", { name: title })).toBeInTheDocument();
+      expect(
+        within(tag)
+          .getAllByRole("link")
+          .map((link) => [link.textContent, link.getAttribute("href")]),
+      ).toEqual(links.map(({ label, href }) => [label, href]));
     }
   });
 
-  it("keeps terms, privacy and help one tap away on phones", () => {
+  it("shows each link once, so phones and computers share the same tags", () => {
     render(<SiteFooter />);
 
-    const essentials = screen.getByRole("navigation", { name: "Legal and help" });
-    expect(
-      within(essentials)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(FOOTER_ESSENTIAL_LINKS.map(({ label }) => label));
+    for (const { label } of FOOTER_LINK_GROUPS.flatMap(({ links }) => links)) {
+      expect(screen.getAllByRole("link", { name: label })).toHaveLength(1);
+    }
+  });
+
+  it.each([
+    ["ChatGPT", "chatgpt.com"],
+    ["Claude", "claude.ai"],
+    ["Perplexity", "www.perplexity.ai"],
+  ])("opens %s in a new tab with a question about Outfiqe ready", (assistantName, host) => {
+    render(<SiteFooter />);
+
+    const assistants = screen.getByRole("list", { name: "New here? Ask AI what Outfiqe is" });
+    expect(within(assistants).getAllByRole("link")).toHaveLength(FOOTER_AI_ASSISTANT_LINKS.length);
+
+    const link = within(assistants).getByRole("link", { name: new RegExp(assistantName) });
+    expect(link).toHaveAttribute("target", "_blank");
+    const { hostname, searchParams } = new URL(link.getAttribute("href") ?? "");
+    expect(hostname).toBe(host);
+    expect(searchParams.get("q")).toContain("What is Outfiqe (https://outfiqe.com)?");
+  });
+
+  it("prints the copyright line on the care label", () => {
+    render(<SiteFooter />);
+
+    expect(screen.getByText("Care label")).toBeInTheDocument();
+    expect(screen.getByText(/All rights reserved/)).toBeInTheDocument();
   });
 
   it("has no language switch", () => {

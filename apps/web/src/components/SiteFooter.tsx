@@ -1,49 +1,34 @@
-import Link from "next/link";
-import { Suspense } from "react";
-
-import { CookieSettingsButton } from "@/features/analytics";
-
-import { FooterAppMenu } from "./FooterAppMenu";
-import { FooterBusinessDetails } from "./FooterBusinessDetails";
-import { FooterLinkColumns } from "./FooterLinkColumns";
-import { Logo } from "./Logo";
-import { FOOTER_COMMISSION_DISCLOSURE, FOOTER_ESSENTIAL_LINKS } from "./siteFooter.constants";
-
-const FIRST_LINK_INDEX = 0;
+import { FooterAskAi } from "./FooterAskAi";
+import { FooterCareLabel } from "./FooterCareLabel";
+import { FooterClothingRail } from "./FooterClothingRail";
+import { FOOTER_TAGLINE } from "./siteFooter.constants";
 
 export const SiteFooter = () => (
-  <footer className="px-4 pb-8 pt-10 sm:px-6 md:py-16 lg:px-10">
-    <div className="md:hidden">
-      <FooterAppMenu />
-    </div>
-    <div className="hidden border-t border-border pt-10 md:block">
-      <FooterLinkColumns />
+  <footer className="light-surface mt-10 overflow-hidden bg-primary-foreground px-4 pt-14 text-background sm:px-6 md:mt-16 md:pt-20 lg:px-10">
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+      <p className="font-display text-[clamp(2.75rem,9vw,7.25rem)] font-extrabold leading-[0.9] tracking-tighter">
+        Wear it <span className="ml-[0.7em] block text-primary">your way.</span>
+      </p>
+      <div className="flex flex-col gap-5 lg:pb-3">
+        <p className="max-w-xs text-sm leading-relaxed text-background/75">{FOOTER_TAGLINE}</p>
+        <FooterAskAi />
+      </div>
     </div>
 
-    <div className="mt-8 flex flex-col items-center gap-3 text-center md:mt-10 md:items-start md:border-t md:border-border md:pt-6 md:text-left">
-      <Logo size="sm" className="md:hidden" />
-      <nav aria-label="Legal and help" className="md:hidden">
-        <ul className="flex items-center gap-2 text-xs text-muted-foreground">
-          {FOOTER_ESSENTIAL_LINKS.map(({ href, label }, index) => (
-            <li key={label} className="flex items-center gap-2">
-              {index > FIRST_LINK_INDEX && <span aria-hidden>·</span>}
-              <Link href={href} prefetch={false} className="hover:text-foreground">
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <Suspense fallback={null}>
-        <FooterBusinessDetails />
-      </Suspense>
-      <p className="max-w-sm text-xs text-muted-foreground md:max-w-none">
-        {FOOTER_COMMISSION_DISCLOSURE}
+    <div className="mt-11">
+      <FooterClothingRail />
+    </div>
+
+    <div className="mt-14 flex flex-col gap-10 pb-24 lg:flex-row lg:items-end lg:justify-between lg:pb-0">
+      <div className="min-w-0 lg:pb-10">
+        <FooterCareLabel />
+      </div>
+      <p
+        aria-hidden
+        className="-mb-[0.09em] select-none whitespace-nowrap font-display text-[clamp(4.75rem,17vw,15.5rem)] font-extrabold leading-[0.72] tracking-[-0.06em] text-primary"
+      >
+        outfiqe.
       </p>
-      <p className="text-xs text-muted-foreground">
-        &copy; {new Date().getFullYear()} Outfiqe. All rights reserved.
-      </p>
-      <CookieSettingsButton />
     </div>
   </footer>
 );

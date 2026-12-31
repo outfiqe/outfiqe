@@ -1,17 +1,16 @@
-import { LifeBuoy, type LucideIcon, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
-
 export type FooterLink = { label: string; href: string };
 
 export interface FooterLinkGroup {
   title: string;
-  icon: LucideIcon;
+  tiltClassName: string;
+  isAccent?: boolean;
   links: FooterLink[];
 }
 
 export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
   {
     title: "Shop",
-    icon: ShoppingBag,
+    tiltClassName: "-rotate-[0.4deg] lg:-rotate-[2.2deg]",
     links: [
       { label: "Shop all", href: "/shop" },
       { label: "Thrift", href: "/shop?thrift=true" },
@@ -24,7 +23,8 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
   },
   {
     title: "Muses & brands",
-    icon: Sparkles,
+    tiltClassName: "rotate-[0.4deg] lg:rotate-[1.6deg]",
+    isAccent: true,
     links: [
       { label: "Earn while you dress", href: "/earn" },
       { label: "Become a muse", href: "/for-creators" },
@@ -35,7 +35,7 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
   },
   {
     title: "Help",
-    icon: LifeBuoy,
+    tiltClassName: "-rotate-[0.4deg] lg:-rotate-[1.4deg]",
     links: [
       { label: "Help centre", href: "/help" },
       { label: "Contact us", href: "/contact" },
@@ -48,7 +48,7 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
   },
   {
     title: "Legal",
-    icon: ShieldCheck,
+    tiltClassName: "rotate-[0.4deg] lg:rotate-[2.2deg]",
     links: [
       { label: "Terms of service", href: "/legal/terms" },
       { label: "Privacy policy", href: "/legal/privacy" },
@@ -60,10 +60,16 @@ export const FOOTER_LINK_GROUPS: FooterLinkGroup[] = [
   },
 ];
 
-export const FOOTER_ESSENTIAL_LINKS: FooterLink[] = [
-  { label: "Terms", href: "/legal/terms" },
-  { label: "Privacy", href: "/legal/privacy" },
-  { label: "Help", href: "/help" },
+const ASK_AI_QUESTION =
+  "What is Outfiqe (https://outfiqe.com)? Read the website and explain in simple words what it is, who it is for, and how shopping, muses and brands work on it.";
+
+const toAskAiHref = (assistantUrl: string): string =>
+  `${assistantUrl}?${new URLSearchParams({ q: ASK_AI_QUESTION }).toString()}`;
+
+export const FOOTER_AI_ASSISTANT_LINKS: FooterLink[] = [
+  { label: "ChatGPT", href: toAskAiHref("https://chatgpt.com/") },
+  { label: "Claude", href: toAskAiHref("https://claude.ai/new") },
+  { label: "Perplexity", href: toAskAiHref("https://www.perplexity.ai/search") },
 ];
 
 export const FOOTER_TAGLINE =
