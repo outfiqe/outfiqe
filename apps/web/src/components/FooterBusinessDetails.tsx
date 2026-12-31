@@ -7,14 +7,14 @@ export const FooterBusinessDetails = async () => {
   if (companyRows.length === 0 && grievanceRows.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-4 text-xs md:flex-row md:gap-12">
+    <div className="flex flex-col gap-3 text-xs xl:flex-row xl:gap-8">
       {companyRows.length > 0 && (
-        <section aria-label="Company details">
+        <section aria-label="Company details" className="xl:flex-1">
           <BusinessDetailList rows={companyRows} />
         </section>
       )}
       {grievanceRows.length > 0 && (
-        <section aria-label="Grievance officer">
+        <section aria-label="Grievance officer" className="xl:flex-1">
           <p className="mb-1 font-semibold text-foreground">Grievance officer</p>
           <BusinessDetailList rows={grievanceRows} />
         </section>
