@@ -1,8 +1,11 @@
 import { Skeleton } from "@outfiqe/design-system";
 
 import { ProductGridSkeleton } from "@/components/ProductGridSkeleton";
-
-const TASTE_CATEGORY_CHIP_COUNT = 6;
+import {
+  TASTE_TILE_PLACEHOLDER_COUNT,
+  TASTE_TILE_SIZE_CLASS,
+} from "@/features/landing/constants/tasteLayout";
+import { cn } from "@/shared/lib/cn";
 
 const TasteLoading = () => (
   <div role="status" aria-label="Loading your taste" className="relative">
@@ -10,8 +13,8 @@ const TasteLoading = () => (
       <Skeleton className="h-3 w-20" />
       <Skeleton className="mt-2 h-7 w-48" />
       <div className="-mx-2 mt-5 flex gap-3 overflow-hidden p-2">
-        {Array.from({ length: TASTE_CATEGORY_CHIP_COUNT }).map((_, index) => (
-          <Skeleton key={index} className="size-28 shrink-0 rounded-2xl sm:size-32" />
+        {Array.from({ length: TASTE_TILE_PLACEHOLDER_COUNT }).map((_, index) => (
+          <Skeleton key={index} className={cn("rounded-2xl", TASTE_TILE_SIZE_CLASS)} />
         ))}
       </div>
     </section>

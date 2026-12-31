@@ -105,12 +105,26 @@ const PRODUCT = {
   brand: "Studio Nine",
   name: "Everyday Tee",
   price: 1500,
+  effectivePrice: 1500,
+  discountPercent: null,
+  type: "tops",
+  categorySlugs: ["tops"],
+  imageUrl: null,
+  lowStock: false,
+  isNew: false,
+  isSaved: false,
+  isThrift: false,
+  thriftConditionRating: null,
+  thriftConditionNotes: null,
+  isSoldOut: false,
   creatorBuyerCount: 0,
   unitsSold: 0,
+  avgRating: null,
+  reviewCount: 0,
+  audience: null,
 };
 
 const replace = vi.fn();
-const push = vi.fn();
 
 const mockSearchParams = (params: Record<string, string>) => {
   vi.mocked(useSearchParams).mockReturnValue(
@@ -153,7 +167,7 @@ beforeEach(() => {
   } as ReturnType<typeof useAuth>);
 
   vi.mocked(useRouter).mockReturnValue({
-    push,
+    push: vi.fn(),
     replace,
     back: vi.fn(),
     forward: vi.fn(),
@@ -162,7 +176,6 @@ beforeEach(() => {
     bfcacheId: "test-bfcache-id",
   });
   replace.mockClear();
-  push.mockClear();
 
   vi.mocked(useCategories).mockReturnValue({
     data: CATEGORIES,
@@ -244,14 +257,36 @@ describe("CategoryResults", () => {
     expect(container.querySelector("section")).not.toBeInTheDocument();
   });
 
-  it("sends the shopper to /shop with the current category and type when View all is clicked", async () => {
-    const user = userEvent.setup();
+  it("links View all to the shop with the current category and type", () => {
     mockSearchParams({ category: "tops", type: "shirts" });
 
     renderCategoryResults();
-    await user.click(screen.getByRole("button", { name: /View all/ }));
 
-    expect(push).toHaveBeenCalledWith("/shop?category=tops&type=shirts");
+    expect(screen.getByRole("link", { name: /View all/ })).toHaveAttribute(
+      "href",
+      "/shop?category=tops&type=shirts",
+    );
+  });
+
+  it("shows two rows of products and leaves the rest to View all", () => {
+    const products = Array.from({ length: 12 }, (_, index) => ({
+      ...PRODUCT,
+      id: `prod-${index}`,
+      name: `Piece ${index + 1}`,
+    }));
+    mockInfiniteProducts({
+      data: {
+        pages: [{ products, nextCursor: "next", total: 40, brandCount: 3 }],
+        pageParams: [undefined],
+      },
+      hasNextPage: true,
+    });
+
+    renderCategoryResults();
+
+    expect(screen.getByText("Piece 10")).toBeInTheDocument();
+    expect(screen.queryByText("Piece 11")).not.toBeInTheDocument();
+    expect(screen.getByText("40 pieces from 3 brands")).toBeInTheDocument();
   });
 
   it("does not print a zero count above an empty category, only the empty message", () => {
@@ -266,7 +301,7 @@ describe("CategoryResults", () => {
 
     expect(screen.queryByText(/0 pieces/)).not.toBeInTheDocument();
     expect(screen.getByText("No pieces in Tops yet. Check back soon.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /View all/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /View all/ })).not.toBeInTheDocument();
   });
 
   it("hides View all while the results are still loading", () => {
@@ -274,7 +309,7 @@ describe("CategoryResults", () => {
 
     renderCategoryResults();
 
-    expect(screen.queryByRole("button", { name: /View all/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /View all/ })).not.toBeInTheDocument();
   });
 
   it("offers to show the whole category when a chosen type has no pieces", async () => {
