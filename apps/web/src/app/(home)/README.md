@@ -11,7 +11,8 @@ section only, while every other section — and the header, footer and nav — k
 ## Structure
 
 - `layout.tsx` — the page shell. Renders `SiteHeader` (floating over the hero via `isOverHero`), `<main>`, the static `BrandCallout`,
-  `SiteFooter` and `MobileTabBar`, and drops each slot into `<main>` in visual order. It does no
+  `SiteFooter` and `MobileTabBar`, and drops each slot into `<main>` in visual order: hero, taste, muse looks,
+  trending, sale, collections, new arrivals. It does no
   data fetching, so the shell paints immediately and each slot streams in on its own.
 - `page.tsx` — the `children` slot. Holds only the page `metadata` (from `homePageMetadata.ts`);
   renders nothing.

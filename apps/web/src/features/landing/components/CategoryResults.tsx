@@ -2,6 +2,7 @@
 
 import { Button, Skeleton } from "@outfiqe/design-system";
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { ProductGridSkeleton } from "@/components/ProductGridSkeleton";
@@ -11,18 +12,23 @@ import { toExploreProduct } from "@/features/products/api/toExploreProduct";
 import { ProductsLoadError } from "@/features/products/components/ProductsLoadError";
 import { useInfiniteProducts } from "@/features/products/hooks/useInfiniteProducts";
 import { ALL_TYPE_ID, CategoryTypeFilters } from "@/shared/components/CategoryTypeFilters";
-import { useLoadMoreOnVisible } from "@/shared/hooks/useLoadMoreOnVisible";
 import { usePendingSelection } from "@/shared/hooks/usePendingSelection";
-import { cn } from "@/shared/lib/cn";
 import { formatResultCount } from "@/shared/lib/formatCount";
-import { EXPANDED_TAP_AREA_CLASS_NAME } from "@/shared/lib/tapTarget";
+import { SECTION_VIEW_ALL_LINK_CLASS_NAME } from "@/shared/lib/tapTarget";
 
+import { TASTE_RESULTS_COUNT } from "../constants/tasteLayout";
 import { useCategorySelection } from "../context/CategorySelectionContext";
 import { resolveDisplayCategories } from "../utils/resolveTasteCategories";
 import { TASTE_RESULTS_SECTION_ID } from "../utils/scrollToTasteResults";
 import { ProductCard } from "./ProductCard";
 
 const NO_RESULTS = 0;
+
+const toShopHref = (categorySlug: string, typeId: string): string => {
+  const params = new URLSearchParams({ category: categorySlug });
+  if (typeId !== ALL_TYPE_ID) params.set("type", typeId);
+  return `/shop?${params.toString()}`;
+};
 
 export const CategoryResults = () => {
   const router = useRouter();
@@ -48,10 +54,7 @@ export const CategoryResults = () => {
   const effectiveActiveType = pendingType ?? activeType;
 
   const {
-    data: productsPages,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    data: productPages,
     isError: hasProductsLoadFailed,
     isLoading,
     refetch: retryLoadingProducts,
@@ -60,11 +63,6 @@ export const CategoryResults = () => {
     type: effectiveActiveType === ALL_TYPE_ID ? undefined : effectiveActiveType,
     enabled: isAuthResolved && Boolean(category) && !isNavigatingCategory,
   });
-
-  const sentinelRef = useLoadMoreOnVisible(
-    () => fetchNextPage(),
-    Boolean(hasNextPage) && !isFetchingNextPage,
-  );
 
   if (categories.isLoading || !isAuthResolved) {
     return <ProductGridSkeleton className="mt-8 px-6 lg:px-10" />;
@@ -87,8 +85,9 @@ export const CategoryResults = () => {
   };
 
   const showLoadingGrid = isLoading || isNavigatingCategory || isNavigatingType;
-  const products = productsPages?.pages.flatMap((page) => page.products) ?? [];
-  const firstPage = isNavigatingCategory ? undefined : productsPages?.pages[0];
+  const loadedPage = productPages?.pages[0];
+  const products = loadedPage?.products.slice(0, TASTE_RESULTS_COUNT) ?? [];
+  const firstPage = isNavigatingCategory ? undefined : loadedPage;
   const hasResults = !showLoadingGrid && products.length > NO_RESULTS;
 
   return (
@@ -111,18 +110,13 @@ export const CategoryResults = () => {
         </div>
 
         {hasResults && (
-          <Button
-            variant="link"
-            onClick={() => {
-              const params = new URLSearchParams({ category: slug });
-              if (effectiveActiveType !== ALL_TYPE_ID) params.set("type", effectiveActiveType);
-              router.push(`/shop?${params.toString()}`);
-            }}
-            className={cn("h-auto gap-1 p-0", EXPANDED_TAP_AREA_CLASS_NAME)}
+          <Link
+            href={toShopHref(slug, effectiveActiveType)}
+            className={SECTION_VIEW_ALL_LINK_CLASS_NAME}
           >
             View all
             <ArrowRight className="size-4" />
-          </Button>
+          </Link>
         )}
       </div>
 
@@ -158,14 +152,6 @@ export const CategoryResults = () => {
           {products.map((product) => (
             <ProductCard key={product.id} product={toExploreProduct(product)} />
           ))}
-        </div>
-      )}
-
-      {hasNextPage && (
-        <div ref={sentinelRef} className="mt-10 flex justify-center">
-          <span className="text-xs text-muted-foreground">
-            {isFetchingNextPage ? "Loading more…" : ""}
-          </span>
         </div>
       )}
     </section>

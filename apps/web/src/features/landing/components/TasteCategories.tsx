@@ -10,6 +10,7 @@ import { visibleTasteCategories } from "@/features/categories/utils/visibleTaste
 import { getAvatarColor } from "@/shared/lib/avatarColor";
 import { cn } from "@/shared/lib/cn";
 
+import { TASTE_TILE_PLACEHOLDER_COUNT, TASTE_TILE_SIZE_CLASS } from "../constants/tasteLayout";
 import { useCategorySelection } from "../context/CategorySelectionContext";
 import {
   resolveActiveCategorySlug,
@@ -100,8 +101,8 @@ export const TasteCategories = () => {
 
       {categories.isLoading && (
         <div className="-mx-2 mt-5 flex gap-3 overflow-hidden p-2">
-          {Array.from({ length: 20 }).map((_, index) => (
-            <Skeleton key={index} className="size-28 shrink-0 rounded-2xl sm:size-32" />
+          {Array.from({ length: TASTE_TILE_PLACEHOLDER_COUNT }).map((_, index) => (
+            <Skeleton key={index} className={cn("rounded-2xl", TASTE_TILE_SIZE_CLASS)} />
           ))}
         </div>
       )}
@@ -130,7 +131,8 @@ export const TasteCategories = () => {
                     : { backgroundColor: getAvatarColor(category.slug) }
                 }
                 className={cn(
-                  "relative size-28 shrink-0 items-end justify-start rounded-2xl bg-cover bg-center p-3 text-left font-normal transition-transform hover:-translate-y-0.5 hover:bg-transparent sm:size-32",
+                  "relative items-end justify-start rounded-2xl bg-cover bg-center p-3 text-left font-normal transition-transform hover:-translate-y-0.5 hover:bg-transparent",
+                  TASTE_TILE_SIZE_CLASS,
                   category.slug === activeSlug &&
                     "ring-2 ring-primary ring-offset-2 ring-offset-background",
                 )}
@@ -145,7 +147,10 @@ export const TasteCategories = () => {
               <button
                 type="button"
                 onClick={() => setIsCustomizeOpen(true)}
-                className="flex size-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground sm:size-32"
+                className={cn(
+                  "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground",
+                  TASTE_TILE_SIZE_CLASS,
+                )}
               >
                 <SlidersHorizontal className="size-5" />
                 <span className="text-[11px] font-bold uppercase tracking-wide sm:text-xs">
