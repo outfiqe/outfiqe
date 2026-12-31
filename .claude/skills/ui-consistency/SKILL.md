@@ -80,7 +80,7 @@ Confirm these before relying on them; the code is the source of truth.
 
 - Do not change business logic, API calls, routes, query keys, permissions, feature flags or analytics events. If a fix needs one of these, report it instead.
 - Checkout, payments, wallet, withdrawals and bank details are the highest risk. Migrate them last, in their own batches.
-- Follow the repo's rules: no code comments, named constants, no `any` or type assertions, no lint or type suppression comments, tests and feature README updated in the same change, new files added to the app's `coverage.include`.
+- Follow the repo's rules: no code comments, named constants, no `any` or type assertions, no lint or type suppression comments, tests and feature README updated in the same change.
 - Work on a branch named `<type>/<short-kebab-case>` and never commit to `main`. Never open, edit or merge a pull request without the user's permission for that one. Never credit an AI tool in commits, PRs or code.
 - This repository is public. Do not write secrets, personal data or security weaknesses in the audit or the standards; report a security finding privately to the user.
 - Report failures and uncertainty honestly. Never claim a check passed unless you ran it.
