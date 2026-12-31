@@ -12,6 +12,7 @@ import {
   describeRefundIssued,
   describeStaffPriceDrop,
   formatActorList,
+  formatRupees,
   LOGISTICS_ALERT_LABELS,
 } from "@outfiqe/utils";
 
@@ -25,7 +26,7 @@ const outfitName = (notification: Notification): string => {
 
 const offerAmount = (notification: Notification): string => {
   const { offerAmount: amount } = notification.metadata;
-  return amount === undefined ? "money" : `Rs. ${amount.toLocaleString("en-IN")}`;
+  return amount === undefined ? "money" : formatRupees(amount);
 };
 
 const SINGLE_SOLD_OUT_ITEM = 1;
@@ -137,7 +138,7 @@ export const resolveNotificationMessage = (notification: Notification): string =
       return `${metadata.crmMemberName ?? "Someone"} joined ${metadata.crmOrganizationName ?? "your team"}`;
     case NotificationType.CRM_INVOICE_DUE:
       return metadata.crmInvoiceAmount
-        ? `Your subscription renewal of Rs. ${metadata.crmInvoiceAmount} is due`
+        ? `Your subscription renewal of ${formatRupees(metadata.crmInvoiceAmount)} is due`
         : "Your subscription renewal is due";
     case NotificationType.CRM_SUBSCRIPTION_PAST_DUE:
       return "Your CRM payment is overdue. Pay now to keep your sales board, tickets and reports";

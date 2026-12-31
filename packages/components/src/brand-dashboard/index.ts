@@ -21,7 +21,6 @@ export {
   describeDiscountSize,
   describeItemCount,
   describeShipmentStatus,
-  formatRupees,
 } from "./brandDashboard.utils";
 export * from "./BrandDiscountRow";
 export * from "./BrandEarningsTiles";

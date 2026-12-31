@@ -1,8 +1,8 @@
 import { Badge, Button } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 
 import type { BrandDiscountRowProduct, BrandPlatformComponents } from "./brandDashboard.types";
-import { describeDiscountSize, formatRupees } from "./brandDashboard.utils";
+import { describeDiscountSize } from "./brandDashboard.utils";
 import { BrandListRow } from "./BrandListRow";
 
 type BrandDiscountRowProps = BrandPlatformComponents & {

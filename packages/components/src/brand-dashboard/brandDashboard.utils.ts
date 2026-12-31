@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import type { StatusDescription } from "../record-list/recordList.types";
 import {
   OUTFIQE_FULFILMENT_MODE,
@@ -20,8 +22,6 @@ const BASIS_POINTS_PER_PERCENT = 100;
 const NO_UNITS = 0;
 const SINGLE_ITEM = 1;
 const MAP_LINK_BASE = "https://www.google.com/maps/search/?api=1&query=";
-
-export const formatRupees = (amount: number): string => `Rs. ${amount.toLocaleString()}`;
 
 export const describeItemCount = (count: number): string =>
   `${count.toLocaleString()} ${count === SINGLE_ITEM ? "item" : "items"}`;
