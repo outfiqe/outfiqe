@@ -1,4 +1,5 @@
 import { FormBanner, Skeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import type { EarningsSummary } from "../api/commissionSchemas";
 
@@ -37,7 +38,7 @@ export const EarningsSummaryTiles = ({
             <Skeleton className="mt-2 h-6 w-16" />
           ) : (
             <p className="mt-1 font-display text-xl font-bold text-foreground">
-              Rs. {(summary?.[key] ?? 0).toLocaleString()}
+              {formatRupees(summary?.[key] ?? 0)}
             </p>
           )}
         </div>

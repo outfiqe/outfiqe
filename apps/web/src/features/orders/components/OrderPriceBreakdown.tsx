@@ -1,4 +1,4 @@
-import { formatRupees } from "@/shared/lib/formatRupees";
+import { formatRupees } from "@outfiqe/utils";
 
 import type { OrderItem } from "../api/orderSchemas";
 import type { CancelledMoneyLines } from "../utils/orderRefundNotice.utils";

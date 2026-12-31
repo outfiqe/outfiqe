@@ -1,5 +1,5 @@
 import { FormBanner, Select } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupeeAmount, formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
@@ -29,7 +29,9 @@ const WEEK_COLUMNS = [
 const SCOPE_LABEL = { CREATOR_LOOK: "Drop", OUTFIT_BUILD: "Build" } as const;
 
 const describeRange = (minPrice: number, maxPrice: number | null): string =>
-  maxPrice === null ? `Rs. ${minPrice} and above` : `Rs. ${minPrice}–${maxPrice}`;
+  maxPrice === null
+    ? `${formatRupees(minPrice)} and above`
+    : `${formatRupees(minPrice)}–${formatRupeeAmount(maxPrice)}`;
 
 export const BuildMetricsSection = () => {
   const weeksFieldId = useId();
@@ -118,8 +120,8 @@ export const BuildMetricsSection = () => {
                     className="rounded-xl border border-border bg-card p-3 text-sm"
                   >
                     <span className="font-medium text-foreground">{SCOPE_LABEL[tier.scope]}</span> ·{" "}
-                    {describeRange(tier.minPrice, tier.maxPrice)} pays Rs. {tier.amount} ·{" "}
-                    {tier.commissionCount} commissions, Rs. {tier.totalAmount} in total
+                    {describeRange(tier.minPrice, tier.maxPrice)} pays {formatRupees(tier.amount)} ·{" "}
+                    {tier.commissionCount} commissions, {formatRupees(tier.totalAmount)} in total
                   </li>
                 ))}
               </ul>

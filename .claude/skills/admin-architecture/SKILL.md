@@ -122,7 +122,7 @@ New code uses the first column. Leave old code alone unless the task is to chang
 | Counts from a `/counts` endpoint on the chips                                  | Counting the rows that happen to be loaded                                |
 | A named query key in `constants/`                                              | A key typed inside a hook, or exported from a hook file                   |
 | `useApiMutation` in its own hook file                                          | `useMutation`, or several mutations written inside a section              |
-| `formatRupees` from `@outfiqe/components`, which prints `Rs. 100,000`          | `formatRs`, `formatCashAmount`, `formatPayAmount`, a local `formatRupees` |
+| `formatRupees` from `@outfiqe/utils`, which prints `Rs. 100,000`               | `formatRs`, `formatCashAmount`, `formatPayAmount`, a local `formatRupees` |
 | `ConfirmModal` and `TextPromptModal`                                           | `window.confirm`, `window.prompt`, a new dialog                           |
 | `packages/components` for anything `apps/web` also shows                       | The same component or helper copied into both apps                        |
 

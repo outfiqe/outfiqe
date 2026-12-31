@@ -113,5 +113,4 @@ export const toOrderStatusLabel = (status: string): string =>
 export const toCommissionSourceLabel = (source: string): string =>
   COMMISSION_SOURCE_LABEL[source] ?? toSentenceCase(source);
 
-export const money = (amount: number) => `Rs. ${amount.toLocaleString()}`;
 export const percent = (fraction: number) => `${(fraction * 100).toFixed(1)}%`;

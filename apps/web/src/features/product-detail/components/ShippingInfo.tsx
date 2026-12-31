@@ -1,10 +1,10 @@
 "use client";
 
 import { Skeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { RotateCcw, Truck } from "lucide-react";
 
 import { summarizeDeliveryFees, useDeliveryZones } from "@/features/delivery-zones";
-import { formatRupees } from "@/shared/lib/formatRupees";
 
 const DAMAGED_OR_WRONG_ITEM_NOTE = "Damaged or wrong item? Tell us within 7 days";
 

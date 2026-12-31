@@ -1,11 +1,12 @@
 import { FormBanner } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { ReportSkeleton } from "../../components/CrmSkeletons";
-import { formatDuration, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDuration, toPlainWords } from "../../utils/format.utils";
 import { crmReportingApi } from "../api/reportingApi";
 import type { PipelineReport, TicketReport } from "../api/reportingSchemas";
 

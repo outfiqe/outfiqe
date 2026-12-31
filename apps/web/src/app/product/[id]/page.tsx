@@ -1,3 +1,4 @@
+import { formatRupees } from "@outfiqe/utils";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -12,14 +13,12 @@ interface ProductPageProps {
   params: Promise<{ id: string }>;
 }
 
-const priceLabel = (price: number) => `Rs ${price.toLocaleString("en-NP")}`;
-
 const describeProduct = (product: {
   name: string;
   brand: { name: string };
   price: number;
 }): string =>
-  `${product.name} by ${product.brand.name}, a Nepali brand. ${priceLabel(product.price)}. ` +
+  `${product.name} by ${product.brand.name}, a Nepali brand. ${formatRupees(product.price)}. ` +
   "See it worn in real muse looks, pick your size, and check out on Outfiqe.";
 
 export const generateMetadata = async ({ params }: ProductPageProps): Promise<Metadata> => {

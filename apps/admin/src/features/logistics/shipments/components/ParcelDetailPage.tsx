@@ -1,5 +1,5 @@
 import { Badge, Button, FormBanner, Skeleton } from "@outfiqe/design-system";
-import { formatDateTime } from "@outfiqe/utils";
+import { formatDateTime, formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -66,13 +66,13 @@ export const ParcelDetailPage = ({ shipmentId }: ParcelDetailPageProps) => {
           <p className="mt-1 text-sm text-muted-foreground">
             {parcel.recipientName} · {parcel.city} ·{" "}
             {parcel.codAmountToCollect > NOTHING_TO_COLLECT
-              ? `collect Rs. ${parcel.codAmountToCollect.toLocaleString()}`
+              ? `collect ${formatRupees(parcel.codAmountToCollect)}`
               : "prepaid"}{" "}
             · {parcel.weightGrams} g · {parcel.parcelCount} piece(s)
           </p>
           {parcel.codCollectedAmount !== null && parcel.codCollectedAmount > NOTHING_TO_COLLECT && (
             <p className="text-sm text-muted-foreground">
-              Partner collected Rs. {parcel.codCollectedAmount.toLocaleString()} ·{" "}
+              Partner collected {formatRupees(parcel.codCollectedAmount)} ·{" "}
               {parcel.codRemittanceId ? "paid in to Outfiqe" : "not paid in yet"}
             </p>
           )}
@@ -117,7 +117,7 @@ export const ParcelDetailPage = ({ shipmentId }: ParcelDetailPageProps) => {
         <FormBanner tone="neutral">
           Came back: {RETURN_OUTCOME_LABELS[parcel.returnOutcome]}.
           {parcel.partnerClaimAmount !== null
-            ? ` Claim against the partner for Rs. ${parcel.partnerClaimAmount.toLocaleString()} (${parcel.partnerClaimStatus ?? "open"}).`
+            ? ` Claim against the partner for ${formatRupees(parcel.partnerClaimAmount)} (${parcel.partnerClaimStatus ?? "open"}).`
             : ""}
         </FormBanner>
       )}

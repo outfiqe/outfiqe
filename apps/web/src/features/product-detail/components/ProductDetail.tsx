@@ -2,7 +2,7 @@
 
 import { BACK_LINK_CLASS_NAME, BackLinkLabel } from "@outfiqe/design-system";
 import { Button, CheriqIcon, toast, Tooltip } from "@outfiqe/design-system";
-import { ANALYTICS_EVENTS, THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
+import { ANALYTICS_EVENTS, formatRupees, THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
 import { Share2, Shirt, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -242,10 +242,10 @@ export const ProductDetail = ({ product }: ProductDetailProps) => {
           {product.discountPercent ? (
             <div className="mt-3 flex items-center gap-2">
               <p className="font-display text-xl font-semibold text-foreground">
-                Rs. {product.effectivePrice.toLocaleString()}
+                {formatRupees(product.effectivePrice)}
               </p>
               <p className="text-sm text-muted-foreground line-through">
-                Rs. {product.price.toLocaleString()}
+                {formatRupees(product.price)}
               </p>
               <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-bold text-destructive">
                 {product.discountPercent}% OFF
@@ -253,7 +253,7 @@ export const ProductDetail = ({ product }: ProductDetailProps) => {
             </div>
           ) : (
             <p className="mt-3 font-display text-xl font-semibold text-foreground">
-              Rs. {product.price.toLocaleString()}
+              {formatRupees(product.price)}
             </p>
           )}
 

@@ -1,9 +1,10 @@
 "use client";
 
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AppImage } from "@/shared/components/AppImage";
-import { formatLakhAmount, formatNepalDateTime } from "@/shared/lib/nepalFormatting";
+import { formatNepalDateTime } from "@/shared/lib/nepalFormatting";
 
 import type { OutfitPublished } from "../../api/outfitSchemas";
 import { PersonAvatar } from "../../components/PersonAvatar";
@@ -63,7 +64,7 @@ export const PublishedBuildView = ({ build }: { build: OutfitPublished }) => {
                 {buildItem.productName}
               </span>
               <span className="block text-xs text-muted-foreground">
-                {tBudget("rupees", { amount: formatLakhAmount(buildItem.unitPrice) })} ·{" "}
+                {tBudget("rupees", { amount: formatRupeeAmount(buildItem.unitPrice) })} ·{" "}
                 {buildItem.brandName}
               </span>
             </span>
@@ -72,7 +73,7 @@ export const PublishedBuildView = ({ build }: { build: OutfitPublished }) => {
       </ul>
 
       <p className="font-display text-lg font-bold text-foreground">
-        {tBudget("total", { total: tBudget("rupees", { amount: formatLakhAmount(build.total) }) })}
+        {tBudget("total", { total: tBudget("rupees", { amount: formatRupeeAmount(build.total) }) })}
       </p>
       <p className="text-xs text-muted-foreground">{t("pricesAtLock")}</p>
     </article>

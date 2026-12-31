@@ -1,6 +1,6 @@
 import { Badge, Button, FormBanner } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { formatDate, formatDateTime } from "@outfiqe/utils";
+import { formatDate, formatDateTime, formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
@@ -188,7 +188,7 @@ export const OutfitBuildDetailPage = ({ outfitId }: { outfitId: string }) => {
           <ul className="space-y-1 text-sm">
             {detail.items.map((buildItem) => (
               <li key={`${buildItem.slotLabel}-${buildItem.position}`} className="text-foreground">
-                {buildItem.slotLabel}: {buildItem.productName} · Rs. {buildItem.price}
+                {buildItem.slotLabel}: {buildItem.productName} · {formatRupees(buildItem.price)}
                 <span className="text-muted-foreground">
                   {" "}
                   · added by {buildItem.addedBy?.name ?? "someone no longer here"}
@@ -203,8 +203,8 @@ export const OutfitBuildDetailPage = ({ outfitId }: { outfitId: string }) => {
           <ul className="space-y-1 text-sm">
             {detail.versions.map((version) => (
               <li key={version.version} className="text-foreground">
-                Version {version.version} · {version.itemCount} items · Rs. {version.total} ·{" "}
-                {formatDateTime(version.lockedAt)}
+                Version {version.version} · {version.itemCount} items ·{" "}
+                {formatRupees(version.total)} · {formatDateTime(version.lockedAt)}
                 {version.version === detail.publishedVersion ? " · shown to viewers" : ""}
               </li>
             ))}
@@ -220,7 +220,7 @@ export const OutfitBuildDetailPage = ({ outfitId }: { outfitId: string }) => {
                 className="text-foreground"
               >
                 {publishedItem.slotLabel}: {publishedItem.productName} · {publishedItem.brandName} ·
-                Rs. {publishedItem.unitPrice}
+                {formatRupees(publishedItem.unitPrice)}
               </li>
             ))}
           </ul>

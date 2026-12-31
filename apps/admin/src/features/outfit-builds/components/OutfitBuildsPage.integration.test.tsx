@@ -113,7 +113,7 @@ describe("OutfitBuildsPage", () => {
       await screen.findByText("Right now 4 builds are shared and 3 are public."),
     ).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "7" })).toBeInTheDocument();
-    expect(screen.getByText(/Rs. 0–4999 pays Rs. 100/)).toBeInTheDocument();
+    expect(screen.getByText(/Rs. 0–4,999 pays Rs. 100/)).toBeInTheDocument();
     expect(requestedWeeks).toContain("12");
 
     await user.selectOptions(screen.getByLabelText("Period"), "52");

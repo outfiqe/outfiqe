@@ -16,6 +16,7 @@ import {
   toast,
 } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
@@ -317,9 +318,9 @@ export const DeliveryZonesSection = () => {
                   {zone.isDefault && <Badge tone="positive">Default</Badge>}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Rs. {zone.standardDeliveryFee.toLocaleString()} delivery · free over Rs.{" "}
-                  {zone.freeDeliveryThreshold.toLocaleString()} · Rs.{" "}
-                  {zone.codHandlingFee.toLocaleString()} COD fee
+                  {formatRupees(zone.standardDeliveryFee)} delivery · free over{" "}
+                  {formatRupees(zone.freeDeliveryThreshold)} · {formatRupees(zone.codHandlingFee)}{" "}
+                  COD fee
                   {formatDeliveryDays(zone)}
                 </p>
                 {zone.locations.length > 0 && (

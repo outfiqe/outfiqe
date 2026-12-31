@@ -1,4 +1,5 @@
 import { FormBanner } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
@@ -6,7 +7,7 @@ import { MetricLinkRow, MetricRow, MetricSection } from "@/components/MetricPart
 
 import { financialRollupApi } from "../api/financialRollupApi";
 import type { MoneyBreakdown, RollupRange } from "../api/financialRollupSchemas";
-import { LEDGER_PATH, money } from "../constants/financialRollup.constants";
+import { LEDGER_PATH } from "../constants/financialRollup.constants";
 import { PlatformProfitBreakdown } from "./PlatformProfitBreakdown";
 
 const BREAKDOWN_RANGE: RollupRange = "30d";
@@ -88,16 +89,16 @@ const BreakdownVerdict = ({ moneyBreakdown }: { moneyBreakdown: MoneyBreakdown }
   if (hasMeaningfulGap(moneyBreakdown)) {
     return (
       <FormBanner className="mb-3">
-        <span className="font-semibold">{money(unexplained)} can&apos;t be traced.</span> Check the
-        ledger for orders with no payout record.
+        <span className="font-semibold">{formatRupees(unexplained)} can&apos;t be traced.</span>{" "}
+        Check the ledger for orders with no payout record.
       </FormBanner>
     );
   }
 
   return (
     <FormBanner tone="success" className="mb-3">
-      <span className="font-semibold">Everything adds up.</span> {money(held)} is accounted for
-      below.
+      <span className="font-semibold">Everything adds up.</span> {formatRupees(held)} is accounted
+      for below.
     </FormBanner>
   );
 };
@@ -112,8 +113,8 @@ const MoneyBreakdownRows = ({ moneyBreakdown }: { moneyBreakdown: MoneyBreakdown
         to={LEDGER_PATH}
         search={{ range: BREAKDOWN_RANGE }}
         label="Money collected"
-        detail={`${money(refunded)} refunded, leaving ${money(held)}.`}
-        value={money(collected)}
+        detail={`${formatRupees(refunded)} refunded, leaving ${formatRupees(held)}.`}
+        value={formatRupees(collected)}
       />
       {toBreakdownRows(moneyBreakdown).map(({ label, detail, amount, ledgerFilter }) =>
         ledgerFilter ? (
@@ -123,17 +124,17 @@ const MoneyBreakdownRows = ({ moneyBreakdown }: { moneyBreakdown: MoneyBreakdown
             search={{ range: BREAKDOWN_RANGE, ...ledgerFilter }}
             label={label}
             detail={detail}
-            value={money(amount)}
+            value={formatRupees(amount)}
           />
         ) : (
-          <MetricRow key={label} label={label} detail={detail} value={money(amount)} />
+          <MetricRow key={label} label={label} detail={detail} value={formatRupees(amount)} />
         ),
       )}
       {unexplained !== FULLY_EXPLAINED && (
         <MetricRow
           label="Not traced"
           detail="Money that doesn't match any record above."
-          value={money(unexplained)}
+          value={formatRupees(unexplained)}
         />
       )}
       <PlatformProfitBreakdown platformMargin={moneyBreakdown.platformMargin} />

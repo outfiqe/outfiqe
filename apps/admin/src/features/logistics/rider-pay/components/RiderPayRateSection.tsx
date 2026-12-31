@@ -1,9 +1,10 @@
 import { Badge, Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { useDeactivateRiderPayRate } from "../hooks/useDeactivateRiderPayRate";
 import { useRiderPayRates } from "../hooks/useRiderPayRates";
-import { formatPayAmount, formatPayDate } from "../utils/riderPay.utils";
+import { formatPayDate } from "../utils/riderPay.utils";
 import { RiderPayRateModal } from "./RiderPayRateModal";
 
 const NO_RATES = 0;
@@ -35,9 +36,9 @@ export const RiderPayRateSection = ({ countryCode, canManage }: RiderPayRateSect
               Contractor pay now
             </h2>
             <p className="mt-1 text-sm text-foreground">
-              {formatPayAmount(rateInEffect.visitAmount)} per visit ·{" "}
-              {formatPayAmount(rateInEffect.extraStopAmount)} per extra bag ·{" "}
-              {formatPayAmount(rateInEffect.wastedVisitAmount)} for a wasted visit
+              {formatRupees(rateInEffect.visitAmount)} per visit ·{" "}
+              {formatRupees(rateInEffect.extraStopAmount)} per extra bag ·{" "}
+              {formatRupees(rateInEffect.wastedVisitAmount)} for a wasted visit
             </p>
             {rateInEffect.isDefault && (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -62,8 +63,8 @@ export const RiderPayRateSection = ({ countryCode, canManage }: RiderPayRateSect
             <li key={rate.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  {formatPayAmount(rate.visitAmount)} · {formatPayAmount(rate.extraStopAmount)} ·{" "}
-                  {formatPayAmount(rate.wastedVisitAmount)}
+                  {formatRupees(rate.visitAmount)} · {formatRupees(rate.extraStopAmount)} ·{" "}
+                  {formatRupees(rate.wastedVisitAmount)}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   From {formatPayDate(rate.effectiveFrom)} · set by{" "}

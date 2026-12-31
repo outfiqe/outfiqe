@@ -1,6 +1,7 @@
 import { Badge } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
-import { formatLakhAmount, formatNepalDateTime } from "@/shared/lib/nepalFormatting";
+import { formatNepalDateTime } from "@/shared/lib/nepalFormatting";
 
 import type { RiderEarning } from "../api/riderEarningsSchemas";
 import {
@@ -37,7 +38,7 @@ export const RiderEarningRow = ({ earning }: RiderEarningRowProps) => (
       )}
     </div>
     <div className="shrink-0 text-right">
-      <p className="font-semibold text-foreground">Rs. {formatLakhAmount(earning.amount)}</p>
+      <p className="font-semibold text-foreground">{formatRupees(earning.amount)}</p>
       <Badge tone={earning.status === "VOIDED" ? "negative" : "neutral"} showDot={false}>
         {RIDER_EARNING_STATUS_LABELS[earning.status]}
       </Badge>

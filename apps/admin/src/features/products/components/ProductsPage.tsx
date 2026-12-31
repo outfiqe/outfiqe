@@ -1,6 +1,5 @@
 import {
   BrandProductImage,
-  formatRupees,
   PRODUCT_STATUS_DESCRIPTION,
   RecordFilterChips,
   RecordList,
@@ -11,6 +10,7 @@ import {
 import { Button, FilterChip, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import {
+  formatRupees,
   PRODUCT_AUDIENCE_LABEL,
   type ProductAudience,
   THRIFT_CONDITION_LABEL,

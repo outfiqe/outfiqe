@@ -9,7 +9,7 @@ import {
   StatCard,
 } from "@outfiqe/design-system";
 import { ChartCard, TrendChart } from "@outfiqe/design-system/charts";
-import { formatShortDate } from "@outfiqe/utils";
+import { formatRupees, formatShortDate } from "@outfiqe/utils";
 import { AlertTriangle, Clock, Package, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -24,7 +24,6 @@ import {
 } from "@/features/product-tour";
 import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
 import { useOverviewPeriod } from "@/shared/hooks/useOverviewPeriod";
-import { formatRupees } from "@/shared/lib/formatRupees";
 
 import type {
   BrandOverview as BrandOverviewData,

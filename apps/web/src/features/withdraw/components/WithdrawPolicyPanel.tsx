@@ -1,5 +1,5 @@
 import { FormBanner, Skeleton } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 
 import type { WithdrawEligibility, WithdrawPolicy } from "../api/withdrawSchemas";
 
@@ -50,14 +50,14 @@ export const WithdrawPolicyPanel = ({
     <div className="rounded-2xl border border-border bg-card p-5">
       <p className="text-xs text-muted-foreground">Available balance</p>
       <p className="mt-1 font-display text-2xl font-bold text-foreground">
-        Rs. {availableBalance.toLocaleString()}
+        {formatRupees(availableBalance)}
       </p>
 
       <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
         <div>
           <dt className="text-muted-foreground">Withdrawal limits</dt>
           <dd className="mt-0.5 text-foreground">
-            Rs. {minAmount.toLocaleString()} – Rs. {maxAmount.toLocaleString()}
+            {formatRupees(minAmount)} – {formatRupees(maxAmount)}
           </dd>
         </div>
         <div>

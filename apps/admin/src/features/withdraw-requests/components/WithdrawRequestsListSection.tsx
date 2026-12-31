@@ -1,5 +1,4 @@
 import {
-  formatRupees,
   RecordFilterChips,
   RecordList,
   RecordRow,
@@ -9,7 +8,7 @@ import {
 } from "@outfiqe/components";
 import { Button, ConfirmModal, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { TextPromptModal } from "@/components/TextPromptModal";

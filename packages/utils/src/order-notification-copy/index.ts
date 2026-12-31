@@ -1,3 +1,4 @@
+import { formatRupees } from "../money";
 import {
   ORDER_TRACKING_STAGE_MESSAGES,
   type OrderTrackingStage,
@@ -37,6 +38,13 @@ const describeRefundSubject = ({ orderReference, productName }: RefundCopyInput)
   return orderReference ? `order ${orderReference}` : NO_ORDER_REFERENCE_SUBJECT;
 };
 
+const formatRefundAmount = (amount: RefundCopyInput["amount"]): string => {
+  const isMissing = amount === undefined || amount === "";
+  return isMissing || Number.isNaN(Number(amount))
+    ? `Rs. ${amount ?? ""}`
+    : formatRupees(Number(amount));
+};
+
 export const describeOrderStatusChange = ({
   trackingStage,
   status,
@@ -52,13 +60,13 @@ export const describeOrderStatusChange = ({
 export const describeRefundIssued = (input: RefundIssuedCopyInput): string => {
   const { amount, orderReference, isTakenOffCashToCollect, emptiesOrder } = input;
   if (!isTakenOffCashToCollect) {
-    return `We've refunded Rs. ${amount ?? ""} on ${describeRefundSubject(input)}`;
+    return `We've refunded ${formatRefundAmount(amount)} on ${describeRefundSubject(input)}`;
   }
   if (emptiesOrder) {
     return `${orderReference ? `Order ${orderReference}` : "Your order"} was cancelled — nothing to pay`;
   }
-  return `You'll pay Rs. ${amount ?? ""} less on delivery of ${describeRefundSubject(input)}`;
+  return `You'll pay ${formatRefundAmount(amount)} less on delivery of ${describeRefundSubject(input)}`;
 };
 
 export const describeRefundDetailsNeeded = (input: RefundCopyInput): string =>
-  `Tell us where to send your Rs. ${input.amount ?? ""} refund for ${describeRefundSubject(input)}`;
+  `Tell us where to send your ${formatRefundAmount(input.amount)} refund for ${describeRefundSubject(input)}`;

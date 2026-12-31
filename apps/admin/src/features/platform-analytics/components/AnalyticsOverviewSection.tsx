@@ -1,7 +1,8 @@
 import { CLICKABLE_STAT_CARD_CLASS_NAME, StatCard, StatCardSkeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { StatCardFooterLink } from "@/components/MetricParts";
-import { money, percent } from "@/features/financial-rollup/constants/financialRollup.constants";
+import { percent } from "@/features/financial-rollup/constants/financialRollup.constants";
 
 import { platformAnalyticsApi } from "../api/platformAnalyticsApi";
 import { METRIC_HINT, SECTION_DESCRIPTION } from "../constants/analyticsCopy.constants";
@@ -45,7 +46,7 @@ const ExactOrderTotals = () => {
       <StatCard
         label="Order value, last 30 days"
         className={CLICKABLE_STAT_CARD_CLASS_NAME}
-        value={money(sumValues(paymentBreakdowns.map(({ gmv }) => gmv)))}
+        value={formatRupees(sumValues(paymentBreakdowns.map(({ gmv }) => gmv)))}
         hint={METRIC_HINT.ORDER_VALUE}
         footer={
           <StatCardFooterLink

@@ -8,6 +8,7 @@ import {
   Button,
   Skeleton,
 } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { Check, Clock, ImageOff, Search, Tags, X } from "lucide-react";
 import { useState } from "react";
 
@@ -280,7 +281,7 @@ export const ProductTagPicker = ({
                         </span>
                       </span>
                       <span className="shrink-0 text-[12.5px] font-semibold text-primary-strong">
-                        Rs. {product.price.toLocaleString()}
+                        {formatRupees(product.price)}
                       </span>
                       {isTagged && (
                         <Check className="size-4 shrink-0 text-foreground" aria-label="Tagged" />

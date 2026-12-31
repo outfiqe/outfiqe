@@ -1,4 +1,5 @@
 import { OrderRefundMethod } from "@outfiqe/types";
+import { formatRupees } from "@outfiqe/utils";
 
 import { FulfilmentStatus, PaymentStatus } from "../api/orderSchemas";
 import type { OrderRefund } from "../api/refundSchemas";
@@ -20,4 +21,4 @@ export const hasNothingLeftToPay = (fulfilmentStatus: string, paymentStatus: str
 export const describeItemCancellation = ({ method, totalAmount }: OrderRefund): string =>
   method === OrderRefundMethod.CASH_NOT_COLLECTED
     ? "Cancelled. You won't pay for these items."
-    : `Cancelled. Rs. ${totalAmount.toLocaleString()} will be refunded.`;
+    : `Cancelled. ${formatRupees(totalAmount)} will be refunded.`;

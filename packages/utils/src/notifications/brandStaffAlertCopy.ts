@@ -1,3 +1,5 @@
+import { formatRupees } from "../money";
+
 export const BRAND_STAFF_CHANGE = {
   JOINED: "JOINED",
   REACTIVATED: "REACTIVATED",
@@ -26,8 +28,8 @@ type StaffPriceDropCopyInput = {
   priceTo: number | undefined;
 };
 
-const formatRupees = (amount: number | undefined, missingLabel: string): string =>
-  amount === undefined ? missingLabel : `Rs. ${amount.toLocaleString("en-IN")}`;
+const formatPriceOr = (missingLabel: string, price: number | undefined): string =>
+  price === undefined ? missingLabel : formatRupees(price);
 
 export const describeBrandStaffChange = ({
   change,
@@ -59,4 +61,4 @@ export const describeStaffPriceDrop = ({
   priceFrom,
   priceTo,
 }: StaffPriceDropCopyInput): string =>
-  `${staffName} lowered ${productName} from ${formatRupees(priceFrom, "its previous price")} to ${formatRupees(priceTo, "a lower price")}`;
+  `${staffName} lowered ${productName} from ${formatPriceOr("its previous price", priceFrom)} to ${formatPriceOr("a lower price", priceTo)}`;

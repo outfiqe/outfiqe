@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Checkbox, Form, FormBanner } from "@outfiqe/design-system";
 import { toast } from "@outfiqe/design-system";
-import { generateUuid } from "@outfiqe/utils";
+import { formatRupees, generateUuid } from "@outfiqe/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -305,7 +305,7 @@ export const CheckoutForm = ({
             />
             {paymentMethod === PaymentMethod.COD && deliveryQuote && (
               <p className="mt-3 text-xs text-muted-foreground">
-                A Rs. {codHandlingFee} handling fee applies to cash on delivery.
+                A {formatRupees(codHandlingFee)} handling fee applies to cash on delivery.
               </p>
             )}
           </div>

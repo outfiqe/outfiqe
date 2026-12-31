@@ -1,9 +1,9 @@
+import { formatRupees } from "@outfiqe/utils";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { MetricEmptyState, MetricSection } from "@/components/MetricParts";
 
-import { formatRupees } from "../../utils/format.utils";
 import type { RelationshipOrder } from "../api/relationshipsSchemas";
 import { PRODUCT_ROW_CLASS_NAME } from "../constants/productRow";
 import { toOrderHeadline, toOrderStatusLine } from "../utils/orderRow.utils";

@@ -1,5 +1,6 @@
 import { RecordList, RecordToolbar } from "@outfiqe/components";
 import { Avatar, FormBanner, Table, type TableColumn } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
@@ -12,7 +13,7 @@ import { CrmTermHint } from "../../components/CrmTermHint";
 import { CRM_PAGE_TEXT, PARTNER_TABLE_HEADERS } from "../../constants/crmPageContent";
 import { CRM_TERMS } from "../../constants/crmTerms";
 import { useCrmListFilters } from "../../hooks/useCrmListFilters";
-import { formatDate, formatRupees } from "../../utils/format.utils";
+import { formatDate } from "../../utils/format.utils";
 import { crmRelationshipsApi } from "../api/relationshipsApi";
 import type { PartnerSummary } from "../api/relationshipsSchemas";
 

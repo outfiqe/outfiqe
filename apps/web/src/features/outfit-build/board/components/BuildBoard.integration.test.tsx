@@ -143,7 +143,7 @@ describe("BuildBoard", () => {
 
     await waitFor(() => expect(sentRequest.headers?.get("X-Outfit-Version")).toBe("4"));
     expect(sentRequest.headers?.get("Idempotency-Key")).toEqual(expect.any(String));
-    expect(await screen.findByText("Total: Rs 3,200")).toBeInTheDocument();
+    expect(await screen.findByText("Total: Rs. 3,200")).toBeInTheDocument();
   });
 
   it("undoes the change and names who got there first when the board moved on", async () => {

@@ -1,5 +1,5 @@
 import { Skeleton } from "@outfiqe/design-system";
-import { formatDateTime } from "@outfiqe/utils";
+import { formatDateTime, formatRupees } from "@outfiqe/utils";
 
 import {
   REFUND_CAUSE_LABELS,
@@ -53,7 +53,7 @@ export const OrderRefundsCard = ({ orderId }: OrderRefundsCardProps) => {
               >
                 <div className="flex flex-wrap justify-between gap-2">
                   <span className="font-semibold text-foreground">
-                    Rs. {totalAmount.toLocaleString()} · {REFUND_CAUSE_LABELS[cause]}
+                    {formatRupees(totalAmount)} · {REFUND_CAUSE_LABELS[cause]}
                   </span>
                   <span className="text-muted-foreground">
                     {method ? REFUND_METHOD_LABELS[method] : REFUND_STATUS_LABELS[status]}
@@ -65,11 +65,11 @@ export const OrderRefundsCard = ({ orderId }: OrderRefundsCardProps) => {
                 <ul className="mt-1 text-xs text-muted-foreground">
                   {lines.map((line) => (
                     <li key={line.orderItemId}>
-                      {line.productName} · {line.sizeLabel} × {line.qty} · Rs.{" "}
-                      {line.amount.toLocaleString()}
+                      {line.productName} · {line.sizeLabel} × {line.qty} ·{" "}
+                      {formatRupees(line.amount)}
                     </li>
                   ))}
-                  {feeAmount > NO_FEES && <li>Delivery fees · Rs. {feeAmount.toLocaleString()}</li>}
+                  {feeAmount > NO_FEES && <li>Delivery fees · {formatRupees(feeAmount)}</li>}
                   {transferReference && <li>Transfer reference: {transferReference}</li>}
                 </ul>
               </li>

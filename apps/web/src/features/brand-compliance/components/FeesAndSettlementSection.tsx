@@ -1,6 +1,6 @@
 import type { BrandCommissionTier, BrandComplianceOverview } from "@outfiqe/types";
+import { formatRupees } from "@outfiqe/utils";
 
-import { formatRupees } from "@/shared/lib/formatRupees";
 import { formatNepalDate } from "@/shared/lib/nepalFormatting";
 
 import { ComplianceSection } from "./ComplianceSection";

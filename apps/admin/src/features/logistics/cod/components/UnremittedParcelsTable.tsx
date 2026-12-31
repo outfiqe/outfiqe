@@ -1,12 +1,9 @@
 import { Badge, Checkbox, Input, Table, type TableColumn } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 
 import type { UnremittedParcel } from "../api/codSchemas";
-import {
-  formatCashAmount,
-  formatCashDate,
-  type PartnerFeeByShipmentId,
-} from "../utils/codRemittance.utils";
+import { formatCashDate, type PartnerFeeByShipmentId } from "../utils/codRemittance.utils";
 
 const MIN_PARTNER_FEE = 0;
 
@@ -76,10 +73,10 @@ export const UnremittedParcelsTable = ({
       header: "Cash collected",
       render: ({ collectedAmount, expectedAmount, hasCashMismatch }) => (
         <div className="space-y-1">
-          <p className="text-foreground">{formatCashAmount(collectedAmount)}</p>
+          <p className="text-foreground">{formatRupees(collectedAmount)}</p>
           {hasCashMismatch && (
             <Badge tone="negative" showDot={false}>
-              Label said {formatCashAmount(expectedAmount)}
+              Label said {formatRupees(expectedAmount)}
             </Badge>
           )}
         </div>

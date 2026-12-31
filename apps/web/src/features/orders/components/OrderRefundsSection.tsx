@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@outfiqe/design-system";
 import { OrderRefundMethod } from "@outfiqe/types";
+import { formatRupees } from "@outfiqe/utils";
 
 import {
   REFUND_CAUSE_LABELS,
@@ -47,9 +48,7 @@ export const OrderRefundsSection = ({ orderId }: OrderRefundsSectionProps) => {
         {refunds.map(({ id, cause, status, method, totalAmount, feeAmount, lines }) => (
           <li key={id} className="border-t border-border pt-3 text-sm first:border-t-0 first:pt-0">
             <div className="flex justify-between gap-3">
-              <span className="font-semibold text-foreground">
-                Rs. {totalAmount.toLocaleString()}
-              </span>
+              <span className="font-semibold text-foreground">{formatRupees(totalAmount)}</span>
               <span className="text-muted-foreground">
                 {method ? REFUND_METHOD_LABELS[method] : REFUND_STATUS_LABELS[status]}
               </span>
@@ -62,7 +61,7 @@ export const OrderRefundsSection = ({ orderId }: OrderRefundsSectionProps) => {
                 </li>
               ))}
               {feeAmount > NO_FEES && (
-                <li>Delivery and handling fees · Rs. {feeAmount.toLocaleString()}</li>
+                <li>Delivery and handling fees · {formatRupees(feeAmount)}</li>
               )}
             </ul>
           </li>

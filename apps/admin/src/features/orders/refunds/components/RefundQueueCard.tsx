@@ -1,7 +1,7 @@
 import { RecordRow, StatusBadge } from "@outfiqe/components";
 import { Button, toast } from "@outfiqe/design-system";
 import { RefundDestinationKind } from "@outfiqe/types";
-import { formatDate, formatOrderReference } from "@outfiqe/utils";
+import { formatDate, formatOrderReference, formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
@@ -83,7 +83,7 @@ export const RefundQueueCard = ({ refund, canManage, onMarkPaid }: RefundQueueCa
 
   return (
     <RecordRow
-      title={`Rs. ${totalAmount.toLocaleString()} to ${customerName}`}
+      title={`${formatRupees(totalAmount)} to ${customerName}`}
       details={
         <>
           <span className="block">Order {formatOrderReference(orderId)}</span>

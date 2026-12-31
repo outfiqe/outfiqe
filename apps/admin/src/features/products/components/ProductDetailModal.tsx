@@ -5,7 +5,12 @@ import {
   StretchBadge,
 } from "@outfiqe/components";
 import { Button, Modal } from "@outfiqe/design-system";
-import { formatDate, type ProductAudience, THRIFT_CONDITION_LABEL } from "@outfiqe/utils";
+import {
+  formatDate,
+  formatRupees,
+  type ProductAudience,
+  THRIFT_CONDITION_LABEL,
+} from "@outfiqe/utils";
 
 import type { Product } from "../api/productsSchemas";
 import { ProductAudienceLabel } from "./ProductAudienceLabel";
@@ -76,7 +81,7 @@ export const ProductDetailModal = ({
 
           <p className="mt-1 text-sm text-muted-foreground">{brand.name}</p>
           <p className="mt-3 font-display text-xl font-bold text-foreground">
-            Rs. {price.toLocaleString()}
+            {formatRupees(price)}
           </p>
 
           <p className="mt-3 text-sm text-muted-foreground">

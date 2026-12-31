@@ -86,7 +86,7 @@ export const PLATFORM_SETTING_REGISTRY = {
     maximum: 60,
   },
   "outfit.offerMinAmount": {
-    label: "Smallest offer (Rs)",
+    label: "Smallest offer (Rs.)",
     description: "The least a brand can offer a creator for posting a build.",
     group: OUTFIT_BUILD_GROUP,
     defaultValue: 500,
@@ -94,7 +94,7 @@ export const PLATFORM_SETTING_REGISTRY = {
     maximum: 1_000_000,
   },
   "outfit.offerMaxAmount": {
-    label: "Largest offer (Rs)",
+    label: "Largest offer (Rs.)",
     description: "The most a brand can offer a creator for posting a build.",
     group: OUTFIT_BUILD_GROUP,
     defaultValue: 500_000,

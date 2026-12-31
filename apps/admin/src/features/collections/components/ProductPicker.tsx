@@ -7,6 +7,7 @@ import {
   Skeleton,
 } from "@outfiqe/design-system";
 import { useApiMutation, useDebouncedValue } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -90,7 +91,7 @@ export const ProductPicker = ({ collection, onClose }: ProductPickerProps) => {
                 key={id}
                 className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-xs text-foreground"
               >
-                {product ? `${product.name} · Rs. ${product.price.toLocaleString()}` : id}
+                {product ? `${product.name} · ${formatRupees(product.price)}` : id}
                 <button
                   type="button"
                   onClick={() => remove(id)}
@@ -140,7 +141,7 @@ export const ProductPicker = ({ collection, onClose }: ProductPickerProps) => {
                   <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                     {product.name}
                     <span className="ml-2 text-xs text-muted-foreground">
-                      {product.brand} · Rs. {product.price.toLocaleString()}
+                      {product.brand} · {formatRupees(product.price)}
                     </span>
                   </span>
                 </AutocompleteItem>

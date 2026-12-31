@@ -1,4 +1,4 @@
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 import { Shirt } from "lucide-react";
 
 import { AppImage } from "@/shared/components/AppImage";
@@ -38,9 +38,7 @@ export const EarningsLedgerRow = ({ commission }: EarningsLedgerRowProps) => {
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <p className="font-display text-sm font-bold text-foreground">
-          Rs. {amount.toLocaleString()}
-        </p>
+        <p className="font-display text-sm font-bold text-foreground">{formatRupees(amount)}</p>
         <CommissionStatusBadge status={status} />
       </div>
     </div>

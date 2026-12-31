@@ -1,3 +1,4 @@
+import { formatRupees } from "@outfiqe/utils";
 import { addDays } from "date-fns/addDays";
 import { addMonths } from "date-fns/addMonths";
 
@@ -49,7 +50,7 @@ const notifyBillingContacts = async (
       sendEmail({
         to: email,
         subject,
-        body: `Renew the ${organization.name} CRM subscription (Rs. ${amount}): ${billingUrl}`,
+        body: `Renew the ${organization.name} CRM subscription (${formatRupees(amount)}): ${billingUrl}`,
         html,
       }),
     ),

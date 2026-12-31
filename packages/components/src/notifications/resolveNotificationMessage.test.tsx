@@ -261,7 +261,7 @@ describe("resolveNotificationMessage", () => {
       resolveNotificationMessage(
         buildNotification({ type: "CRM_INVOICE_DUE", metadata: { crmInvoiceAmount: 2700 } }),
       ),
-    ).toBe("Your subscription renewal of Rs. 2700 is due");
+    ).toBe("Your subscription renewal of Rs. 2,700 is due");
     expect(resolveNotificationMessage(buildNotification({ type: "CRM_INVOICE_DUE" }))).toBe(
       "Your subscription renewal is due",
     );

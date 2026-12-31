@@ -1,5 +1,5 @@
 import { Drawer, DrawerScrollArea, FormBanner, Skeleton } from "@outfiqe/design-system";
-import { formatDate, formatDateTime } from "@outfiqe/utils";
+import { formatDate, formatDateTime, formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -9,7 +9,6 @@ import type { LedgerItem } from "../api/financialRollupSchemas";
 import {
   BRAND_PAYOUT_STATUS_LABEL,
   COMMISSION_STATUS_LABEL,
-  money,
   PAYMENT_METHOD_LABEL,
   toCommissionSourceLabel,
   toOrderStatusLabel,
@@ -60,11 +59,11 @@ const ItemSection = ({ item }: { item: LedgerItem }) => {
       <DetailRow label="Brand">{product.brand.name}</DetailRow>
       <DetailRow label="Size">{size.label}</DetailRow>
       <DetailRow label="Quantity">{qty}</DetailRow>
-      <DetailRow label="List price">{money(listUnitPrice)}</DetailRow>
+      <DetailRow label="List price">{formatRupees(listUnitPrice)}</DetailRow>
       {brandDiscountAmount > NO_DISCOUNT && (
-        <DetailRow label="Brand discount">− {money(brandDiscountAmount)}</DetailRow>
+        <DetailRow label="Brand discount">− {formatRupees(brandDiscountAmount)}</DetailRow>
       )}
-      <DetailRow label="Price paid each">{money(unitPrice)}</DetailRow>
+      <DetailRow label="Price paid each">{formatRupees(unitPrice)}</DetailRow>
       {refundedQty > NOTHING_REFUNDED && <DetailRow label="Refunded">{refundedQty}</DetailRow>}
     </DetailSection>
   );
@@ -77,10 +76,10 @@ const MoneySection = ({ item }: { item: LedgerItem }) => {
     <DetailSection title="Where the money went">
       {brandPayout ? (
         <>
-          <DetailRow label="Item value">{money(brandPayout.grossAmount)}</DetailRow>
-          <DetailRow label="Platform fee">− {money(brandPayout.platformFee)}</DetailRow>
-          <DetailRow label="Gateway fee">− {money(brandPayout.gatewayFee)}</DetailRow>
-          <DetailRow label="Brand gets">{money(brandPayout.netAmount)}</DetailRow>
+          <DetailRow label="Item value">{formatRupees(brandPayout.grossAmount)}</DetailRow>
+          <DetailRow label="Platform fee">− {formatRupees(brandPayout.platformFee)}</DetailRow>
+          <DetailRow label="Gateway fee">− {formatRupees(brandPayout.gatewayFee)}</DetailRow>
+          <DetailRow label="Brand gets">{formatRupees(brandPayout.netAmount)}</DetailRow>
           <DetailRow label="Brand payout">
             {BRAND_PAYOUT_STATUS_LABEL[brandPayout.status]}
           </DetailRow>
@@ -102,7 +101,7 @@ const MoneySection = ({ item }: { item: LedgerItem }) => {
       )}
       {commissions.map(({ id, amount, status, source, creator, recipientBrand, voidedReason }) => (
         <DetailRow key={id} label={toCommissionSourceLabel(source)}>
-          {money(amount)} to {creator ? `@${creator.handle}` : recipientBrand?.name} ·{" "}
+          {formatRupees(amount)} to {creator ? `@${creator.handle}` : recipientBrand?.name} ·{" "}
           {COMMISSION_STATUS_LABEL[status]}
           {voidedReason && <span className="block text-xs font-normal">{voidedReason}</span>}
         </DetailRow>
@@ -142,20 +141,20 @@ const OrderSection = ({ order }: { order: LedgerItem["order"] }) => {
       {otherItemCount > NOTHING_REFUNDED && (
         <DetailRow label="Other items">{otherItemCount}</DetailRow>
       )}
-      <DetailRow label="Items total">{money(subtotal)}</DetailRow>
-      <DetailRow label="Delivery fee">{money(deliveryFee)}</DetailRow>
+      <DetailRow label="Items total">{formatRupees(subtotal)}</DetailRow>
+      <DetailRow label="Delivery fee">{formatRupees(deliveryFee)}</DetailRow>
       {brandDiscountTotal > NO_DISCOUNT && (
-        <DetailRow label="Brand discounts">− {money(brandDiscountTotal)}</DetailRow>
+        <DetailRow label="Brand discounts">− {formatRupees(brandDiscountTotal)}</DetailRow>
       )}
       {platformDiscountTotal > NO_DISCOUNT && (
-        <DetailRow label="Platform discounts">− {money(platformDiscountTotal)}</DetailRow>
+        <DetailRow label="Platform discounts">− {formatRupees(platformDiscountTotal)}</DetailRow>
       )}
       {couponRedemption && (
         <DetailRow label="Coupon">
-          {couponRedemption.coupon.code} · − {money(couponRedemption.discountAmount)}
+          {couponRedemption.coupon.code} · − {formatRupees(couponRedemption.discountAmount)}
         </DetailRow>
       )}
-      <DetailRow label="Order total">{money(total)}</DetailRow>
+      <DetailRow label="Order total">{formatRupees(total)}</DetailRow>
     </DetailSection>
   );
 };
@@ -174,7 +173,7 @@ const PaymentHistorySection = ({ order }: { order: LedgerItem["order"] }) => {
       ))}
       {refunds.map(({ id, status, reason, totalAmount, createdAt }) => (
         <DetailRow key={id} label={formatDateTime(createdAt)}>
-          Refund {money(totalAmount)} · {toOrderStatusLabel(status)}
+          Refund {formatRupees(totalAmount)} · {toOrderStatusLabel(status)}
           <span className="block text-xs font-normal">{reason}</span>
         </DetailRow>
       ))}

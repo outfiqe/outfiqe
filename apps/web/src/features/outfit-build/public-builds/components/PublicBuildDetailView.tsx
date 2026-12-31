@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@outfiqe/design-system";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { Flag } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,7 +11,7 @@ import { useAuth } from "@/features/auth";
 import { ReportContentModal } from "@/features/explore/posts/components/ReportContentModal";
 import { useReportContent } from "@/features/explore/posts/hooks/useReportContent";
 import { AppImage } from "@/shared/components/AppImage";
-import { formatLakhAmount, formatNepalDateTime } from "@/shared/lib/nepalFormatting";
+import { formatNepalDateTime } from "@/shared/lib/nepalFormatting";
 
 import { BuyBuildPanel } from "../../components/BuyBuildPanel";
 import { PersonAvatar } from "../../components/PersonAvatar";
@@ -106,7 +107,7 @@ export const PublicBuildDetailView = ({ build, showsTitle = true }: PublicBuildD
                 {buildItem.productName}
               </Link>
               <span className="block text-xs text-muted-foreground">
-                {tBudget("rupees", { amount: formatLakhAmount(buildItem.unitPrice) })} ·{" "}
+                {tBudget("rupees", { amount: formatRupeeAmount(buildItem.unitPrice) })} ·{" "}
                 {buildItem.brandName}
               </span>
               <span
@@ -124,7 +125,7 @@ export const PublicBuildDetailView = ({ build, showsTitle = true }: PublicBuildD
       </ul>
 
       <p className="text-sm font-semibold text-foreground">
-        {tBudget("total", { total: tBudget("rupees", { amount: formatLakhAmount(build.total) }) })}
+        {tBudget("total", { total: tBudget("rupees", { amount: formatRupeeAmount(build.total) }) })}
       </p>
       <p className="text-xs text-muted-foreground">{tPublished("pricesAtLock")}</p>
 

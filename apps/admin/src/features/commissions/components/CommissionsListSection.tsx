@@ -8,7 +8,7 @@ import {
 } from "@outfiqe/components";
 import { Button, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { TextPromptModal } from "@/components/TextPromptModal";
@@ -123,7 +123,7 @@ export const CommissionsListSection = () => {
                   {productName} · {brandName} · {SOURCE_LABEL[source]}
                 </span>
                 <span className="block">
-                  Rs. {amount.toLocaleString()} · {formatDate(createdAt)}
+                  {formatRupees(amount)} · {formatDate(createdAt)}
                 </span>
               </>
             }

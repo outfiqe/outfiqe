@@ -220,7 +220,7 @@ support reports, and review the organization's audit log — against the `/api/c
   control interactive for a read-only viewer. The
   status filter is URL-bound via `@/lib/useSearchFilter` (`?status=`, default "all" omitted;
   `_authenticated.crm.support.index.tsx` declares the `validateSearch`).
-- `utils/format.utils.ts` — `formatRupees` / `formatDate` / `formatDateTime` / `formatDuration`
+- `utils/format.utils.ts` — `formatDate` / `formatDateTime` / `formatDuration`
   (seconds → `2h 15m` / `3d 4h` / `—`), shared by every CRM screen instead of a per-file copy.
 
 Routes: `_authenticated.crm.index.tsx` (`/crm` → `CrmPage`),

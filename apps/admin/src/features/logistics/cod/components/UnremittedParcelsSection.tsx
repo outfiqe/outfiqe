@@ -1,12 +1,12 @@
 import { RecordList } from "@outfiqe/components";
 import { Button, FilterChip } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import type { CodPartnerSummary, UnremittedParcel } from "../api/codSchemas";
 import { useInfiniteUnremittedParcels } from "../hooks/useInfiniteUnremittedParcels";
 import {
   defaultPartnerFee,
-  formatCashAmount,
   type PartnerFeeByShipmentId,
   sumRemittanceTotals,
 } from "../utils/codRemittance.utils";
@@ -84,8 +84,8 @@ export const UnremittedParcelsSection = ({ partner, canManage }: UnremittedParce
       {canManage && hasTickedParcels && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
           <p className="text-sm text-foreground">
-            {totals.parcelCount} parcels ticked · {formatCashAmount(totals.receivedAmount)} expected
-            after {formatCashAmount(totals.partnerFeeAmount)} in fees
+            {totals.parcelCount} parcels ticked · {formatRupees(totals.receivedAmount)} expected
+            after {formatRupees(totals.partnerFeeAmount)} in fees
           </p>
           <Button onClick={() => setIsRecordModalOpen(true)}>Record payment</Button>
         </div>

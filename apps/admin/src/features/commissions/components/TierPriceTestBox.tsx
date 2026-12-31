@@ -1,4 +1,5 @@
 import { Button, Input } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 
@@ -24,12 +25,12 @@ const PriceTestResult = ({ scope, price }: { scope: CommissionScopeValue; price:
   if (error) return <p className="text-destructive">{getErrorMessage(error)}</p>;
   if (!priceTest) return null;
 
-  const formattedPrice = `Rs. ${priceTest.price.toLocaleString()}`;
+  const formattedPrice = formatRupees(priceTest.price);
   return (
     <p className="text-foreground">
       {priceTest.tierId === null
         ? `${formattedPrice} isn't in any band, so it earns no commission.`
-        : `${formattedPrice} earns Rs. ${priceTest.amount.toLocaleString()} commission.`}
+        : `${formattedPrice} earns ${formatRupees(priceTest.amount)} commission.`}
     </p>
   );
 };

@@ -73,6 +73,12 @@ describe("describeRefundIssued", () => {
 });
 
 describe("describeRefundDetailsNeeded", () => {
+  it("groups a large amount by thousands, whether it arrives as a number or as text", () => {
+    const expectedCopy = "Tell us where to send your Rs. 100,000 refund for your order";
+    expect(describeRefundDetailsNeeded({ amount: 100_000 })).toBe(expectedCopy);
+    expect(describeRefundDetailsNeeded({ amount: "100000" })).toBe(expectedCopy);
+  });
+
   it("asks where to send the refund for the named order", () => {
     expect(describeRefundDetailsNeeded({ amount: 850, orderReference: "#28A55BF3" })).toBe(
       "Tell us where to send your Rs. 850 refund for order #28A55BF3",

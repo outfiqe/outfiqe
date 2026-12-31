@@ -1,4 +1,5 @@
 import { RecordList } from "@outfiqe/components";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { TextPromptModal } from "@/components/TextPromptModal";
@@ -78,7 +79,7 @@ export const RefundQueuePage = () => {
         title="Mark refund as paid"
         description={
           refundBeingPaid
-            ? `Confirm you sent Rs. ${refundBeingPaid.totalAmount.toLocaleString()} to ${refundBeingPaid.customerName}.`
+            ? `Confirm you sent ${formatRupees(refundBeingPaid.totalAmount)} to ${refundBeingPaid.customerName}.`
             : undefined
         }
         label="Transfer reference"

@@ -1,8 +1,7 @@
 import { OverviewEmptyLine, OverviewListCard, OverviewListRow } from "@outfiqe/components";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 
 import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
-import { formatRupees } from "@/shared/lib/formatRupees";
 
 import type { CreatorOverview } from "../api/creatorOverviewSchemas";
 
