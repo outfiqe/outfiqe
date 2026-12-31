@@ -19,7 +19,7 @@ Status wording and colours are `StatusDescription` maps in each topic's `constan
   - `api/hubsApi.ts` — list, create, update and set pickup coverage (`PUT .../pickup-coverage`), against
     `/api/logistics/admin/hubs`. `api/hubsSchemas.ts` holds the matching Zod schemas.
   - `components/`:
-    - `HubsPage.tsx` — the heading, "Add hub", the list, loading, empty and error states.
+    - `HubsPage.tsx` — the heading, "Add hub", the list (with a search box from 6 hubs up), loading, empty and error states.
     - `HubCard.tsx` — one hub's schedule and pickup places (a place the hub does not cover reads "Not X").
     - `HubFormModal.tsx` — add or edit a hub, including how many numbered shelf spots it has.
     - `HubPickupCoverageModal.tsx` — choose the places the hub's riders collect from with the shared
@@ -51,7 +51,7 @@ Status wording and colours are `StatusDescription` maps in each topic's `constan
 - `riders/` — the Riders page (`/logistics/riders`).
   - `api/ridersApi.ts` — list by hub (cursor-paged), active riders for a hub, invites, invite, ID
     check, status change, against `/api/logistics/admin/riders`.
-  - `components/`: `RidersPage` (hub picker, invites waiting, rider list, "Invite rider"),
+  - `components/`: `RidersPage` (hub picker, search by name, phone or vehicle number, invites waiting, rider list, "Invite rider"),
     `RiderCard` (status, employment type, ID check and the allowed actions), `InviteRiderModal`,
     `IdentityCheckModal`, `PendingRiderInvites`.
   - `utils/riderActions.utils.ts` — which actions a rider's status allows, and whether a contractor

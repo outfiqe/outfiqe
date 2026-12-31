@@ -26,6 +26,9 @@ activities with the subject's live order/payment history at read time.
 - `crm-activities.controller.ts` / `crm-activities.routes.ts` — `GET /api/crm/timeline`,
   `GET|POST|DELETE /api/crm/activities`, `GET|POST|PATCH|DELETE /api/crm/tasks`, all behind the
   tenant / auth / advanced-features chain and `activities:*` / `tasks:*` permissions.
+  `GET /api/crm/tasks` takes an optional `q` (task title or teammate name). `GET /api/crm/tasks/counts`
+  returns `{ all, overdue, today, upcoming }` for the same `q` and assignee; the caller sends
+  `todayStart` / `todayEnd` because "today" depends on their time zone.
   `GET /api/crm/tasks/assignees` (`tasks:write`) lists active members by id and name only, so a role
   can assign a task without `members:read`, which also shows emails and roles.
 - `crm-activities.schemas.ts` — Zod validation; `subjectType` and `subjectId` must be given

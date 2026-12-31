@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import { handleField } from "#lib/handle.schemas.js";
 
 import {
@@ -32,7 +33,17 @@ export const createMuseInviteSchema = z
 
 export const museInviteIdParamSchema = z.object({ id: z.uuid() });
 
+const museInviteSearchField = z
+  .string()
+  .trim()
+  .max(SEARCH_QUERY_MAX_LENGTH)
+  .transform((searchText) => searchText.replace(HANDLE_PREFIX, ""))
+  .optional();
+
+export const countMuseInvitesQuerySchema = z.object({ q: museInviteSearchField });
+
 export const listMuseInvitesQuerySchema = z.object({
+  q: museInviteSearchField,
   status: z.enum(MUSE_INVITE_STATUS).optional(),
   cursor: z.uuid().optional(),
   limit: z.coerce
@@ -45,4 +56,5 @@ export const listMuseInvitesQuerySchema = z.object({
 
 export type CreateMuseInviteBody = z.infer<typeof createMuseInviteSchema>;
 export type MuseInviteIdParam = z.infer<typeof museInviteIdParamSchema>;
+export type CountMuseInvitesQuery = z.infer<typeof countMuseInvitesQuerySchema>;
 export type ListMuseInvitesQuery = z.infer<typeof listMuseInvitesQuerySchema>;

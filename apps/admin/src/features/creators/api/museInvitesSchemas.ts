@@ -23,6 +23,9 @@ export const museInviteSchema = z.object({
 });
 export type MuseInvite = z.infer<typeof museInviteSchema>;
 
+export const museInviteStatusCountsSchema = z.record(museInviteStatusSchema, z.number());
+export type MuseInviteStatusCounts = z.infer<typeof museInviteStatusCountsSchema>;
+
 export const museInvitePageSchema = z.object({
   invites: z.array(museInviteSchema),
   nextCursor: z.string().nullable(),

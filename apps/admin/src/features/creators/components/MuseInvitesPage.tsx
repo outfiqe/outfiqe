@@ -13,9 +13,10 @@ import { BackLink } from "@/components/BackLink";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
-import { useInfiniteMuseInvites } from "../api/museInvitesApi";
+import { useInfiniteMuseInvites, useMuseInviteCounts } from "../api/museInvitesApi";
 import {
   MUSE_INVITE_STATUSES,
   type MuseInvite,
@@ -34,10 +35,6 @@ const INVITE_STATUS_FILTER = oneOfFilter<MuseInviteStatusValue>(
   MUSE_INVITE_STATUSES,
   DEFAULT_INVITE_STATUS,
 );
-const STATUS_FILTER_OPTIONS = MUSE_INVITE_STATUSES.map((value) => ({
-  value,
-  label: MUSE_INVITE_STATUS_DESCRIPTION[value].label,
-}));
 const INVITATION_NOUN = { singular: "invitation", plural: "invitations" };
 
 const toInviteTimelineLabel = ({ status, createdAt, expiresAt, usedAt, revokedAt }: MuseInvite) => {
@@ -92,6 +89,8 @@ export const MuseInvitesPage = () => {
   const { canUse } = usePlatformPermissions();
   const canManage = canUse(PLATFORM_MANAGE_PERMISSION.CREATORS);
   const [status, setStatus] = useSearchFilter(MUSE_INVITE_STATUS_QUERY_KEY, INVITE_STATUS_FILTER);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
+  const { data: statusCounts } = useMuseInviteCounts(searchTerm);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteToRevoke, setInviteToRevoke] = useState<MuseInvite | null>(null);
   const revokeInvite = useRevokeMuseInvite();
@@ -104,7 +103,7 @@ export const MuseInvitesPage = () => {
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useInfiniteMuseInvites(status);
+  } = useInfiniteMuseInvites(status, searchTerm);
   const invites = invitesQuery?.pages.flatMap((page) => page.invites) ?? [];
 
   const confirmRevoke = () => {
@@ -125,10 +124,21 @@ export const MuseInvitesPage = () => {
         {canManage && <Button onClick={() => setIsInviteModalOpen(true)}>Invite to apply</Button>}
       </div>
 
-      <RecordToolbar>
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search invitations",
+          placeholder: "Search by name or username",
+        }}
+      >
         <RecordFilterChips
           label="Invitation status"
-          options={STATUS_FILTER_OPTIONS}
+          options={MUSE_INVITE_STATUSES.map((value) => ({
+            value,
+            label: MUSE_INVITE_STATUS_DESCRIPTION[value].label,
+            count: statusCounts?.[value],
+          }))}
           value={status}
           onChange={setStatus}
         />
@@ -141,7 +151,9 @@ export const MuseInvitesPage = () => {
         isLoading={isLoading}
         errorMessage={error ? getErrorMessage(error) : null}
         onRetry={() => void refetch()}
-        emptyMessage={MUSE_INVITE_EMPTY_MESSAGE[status]}
+        emptyMessage={
+          searchTerm ? `No invitations match "${searchTerm}".` : MUSE_INVITE_EMPTY_MESSAGE[status]
+        }
         hasMore={hasNextPage}
         isLoadingMore={isFetchingNextPage}
         onLoadMore={() => void fetchNextPage()}

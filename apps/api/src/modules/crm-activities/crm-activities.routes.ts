@@ -9,6 +9,7 @@ import { requireAdvancedCrmFeatures } from "#modules/crm-billing/crm-billing.mid
 import { crmActivitiesController } from "./crm-activities.controller.js";
 import {
   activityIdParamsSchema,
+  countTasksQuerySchema,
   createActivitySchema,
   createTaskSchema,
   listTasksQuerySchema,
@@ -64,6 +65,13 @@ crmActivitiesRoutes.get(
   requirePermission(TASKS_READ),
   validate({ query: listTasksQuerySchema }),
   crmActivitiesController.listTasks,
+);
+crmActivitiesRoutes.get(
+  "/tasks/counts",
+  ...tenantChain,
+  requirePermission(TASKS_READ),
+  validate({ query: countTasksQuerySchema }),
+  crmActivitiesController.countTasks,
 );
 crmActivitiesRoutes.get(
   "/tasks/assignees",

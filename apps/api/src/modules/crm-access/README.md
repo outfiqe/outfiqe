@@ -191,7 +191,7 @@ falls back to the single seeded org) â†’ `requireAuth` (existing JWT session) â†
   the service re-checks and answers `BRAND_OWNER_REQUIRED`, or `BRAND_HAS_NO_OWNER` when the brand
   has no owner account) and always checks the target is that brand's owner, so an Outfiqe admin can
   no longer end up as the permanent head of a brand's workspace by creating it for themselves.
-- **Stuck hand-offs are visible and resendable.** Every item of `GET /crm/organizations` carries
+- **Stuck hand-offs are visible and resendable.** `GET /crm/organizations` takes an optional `q` (name or subdomain). Every item carries
   `ownerHandoff`: `null` unless the workspace is brand-linked and its head membership belongs to an
   `ADMIN` account; otherwise `NO_OWNER_INVITED` (no transfer request ever), `AWAITING_OWNER` (the
   latest request is live; carries `expiresAt` and the recipient's name) or `HANDOFF_EXPIRED` (the

@@ -588,6 +588,43 @@ describe("muse application invites", () => {
   });
 });
 
+describe("finding and counting muse invitations", () => {
+  it("searches by name or username and counts each status for the same search", async () => {
+    const { authHeader } = await createAdminSession();
+    const asha = await createPlainUser("Asha Lama", "asha-lama");
+    const bina = await createPlainUser("Bina Rai", "bina-rai");
+    const inviteIds: string[] = [];
+    for (const member of [asha, bina]) {
+      const created = await request(testApp)
+        .post(INVITES_PATH)
+        .set("Authorization", authHeader)
+        .send({ userId: member.id });
+      inviteIds.push(created.body.data.id);
+    }
+    const [ashaInviteId, binaInviteId] = inviteIds;
+    await request(testApp)
+      .delete(`${INVITES_PATH}/${binaInviteId}`)
+      .set("Authorization", authHeader);
+    const getAsStaff = (path: string, q?: string) =>
+      request(testApp).get(path).query({ q }).set("Authorization", authHeader);
+
+    const byName = await getAsStaff(INVITES_PATH, "ASHA");
+    const byUsername = await getAsStaff(INVITES_PATH, `@${bina.handle}`);
+    const everyCount = await getAsStaff(`${INVITES_PATH}/counts`);
+    const ashaCount = await getAsStaff(`${INVITES_PATH}/counts`, "asha");
+    const asMember = await request(testApp)
+      .get(`${INVITES_PATH}/counts`)
+      .set("Authorization", authHeaderFor(asha.id));
+
+    const toIds = (invites: { id: string }[]) => invites.map(({ id }) => id);
+    expect(toIds(byName.body.data.invites)).toEqual([ashaInviteId]);
+    expect(toIds(byUsername.body.data.invites)).toEqual([binaInviteId]);
+    expect(everyCount.body.data).toEqual({ ACTIVE: 1, USED: 0, REVOKED: 1, EXPIRED: 0 });
+    expect(ashaCount.body.data).toEqual({ ACTIVE: 1, USED: 0, REVOKED: 0, EXPIRED: 0 });
+    expect(asMember.status).toBe(403);
+  });
+});
+
 describe("duplicate-image and report signals on the snapshot", () => {
   it("counts open reports, upheld reports and duplicate-image system reports against the applicant", async () => {
     const { authHeader: staffHeader } = await createAdminSession();

@@ -137,8 +137,8 @@ export const crmAccessController = {
   },
 
   async listOrganizations(_req: Request, res: Response) {
-    const { cursor, limit } = validated.query<ListOrganizationsQuery>(res);
-    const page = await crmAccessService.listOrganizations({ cursor, limit });
+    const query = validated.query<ListOrganizationsQuery>(res);
+    const page = await crmAccessService.listOrganizations(query);
     sendSuccess(res, page, "Organizations.");
   },
 

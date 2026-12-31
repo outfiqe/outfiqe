@@ -38,6 +38,12 @@ const mockCommon = (viewer: Record<string, unknown> = {}) => {
         },
       }),
     ),
+    http.get(`${API_BASE}/crm/tasks/counts`, () =>
+      HttpResponse.json({
+        success: true,
+        data: { all: 0, overdue: 0, today: 0, upcoming: 0 },
+      }),
+    ),
     http.get(`${API_BASE}/crm/tasks/assignees`, () =>
       HttpResponse.json({ success: true, data: [{ id: "mem-1", userName: "Bipin Karki" }] }),
     ),
@@ -148,6 +154,36 @@ describe("TasksPage", () => {
     expect(overdueQuery?.get("status")).toBe("OPEN");
     expect(overdueQuery?.get("dueTo")).toBeTruthy();
     expect(overdueQuery?.get("dueFrom")).toBeNull();
+  });
+
+  it("searches through the API and shows how many tasks each due chip holds", async () => {
+    mockCommon();
+    const searchedTerms: (string | null)[] = [];
+    mswServer.use(
+      http.get(`${API_BASE}/crm/tasks`, ({ request }) => {
+        searchedTerms.push(new URL(request.url).searchParams.get("q"));
+        return HttpResponse.json({ success: true, data: [] });
+      }),
+      http.get(`${API_BASE}/crm/tasks/counts`, ({ request }) => {
+        const { searchParams } = new URL(request.url);
+        const isSearching = searchParams.get("q") === "restock";
+        const hasDayBounds = searchParams.has("todayStart") && searchParams.has("todayEnd");
+        return HttpResponse.json({
+          success: true,
+          data: { all: isSearching ? 2 : 9, overdue: hasDayBounds ? 1 : 0, today: 0, upcoming: 1 },
+        });
+      }),
+    );
+    renderTasksPage();
+    expect(await screen.findByRole("button", { name: "All (9)" })).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole("textbox", { name: "Search tasks" }), "restock");
+
+    expect(await screen.findByText('No tasks match "restock".')).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "All (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Overdue (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
+    expect(searchedTerms.at(-1)).toBe("restock");
   });
 
   it("toggles a task to done", async () => {

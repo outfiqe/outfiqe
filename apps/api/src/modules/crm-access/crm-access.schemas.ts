@@ -1,6 +1,7 @@
 import { WORKSPACE_TRIAL_LIMITS } from "@outfiqe/utils";
 import { z } from "zod";
 
+import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import { MembershipStatus } from "#generated/prisma/enums.js";
 
 import {
@@ -14,6 +15,7 @@ import {
 } from "./crm-access.constants.js";
 
 export const listOrganizationsQuerySchema = z.object({
+  q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional(),
   cursor: z.uuid().optional(),
   limit: z.coerce
     .number()

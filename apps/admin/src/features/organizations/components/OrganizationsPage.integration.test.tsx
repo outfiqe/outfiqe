@@ -72,6 +72,23 @@ describe("OrganizationsPage", () => {
     expect(screen.getAllByText("2 members · Last used: Never used")).toHaveLength(2);
   });
 
+  it("searches organizations through the API", async () => {
+    const searchedTerms: (string | null)[] = [];
+    mswServer.use(
+      http.get(`${API_BASE}/crm/organizations`, ({ request }) => {
+        searchedTerms.push(new URL(request.url).searchParams.get("q"));
+        return HttpResponse.json({ success: true, data: { organizations: [], nextCursor: null } });
+      }),
+    );
+    renderOrganizationsPage();
+    expect(await screen.findByText("No organizations yet.")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole("textbox", { name: "Search organizations" }), "meridian");
+
+    expect(await screen.findByText('No organizations match "meridian".')).toBeInTheDocument();
+    expect(searchedTerms).toEqual([null, "meridian"]);
+  });
+
   it("loads the next page of organizations on demand", async () => {
     mswServer.use(
       http.get(`${API_BASE}/crm/organizations`, ({ request }) => {

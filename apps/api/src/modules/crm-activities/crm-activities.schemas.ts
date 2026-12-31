@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import { CrmActivityType, CrmTaskStatus } from "#generated/prisma/enums.js";
 
 import { CRM_SUBJECT_TYPES, MAX_TIMELINE_LIMIT } from "./crm-activities.constants.js";
@@ -25,14 +26,29 @@ export const createActivitySchema = z.object({
 
 export const activityIdParamsSchema = z.object({ activityId: z.uuid() });
 
-export const listTasksQuerySchema = z.object({
+const taskScopeShape = {
+  q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional(),
   assigneeMembershipId: z.uuid().optional(),
+};
+
+export const listTasksQuerySchema = z.object({
+  ...taskScopeShape,
   status: z.enum(CrmTaskStatus).optional(),
   subjectType: z.enum(CRM_SUBJECT_TYPES).optional(),
   subjectId: z.uuid().optional(),
   dueFrom: z.coerce.date().optional(),
   dueTo: z.coerce.date().optional(),
 });
+
+export const countTasksQuerySchema = z
+  .object({
+    ...taskScopeShape,
+    todayStart: z.coerce.date(),
+    todayEnd: z.coerce.date(),
+  })
+  .refine(({ todayStart, todayEnd }) => todayStart < todayEnd, {
+    message: "The day must start before it ends.",
+  });
 
 export const createTaskSchema = z
   .object({
@@ -66,6 +82,7 @@ export type TimelineQuery = z.infer<typeof timelineQuerySchema>;
 export type CreateActivityBody = z.infer<typeof createActivitySchema>;
 export type ActivityIdParams = z.infer<typeof activityIdParamsSchema>;
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;
+export type CountTasksQuery = z.infer<typeof countTasksQuerySchema>;
 export type CreateTaskBody = z.infer<typeof createTaskSchema>;
 export type UpdateTaskBody = z.infer<typeof updateTaskSchema>;
 export type TaskIdParams = z.infer<typeof taskIdParamsSchema>;

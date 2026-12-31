@@ -301,6 +301,29 @@ describe("managing riders", () => {
     ]);
   });
 
+  it("finds a hub's riders by name, phone or vehicle number", async () => {
+    const { authHeader } =
+      await createAdminSessionWithPlatformPermissions("platform:logistics:read");
+    const hub = await createHub();
+    const { riderId, userId } = await createRiderSession({ hubId: hub.id });
+    await createRiderSession({ hubId: hub.id });
+    const phone = uniquePhone();
+    await prisma.user.update({ where: { id: userId }, data: { name: "Nima Sherpa", phone } });
+    await prisma.rider.update({ where: { id: riderId }, data: { vehicleNumber: "BA 12 PA 3456" } });
+    const findRiderIds = async (q: string) => {
+      const response = await request(testApp)
+        .get(RIDERS_PATH)
+        .query({ hubId: hub.id, q })
+        .set("Authorization", authHeader);
+      return response.body.data.items.map(({ id }: { id: string }) => id);
+    };
+
+    expect(await findRiderIds("nima")).toEqual([riderId]);
+    expect(await findRiderIds("ba 12 pa")).toEqual([riderId]);
+    expect(await findRiderIds(phone)).toEqual([riderId]);
+    expect(await findRiderIds("nobody here")).toEqual([]);
+  });
+
   it("leaves riders whose account is closed out of the active list used to pick a rider", async () => {
     const { authHeader } =
       await createAdminSessionWithPlatformPermissions("platform:logistics:read");

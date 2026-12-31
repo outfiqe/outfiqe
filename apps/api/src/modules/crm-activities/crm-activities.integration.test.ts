@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 
 import { addDays } from "date-fns/addDays";
+import { endOfDay } from "date-fns/endOfDay";
+import { startOfDay } from "date-fns/startOfDay";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 
@@ -463,6 +465,67 @@ describe("CRM tasks", () => {
       .set("Host", tenant.host)
       .set("Authorization", tenant.auth);
     expect(upcoming.body.data.map(({ title }: { title: string }) => title)).toEqual(["Next week"]);
+  });
+
+  it("searches tasks by title or teammate and counts each due group for the same search", async () => {
+    const tenant = await seedActivitiesTenant();
+    const otherTenant = await seedActivitiesTenant();
+    const teammate = await addMember(tenant.organization.id, "Restock Helper");
+    const now = new Date();
+    const createTask = (
+      title: string,
+      dueAt: Date,
+      overrides: { organizationId?: string; assigneeMembershipId?: string; status?: "DONE" } = {},
+    ) =>
+      prisma.crmTask.create({
+        data: {
+          organizationId: tenant.organization.id,
+          assigneeMembershipId: tenant.membership.id,
+          title,
+          dueAt,
+          ...overrides,
+        },
+      });
+    await createTask("Restock call", addDays(now, -7));
+    await createTask("Finished restock", addDays(now, -7), { status: "DONE" });
+    await createTask("Send samples", addDays(now, 7), {
+      assigneeMembershipId: teammate.membership.id,
+    });
+    await createTask("Pay invoice", addDays(now, 7));
+    await createTask("Restock elsewhere", addDays(now, 7), {
+      organizationId: otherTenant.organization.id,
+      assigneeMembershipId: otherTenant.membership.id,
+    });
+    const getAsStaff = (path: string, query: Record<string, string>) =>
+      request(testApp)
+        .get(path)
+        .query(query)
+        .set("Host", tenant.host)
+        .set("Authorization", tenant.auth);
+    const dayBounds = {
+      todayStart: startOfDay(now).toISOString(),
+      todayEnd: endOfDay(now).toISOString(),
+    };
+
+    const found = await getAsStaff("/api/crm/tasks", { q: "RESTOCK" });
+    const counts = await getAsStaff("/api/crm/tasks/counts", { q: "restock", ...dayBounds });
+    const helperCounts = await getAsStaff("/api/crm/tasks/counts", {
+      assigneeMembershipId: teammate.membership.id,
+      ...dayBounds,
+    });
+    const reversedDay = await getAsStaff("/api/crm/tasks/counts", {
+      todayStart: dayBounds.todayEnd,
+      todayEnd: dayBounds.todayStart,
+    });
+
+    expect(found.body.data.map(({ title }: { title: string }) => title).sort()).toEqual([
+      "Finished restock",
+      "Restock call",
+      "Send samples",
+    ]);
+    expect(counts.body.data).toEqual({ all: 3, overdue: 1, today: 0, upcoming: 1 });
+    expect(helperCounts.body.data).toEqual({ all: 1, overdue: 0, today: 0, upcoming: 1 });
+    expect(reversedDay.status).toBe(400);
   });
 
   it("rejects a task assigned to someone outside the organization", async () => {

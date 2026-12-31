@@ -16,7 +16,8 @@ columns, enum values and rows) remain only for applications sent before they wer
   (rate limited), `GET /me`, `PATCH /me`, `POST /me/withdraw`. Staff side (`platformGuards.creatorsRead`
   for reads, `creatorsManage` for writes): `GET /`, `GET /:id`,
   `POST /:id/start-review|approve|reject|request-info|reopen|notes`, and the invites
-  `GET /invites`, `POST /invites`, `DELETE /invites/:id`. Mounted at `/api/muse-applications`. The
+  `GET /invites`, `GET /invites/counts` (invitations per status; both take an optional `q` that
+  matches the invited member's name or username), `POST /invites`, `DELETE /invites/:id`. Mounted at `/api/muse-applications`. The
   `/eligibility`, `/me` and `/invites` routes are registered before `/:id`.
 - `muse-eligibility.service.ts`, `.repository.ts`, `.utils.ts`, `.schemas.ts`, `.constants.ts` — the
   eligibility check. The repository holds the raw SQL (qualified views, active weeks, reviewer

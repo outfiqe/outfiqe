@@ -24,7 +24,12 @@ import {
 } from "./muse-invite.constants.js";
 import { museInviteRepository } from "./muse-invite.repository.js";
 import type { CreateMuseInviteBody, ListMuseInvitesQuery } from "./muse-invite.schemas.js";
-import type { MuseInvitePage, MuseInviteRecord, MuseInviteView } from "./muse-invite.types.js";
+import type {
+  MuseInvitePage,
+  MuseInviteRecord,
+  MuseInviteStatusCounts,
+  MuseInviteView,
+} from "./muse-invite.types.js";
 import { toMuseInviteView } from "./muse-invite.utils.js";
 
 const findInvitee = async (body: CreateMuseInviteBody): Promise<UserRecord> => {
@@ -122,5 +127,9 @@ export const museInviteService = {
     const rows = await museInviteRepository.list(query, now);
     const { items, nextCursor } = buildCursorPage(rows, query.limit, (row) => row.id);
     return { invites: items.map((invite) => toMuseInviteView(invite, now)), nextCursor };
+  },
+
+  async countByStatus(searchText?: string): Promise<MuseInviteStatusCounts> {
+    return museInviteRepository.countByStatus(searchText, new Date());
   },
 };

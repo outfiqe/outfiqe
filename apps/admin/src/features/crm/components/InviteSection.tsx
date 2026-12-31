@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { RecordList, RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
+import { RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
 import {
   Button,
   Form,
@@ -17,13 +17,18 @@ import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 
+import { LoadedRecordList } from "@/components/LoadedRecordList";
 import { BRAND_SEAT_USAGE_QUERY_KEY } from "@/features/brand-workspace/hooks/useBrandSeatUsage";
 import { getBrandStaffErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
 import { crmApi } from "../api/crmApi";
-import type { OrganizationInviteStatusValue } from "../api/crmSchemas";
+import {
+  organizationInviteStatusSchema,
+  type OrganizationInviteStatusValue,
+  type OrganizationInviteSummary,
+} from "../api/crmSchemas";
 import {
   crmInviteFormSchema,
   type CrmInviteFormValues,
@@ -37,6 +42,14 @@ const INVITE_STATUS_DESCRIPTION: Record<OrganizationInviteStatusValue, StatusDes
   ACCEPTED: { label: "Accepted", tone: "positive" },
   REVOKED: { label: "Revoked", tone: "negative" },
   EXPIRED: { label: "Expired", tone: "negative" },
+};
+const INVITE_STATUS_FILTER = {
+  label: "Filter by invite status",
+  options: organizationInviteStatusSchema.options.map((value) => ({
+    value,
+    label: INVITE_STATUS_DESCRIPTION[value].label,
+  })),
+  statusOf: ({ status }: OrganizationInviteSummary) => status,
 };
 const INVITE_NOUN = { singular: "invite", plural: "invites" };
 
@@ -155,10 +168,13 @@ export const InviteSection = ({
 
       <h3 className="mt-6 font-display text-base font-bold text-foreground">Pending invites</h3>
       <div className="mt-3">
-        <RecordList
+        <LoadedRecordList
           label="Pending invites"
           noun={INVITE_NOUN}
           records={invites ?? []}
+          searchPlaceholder="Search by email or role"
+          searchableTextsOf={({ email, roleName }) => [email, roleName]}
+          statusFilter={INVITE_STATUS_FILTER}
           isLoading={isLoading}
           errorMessage={error ? getErrorMessage(error) : null}
           onRetry={() => void refetch()}

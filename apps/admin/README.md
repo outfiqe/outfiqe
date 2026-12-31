@@ -44,6 +44,8 @@ A feature only has the folders it needs. `index.ts` (when other features import 
 
 ## App shell
 
+`src/components/LoadedRecordList.tsx` is for short lists the API returns in full (members, invites, team, hubs). It wraps the shared `RecordList` and, from 6 records up, adds a search box and optional status chips with counts, all worked out in the browser. A list that loads in pages must search through the API instead, with `useRecordSearch`.
+
 `src/components/AppShell.tsx` frames every signed-in page, for platform staff and brand workspaces alike. From `lg` (1024px) up, `AdminSidebar` sits beside the page. Below it the sidebar is not rendered: the header gets an **Open menu** button (`AdminNavMenu`) that opens the design system's `Drawer` with the same sections, account and module search (`AdminNavMenuContent`). Both read them from `useAdminNavigation`, so the two cannot drift apart. The menu closes when a page is chosen or the route changes, and focus goes back to the button.
 
 The header wraps below `lg`, which gives the CRM search its own row; below `sm` the logo drops its wordmark and the workspace switcher shows only its icon. `--site-header-height` follows the measured height.

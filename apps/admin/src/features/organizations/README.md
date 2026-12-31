@@ -35,7 +35,7 @@ signup.
   `platform:organizations:manage`. The action itself lives on the tenant detail page (see
   `platform-metrics`, `TenantTrialSection`), where an admin already looks at a workspace.
 - `components/OrganizationsPage.tsx` — list + inline create form: pick a business, review the
-  auto-suggested (editable) subdomain and any organizations that business already owns, hit Create.
+  auto-suggested (editable) subdomain and any organizations that business already owns, hit Create. The list can be searched by name or subdomain; the API does the matching.
 
 Route: `apps/admin/src/routes/_authenticated.organizations.index.tsx` (`/organizations`). Uses the
 `.index` suffix from the start — see `features/crm/README.md`'s non-obvious rationale for why a

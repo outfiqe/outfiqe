@@ -1,7 +1,7 @@
-import { RecordList } from "@outfiqe/components";
 import { Button } from "@outfiqe/design-system";
 import { useState } from "react";
 
+import { LoadedRecordList } from "@/components/LoadedRecordList";
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 
@@ -33,10 +33,12 @@ export const HubsPage = () => {
         )}
       </div>
 
-      <RecordList
+      <LoadedRecordList
         label="Hubs"
         noun={HUB_NOUN}
         records={hubs ?? []}
+        searchPlaceholder="Search by hub name, city or address"
+        searchableTextsOf={({ name, city, address }) => [name, city, address]}
         isLoading={isPending}
         errorMessage={isError ? "We couldn't load the hubs." : null}
         onRetry={() => void refetch()}

@@ -110,7 +110,7 @@ It is safe to run again and refuses to run in production.
   - It records a `READY_FOR_PICKUP` tracking event with a fixed dedupe key per group, so pressing it twice changes nothing.
   - Once a rider has collected the items, it answers `409 PICKUP_ALREADY_MOVED_ON`.
   - It returns the pickup code the rider scans.
-- `riders/` — admin rider management (`platformGuards.logisticsRead` / `logisticsManage`, staff
+- `riders/` — admin rider management, searchable with `q` by name, phone or vehicle number (`platformGuards.logisticsRead` / `logisticsManage`, staff
   write-limited).
   - Endpoints: `GET /` (by hub and status, cursor-paged), `GET /invites`, `POST /invites`,
     `POST /:riderId/identity-check`, `PATCH /:riderId/status`, `PATCH /:riderId/vehicle`.

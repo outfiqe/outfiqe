@@ -269,6 +269,7 @@ const ROUTE_GROUPS: Record<string, PlatformRoute[]> = {
     route("get", "/api/muse-applications", ...CREATORS_READ),
     route("get", `/api/muse-applications/${SOME_ID}`, ...CREATORS_READ),
     route("get", "/api/muse-applications/invites", ...CREATORS_READ),
+    route("get", "/api/muse-applications/invites/counts", ...CREATORS_READ),
     route("post", "/api/muse-applications/invites", "platform:creators:manage"),
     route("delete", `/api/muse-applications/invites/${SOME_ID}`, "platform:creators:manage"),
     route("post", `/api/muse-applications/${SOME_ID}/start-review`, "platform:creators:manage"),

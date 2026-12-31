@@ -12,6 +12,7 @@ import {
 import { DEFAULT_TIMELINE_LIMIT } from "./crm-activities.constants.js";
 import type {
   ActivityIdParams,
+  CountTasksQuery,
   CreateActivityBody,
   CreateTaskBody,
   ListTasksQuery,
@@ -80,6 +81,7 @@ export const crmActivitiesController = {
     const query = validated.query<ListTasksQuery>(res);
     const organization = getResolvedOrganization(res);
     const tasks = await crmActivitiesService.listTasks(organization.id, {
+      q: query.q,
       assigneeMembershipId: query.assigneeMembershipId,
       status: query.status,
       dueFrom: query.dueFrom,
@@ -87,6 +89,17 @@ export const crmActivitiesController = {
       subject: readSubject(query) ?? undefined,
     });
     sendSuccess(res, tasks, "CRM tasks.");
+  },
+
+  async countTasks(_req: Request, res: Response) {
+    const { todayStart, todayEnd, ...filters } = validated.query<CountTasksQuery>(res);
+    const { id: organizationId } = getResolvedOrganization(res);
+    const counts = await crmActivitiesService.countTasks(organizationId, filters, {
+      now: new Date(),
+      todayStart,
+      todayEnd,
+    });
+    sendSuccess(res, counts, "CRM task counts.");
   },
 
   async listTaskAssignees(_req: Request, res: Response) {

@@ -48,11 +48,11 @@ support reports, and review the organization's audit log — against the `/api/c
   first (the raw `Select` change only stages `{ member, nextRoleId }`; the controlled `value` snaps
   back until the mutation succeeds). A successful role or status change invalidates both
   `["crm-members"]` and `["crm-organization"]` so the sidebar's viewer context/nav can't lag a
-  member's own permission change.
+  member's own permission change. From 6 members up, `LoadedRecordList` (`src/components`) adds a search box and status chips with counts.
 - `components/OwnershipTransferBanner.tsx` — renders from `organization.pendingOwnershipTransfer`: Accept/
   Decline for the recipient (matched against `useAuth()`'s current user id), a Cancel option for
   the SUPERADMIN who sent it, nothing for anyone else.
-- `components/InviteSection.tsx` — invite form (email + role) and the pending-invites list with revoke.
+- `components/InviteSection.tsx` — invite form (email + role) and the pending-invites list with revoke. From 6 invites up, `LoadedRecordList` (`src/components`) adds a search box and status chips with counts.
 - `components/AcceptInvitePage.tsx` — the screen an already-logged-in staff member with no CRM access lands
   on after clicking the link in their invite email, mirroring
   `features/auth/components/RegisterInvitePage.tsx`'s loading/invalid/valid state-machine shape. Once the
@@ -200,7 +200,7 @@ support reports, and review the organization's audit log — against the `/api/c
   "log a note/call/message/email" composer, embedded on `PartnerDetailPage` / `CustomerDetailPage` / `DealDetailPage`.
   Shows a notice when the response is `partial`.
 - `activities/components/TasksPage.tsx` — the Tasks tab: a list of due-dated tasks with an overdue badge and a
-  complete checkbox, plus a "New task" modal with an assignee picker (needs `members:read`).
+  complete checkbox, plus a "New task" modal with an assignee picker (needs `members:read`). It can be searched by task or teammate, and the due chips show how many tasks match (`useTaskCounts`).
 - `tickets/api/ticketsApi.ts` / `tickets/api/ticketsSchemas.ts` — `crmTicketsApi` (list, get-with-comments, create,
   status change, assign, comment) + Zod mirrors of `/api/crm/tickets*`.
 - `tickets/components/TicketDetailPage.tsx` — one ticket's page (`/crm/support/$ticketId`): what was

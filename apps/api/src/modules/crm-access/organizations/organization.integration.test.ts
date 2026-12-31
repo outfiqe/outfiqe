@@ -518,6 +518,28 @@ describe("GET /api/crm/organizations", () => {
     }
   });
 
+  it("finds organizations by name or subdomain", async () => {
+    const { organization: wanted } = await seedOrganization();
+    await seedOrganization();
+    const staff = await createPlatformStaffUser("Org Searcher");
+    const searchToken = randomUUID().slice(0, 8);
+    await prisma.organization.update({
+      where: { id: wanted.id },
+      data: { name: `Himal ${searchToken}` },
+    });
+    const findOrganizationIds = async (q: string) => {
+      const response = await request(testApp)
+        .get("/api/crm/organizations")
+        .query({ q })
+        .set("Authorization", authHeaderFor(staff.id));
+      return response.body.data.organizations.map(({ id }: { id: string }) => id);
+    };
+
+    expect(await findOrganizationIds(`HIMAL ${searchToken}`)).toEqual([wanted.id]);
+    expect(await findOrganizationIds(wanted.subdomain)).toEqual([wanted.id]);
+    expect(await findOrganizationIds(`missing ${searchToken}`)).toEqual([]);
+  });
+
   it("paginates with a cursor once more organizations exist than the page limit", async () => {
     const { organization: first } = await seedOrganization();
     await new Promise((resolve) => setTimeout(resolve, 5));

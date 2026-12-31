@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SEARCH_QUERY_MAX_LENGTH } from "#constants/search.constants.js";
 import { IdentityDocumentType, RiderEmploymentType, RiderStatus } from "#generated/prisma/enums.js";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -16,6 +17,7 @@ export const inviteRiderSchema = z.object({
 export const riderIdParamSchema = z.object({ riderId: z.uuid() });
 
 export const listRidersQuerySchema = z.object({
+  q: z.string().trim().max(SEARCH_QUERY_MAX_LENGTH).optional(),
   hubId: z.uuid().optional(),
   status: z.enum(RiderStatus).optional(),
   cursor: z.uuid().optional(),

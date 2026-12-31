@@ -1,17 +1,19 @@
-import { RecordList, RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
+import { RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
 import { Button, ConfirmModal, Select, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { LoadedRecordList } from "@/components/LoadedRecordList";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { platformRolesApi } from "../api/platformRolesApi";
-import type {
-  PlatformMembershipStatusValue,
-  PlatformRole,
-  PlatformTeamMember,
+import {
+  platformMembershipStatusSchema,
+  type PlatformMembershipStatusValue,
+  type PlatformRole,
+  type PlatformTeamMember,
 } from "../api/platformRolesSchemas";
 
 const TEAM_QUERY_KEY = ["platform-team"];
@@ -22,6 +24,14 @@ type PendingRoleChange = { member: PlatformTeamMember; nextRoleId: string };
 const MEMBERSHIP_STATUS_DESCRIPTION: Record<PlatformMembershipStatusValue, StatusDescription> = {
   ACTIVE: { label: "Active", tone: "positive" },
   DEACTIVATED: { label: "Deactivated", tone: "negative" },
+};
+const TEAM_STATUS_FILTER = {
+  label: "Filter by access",
+  options: platformMembershipStatusSchema.options.map((value) => ({
+    value,
+    label: MEMBERSHIP_STATUS_DESCRIPTION[value].label,
+  })),
+  statusOf: ({ status }: PlatformTeamMember) => status,
 };
 const TEAM_MEMBER_NOUN = { singular: "team member", plural: "team members" };
 
@@ -86,10 +96,13 @@ export const PlatformTeamSection = () => {
       </p>
 
       <div className="mt-3">
-        <RecordList
+        <LoadedRecordList
           label="Platform team"
           noun={TEAM_MEMBER_NOUN}
           records={members ?? []}
+          searchPlaceholder="Search by name, email or role"
+          searchableTextsOf={({ userName, userEmail, roleName }) => [userName, userEmail, roleName]}
+          statusFilter={TEAM_STATUS_FILTER}
           isLoading={isLoading}
           errorMessage={error ? getErrorMessage(error) : null}
           onRetry={() => void refetch()}

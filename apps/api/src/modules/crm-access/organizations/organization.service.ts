@@ -211,6 +211,7 @@ export const crmOrganizationService = {
   },
 
   async listOrganizations(params: {
+    q?: string;
     cursor?: string;
     limit: number;
   }): Promise<OrganizationListPage> {

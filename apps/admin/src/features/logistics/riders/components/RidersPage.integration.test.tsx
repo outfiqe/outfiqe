@@ -52,6 +52,22 @@ describe("RidersPage", () => {
     expect(await screen.findByText("No riders at this hub yet.")).toBeInTheDocument();
   });
 
+  it("searches the hub's riders through the API", async () => {
+    useHubWithRiders([buildRider()]);
+    mswServer.use(
+      http.get(RIDERS_URL, ({ request }) => {
+        const isSearching = new URL(request.url).searchParams.get("q") === "nima";
+        return okJson({ items: isSearching ? [] : [buildRider()], nextCursor: null });
+      }),
+    );
+    renderRidersPage();
+    expect(await screen.findByText("Asha Rider")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole("textbox", { name: "Search riders" }), "nima");
+
+    expect(await screen.findByText('No riders at this hub match "nima".')).toBeInTheDocument();
+  });
+
   it("records an in-person ID check for a new contractor", async () => {
     let checkBody: unknown;
     useHubWithRiders([
