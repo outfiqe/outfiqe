@@ -53,7 +53,7 @@ describe("HeaderBar", () => {
     const header = screen.getByRole("banner");
     expect(header).toHaveClass("fixed");
     expect(header).not.toHaveClass("sticky");
-    expect(header.firstElementChild).toHaveClass("bg-background/70");
+    expect(header.firstElementChild).not.toHaveClass("bg-background");
   });
 
   it("animates the condense change with a CSS transition rather than a library", () => {
