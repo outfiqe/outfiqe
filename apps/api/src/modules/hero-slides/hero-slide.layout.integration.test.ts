@@ -10,6 +10,8 @@ import { testApp } from "#test/integration/test-app.js";
 const HERO_SLIDES_PATH = "/api/hero-slides";
 const PHONE_IMAGE_URL = "https://cdn.outfiqe.test/uploads/phone.jpg";
 
+const CACHE_REFRESH_TIMEOUT_MS = 3_000;
+
 const SLIDE_TEXT = {
   tag: "Featured campaign",
   title: "Dress\nDifferent.",
@@ -46,12 +48,17 @@ const findPublicSlide = async (id: string) => {
   return slides.find((slide) => slide.id === id);
 };
 
+const expectPublicSlide = async (id: string, expected: Record<string, unknown>) =>
+  expect
+    .poll(() => findPublicSlide(id), { timeout: CACHE_REFRESH_TIMEOUT_MS })
+    .toMatchObject(expected);
+
 describe("hero slide layout", () => {
   it("centres the photo and shows no extras when nothing is chosen", async () => {
     const created = await createSlide({});
 
     expect(created.status).toBe(HTTP_STATUS.CREATED);
-    expect(await findPublicSlide(created.body.data.id)).toMatchObject({
+    await expectPublicSlide(created.body.data.id, {
       focusX: 50,
       focusY: 50,
       phoneImage: null,
@@ -69,7 +76,7 @@ describe("hero slide layout", () => {
       isSponsored: true,
     });
 
-    expect(await findPublicSlide(created.body.data.id)).toMatchObject({
+    await expectPublicSlide(created.body.data.id, {
       focusX: 0,
       focusY: 100,
       phoneImage: { url: PHONE_IMAGE_URL },
@@ -81,9 +88,13 @@ describe("hero slide layout", () => {
   it("removes the phone photo when it is cleared", async () => {
     const created = await createSlide({ phoneImageUrl: PHONE_IMAGE_URL });
 
-    await updateSlide(created.body.data.id, { phoneImageUrl: null, phoneImageAssetId: null });
+    const cleared = await updateSlide(created.body.data.id, {
+      phoneImageUrl: null,
+      phoneImageAssetId: null,
+    });
 
-    expect(await findPublicSlide(created.body.data.id)).toMatchObject({ phoneImage: null });
+    expect(cleared.status).toBe(HTTP_STATUS.OK);
+    await expectPublicSlide(created.body.data.id, { phoneImage: null });
   });
 
   it.each([{ focusX: -1 }, { focusX: 101 }, { focusY: -1 }, { focusY: 101 }, { focusY: 12.5 }])(

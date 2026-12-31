@@ -7,7 +7,7 @@ describe("Logo", () => {
   it("links home and keeps the wordmark visible by default", () => {
     render(<Logo />);
 
-    const link = screen.getByRole("link", { name: /outfique home/i });
+    const link = screen.getByRole("link", { name: /outfiqe home/i });
     expect(link).toHaveAttribute("href", "/");
     expect(screen.getByText("out")).toBeVisible();
     expect(screen.getByText("fiqe.")).toBeVisible();

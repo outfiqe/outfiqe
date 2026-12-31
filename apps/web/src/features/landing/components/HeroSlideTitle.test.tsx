@@ -26,7 +26,7 @@ describe("HeroSlideTitle", () => {
   it("reads a two-line title as separate words", () => {
     render(<HeroSlideTitle title={"Dress\nDifferent."} isPageHeading />);
 
-    expect(screen.getByRole("heading", { name: "Dress Different." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^Dress\s+Different\.$/ })).toBeInTheDocument();
   });
 
   it("darkens only the first line when the photo is bright behind it", () => {
