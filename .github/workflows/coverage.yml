@@ -1,8 +1,6 @@
 name: Coverage gate
 
 on:
-  push:
-    branches: [test/coverage-folder-patterns]
   pull_request:
     branches: [main]
     paths-ignore:
@@ -136,13 +134,7 @@ jobs:
           retention-days: 1
       - name: Run with coverage (fails below the 80% thresholds in vitest.config.ts)
         if: matrix.turbo-filter
-        run: pnpm exec turbo run test:coverage --continue --concurrency=1 --filter='${{ matrix.turbo-filter }}' -- --coverage.reporter=text --coverage.reporter=json-summary --coverage.reportOnFailure
-      - name: Upload the summary
-        if: always() && matrix.turbo-filter
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: summary-${{ matrix.name }}
-          path: "*/*/coverage/coverage-summary.json"
+        run: pnpm exec turbo run test:coverage --concurrency=1 --filter='${{ matrix.turbo-filter }}'
 
   coverage:
     name: Coverage gate
@@ -153,7 +145,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Fail if any coverage run did not succeed
-        continue-on-error: true
         if: needs.coverage-run.result != 'success'
         run: |
           echo "::error::a coverage run finished as ${{ needs.coverage-run.result }}"
@@ -171,10 +162,4 @@ jobs:
       - name: Merge the API shards and enforce the 80% thresholds
         run: |
           pnpm --filter @outfiqe/api db:generate
-          pnpm --filter @outfiqe/api exec vitest run --merge-reports --coverage --coverage.reporter=text --coverage.reporter=json-summary
-      - name: Upload the API summary
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: summary-api
-          path: apps/api/coverage/coverage-summary.json
+          pnpm --filter @outfiqe/api exec vitest run --merge-reports --coverage
