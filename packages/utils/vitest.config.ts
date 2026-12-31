@@ -34,6 +34,7 @@ export default defineConfig({
         "src/policy-documents/index.ts",
         "src/policy-markup/index.ts",
         "src/muse-application/index.ts",
+        "src/money/index.ts",
         "src/tenant/index.ts",
       ],
       thresholds: {
