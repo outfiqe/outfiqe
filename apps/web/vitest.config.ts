@@ -74,6 +74,7 @@ export default defineConfig({
         "src/shared/lib/replaceUrlSearchParams.ts",
         "src/shared/hooks/useOptimisticFollow.ts",
         "src/features/landing/context/CategorySelectionContext.tsx",
+        "src/features/landing/components/AudienceHangTags.tsx",
         "src/features/landing/components/CategoryResults.tsx",
         "src/features/landing/components/TasteResultsEmptyState.tsx",
         "src/features/landing/utils/tasteFilterQuery.ts",
