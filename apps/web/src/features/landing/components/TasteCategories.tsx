@@ -101,10 +101,7 @@ export const TasteCategories = () => {
     <section className="relative px-6 pb-4 pt-4 sm:pb-6 sm:pt-6 lg:px-10">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-primary-strong">
-            Start here
-          </span>
-          <h2 className="mt-2 font-display text-2xl font-bold text-foreground sm:text-3xl">
+          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
             Explore your taste
           </h2>
           <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
