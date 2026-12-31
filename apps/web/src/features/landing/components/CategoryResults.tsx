@@ -93,7 +93,7 @@ export const CategoryResults = () => {
   return (
     <section
       id={TASTE_RESULTS_SECTION_ID}
-      className="scroll-mt-4 px-6 pb-10 pt-[calc(var(--site-header-height,0px)-0.5rem)] sm:scroll-mt-6 sm:pb-14 sm:pt-[calc(var(--site-header-height,0px)-1rem)] lg:px-10"
+      className="scroll-mt-(--site-header-height) px-6 pb-10 pt-2 sm:pb-14 sm:pt-3 lg:px-10"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
