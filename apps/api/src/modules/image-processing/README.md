@@ -86,7 +86,7 @@ per-format `srcSet` + `lqip`) via `#lib/responsive-image.utils.js`, and every cr
 endpoint that sets the URL also accepts the matching `*ImageAssetId`:
 
 - `ProductImage`, `CreatorLookImage`, `ProductReviewImage` (gallery rows — `imageAssetId` per row)
-- `HeroSlide`, `Collection` (`imageAssetId`)
+- `HeroSlide`, `Collection` (`imageAssetId`), plus `HeroSlide.phoneImageAssetId`
 - `Brand.bannerImageAssetId`, `Brand.avatarImageAssetId`, `User.avatarImageAssetId`
 
 The web/admin uploaders (`resolvePendingPhotoAssets`, `AvatarUploader`/`BannerUploader`'s

@@ -18,9 +18,12 @@ export type HeroCarouselControls = {
 
 export const useHeroAutoplay = (
   carousel: HeroCarouselControls | undefined,
-  shouldStartPlaying: boolean,
+  canAutoplay: boolean,
 ) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPausedByVisitor, setIsPausedByVisitor] = useState(false);
+  const shouldPlay = canAutoplay && !isHovered && !isPausedByVisitor;
 
   useEffect(() => {
     const autoplay = carousel?.plugins().autoplay;
@@ -29,7 +32,7 @@ export const useHeroAutoplay = (
     const syncPlayingState = () => setIsPlaying(autoplay.isPlaying());
     carousel.on("autoplay:play", syncPlayingState);
     carousel.on("autoplay:stop", syncPlayingState);
-    if (shouldStartPlaying) autoplay.play();
+    if (shouldPlay) autoplay.play();
     else autoplay.stop();
     syncPlayingState();
 
@@ -37,14 +40,21 @@ export const useHeroAutoplay = (
       carousel.off("autoplay:play", syncPlayingState);
       carousel.off("autoplay:stop", syncPlayingState);
     };
-  }, [carousel, shouldStartPlaying]);
+  }, [carousel, shouldPlay]);
 
   const toggleAutoplay = () => {
     const autoplay = carousel?.plugins().autoplay;
     if (!autoplay) return;
-    if (autoplay.isPlaying()) autoplay.stop();
+    const wasPlaying = autoplay.isPlaying();
+    setIsPausedByVisitor(wasPlaying);
+    if (wasPlaying) autoplay.stop();
     else autoplay.play();
   };
 
-  return { isPlaying, toggleAutoplay };
+  const hoverPauseHandlers = {
+    onMouseEnter: () => setIsHovered(true),
+    onMouseLeave: () => setIsHovered(false),
+  };
+
+  return { isPlaying, toggleAutoplay, hoverPauseHandlers };
 };

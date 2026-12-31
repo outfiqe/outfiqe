@@ -150,7 +150,7 @@ export default defineConfig({
         "src/features/platform-roles/**/*.{ts,tsx}",
         "src/features/categories/components/CategoriesPage.tsx",
         "src/features/creators/components/CreatorsPage.tsx",
-        "src/features/hero-slides/components/HeroSlidesPage.tsx",
+        "src/features/hero-slides/**/*.{ts,tsx}",
         "src/features/platform-commission/components/BrandExemptionsSection.tsx",
         "src/features/products/components/ProductsPage.tsx",
         "src/features/products/components/ProductDetailModal.tsx",

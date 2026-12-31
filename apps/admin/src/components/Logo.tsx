@@ -23,7 +23,7 @@ export const Logo = ({ size = "md", className, hideWordmarkOnPhones = false }: L
   return (
     <a
       href={homeHref}
-      aria-label="Outfique home"
+      aria-label="Outfiqe home"
       className={cn(
         "inline-flex items-center gap-2 font-display font-bold tracking-tight",
         className,

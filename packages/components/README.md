@@ -17,7 +17,8 @@ and without the flag they were bundled into every page that showed the notificat
 - `header/` — `HeaderBar` and its condense-on-scroll behavior (`useHeaderCondense`), plus
   `useHeaderHeightVar` (publishes the rendered header height to the `--site-header-height` custom
   property so page content can offset itself under the sticky bar). `styles.ts` holds the two class
-  sets the bar swaps between; `HeaderBar` itself is plain `<header>`/`<div>` — see rationale below.
+  sets the bar swaps between; `HeaderBar` itself is plain `<header>`/`<div>` — see rationale below. Its `floating`
+  prop fixes the bar over the page as a see-through box, used where a photo sits behind it.
 - `sidebar/` — `Sidebar`, `SidebarSection`, `SidebarNavItemView`, `SidebarSkeleton` (the
   matching auth/nav-loading placeholder each app renders before its sidebar data is ready), and
   their active-trail/expanded-group/collapse state (`activeTrail.ts`, `useExpandedGroups.ts`,

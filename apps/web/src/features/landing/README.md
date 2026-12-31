@@ -6,8 +6,13 @@ The sections of the public homepage (`/`): the hero carousel, the taste picker a
 
 ## Structure
 
-- `components/HeroSlideTitle.tsx` — a slide title. Only the first slide is the page `h1`, so the homepage keeps a single top-level heading; the others are `h2`.
-- `components/Hero.tsx`, `components/HeroCarousel.tsx` — the hero slides set in the admin (`getHeroSlidesServer`); `Hero` renders nothing when there are no slides. With more than one slide it advances every 4 seconds, but only when the visitor doesn't prefer reduced motion (`useReducedMotion`); it stops when keyboard focus moves into it, and a Pause/Play button in the top corner is shown at every screen size (WCAG 2.2.2 "Pause, Stop, Hide").
+- `components/Hero.tsx` — loads the hero slides set in the admin (`getHeroSlidesServer`). With no slides it leaves only the space the floating navbar needs.
+- `components/HeroCarousel.tsx` — the slideshow. With more than one slide it advances every 7 seconds on screens wider than a phone, but only when the visitor doesn't prefer reduced motion (`useReducedMotion`); it waits while the mouse is over it and stops when keyboard focus moves into it. Visitors change slides by swiping or dragging.
+- `components/HeroCarouselControls.tsx` — the slide counter, previous and next, and Pause/Play (WCAG 2.2.2 "Pause, Stop, Hide"). It is hidden until a keyboard reaches it, because it distracted from the photo; screen readers can always use it. Phones have no Pause button because nothing moves by itself there.
+- `components/HeroSlideView.tsx` — one slide: photo, tag, title, description and button.
+- `components/HeroPhoto.tsx` — the photo, cropped around the focus point chosen in the admin, or the separate phone photo when there is one.
+- `components/HeroSlideTitle.tsx` — a slide title. Only the first slide is the page `h1`, so the homepage keeps a single top-level heading; the others are `h2`. Short titles get the largest size (`isStatementTitle` in `@outfiqe/utils`).
+- `constants/heroLayout.ts` — the banner height: 16:5 on a computer (460 to 680px), 4:5 on a phone. The loading skeleton uses the same value so nothing jumps.
 - `hooks/useHeroAutoplay.ts` — starts or holds the carousel's autoplay plugin and keeps "is it playing" in step with the plugin's `autoplay:play` / `autoplay:stop` events, so the button label stays right when the slideshow stops on its own.
 - `components/TasteCategories.tsx` — the taste picker: the visitor's chosen categories, with `CustomizeTasteModal` to pick and reorder them.
 - `components/CustomizeTasteModal.tsx` — choose which categories show and drag them into order.
@@ -36,3 +41,5 @@ The sections of the public homepage (`/`): the hero carousel, the taste picker a
 ## Non-obvious rationale
 
 **`SaleRail` renders nothing when nothing is on sale, unlike the other rails, which show an empty state.** An empty promotional section works against its own purpose, so the sale rail simply isn't there until a product has an active discount. The API returns an empty list for an empty sale pool for the same reason (`apps/api/src/modules/products`).
+
+**The hero sits under the navbar and slides under the taste section.** On the homepage `SiteHeader` gets `isOverHero`, which makes the navbar a see-through box fixed over the photo instead of taking its own space. The banner fades into the page colour, and `HERO_PULLS_NEXT_SECTION_UP_CLASS` lifts the taste section onto that fade, so both fit on the first screen. The admin preview (`apps/admin/src/features/hero-slides`) copies these proportions; change both together.

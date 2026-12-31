@@ -9,7 +9,7 @@ export type AppImageProps = ImageProps & {
   image?: ResponsiveImage | null;
 };
 
-const SOURCE_MIME_TYPE: Record<ResponsiveImageSource["format"], string> = {
+export const SOURCE_MIME_TYPE: Record<ResponsiveImageSource["format"], string> = {
   avif: "image/avif",
   webp: "image/webp",
   jpeg: "image/jpeg",

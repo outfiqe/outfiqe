@@ -83,7 +83,7 @@ export const TasteCategories = () => {
   const hasNoCategories = !categories.isLoading && allCategories.length === 0;
 
   return (
-    <section className="px-6 pb-4 pt-4 sm:pb-6 sm:pt-6 lg:px-10">
+    <section className="relative px-6 pb-4 pt-4 sm:pb-6 sm:pt-6 lg:px-10">
       <span className="text-xs font-bold uppercase tracking-widest text-primary-strong">
         Start here
       </span>

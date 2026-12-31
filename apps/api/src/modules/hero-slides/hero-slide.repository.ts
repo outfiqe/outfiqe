@@ -1,13 +1,19 @@
 import { prisma } from "#db/prisma.js";
+import type { Prisma } from "#generated/prisma/client.js";
 import { HeroSlideStatus } from "#generated/prisma/enums.js";
 import { RESPONSIVE_IMAGE_ASSET_SELECT } from "#lib/responsive-image.utils.js";
 
 import type {
   CreateHeroSlideInput,
+  HeroSlideForPublic,
   HeroSlideRecord,
-  HeroSlideWithImageAsset,
   UpdateHeroSlideInput,
 } from "./hero-slide.types.js";
+
+const SLIDE_ORDER = [
+  { sortOrder: "asc" },
+  { createdAt: "desc" },
+] satisfies Prisma.HeroSlideOrderByWithRelationInput[];
 
 export const heroSlideRepository = {
   async create(input: CreateHeroSlideInput): Promise<HeroSlideRecord> {
@@ -23,14 +29,17 @@ export const heroSlideRepository = {
   },
 
   async listAll(): Promise<HeroSlideRecord[]> {
-    return prisma.heroSlide.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] });
+    return prisma.heroSlide.findMany({ orderBy: SLIDE_ORDER });
   },
 
-  async listPublic(): Promise<HeroSlideWithImageAsset[]> {
+  async listPublic(): Promise<HeroSlideForPublic[]> {
     return prisma.heroSlide.findMany({
       where: { status: HeroSlideStatus.PUBLISHED },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-      include: { imageAsset: { select: RESPONSIVE_IMAGE_ASSET_SELECT } },
+      orderBy: SLIDE_ORDER,
+      include: {
+        imageAsset: { select: RESPONSIVE_IMAGE_ASSET_SELECT },
+        phoneImageAsset: { select: RESPONSIVE_IMAGE_ASSET_SELECT },
+      },
     });
   },
 };

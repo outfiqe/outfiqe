@@ -52,21 +52,8 @@ export const catalogPageSkeletonSpecs: Record<string, AdminPageSkeletonSpec> = {
   },
   "/hero-slides": {
     title: "Hero slides",
-    blocks: [
-      {
-        kind: "formCard",
-        fields: [
-          { label: "Tag", width: "large" },
-          { label: "Title", width: "large" },
-          { label: "Description", width: "large" },
-          { label: "CTA label", width: "medium" },
-          { label: "CTA link", width: "large" },
-          { label: "Image", isImage: true },
-        ],
-        submitLabel: "Create slide",
-      },
-      { kind: "imageRows", count: ROW_COUNT, actionLabels: ["Unpublish"] },
-    ],
+    headerActionLabel: "New slide",
+    blocks: [{ kind: "imageRows", count: ROW_COUNT, actionLabels: ["Edit", "Unpublish"] }],
     sourceFiles: [`${FEATURES_DIR}/hero-slides/components/HeroSlidesPage.tsx`],
   },
   "/product-types": {

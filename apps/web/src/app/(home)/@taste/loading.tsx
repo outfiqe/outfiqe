@@ -5,7 +5,7 @@ import { ProductGridSkeleton } from "@/components/ProductGridSkeleton";
 const TASTE_CATEGORY_CHIP_COUNT = 6;
 
 const TasteLoading = () => (
-  <div role="status" aria-label="Loading your taste">
+  <div role="status" aria-label="Loading your taste" className="relative">
     <section className="px-6 pb-4 pt-4 sm:pb-6 sm:pt-6 lg:px-10">
       <Skeleton className="h-3 w-20" />
       <Skeleton className="mt-2 h-7 w-48" />

@@ -5,6 +5,7 @@ export * from "./brand-verification";
 export * from "./cursor-page";
 export * from "./email-logo";
 export * from "./format";
+export * from "./hero-slide";
 export * from "./landing";
 export * from "./logistics-alerts/logisticsAlertType";
 export * from "./logistics-codes";

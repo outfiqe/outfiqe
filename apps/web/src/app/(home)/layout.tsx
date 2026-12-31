@@ -29,7 +29,7 @@ const HomeLayout = ({
 }: HomeLayoutProps) => {
   return (
     <div className="pb-20 lg:pb-0">
-      <SiteHeader />
+      <SiteHeader isOverHero />
       <main className={MAIN_KEEPS_FOOTER_BELOW_FOLD_CLASS_NAME}>
         {hero}
         {taste}

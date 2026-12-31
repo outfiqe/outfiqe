@@ -1,3 +1,4 @@
+import type { HeroTitleTone } from "@outfiqe/types";
 import { z } from "zod";
 
 import { apiClient } from "@/lib/apiClient";
@@ -6,7 +7,7 @@ import { type HeroSlide, heroSlideSchema, type HeroSlideStatusValue } from "./he
 
 const listSchema = z.array(heroSlideSchema);
 
-export type CreateHeroSlideInput = {
+export type SaveHeroSlideInput = {
   tag: string;
   title: string;
   description: string;
@@ -14,6 +15,12 @@ export type CreateHeroSlideInput = {
   ctaHref: string;
   imageUrl?: string;
   imageAssetId?: string;
+  focusX: number;
+  focusY: number;
+  phoneImageUrl: string | null;
+  phoneImageAssetId: string | null;
+  titleTone: HeroTitleTone;
+  isSponsored: boolean;
 };
 
 export const heroSlidesApi = {
@@ -22,18 +29,18 @@ export const heroSlidesApi = {
     return listSchema.parse(res.data);
   },
 
-  async create(input: CreateHeroSlideInput): Promise<HeroSlide> {
+  async create(input: SaveHeroSlideInput): Promise<HeroSlide> {
     const res = await apiClient.post<HeroSlide>("/hero-slides", input);
+    return heroSlideSchema.parse(res.data);
+  },
+
+  async update(id: string, input: SaveHeroSlideInput): Promise<HeroSlide> {
+    const res = await apiClient.patch<HeroSlide>(`/hero-slides/${id}`, input);
     return heroSlideSchema.parse(res.data);
   },
 
   async setStatus(id: string, status: HeroSlideStatusValue): Promise<HeroSlide> {
     const res = await apiClient.patch<HeroSlide>(`/hero-slides/${id}`, { status });
-    return heroSlideSchema.parse(res.data);
-  },
-
-  async setImage(id: string, imageUrl: string, imageAssetId?: string): Promise<HeroSlide> {
-    const res = await apiClient.patch<HeroSlide>(`/hero-slides/${id}`, { imageUrl, imageAssetId });
     return heroSlideSchema.parse(res.data);
   },
 };
