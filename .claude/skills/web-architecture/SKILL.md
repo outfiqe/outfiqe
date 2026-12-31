@@ -115,15 +115,15 @@ Copy the shape, but give the key a name (see the next table).
 
 New code uses the first column. Leave old code alone unless the task is to change it.
 
-| Use                                                                           | Older version, do not copy                                                       |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| A named query key in `constants/`                                             | `["orders"]` typed inside a hook                                                 |
-| `useApiMutation` from `@outfiqe/hooks`                                        | `useMutation` with its own invalidation and toast                                |
-| `useInfiniteCursorPage` from `@outfiqe/hooks`                                 | `useInfiniteQuery` by hand                                                       |
-| `LoadErrorNotice` with `onRetry`                                              | A sentence that tells people to refresh                                          |
-| `Button` from the design system                                               | A raw `<button>` with its own classes, as in the "Load more" of `OrdersListBody` |
-| `formatRupees` (`src/shared/lib/formatRupees.ts`), which prints `Rs. 100,000` | Typing `Rs` by hand, another formatter, or lakh commas                           |
-| Colour classes from the tokens (`text-foreground`, `border-border`)           | Fixed colours                                                                    |
+| Use                                                                 | Older version, do not copy                                                       |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A named query key in `constants/`                                   | `["orders"]` typed inside a hook                                                 |
+| `useApiMutation` from `@outfiqe/hooks`                              | `useMutation` with its own invalidation and toast                                |
+| `useInfiniteCursorPage` from `@outfiqe/hooks`                       | `useInfiniteQuery` by hand                                                       |
+| `LoadErrorNotice` with `onRetry`                                    | A sentence that tells people to refresh                                          |
+| `Button` from the design system                                     | A raw `<button>` with its own classes, as in the "Load more" of `OrdersListBody` |
+| `formatRupees` from `@outfiqe/utils`, which prints `Rs. 100,000`    | Typing `Rs` by hand, another formatter, or lakh commas                           |
+| Colour classes from the tokens (`text-foreground`, `border-border`) | Fixed colours                                                                    |
 
 ## Do not
 

@@ -1,4 +1,4 @@
-import { isPastDateInputValue } from "@outfiqe/utils";
+import { formatRupees, isPastDateInputValue } from "@outfiqe/utils";
 import { z } from "zod";
 
 import { DISCOUNT_TYPE } from "@/features/brand-products/api/brandProductsSchemas";
@@ -24,7 +24,7 @@ export const maxFixedDiscountAmount = (listPrice: number): number =>
 const amountOffSchemaFor = (listPrice: number) =>
   wholeNumberText("an amount", { max: maxFixedDiscountAmount(listPrice) }).refine(
     (amountText) => Number(amountText) >= MIN_DISCOUNT_AMOUNT,
-    `Enter at least Rs. ${MIN_DISCOUNT_AMOUNT}.`,
+    `Enter at least ${formatRupees(MIN_DISCOUNT_AMOUNT)}.`,
   );
 
 export const createDiscountFormSchema = (listPrice: number) =>

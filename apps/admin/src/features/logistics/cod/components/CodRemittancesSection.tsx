@@ -1,10 +1,11 @@
 import { RecordList } from "@outfiqe/components";
 import { Table, type TableColumn } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import type { CodRemittanceSummary } from "../api/codSchemas";
 import { useInfiniteCodRemittances } from "../hooks/useInfiniteCodRemittances";
-import { formatCashAmount, formatCashDate } from "../utils/codRemittance.utils";
+import { formatCashDate } from "../utils/codRemittance.utils";
 import { CodRemittanceDetailModal } from "./CodRemittanceDetailModal";
 
 const PAYMENT_NOUN = { singular: "payment", plural: "payments" };
@@ -40,7 +41,7 @@ export const CodRemittancesSection = ({ partnerId }: CodRemittancesSectionProps)
       key: "received",
       header: "Received",
       align: "right",
-      render: ({ receivedAmount }) => formatCashAmount(receivedAmount),
+      render: ({ receivedAmount }) => formatRupees(receivedAmount),
     },
   ];
 

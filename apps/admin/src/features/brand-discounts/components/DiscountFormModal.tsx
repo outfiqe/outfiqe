@@ -13,7 +13,7 @@ import {
   Modal,
   Select,
 } from "@outfiqe/design-system";
-import { toDateInputValue } from "@outfiqe/utils";
+import { formatRupees, toDateInputValue } from "@outfiqe/utils";
 import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
@@ -22,7 +22,6 @@ import {
   DISCOUNT_TYPE,
 } from "@/features/brand-products/api/brandProductsSchemas";
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
-import { formatRupees } from "@/features/crm/utils/format.utils";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
 import { DISCOUNT_TYPE_LABEL, MAX_DISCOUNT_PERCENT } from "../constants/brandDiscounts.constants";

@@ -1,6 +1,7 @@
 "use client";
 
 import { CheriqIcon } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -91,7 +92,7 @@ export const LookCard = ({ look }: LookCardProps) => {
           prefetch={false}
           className="mt-1 block text-sm font-bold text-foreground hover:underline"
         >
-          {primaryProduct.name} · Rs. {primaryProduct.price.toLocaleString()}
+          {primaryProduct.name} · {formatRupees(primaryProduct.price)}
         </Link>
       )}
 

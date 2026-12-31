@@ -154,7 +154,7 @@ describe("PublicBuildsFeed", () => {
 
     expect(await screen.findByRole("heading", { name: "Dashain look" })).toBeInTheDocument();
     expect(screen.getByText("By Sita Rai")).toBeInTheDocument();
-    expect(screen.getByText(/Rs 4,400/)).toBeInTheDocument();
+    expect(screen.getByText(/Rs\. 4,400/)).toBeInTheDocument();
     expect(screen.getByText("Fully available")).toBeInTheDocument();
   });
 
@@ -199,7 +199,7 @@ describe("PublicBuildsFeed", () => {
     expect(await screen.findByText("No builds match yet.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Everything in stock" }));
     await pickFromMenu(user, /^Style/, "Festive");
-    await pickFromMenu(user, /^Price/, "Rs 5,000–10,000");
+    await pickFromMenu(user, /^Price/, "Rs. 5,000–10,000");
     await pickFromMenu(user, /^Sort by/, "Price: low to high");
 
     await waitFor(() =>
@@ -208,7 +208,7 @@ describe("PublicBuildsFeed", () => {
       ),
     );
     expect(screen.getByRole("button", { name: /Style: Festive/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Price: Rs 5,000–10,000/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Price: Rs\. 5,000–10,000/ })).toBeInTheDocument();
     expect(window.location.search).toBe(
       "?tab=builds&style=festive&price=5k-10k&inStock=true&sort=price-low",
     );
@@ -227,7 +227,7 @@ describe("PublicBuildsFeed", () => {
     renderFeed();
 
     await waitFor(() => expect(requestedSearches[0]).toBe("?category=festive&minPrice=10000"));
-    expect(screen.getByRole("button", { name: /Price: Rs 10,000\+/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Price: Rs\. 10,000\+/ })).toBeInTheDocument();
   });
 
   it("explains an empty filtered feed and clears the filters but keeps the sort", async () => {
@@ -243,7 +243,7 @@ describe("PublicBuildsFeed", () => {
 
     await screen.findByText("No builds match yet.");
     await pickFromMenu(user, /^Sort by/, "Most cheriqed");
-    await pickFromMenu(user, /^Price/, "Under Rs 5,000");
+    await pickFromMenu(user, /^Price/, "Under Rs. 5,000");
     const emptyMessage = await screen.findByText("No builds match these filters.");
     const emptyState = emptyMessage.parentElement ?? document.body;
     await user.click(within(emptyState).getByRole("button", { name: "Clear filters" }));

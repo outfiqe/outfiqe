@@ -1,7 +1,12 @@
 "use client";
 
 import { Button, CheriqIcon, Tooltip } from "@outfiqe/design-system";
-import { type ProductAudience, THRIFT_CONDITION_LABEL, type ThriftCondition } from "@outfiqe/utils";
+import {
+  formatRupees,
+  type ProductAudience,
+  THRIFT_CONDITION_LABEL,
+  type ThriftCondition,
+} from "@outfiqe/utils";
 import { Shirt, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -206,15 +211,15 @@ export const ProductCard = ({ product, onToggleSaved, trendingRank }: ProductCar
       {discountPercent ? (
         <div className="mt-1 flex items-center gap-1.5">
           <p className="text-sm font-bold text-foreground">
-            Rs. {(effectivePrice ?? price).toLocaleString()}
+            {formatRupees(effectivePrice ?? price)}
           </p>
-          <p className="text-xs text-muted-foreground line-through">Rs. {price.toLocaleString()}</p>
+          <p className="text-xs text-muted-foreground line-through">{formatRupees(price)}</p>
           <span className="rounded bg-destructive/10 px-1 py-0.5 text-[10px] font-bold text-destructive">
             {discountPercent}% OFF
           </span>
         </div>
       ) : (
-        <p className="mt-1 text-sm font-bold text-foreground">Rs. {price.toLocaleString()}</p>
+        <p className="mt-1 text-sm font-bold text-foreground">{formatRupees(price)}</p>
       )}
 
       {(creatorBuyerCount > 0 || unitsSold > 0) && (

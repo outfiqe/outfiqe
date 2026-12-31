@@ -4,7 +4,7 @@
 
 The web side of Outfit Build: My Builds, the live build board, the build card inside chats, and
 the view of a locked build for the people it was shared with. Everything here is in English and
-Nepali (see `../../i18n`), prices are shown in lakh format (Rs 2,40,000) and times in Nepal time.
+Nepali (see `../../i18n`), prices are written `Rs. 240,000` and times in Nepal time.
 The whole feature sits behind the `outfit_builder` flag on the API.
 
 ## Structure
@@ -20,7 +20,7 @@ root's own layer folders.
   started in it; it loads the build live), `components/BuildCoverGrid.tsx` (the picture area of a
   build card: the cover photos, or the first three items with "+N items"; used by
   `BuildSummaryCard` and `PublicBuildCardView`), `components/BuyBuildPanel.tsx`,
-  `components/PersonAvatar.tsx` (lakh format and Nepal time come from `@/shared/lib/nepalFormatting`) and
+  `components/PersonAvatar.tsx` (amounts use `formatRupeeAmount` from `@outfiqe/utils`, Nepal time comes from `@/shared/lib/nepalFormatting`) and
   `testing/outfitFixtures.ts`.
 - `board/` — the live build board.
   - `hooks/useOutfit` — the build (`["outfit", id]`), either the live board or the published version.

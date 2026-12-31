@@ -2,13 +2,13 @@
 
 import { Button, Skeleton } from "@outfiqe/design-system";
 import type { OrderReceipt } from "@outfiqe/types";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { BusinessDetailList } from "@/features/business-details/components/BusinessDetailList";
 import { groupBusinessDetails } from "@/features/business-details/utils/groupBusinessDetails";
 import { LoadErrorNotice } from "@/shared/components/LoadErrorNotice";
-import { formatRupees } from "@/shared/lib/formatRupees";
 import { formatNepalDate } from "@/shared/lib/nepalFormatting";
 
 import { ordersApi } from "../api/ordersApi";

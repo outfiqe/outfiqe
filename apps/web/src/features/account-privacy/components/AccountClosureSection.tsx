@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Checkbox, FormBanner, Label, Skeleton, Textarea } from "@outfiqe/design-system";
-import { ACCOUNT_REOPEN_WINDOW_DAYS } from "@outfiqe/utils";
+import { ACCOUNT_REOPEN_WINDOW_DAYS, formatRupees } from "@outfiqe/utils";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
@@ -11,7 +11,6 @@ import { EmailedCodeModal } from "@/shared/components/EmailedCodeModal";
 import { LoadErrorNotice } from "@/shared/components/LoadErrorNotice";
 import { useResendCooldown } from "@/shared/hooks/useResendCooldown";
 import { EMAILED_CODE_COOLDOWN_SECONDS, readRetryAfterSeconds } from "@/shared/lib/emailedCode";
-import { formatRupees } from "@/shared/lib/formatRupees";
 import { formatNepalDate } from "@/shared/lib/nepalFormatting";
 
 import { useClosureRequest } from "../hooks/useClosureRequest";

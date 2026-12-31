@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Skeleton } from "@outfiqe/design-system";
-import { formatOrderReference } from "@outfiqe/utils";
+import { formatOrderReference, formatRupees } from "@outfiqe/utils";
 import { Ban, Clock } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -187,10 +187,10 @@ export const OrderDetailBody = ({ orderId }: OrderDetailBodyProps) => {
         {!orderCancelled && !hasNothingToPay && (
           <p className="mt-4 text-sm text-muted-foreground">
             {awaitingPayment
-              ? `Rs. ${total.toLocaleString()} via ${paymentMethod} — payment still pending.`
+              ? `${formatRupees(total)} via ${paymentMethod} — payment still pending.`
               : isMoneyUntaken
-                ? `Keep Rs. ${amountLeftToPay.toLocaleString()} ready for the rider — you pay when it arrives.`
-                : `Payment of Rs. ${total.toLocaleString()} via ${paymentMethod}.`}
+                ? `Keep ${formatRupees(amountLeftToPay)} ready for the rider — you pay when it arrives.`
+                : `Payment of ${formatRupees(total)} via ${paymentMethod}.`}
           </p>
         )}
       </div>

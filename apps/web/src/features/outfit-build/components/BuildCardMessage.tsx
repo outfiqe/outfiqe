@@ -2,12 +2,12 @@
 
 import { Skeleton } from "@outfiqe/design-system";
 import type { Message } from "@outfiqe/types";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { Shirt } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { AppImage } from "@/shared/components/AppImage";
-import { formatLakhAmount } from "@/shared/lib/nepalFormatting";
 
 import { useOutfit } from "../board/hooks/useOutfit";
 import { buildPath } from "../my-builds/components/BuildSummaryCard";
@@ -60,7 +60,7 @@ const BuildCardBody = ({ outfitId }: { outfitId: string }) => {
         <p className="text-xs text-muted-foreground">
           {t("summary", {
             count: itemCount,
-            total: tBudget("rupees", { amount: formatLakhAmount(outfit.total) }),
+            total: tBudget("rupees", { amount: formatRupeeAmount(outfit.total) }),
           })}
         </p>
         {itemCount > NO_ITEMS && (

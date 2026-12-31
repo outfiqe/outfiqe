@@ -2,7 +2,7 @@
 
 import { describeShipmentStatus, PAYMENT_STATUS_DESCRIPTION } from "@outfiqe/components";
 import { Badge, Button, FormBanner, Skeleton, toast } from "@outfiqe/design-system";
-import { formatDate, formatOrderReference } from "@outfiqe/utils";
+import { formatDate, formatOrderReference, formatRupees } from "@outfiqe/utils";
 import { Shirt } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -30,8 +30,6 @@ import {
 import { MarkShipmentShippedModal } from "./MarkShipmentShippedModal";
 import { RequestShipmentCancellationModal } from "./RequestShipmentCancellationModal";
 import { UnavailableItemsPanel } from "./UnavailableItemsPanel";
-
-const formatRupees = (amount: number) => `Rs. ${amount.toLocaleString()}`;
 
 const NONE_CANCELLED = 0;
 const NO_UNITS_LEFT = 0;

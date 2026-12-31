@@ -6,7 +6,7 @@ import {
   StatusBadge,
 } from "@outfiqe/components";
 import { Button } from "@outfiqe/design-system";
-import { formatDateTime } from "@outfiqe/utils";
+import { formatDateTime, formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -128,7 +128,7 @@ export const UnavailableItemsPage = () => {
               details={
                 <>
                   <span className="block">
-                    Rs. {(unitPrice * qty).toLocaleString()} · {formatDateTime(createdAt)}
+                    {formatRupees(unitPrice * qty)} · {formatDateTime(createdAt)}
                   </span>
                   <span className="block text-foreground">{reason}</span>
                   {decisionNote && <span className="block">Our note: {decisionNote}</span>}

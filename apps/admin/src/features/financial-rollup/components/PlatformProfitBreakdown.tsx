@@ -1,10 +1,10 @@
 import { FormBanner } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useId } from "react";
 
 import { MetricRow } from "@/components/MetricParts";
 
 import type { PlatformMargin } from "../api/financialRollupSchemas";
-import { money } from "../constants/financialRollup.constants";
 
 const NOTHING = 0;
 const NO_UNKNOWN_PARCELS = 0;
@@ -56,7 +56,7 @@ const toCostRows = ({
   },
   {
     label: "Courier fees",
-    detail: `${money(courierCosts.actual)} confirmed by the courier, ${money(courierCosts.quoted)} quoted, ${money(courierCosts.standard)} at the standard rate.`,
+    detail: `${formatRupees(courierCosts.actual)} confirmed by the courier, ${formatRupees(courierCosts.quoted)} quoted, ${formatRupees(courierCosts.standard)} at the standard rate.`,
     amount: courierCosts.total,
   },
   {
@@ -106,20 +106,20 @@ export const PlatformProfitBreakdown = ({ platformMargin }: { platformMargin: Pl
         </FormBanner>
       )}
       {toIncomeRows(platformMargin).map(({ label, detail, amount }) => (
-        <MetricRow key={label} label={label} detail={detail} value={money(amount)} />
+        <MetricRow key={label} label={label} detail={detail} value={formatRupees(amount)} />
       ))}
       {toCostRows(platformMargin).map(({ label, detail, amount }) => (
         <MetricRow
           key={label}
           label={label}
           detail={detail}
-          value={money(amount === NOTHING ? NOTHING : -amount)}
+          value={formatRupees(amount === NOTHING ? NOTHING : -amount)}
         />
       ))}
       <MetricRow
         label="Platform profit"
         detail="Income minus costs for the orders above."
-        value={money(platformProfit)}
+        value={formatRupees(platformProfit)}
       />
     </section>
   );

@@ -5,7 +5,7 @@ import {
 } from "@outfiqe/components";
 import { Badge, Button, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { formatDateTime } from "@outfiqe/utils";
+import { formatDateTime, formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { BackLink } from "@/components/BackLink";
@@ -184,21 +184,21 @@ export const OrderDetailPage = ({ orderId }: OrderDetailPageProps) => {
           <dl className="mt-2 space-y-1 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Subtotal</dt>
-              <dd className="text-foreground">Rs. {subtotal.toLocaleString()}</dd>
+              <dd className="text-foreground">{formatRupees(subtotal)}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Delivery fee</dt>
-              <dd className="text-foreground">Rs. {deliveryFee.toLocaleString()}</dd>
+              <dd className="text-foreground">{formatRupees(deliveryFee)}</dd>
             </div>
             {codFee > 0 && (
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">COD fee</dt>
-                <dd className="text-foreground">Rs. {codFee.toLocaleString()}</dd>
+                <dd className="text-foreground">{formatRupees(codFee)}</dd>
               </div>
             )}
             <div className="flex justify-between font-semibold">
               <dt className="text-foreground">Total</dt>
-              <dd className="text-foreground">Rs. {total.toLocaleString()}</dd>
+              <dd className="text-foreground">{formatRupees(total)}</dd>
             </div>
             <div className="flex justify-between pt-1">
               <dt className="text-muted-foreground">Payment method</dt>
@@ -226,7 +226,7 @@ export const OrderDetailPage = ({ orderId }: OrderDetailPageProps) => {
                     : ""}
                 </p>
               </div>
-              <p className="shrink-0 text-foreground">Rs. {orderItem.unitPrice.toLocaleString()}</p>
+              <p className="shrink-0 text-foreground">{formatRupees(orderItem.unitPrice)}</p>
             </div>
           ))}
         </div>

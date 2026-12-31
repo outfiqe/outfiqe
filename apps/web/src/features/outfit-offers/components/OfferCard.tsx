@@ -1,11 +1,12 @@
 "use client";
 
 import { Badge, Button, FormBanner } from "@outfiqe/design-system";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
-import { formatLakhAmount, formatNepalDateTime } from "@/shared/lib/nepalFormatting";
+import { formatNepalDateTime } from "@/shared/lib/nepalFormatting";
 
 import {
   type Offer,
@@ -100,7 +101,7 @@ export const OfferCard = ({ offer, isBuildLinkShown = false }: OfferCardProps) =
               : t("toCreator", { name: creator.name })}
           </p>
           <p className="font-display text-lg font-bold text-foreground">
-            {tBudget("rupees", { amount: formatLakhAmount(amount) })}
+            {tBudget("rupees", { amount: formatRupeeAmount(amount) })}
           </p>
         </div>
         <Badge tone={STATUS_TONE[status]} showDot={false}>

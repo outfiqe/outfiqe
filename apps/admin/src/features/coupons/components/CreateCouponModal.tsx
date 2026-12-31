@@ -15,7 +15,7 @@ import {
   Select,
 } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { toDateInputValue, toDayEndIso } from "@outfiqe/utils";
+import { formatRupees, toDateInputValue, toDayEndIso } from "@outfiqe/utils";
 import { useForm } from "react-hook-form";
 
 import { getErrorMessage } from "@/lib/errorMessages";
@@ -250,8 +250,8 @@ export const CreateCouponModal = ({ open, onClose, onCreated }: CreateCouponModa
             </label>
             {!isPrepaidOnly && (
               <p className="pl-6 text-xs text-muted-foreground">
-                Recommended above Rs. {COD_COUPON_VALUE_THRESHOLD} — a refused COD delivery still
-                spends the coupon.
+                Recommended above {formatRupees(COD_COUPON_VALUE_THRESHOLD)} — a refused COD
+                delivery still spends the coupon.
               </p>
             )}
             <label className="flex items-center gap-2 text-sm text-foreground">

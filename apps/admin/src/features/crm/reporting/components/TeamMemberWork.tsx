@@ -1,6 +1,7 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { MetricRow } from "@/components/MetricParts";
 
-import { formatRupees } from "../../utils/format.utils";
 import type { CrmPeriodSummary } from "../api/reportingSchemas";
 
 export const TeamMemberWork = ({

@@ -1,6 +1,6 @@
 import { Button, FormBanner, Input, Skeleton } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 
@@ -156,9 +156,9 @@ const FeePreview = ({
           <tbody>
             {previewRows.map(({ unitPrice, platformFee, brandShare }) => (
               <tr key={unitPrice} className="border-t border-border">
-                <td className="py-1.5">Rs. {unitPrice.toLocaleString()}</td>
-                <td className="py-1.5">Rs. {platformFee.toLocaleString()}</td>
-                <td className="py-1.5">Rs. {brandShare.toLocaleString()}</td>
+                <td className="py-1.5">{formatRupees(unitPrice)}</td>
+                <td className="py-1.5">{formatRupees(platformFee)}</td>
+                <td className="py-1.5">{formatRupees(brandShare)}</td>
               </tr>
             ))}
           </tbody>

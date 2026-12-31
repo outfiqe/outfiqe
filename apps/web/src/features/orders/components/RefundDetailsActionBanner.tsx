@@ -1,6 +1,5 @@
 import { Button } from "@outfiqe/design-system";
-
-import { formatRupees } from "@/shared/lib/formatRupees";
+import { formatRupees } from "@outfiqe/utils";
 
 import { jumpToRefundDetails } from "../utils/refundDetailsJump.utils";
 

@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { env } from "#config/env.config.js";
 import { ORDER_REFUND_OUTCOME, type OrderRefundOutcome } from "#constants/commerce.constants.js";
 import { prisma } from "#db/prisma.js";
@@ -43,7 +45,7 @@ const alertOpsOfManualRefund = (orderId: string, amount: number): void => {
   void sendEmail({
     to: env.OPS_NOTIFICATION_EMAIL,
     subject,
-    body: `Order ${orderId} needs a manual refund of Rs. ${amount}.`,
+    body: `Order ${orderId} needs a manual refund of ${formatRupees(amount)}.`,
     html,
   });
 };
@@ -68,7 +70,7 @@ export const askCustomerForRefundDetails = ({
   void sendEmail({
     to: customerEmail,
     subject,
-    body: `We owe you a refund of Rs. ${amount}. Add your refund details: ${env.FRONTEND_URL}/orders/${orderId}`,
+    body: `We owe you a refund of ${formatRupees(amount)}. Add your refund details: ${env.FRONTEND_URL}/orders/${orderId}`,
     html,
   });
 };

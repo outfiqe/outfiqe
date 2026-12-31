@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { env } from "#config/env.config.js";
 import { prisma } from "#db/prisma.js";
 import {
@@ -22,7 +24,7 @@ const alertOpsOfManualOfferRefund = (offer: LoadedOffer): void => {
   void sendEmail({
     to: env.OPS_NOTIFICATION_EMAIL,
     subject: `Offer ${offer.id} needs a manual refund`,
-    body: `Refund Rs. ${offer.amount} to ${offer.brand.name} for offer ${offer.id} (${offer.paymentMethod}). Then mark it refunded in admin.`,
+    body: `Refund ${formatRupees(offer.amount)} to ${offer.brand.name} for offer ${offer.id} (${offer.paymentMethod}). Then mark it refunded in admin.`,
   });
 };
 

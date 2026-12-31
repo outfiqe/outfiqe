@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { HTTP_STATUS } from "#constants/http.constants.js";
 import { prisma } from "#db/prisma.js";
 import { withIdempotency } from "#lib/idempotency.utils.js";
@@ -91,7 +93,7 @@ const refundItemsOnce = async (
   await platformAudit.record({
     actorUserId: staffUserId,
     action: PLATFORM_AUDIT_ACTION.ORDER_ITEMS_REFUNDED,
-    summary: `Refunded Rs. ${claim.pricing.totalAmount} on order ${orderId}: ${reason}`,
+    summary: `Refunded ${formatRupees(claim.pricing.totalAmount)} on order ${orderId}: ${reason}`,
     onBehalfOfUserId: claim.order.userId,
     targetType: ORDER_AUDIT_TARGET_TYPE,
     targetId: orderId,
@@ -205,7 +207,7 @@ export const orderRefundService = {
     await platformAudit.record({
       actorUserId: staffUserId,
       action: PLATFORM_AUDIT_ACTION.ORDER_MANUAL_REFUND_PAID,
-      summary: `Paid manual refund of Rs. ${refund.totalAmount} on order ${refund.orderId}`,
+      summary: `Paid manual refund of ${formatRupees(refund.totalAmount)} on order ${refund.orderId}`,
       onBehalfOfUserId: refund.order.userId,
       targetType: ORDER_AUDIT_TARGET_TYPE,
       targetId: refund.orderId,

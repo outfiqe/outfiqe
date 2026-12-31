@@ -1,5 +1,6 @@
 import { QrCode } from "@outfiqe/components";
 import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { BackLink } from "@/components/BackLink";
 
@@ -25,7 +26,7 @@ export const ParcelLabelPrintPage = ({ shipmentId }: ParcelLabelPrintPageProps) 
     );
   }
 
-  const { recipient, sender, partner, codAmountToCollect, currency } = label;
+  const { recipient, sender, partner, codAmountToCollect } = label;
   const printLabel = () => {
     window.print();
     markLabelPrinted.mutate();
@@ -86,7 +87,7 @@ export const ParcelLabelPrintPage = ({ shipmentId }: ParcelLabelPrintPageProps) 
           <p className="text-[10px] uppercase tracking-wide">Cash to collect</p>
           <p className="text-2xl font-bold">
             {codAmountToCollect > NOTHING_TO_COLLECT
-              ? `${currency} ${codAmountToCollect.toLocaleString()}`
+              ? formatRupees(codAmountToCollect)
               : "Prepaid — collect nothing"}
           </p>
         </div>

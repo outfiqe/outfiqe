@@ -1,6 +1,6 @@
 import { RecordList, RecordRow, StatusBadge } from "@outfiqe/components";
 import { Button } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { REDEMPTION_STATUS_DESCRIPTION } from "../constants/couponStatus.constants";
@@ -91,7 +91,7 @@ export const RedemptionLookupSection = () => {
               details={
                 <>
                   <span className="block">
-                    {userEmail} · Order {orderId} · Rs. {discountAmount.toLocaleString()} discount ·{" "}
+                    {userEmail} · Order {orderId} · {formatRupees(discountAmount)} discount ·{" "}
                     {formatDate(createdAt)}
                   </span>
                   {flaggedForReview && flagReason && (

@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { prisma } from "#db/prisma.js";
 import { OutfitOfferRefundStatus, OutfitOfferStatus } from "#generated/prisma/enums.js";
 import { PLATFORM_AUDIT_ACTION } from "#modules/platform-audit/platform-audit.constants.js";
@@ -48,7 +50,7 @@ export const outfitOfferAdminService = {
     await platformAudit.record({
       actorUserId: adminUserId,
       action: PLATFORM_AUDIT_ACTION.OUTFIT_OFFER_RELEASED_BY_ADMIN,
-      summary: `Released Rs. ${offer.amount} from ${offer.brand.name} to the muse: ${reason}`,
+      summary: `Released ${formatRupees(offer.amount)} from ${offer.brand.name} to the muse: ${reason}`,
       onBehalfOfUserId: offer.creatorId,
       targetType: OFFER_AUDIT_TARGET_TYPE,
       targetId: offerId,
@@ -77,7 +79,7 @@ export const outfitOfferAdminService = {
     await platformAudit.record({
       actorUserId: adminUserId,
       action: PLATFORM_AUDIT_ACTION.OUTFIT_OFFER_REFUNDED_BY_ADMIN,
-      summary: `Refunded Rs. ${offer.amount} to ${offer.brand.name}: ${reason}`,
+      summary: `Refunded ${formatRupees(offer.amount)} to ${offer.brand.name}: ${reason}`,
       targetType: OFFER_AUDIT_TARGET_TYPE,
       targetId: offerId,
       metadata: { reason, fromStatus: offer.status, amount: offer.amount },
@@ -105,7 +107,7 @@ export const outfitOfferAdminService = {
     await platformAudit.record({
       actorUserId: adminUserId,
       action: PLATFORM_AUDIT_ACTION.OUTFIT_OFFER_MARKED_REFUNDED,
-      summary: `Marked Rs. ${offer.amount} as refunded to ${offer.brand.name}: ${reason}`,
+      summary: `Marked ${formatRupees(offer.amount)} as refunded to ${offer.brand.name}: ${reason}`,
       targetType: OFFER_AUDIT_TARGET_TYPE,
       targetId: offerId,
       metadata: { reason, amount: offer.amount },

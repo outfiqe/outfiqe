@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRupees } from "@outfiqe/utils";
 import { useEffect, useRef } from "react";
 
 import { useAddresses } from "@/features/addresses";
@@ -57,9 +58,9 @@ export const CartLocationField = ({ cart }: CartLocationFieldProps) => {
         <p className="text-xs text-muted-foreground">
           {deliveryQuote.deliveryFee === FREE_DELIVERY_FEE
             ? "Free delivery"
-            : `Rs. ${deliveryQuote.deliveryFee.toLocaleString()} delivery`}
+            : `${formatRupees(deliveryQuote.deliveryFee)} delivery`}
           {deliveryQuote.freeDeliveryThreshold > NO_FREE_DELIVERY_THRESHOLD &&
-            ` · free over Rs. ${deliveryQuote.freeDeliveryThreshold.toLocaleString()}`}
+            ` · free over ${formatRupees(deliveryQuote.freeDeliveryThreshold)}`}
         </p>
       )}
     </div>

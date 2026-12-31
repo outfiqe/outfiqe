@@ -1,8 +1,8 @@
 import { StatCard, StatCardSkeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { EARNINGS_TILES } from "./brandDashboard.constants";
 import type { BrandEarningsTotals } from "./brandDashboard.types";
-import { formatRupees } from "./brandDashboard.utils";
 
 const TILE_GRID_CLASS_NAME = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5";
 

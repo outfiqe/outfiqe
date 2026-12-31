@@ -1,10 +1,9 @@
 "use client";
 
 import { CheriqIcon } from "@outfiqe/design-system";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-
-import { formatLakhAmount } from "@/shared/lib/nepalFormatting";
 
 import { BuildCoverGrid } from "../../components/BuildCoverGrid";
 import type { PublicBuildCard } from "../../social/api/outfitSocialSchemas";
@@ -54,7 +53,7 @@ export const PublicBuildCardView = ({
             </p>
           )}
           <p className="text-xs text-foreground">
-            {tBudget("rupees", { amount: formatLakhAmount(card.total) })} ·{" "}
+            {tBudget("rupees", { amount: formatRupeeAmount(card.total) })} ·{" "}
             {t("itemCount", { count: card.itemCount })}
           </p>
           <p

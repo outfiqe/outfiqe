@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { Minus, Plus, Shirt, X } from "lucide-react";
 import Link from "next/link";
 
@@ -122,11 +123,11 @@ export const CartItemRow = ({ item }: CartItemRowProps) => {
         {!soldOut && (
           <div className="text-right">
             <p className="font-display text-sm font-semibold text-foreground">
-              Rs. {(unitPrice * qty).toLocaleString()}
+              {formatRupees(unitPrice * qty)}
             </p>
             {discountPercent ? (
               <p className="text-xs text-muted-foreground line-through">
-                Rs. {(listUnitPrice * qty).toLocaleString()}
+                {formatRupees(listUnitPrice * qty)}
               </p>
             ) : null}
           </div>

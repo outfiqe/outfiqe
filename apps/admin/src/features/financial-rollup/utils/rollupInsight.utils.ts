@@ -1,5 +1,6 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import type { FinancialRollup } from "../api/financialRollupSchemas";
-import { money } from "../constants/financialRollup.constants";
 
 export type RollupInsight = {
   tone: "negative" | "neutral";
@@ -26,13 +27,13 @@ export const buildRollupInsight = ({ gateway, ledger }: FinancialRollup): Rollup
     return {
       tone: "negative",
       headline: "You owe more than you hold",
-      detail: `You hold ${money(netHeld)} but owe ${money(totalOwed)} to brands and muses in this period.`,
+      detail: `You hold ${formatRupees(netHeld)} but owe ${formatRupees(totalOwed)} to brands and muses in this period.`,
     };
   }
 
   return {
     tone: "neutral",
-    headline: `You hold ${money(netHeld)}`,
-    detail: `Of that, ${money(owedToBrands)} is owed to brands and ${money(owedToCreators)} to muses.`,
+    headline: `You hold ${formatRupees(netHeld)}`,
+    detail: `Of that, ${formatRupees(owedToBrands)} is owed to brands and ${formatRupees(owedToCreators)} to muses.`,
   };
 };

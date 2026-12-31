@@ -1,5 +1,3 @@
-import { formatRupees } from "./brandDashboard.utils";
-
 type BrandProductPriceProps = { price: number; effectivePrice: number };
 
 export const BrandProductPrice = ({ price, effectivePrice }: BrandProductPriceProps) =>
@@ -11,3 +9,4 @@ export const BrandProductPrice = ({ price, effectivePrice }: BrandProductPricePr
   ) : (
     <span className="text-muted-foreground">{formatRupees(price)}</span>
   );
+import { formatRupees } from "@outfiqe/utils";

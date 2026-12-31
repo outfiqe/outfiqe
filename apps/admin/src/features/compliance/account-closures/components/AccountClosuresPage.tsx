@@ -12,11 +12,10 @@ import type {
   AccountClosureStatus,
   AdminAccountClosureRequestView,
 } from "@outfiqe/types";
-import { formatDateTime, toTitleCase } from "@outfiqe/utils";
+import { formatDateTime, formatRupees, toTitleCase } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
-import { formatRupees } from "@/features/crm/utils/format.utils";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 

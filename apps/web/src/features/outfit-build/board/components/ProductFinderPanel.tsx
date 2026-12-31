@@ -2,6 +2,7 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { Button, cn, Input, Select, Skeleton } from "@outfiqe/design-system";
+import { formatRupeeAmount } from "@outfiqe/utils";
 import { GripVertical } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,7 +10,6 @@ import { useState } from "react";
 import type { PublicProduct } from "@/features/products/api/productSchemas";
 import type { PublicProductType } from "@/features/products/api/productTypesApi";
 import { AppImage } from "@/shared/components/AppImage";
-import { formatLakhAmount } from "@/shared/lib/nepalFormatting";
 
 import { useSlotProductSearch } from "../hooks/useSlotProductSearch";
 
@@ -121,7 +121,7 @@ const DraggableProductCard = ({ product }: { product: PublicProduct }) => {
       <span className="min-w-0">
         <span className="block truncate text-sm text-foreground">{product.name}</span>
         <span className="block truncate text-xs text-muted-foreground">
-          {tBudget("rupees", { amount: formatLakhAmount(product.effectivePrice) })} ·{" "}
+          {tBudget("rupees", { amount: formatRupeeAmount(product.effectivePrice) })} ·{" "}
           {product.brand}
         </span>
       </span>

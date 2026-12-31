@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, FormBanner, Modal } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import {
@@ -44,9 +45,9 @@ export const PendingPaymentPanel = ({
         Payment not completed
       </h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        This order is held but we haven&apos;t received the Rs. {total.toLocaleString()}{" "}
-        {paymentMethod} payment yet. Finish paying to place it, or cancel to release it — you
-        haven&apos;t been charged.
+        This order is held but we haven&apos;t received the {formatRupees(total)} {paymentMethod}{" "}
+        payment yet. Finish paying to place it, or cancel to release it — you haven&apos;t been
+        charged.
       </p>
 
       {resumePayment.isError && (

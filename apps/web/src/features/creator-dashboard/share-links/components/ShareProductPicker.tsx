@@ -8,6 +8,7 @@ import {
   Skeleton,
 } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { ImageOff, Search, X } from "lucide-react";
 import { useState } from "react";
 
@@ -103,7 +104,7 @@ export const ShareProductPicker = ({ selectedProduct, onSelect }: ShareProductPi
                 </span>
               </span>
               <span className="shrink-0 text-[12.5px] font-semibold text-primary-strong">
-                Rs. {product.price.toLocaleString()}
+                {formatRupees(product.price)}
               </span>
             </AutocompleteItem>
           ))}

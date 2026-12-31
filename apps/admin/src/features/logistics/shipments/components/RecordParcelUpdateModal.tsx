@@ -8,6 +8,7 @@ import {
   Select,
   Textarea,
 } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useId, useState } from "react";
 
 import { getErrorMessage } from "@/lib/errorMessages";
@@ -116,8 +117,8 @@ export const RecordParcelUpdateModal = ({
               onChange={(event) => setCodCollectedAmount(Number(event.target.value))}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              The label asked for Rs. {codAmountToCollect.toLocaleString()}. A different amount is
-              flagged on the parcel and in Partner cash.
+              The label asked for {formatRupees(codAmountToCollect)}. A different amount is flagged
+              on the parcel and in Partner cash.
             </p>
           </div>
         )}

@@ -9,7 +9,7 @@ import {
   StatCard,
 } from "@outfiqe/design-system";
 import { ChartCard, TrendChart } from "@outfiqe/design-system/charts";
-import { formatShortDate } from "@outfiqe/utils";
+import { formatRupees, formatShortDate } from "@outfiqe/utils";
 import { Image as ImageIcon, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -24,7 +24,6 @@ import {
   TourReplayLink,
 } from "@/features/product-tour";
 import { useOverviewPeriod } from "@/shared/hooks/useOverviewPeriod";
-import { formatRupees } from "@/shared/lib/formatRupees";
 
 import type {
   CreatorOverview as CreatorOverviewData,

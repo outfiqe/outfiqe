@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import Link from "next/link";
 
 import { summarizeDeliveryFees, useDeliveryZones } from "@/features/delivery-zones";
-import { formatRupees } from "@/shared/lib/formatRupees";
 
 import type { Cart } from "../api/cartSchemas";
 import { CouponForm } from "./CouponForm";
@@ -34,12 +34,12 @@ export const CartSummary = ({ cart }: CartSummaryProps) => {
 
       <div className="flex justify-between py-2 text-sm text-muted-foreground">
         <span>Subtotal</span>
-        <span>Rs. {subtotal.toLocaleString()}</span>
+        <span>{formatRupees(subtotal)}</span>
       </div>
       {appliedCoupon && (
         <div className="flex justify-between py-2 text-sm text-primary-strong">
           <span>{appliedCoupon.code}</span>
-          <span>-Rs. {platformDiscountTotal.toLocaleString()}</span>
+          <span>-{formatRupees(platformDiscountTotal)}</span>
         </div>
       )}
       <div className="flex justify-between py-2 text-sm text-muted-foreground">

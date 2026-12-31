@@ -1,4 +1,5 @@
 import { Button, FormBanner, Input, Modal, Select } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
@@ -87,7 +88,7 @@ export const PlanCheckoutModal = ({
               >
                 {planCatalog.map((plan) => (
                   <option key={plan.id} value={plan.id}>
-                    {plan.name} — Rs. {plan.pricePerSeatPerMonth.toLocaleString()} / seat / month
+                    {plan.name} — {formatRupees(plan.pricePerSeatPerMonth)} / seat / month
                   </option>
                 ))}
               </Select>
@@ -109,7 +110,7 @@ export const PlanCheckoutModal = ({
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Estimated monthly total: Rs. {estimatedTotal.toLocaleString()}
+              Estimated monthly total: {formatRupees(estimatedTotal)}
             </p>
           </>
         )}

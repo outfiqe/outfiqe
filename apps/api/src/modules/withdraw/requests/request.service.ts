@@ -1,3 +1,4 @@
+import { formatRupees } from "@outfiqe/utils";
 import { millisecondsInDay } from "date-fns/constants";
 
 import { env } from "#config/env.config.js";
@@ -138,7 +139,7 @@ const assertAmountWithinPolicy = (
   if (amount < policy.minAmount) {
     throw new AppError(
       "AMOUNT_TOO_LOW",
-      `The minimum withdrawal amount is Rs. ${policy.minAmount}.`,
+      `The minimum withdrawal amount is ${formatRupees(policy.minAmount)}.`,
       HTTP_STATUS.BAD_REQUEST,
     );
   }
@@ -147,7 +148,7 @@ const assertAmountWithinPolicy = (
   if (isOverSoftCeiling && ownerType === "CREATOR") {
     throw new AppError(
       "AMOUNT_TOO_HIGH",
-      `The maximum withdrawal amount is Rs. ${policy.maxAmount}.`,
+      `The maximum withdrawal amount is ${formatRupees(policy.maxAmount)}.`,
       HTTP_STATUS.BAD_REQUEST,
     );
   }
@@ -185,7 +186,7 @@ export const emailOpsAboutWithdrawRequest = async (
   void sendEmail({
     to: env.OPS_NOTIFICATION_EMAIL,
     subject,
-    body: `${ownerName} requested a withdrawal of Rs. ${amount}.`,
+    body: `${ownerName} requested a withdrawal of ${formatRupees(amount)}.`,
     html,
   });
 };

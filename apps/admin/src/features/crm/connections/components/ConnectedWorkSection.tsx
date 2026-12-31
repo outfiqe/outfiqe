@@ -1,4 +1,5 @@
 import { Button } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import {
@@ -10,7 +11,7 @@ import {
 
 import { NewTaskModal } from "../../activities/components/NewTaskModal";
 import { useTaskAssignees } from "../../activities/hooks/useTaskAssignees";
-import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDate, toPlainWords } from "../../utils/format.utils";
 import type { ConnectionSubject } from "../api/connectionsApi";
 import type { CrmConnections } from "../api/connectionsSchemas";
 import { useConnectedRecords } from "../hooks/useConnectedRecords";

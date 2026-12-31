@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import {
   emailButtonHtml,
   emailEyebrow,
@@ -27,7 +29,7 @@ export const orderConfirmationTemplate = (
       ${emailLede("We've got your order and it's being prepared.")}
       ${emailMetaTable([
         { label: "Order ID", value: input.orderId },
-        { label: "Amount", value: `Rs. ${input.total.toLocaleString()}` },
+        { label: "Amount", value: formatRupees(input.total) },
         { label: "Payment method", value: input.paymentMethod },
       ])}
     `,
@@ -50,7 +52,7 @@ export const newOrderNotificationTemplate = (
       ${emailHeading("New order")}
       ${emailMetaTable([
         { label: "Order ID", value: input.orderId },
-        { label: "Amount", value: `Rs. ${input.total.toLocaleString()}` },
+        { label: "Amount", value: formatRupees(input.total) },
       ])}
     `,
   }),
@@ -72,7 +74,7 @@ export const paymentSettledTemplate = (
       ${emailHeading("Payment received")}
       ${emailMetaTable([
         { label: "Order ID", value: input.orderId },
-        { label: "Amount", value: `Rs. ${input.total.toLocaleString()}` },
+        { label: "Amount", value: formatRupees(input.total) },
       ])}
     `,
   }),
@@ -95,7 +97,7 @@ export const orderCancelledTemplate = (
       ${emailHeading("Order cancelled")}
       ${emailMetaTable([
         { label: "Order ID", value: input.orderId },
-        { label: "Amount", value: `Rs. ${input.total.toLocaleString()}` },
+        { label: "Amount", value: formatRupees(input.total) },
         ...(input.refunded ? [{ label: "Refund", value: "Refunded to you" }] : []),
       ])}
     `,
@@ -119,7 +121,7 @@ export const refundFailedTemplate = (
       ${emailText("This refund couldn't be paid back automatically. Pay it from the refund queue in the admin panel.")}
       ${emailMetaTable([
         { label: "Order ID", value: input.orderId },
-        { label: "Amount", value: `Rs. ${input.total.toLocaleString()}` },
+        { label: "Amount", value: formatRupees(input.total) },
       ])}
     `,
   }),
@@ -136,8 +138,8 @@ export const refundDetailsNeededTemplate = (
   input: RefundDetailsNeededInput,
 ): { subject: string; html: string } => ({
   subject: input.isReminder
-    ? `Reminder: where should we send your Rs. ${input.amount.toLocaleString()} refund?`
-    : `Where should we send your Rs. ${input.amount.toLocaleString()} refund?`,
+    ? `Reminder: where should we send your ${formatRupees(input.amount)} refund?`
+    : `Where should we send your ${formatRupees(input.amount)} refund?`,
   html: renderEmailLayout({
     preheader: "Tell us where to send your refund.",
     bodyHtml: `
@@ -146,7 +148,7 @@ export const refundDetailsNeededTemplate = (
       ${emailLede("We owe you a refund we can't send back to your payment automatically. Tell us your Khalti, eSewa or bank details and we'll send it.")}
       ${emailMetaTable([
         { label: "Order ID", value: input.orderId },
-        { label: "Refund", value: `Rs. ${input.amount.toLocaleString()}` },
+        { label: "Refund", value: formatRupees(input.amount) },
       ])}
       ${emailButtonHtml("Add refund details", input.orderUrl)}
     `,
@@ -163,16 +165,16 @@ type WithdrawRequestReceivedInput = {
 export const withdrawRequestReceivedInternalTemplate = (
   input: WithdrawRequestReceivedInput,
 ): { subject: string; html: string } => ({
-  subject: `New withdrawal request: Rs. ${input.amount} (${input.ownerName})`,
+  subject: `New withdrawal request: ${formatRupees(input.amount)} (${input.ownerName})`,
   html: renderEmailLayout({
-    preheader: `${input.ownerName} requested a withdrawal of Rs. ${input.amount}.`,
+    preheader: `${input.ownerName} requested a withdrawal of ${formatRupees(input.amount)}.`,
     bodyHtml: `
       ${emailEyebrow("Withdrawal request")}
-      ${emailHeading(`Rs. ${input.amount.toLocaleString()}`)}
+      ${emailHeading(formatRupees(input.amount))}
       ${emailMetaTable([
         { label: "From", value: input.ownerName },
         { label: "Type", value: input.ownerType },
-        { label: "Amount", value: `Rs. ${input.amount.toLocaleString()}` },
+        { label: "Amount", value: formatRupees(input.amount) },
       ])}
       ${emailButtonHtml("Review in admin panel", input.reviewUrl)}
     `,

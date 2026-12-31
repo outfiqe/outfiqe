@@ -1,12 +1,11 @@
 import { Drawer, DrawerScrollArea } from "@outfiqe/design-system";
-import { PRODUCT_AUDIENCE_LABEL } from "@outfiqe/utils";
+import { formatRupees, PRODUCT_AUDIENCE_LABEL } from "@outfiqe/utils";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { MetricEmptyState, MetricRow, MetricSection } from "@/components/MetricParts";
 import { buildPublicProductUrl } from "@/lib/mainSiteUrl";
 
-import { formatRupees } from "../../utils/format.utils";
 import type { PartnerDetail } from "../api/relationshipsSchemas";
 import { PRODUCT_ROW_CLASS_NAME } from "../constants/productRow";
 import { ProductThumbnail } from "./ProductThumbnail";

@@ -1,5 +1,6 @@
 import { ProgressBar } from "@outfiqe/design-system";
 import type { PaymentMethod } from "@outfiqe/types";
+import { formatRupees } from "@outfiqe/utils";
 
 import {
   MetricEmptyState,
@@ -15,7 +16,6 @@ import type {
 } from "../api/financialRollupSchemas";
 import {
   LEDGER_PATH,
-  money,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHOD_ORDER,
   percent,
@@ -49,7 +49,7 @@ const PaymentMethodRow = ({
         search={{ range, method }}
         label={PAYMENT_METHOD_LABEL[method]}
         detail={`${orderLabel} · ${percent(shareOfOrderValue)} of order value · platform keeps ${percent(realizedTakeRate)}`}
-        value={money(gmv)}
+        value={formatRupees(gmv)}
       />
       <ProgressBar
         value={shareOfOrderValue * FULL_SHARE_SCALE}
@@ -112,10 +112,13 @@ export const RollupEarningsSections = ({ rollup, range }: RollupSectionProps) =>
             to={LEDGER_PATH}
             search={{ range, focus: "PLATFORM_EARNED" }}
             label="Fees earned"
-            value={money(platformRevenueRealized)}
+            value={formatRupees(platformRevenueRealized)}
           />
-          <MetricRow label="Coupons the platform paid for" value={`− ${money(couponSpend)}`} />
-          <MetricRow label="What's left" value={money(netPlatformRevenue)} />
+          <MetricRow
+            label="Coupons the platform paid for"
+            value={`− ${formatRupees(couponSpend)}`}
+          />
+          <MetricRow label="What's left" value={formatRupees(netPlatformRevenue)} />
         </MetricSection>
 
         <MetricSection

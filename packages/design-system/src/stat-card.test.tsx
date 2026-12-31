@@ -31,10 +31,10 @@ describe("StatCard", () => {
   });
 
   it("renders the label and value", () => {
-    render(<StatCard label="Total earnings" value="Rs 12,400" />);
+    render(<StatCard label="Total earnings" value="Rs. 12,400" />);
 
     expect(screen.getByText("Total earnings")).toBeInTheDocument();
-    expect(screen.getByText("Rs 12,400")).toBeInTheDocument();
+    expect(screen.getByText("Rs. 12,400")).toBeInTheDocument();
   });
 
   it("renders a positive delta with the success tone", () => {
@@ -64,7 +64,7 @@ describe("StatCard", () => {
     render(
       <StatCard
         label="Pending payout"
-        value="Rs 4,252"
+        value="Rs. 4,252"
         hint="Earnings from recent sales that are still maturing."
       />,
     );

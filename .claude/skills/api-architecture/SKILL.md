@@ -140,7 +140,7 @@ New code uses the first column. Leave old code alone unless the task is to chang
 | `toStatusCounts` with `groupBy` for a `/counts` endpoint                            | One count query per status                                           |
 | Outbox: `enqueueOutboxEvent(tx, ...)` inside the transaction                        | `eventBus.publish` after commit. Existing Redis Streams events stay  |
 | `date-fns/<function>` for date maths                                                | `Date.now() + ms`, or the `date-fns` barrel                          |
-| `Rs. 100,000` in emails, notifications and messages                                 | `Rs 1,00,000`, or `en-IN` number formatting                          |
+| `formatRupees` from `@outfiqe/utils` in emails, notifications and messages          | `Rs 1,00,000`, or `en-IN` number formatting                          |
 
 ## Do not
 

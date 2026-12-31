@@ -1,7 +1,6 @@
 import { ConfirmModal } from "@outfiqe/design-system";
 import type { AdminAccountClosureRequestView } from "@outfiqe/types";
-
-import { formatRupees } from "@/features/crm/utils/format.utils";
+import { formatRupees } from "@outfiqe/utils";
 
 type FinalPayoutModalProps = {
   request: AdminAccountClosureRequestView;

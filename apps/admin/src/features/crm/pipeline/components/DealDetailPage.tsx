@@ -1,5 +1,6 @@
 import { Button, ConfirmModal, FormBanner } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -18,7 +19,7 @@ import { ConnectedWorkSection } from "../../connections/components/ConnectedWork
 import { RECORD_SECTIONS_GRID_CLASS_NAME } from "../../constants/crmPageContent";
 import { CRM_TERMS } from "../../constants/crmTerms";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
-import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDate, toPlainWords } from "../../utils/format.utils";
 import { crmPipelineApi } from "../api/pipelineApi";
 import { DEALS_QUERY_KEY, STAGES_QUERY_KEY, toDealQueryKey } from "../constants/pipelineQueryKeys";
 import { DealFormModal } from "./DealFormModal";

@@ -1,5 +1,5 @@
 import { StatusBadge, WITHDRAW_REQUEST_STATUS_DESCRIPTION } from "@outfiqe/components";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 
 import { RequestStatus, type WithdrawRequest } from "../api/withdrawSchemas";
 
@@ -14,9 +14,7 @@ export const WithdrawRequestRow = ({ request }: WithdrawRequestRowProps) => {
     <div className="rounded-2xl border border-border p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-display text-sm font-bold text-foreground">
-            Rs. {amount.toLocaleString()}
-          </p>
+          <p className="font-display text-sm font-bold text-foreground">{formatRupees(amount)}</p>
           <p className="mt-1 text-xs text-muted-foreground">Requested {formatDate(createdAt)}</p>
         </div>
         <StatusBadge {...WITHDRAW_REQUEST_STATUS_DESCRIPTION[status]} />
