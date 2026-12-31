@@ -1,7 +1,8 @@
 import { Badge, cn } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import type { CodPartnerSummary } from "../api/codSchemas";
-import { formatCashAmount, formatCashDate } from "../utils/codRemittance.utils";
+import { formatCashDate } from "../utils/codRemittance.utils";
 
 const NO_OVERDUE_PARCELS = 0;
 
@@ -40,7 +41,7 @@ export const CodPartnerSummaryList = ({
               )}
             </div>
             <p className="mt-2 text-xl font-semibold text-foreground">
-              {formatCashAmount(partner.unremittedAmount)}
+              {formatRupees(partner.unremittedAmount)}
             </p>
             <p className="text-sm text-muted-foreground">
               {partner.unremittedParcelCount} parcels not paid in · oldest delivered{" "}
@@ -48,7 +49,7 @@ export const CodPartnerSummaryList = ({
             </p>
             {hasOverdueCash && (
               <p className="text-sm text-muted-foreground">
-                {formatCashAmount(partner.overdueAmount)} is past the {partner.codRemittanceDays}
+                {formatRupees(partner.overdueAmount)} is past the {partner.codRemittanceDays}
                 -day limit
               </p>
             )}

@@ -1,6 +1,6 @@
 import { describeShipmentStatus, PAYMENT_STATUS_DESCRIPTION } from "@outfiqe/components";
 import { Badge, Button, FormBanner, Skeleton } from "@outfiqe/design-system";
-import { formatDate, formatOrderReference } from "@outfiqe/utils";
+import { formatDate, formatOrderReference, formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { Shirt } from "lucide-react";
 import { useState } from "react";
@@ -10,7 +10,6 @@ import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
 import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
-import { formatRupees } from "@/features/crm/utils/format.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import {

@@ -5,14 +5,14 @@ import {
   StatCardSkeleton,
 } from "@outfiqe/design-system";
 import { BarSeries, ChartCard, TrendChart } from "@outfiqe/design-system/charts";
-import { formatShortDate } from "@outfiqe/utils";
+import { formatRupees, formatShortDate } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 
 import { StatCardFooterLink } from "@/components/MetricParts";
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { CrmQuickActions } from "../../components/CrmQuickActions";
-import { formatDuration, formatRupees } from "../../utils/format.utils";
+import { formatDuration } from "../../utils/format.utils";
 import { crmReportingApi } from "../api/reportingApi";
 import type { CrmOverviewReport } from "../api/reportingSchemas";
 import { CrmAttentionSection } from "./CrmAttentionSection";

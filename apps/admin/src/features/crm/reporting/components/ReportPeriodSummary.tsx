@@ -9,13 +9,14 @@ import {
   Table,
   type TableColumn,
 } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { MetricEmptyState, MetricSection, StatCardFooterLink } from "@/components/MetricParts";
 import { getErrorMessage } from "@/lib/errorMessages";
 
-import { formatDuration, formatRupees } from "../../utils/format.utils";
+import { formatDuration } from "../../utils/format.utils";
 import { crmReportingApi } from "../api/reportingApi";
 import type { CrmPeriodSummary } from "../api/reportingSchemas";
 import { REPORT_RANGES, useReportPeriod } from "../hooks/useReportPeriod";

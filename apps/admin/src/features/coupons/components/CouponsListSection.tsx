@@ -7,6 +7,7 @@ import {
 } from "@outfiqe/components";
 import { Button, ProgressBar, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -57,10 +58,10 @@ const describeAmount = (coupon: Coupon): string => {
   if (coupon.type === "PERCENT") {
     const percent = (coupon.percentBasisPoints ?? 0) / 100;
     return coupon.maxDiscountAmount
-      ? `${percent}% off, up to Rs. ${coupon.maxDiscountAmount.toLocaleString()}`
+      ? `${percent}% off, up to ${formatRupees(coupon.maxDiscountAmount)}`
       : `${percent}% off`;
   }
-  return `Rs. ${(coupon.fixedAmount ?? 0).toLocaleString()} off`;
+  return `${formatRupees(coupon.fixedAmount ?? 0)} off`;
 };
 
 export const CouponsListSection = () => {
@@ -209,8 +210,8 @@ export const CouponsListSection = () => {
                   <div>
                     <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                       <span>
-                        Rs. {coupon.spentAmount.toLocaleString()} of Rs.{" "}
-                        {coupon.totalBudgetAmount.toLocaleString()} spent
+                        {formatRupees(coupon.spentAmount)} of{" "}
+                        {formatRupees(coupon.totalBudgetAmount)} spent
                       </span>
                       <span>{coupon.budgetUtilizationPercent ?? 0}%</span>
                     </div>

@@ -6,7 +6,7 @@ import {
   StatCardSkeleton,
 } from "@outfiqe/design-system";
 import { ChartCard, TrendChart } from "@outfiqe/design-system/charts";
-import { formatShortDate } from "@outfiqe/utils";
+import { formatRupees, formatShortDate } from "@outfiqe/utils";
 import { AlertTriangle, Clock, Package, Wallet } from "lucide-react";
 
 import { StatCardFooterLink } from "@/components/MetricParts";
@@ -15,7 +15,6 @@ import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPerm
 import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
 import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
 import { CrmUpgradePromoCard } from "@/features/crm/upgrade/components/CrmUpgradePromoCard";
-import { formatRupees } from "@/features/crm/utils/format.utils";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { oneOfFilter, useSearchFilter } from "@/lib/useSearchFilter";
 

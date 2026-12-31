@@ -7,6 +7,7 @@ import {
   Modal,
   Textarea,
 } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useId, useState } from "react";
 
 import { getErrorMessage } from "@/lib/errorMessages";
@@ -15,7 +16,6 @@ import type { RecordCodRemittanceBody } from "../api/codSchemas";
 import { useRecordCodRemittance } from "../hooks/useRecordCodRemittance";
 import {
   dateInputValueToIso,
-  formatCashAmount,
   type RemittanceTotals,
   toDateInputValue,
 } from "../utils/codRemittance.utils";
@@ -71,7 +71,7 @@ export const RecordRemittanceModal = ({
       open
       onClose={onClose}
       title={`Record a payment from ${partnerName}`}
-      description={`${totals.parcelCount} parcels · ${formatCashAmount(totals.collectedAmount)} collected · ${formatCashAmount(totals.partnerFeeAmount)} in fees`}
+      description={`${totals.parcelCount} parcels · ${formatRupees(totals.collectedAmount)} collected · ${formatRupees(totals.partnerFeeAmount)} in fees`}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
@@ -121,8 +121,8 @@ export const RecordRemittanceModal = ({
           />
           {isDifferentFromTicked && (
             <p className="mt-1 text-sm text-destructive">
-              The ticked parcels come to {formatCashAmount(totals.receivedAmount)} after fees. Check
-              the parcels and fees before saving.
+              The ticked parcels come to {formatRupees(totals.receivedAmount)} after fees. Check the
+              parcels and fees before saving.
             </p>
           )}
         </div>

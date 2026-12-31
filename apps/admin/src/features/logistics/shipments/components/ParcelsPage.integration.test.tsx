@@ -235,7 +235,7 @@ describe("ParcelLabelPrintPage", () => {
       path: "/logistics/parcels/shipment-1/label",
     });
 
-    expect(await screen.findByText("NPR 2,400")).toBeInTheDocument();
+    expect(await screen.findByText("Rs. 2,400")).toBeInTheDocument();
     expect(screen.getByText("Asha Rai")).toBeInTheDocument();
     expect(screen.getByText(/Valley Courier · PX-55821/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Print label" }));

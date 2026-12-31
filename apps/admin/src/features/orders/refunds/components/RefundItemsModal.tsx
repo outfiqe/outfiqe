@@ -9,6 +9,7 @@ import {
   toast,
 } from "@outfiqe/design-system";
 import { OrderRefundCause } from "@outfiqe/types";
+import { formatRupees } from "@outfiqe/utils";
 import { useId, useState } from "react";
 
 import { getErrorMessage } from "@/lib/errorMessages";
@@ -39,8 +40,6 @@ type RefundItemsModalProps = {
 };
 
 const unitsNotYetRefunded = (item: OrderItem) => item.qty - item.refundedQty;
-
-const formatRupees = (amount: number) => `Rs. ${amount.toLocaleString()}`;
 
 export const RefundItemsModal = ({
   orderId,
@@ -76,7 +75,7 @@ export const RefundItemsModal = ({
       { lines, cause, reason: trimmedReason, restock: shouldRestock },
       {
         onSuccess: ({ totalAmount }) => {
-          toast.success(`Refund of Rs. ${totalAmount.toLocaleString()} recorded.`);
+          toast.success(`Refund of ${formatRupees(totalAmount)} recorded.`);
           onClose();
         },
       },

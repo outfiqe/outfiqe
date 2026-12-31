@@ -1,4 +1,5 @@
 import { Avatar, FormBanner, StatCard } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 
@@ -10,7 +11,7 @@ import { CrmPageHeader } from "../../components/CrmPageHeader";
 import { CustomerDetailSkeleton } from "../../components/CrmSkeletons";
 import { ConnectedPeopleSection } from "../../connections/components/ConnectedPeopleSection";
 import { ConnectedWorkSection } from "../../connections/components/ConnectedWorkSection";
-import { formatDate, formatRupees } from "../../utils/format.utils";
+import { formatDate } from "../../utils/format.utils";
 import { crmRelationshipsApi } from "../api/relationshipsApi";
 import { RecentOrdersSection } from "./RecentOrdersSection";
 

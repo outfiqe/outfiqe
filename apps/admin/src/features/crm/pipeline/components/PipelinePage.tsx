@@ -1,6 +1,7 @@
 import { KanbanBoard, KanbanBoardSkeleton } from "@outfiqe/components";
 import { Button, FilterChip, FormBanner, toast } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -17,7 +18,6 @@ import { CRM_PAGE_TEXT } from "../../constants/crmPageContent";
 import { useCrmCsvExport } from "../../hooks/useCrmCsvExport";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
 import { useNewRecordModal } from "../../hooks/useNewRecordModal";
-import { formatRupees } from "../../utils/format.utils";
 import { crmPipelineApi } from "../api/pipelineApi";
 import { DEALS_QUERY_KEY, STAGES_QUERY_KEY, toDealQueryKey } from "../constants/pipelineQueryKeys";
 import { STUCK_DEAL_DAYS, STUCK_FILTER_VALUE, toStuckBefore } from "../constants/stuckDeals";

@@ -1,9 +1,10 @@
 import { Drawer, DrawerScrollArea } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { MetricRow } from "@/components/MetricParts";
 import { buildPublicProductUrl } from "@/lib/mainSiteUrl";
 
-import { formatDate, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDate, toPlainWords } from "../../utils/format.utils";
 import type { RelationshipOrder, RelationshipOrderLine } from "../api/relationshipsSchemas";
 import { toOrderReference, toPaymentMethodLabel } from "../utils/orderRow.utils";
 import { ProductThumbnail } from "./ProductThumbnail";

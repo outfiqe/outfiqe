@@ -14,6 +14,7 @@ import {
   toast,
 } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
@@ -201,9 +202,9 @@ export const CommissionTiersSection = ({ scope }: { scope: CommissionScopeValue 
           >
             <div>
               <p className="text-sm text-foreground">
-                Rs. {tier.minPrice.toLocaleString()}
-                {tier.maxPrice === null ? "+" : ` – Rs. ${tier.maxPrice.toLocaleString()}`} → Rs.{" "}
-                {tier.amount.toLocaleString()} commission
+                {formatRupees(tier.minPrice)}
+                {tier.maxPrice === null ? "+" : ` – ${formatRupees(tier.maxPrice)}`} →{" "}
+                {formatRupees(tier.amount)} commission
               </p>
               {hasOverlap(tier) && (
                 <p className="mt-1 text-xs font-medium text-destructive">
@@ -242,7 +243,9 @@ export const CommissionTiersSection = ({ scope }: { scope: CommissionScopeValue 
       <ConfirmModal
         open={deleteTarget !== null}
         title="Delete commission tier"
-        description={deleteTarget ? `Delete the Rs. ${deleteTarget.amount} tier?` : undefined}
+        description={
+          deleteTarget ? `Delete the ${formatRupees(deleteTarget.amount)} tier?` : undefined
+        }
         confirmLabel="Delete"
         destructive
         isPending={remove.isPending}

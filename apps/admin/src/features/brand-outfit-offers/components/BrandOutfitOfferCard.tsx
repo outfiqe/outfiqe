@@ -1,7 +1,6 @@
 import { OUTFIT_OFFER_STATUS_DESCRIPTION, StatusBadge } from "@outfiqe/components";
 import { Button } from "@outfiqe/design-system";
-
-import { formatRupees } from "@/features/crm/utils/format.utils";
+import { formatRupees } from "@outfiqe/utils";
 
 import type { BrandOutfitOffer } from "../api/brandOutfitOffersSchemas";
 import {

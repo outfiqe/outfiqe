@@ -7,6 +7,7 @@ import {
   Skeleton,
 } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -79,7 +80,7 @@ export const TrendingDebugPage = () => {
                     <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                       {product.name}
                       <span className="ml-2 text-xs text-muted-foreground">
-                        {product.brand} &middot; Rs. {product.price.toLocaleString()}
+                        {product.brand} &middot; {formatRupees(product.price)}
                       </span>
                     </span>
                   </AutocompleteItem>

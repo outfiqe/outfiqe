@@ -1,12 +1,13 @@
 import { Button, FormBanner, Select, Skeleton } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
 import { getErrorMessage } from "@/lib/errorMessages";
 
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
-import { formatDateTime, formatRupees, toPlainWords } from "../../utils/format.utils";
+import { formatDateTime, toPlainWords } from "../../utils/format.utils";
 import { crmActivitiesApi } from "../api/activitiesApi";
 import {
   CRM_ACTIVITY_TYPES,

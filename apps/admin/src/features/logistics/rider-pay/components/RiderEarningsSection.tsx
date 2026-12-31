@@ -6,6 +6,7 @@ import {
   Table,
   type TableColumn,
 } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { TextPromptModal } from "@/components/TextPromptModal";
@@ -21,7 +22,7 @@ import {
 } from "../constants/riderPayLabels";
 import { useInfiniteRiderEarnings } from "../hooks/useInfiniteRiderEarnings";
 import { useVoidRiderEarning } from "../hooks/useVoidRiderEarning";
-import { formatPayAmount, formatPayDate } from "../utils/riderPay.utils";
+import { formatPayDate } from "../utils/riderPay.utils";
 
 const MIN_VOID_REASON_LENGTH = 5;
 const SINGLE_BAG = 1;
@@ -81,7 +82,7 @@ export const RiderEarningsSection = ({ canManage }: RiderEarningsSectionProps) =
       align: "right",
       render: (earning) => (
         <div className="space-y-1">
-          <p className="font-medium text-foreground">{formatPayAmount(earning.amount)}</p>
+          <p className="font-medium text-foreground">{formatRupees(earning.amount)}</p>
           {canManage && VOIDABLE_EARNING_STATUSES.has(earning.status) && (
             <Button size="sm" variant="outline" onClick={() => setEarningToVoid(earning)}>
               Void

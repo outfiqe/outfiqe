@@ -1,6 +1,5 @@
 import {
   BrandListRow,
-  formatRupees,
   PAYMENT_STATUS_DESCRIPTION,
   RecordFilterChips,
   RecordList,
@@ -8,7 +7,7 @@ import {
   SHIPMENT_STATUS_DESCRIPTION,
   StatusBadge,
 } from "@outfiqe/components";
-import { formatDate, formatOrderReference } from "@outfiqe/utils";
+import { formatDate, formatOrderReference, formatRupees } from "@outfiqe/utils";
 
 import { brandPlatformComponents } from "@/components/brandPlatformComponents";
 import { useRecordSearch } from "@/lib/useRecordSearch";

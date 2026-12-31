@@ -1,7 +1,8 @@
 import { FormBanner, Modal, Skeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { useCodRemittance } from "../hooks/useCodRemittance";
-import { formatCashAmount, formatCashDate } from "../utils/codRemittance.utils";
+import { formatCashDate } from "../utils/codRemittance.utils";
 
 type CodRemittanceDetailModalProps = { remittanceId: string; onClose: () => void };
 
@@ -32,9 +33,9 @@ export const CodRemittanceDetailModal = ({
       {remittance && (
         <div className="space-y-3 text-sm">
           <p className="text-foreground">
-            {formatCashAmount(remittance.collectedAmount)} collected −{" "}
-            {formatCashAmount(remittance.partnerFeeAmount)} fees ={" "}
-            <strong>{formatCashAmount(remittance.receivedAmount)}</strong> received
+            {formatRupees(remittance.collectedAmount)} collected −{" "}
+            {formatRupees(remittance.partnerFeeAmount)} fees ={" "}
+            <strong>{formatRupees(remittance.receivedAmount)}</strong> received
           </p>
           {remittance.note && <p className="text-muted-foreground">{remittance.note}</p>}
           <ul className="divide-y divide-border rounded-xl border border-border">
@@ -43,7 +44,7 @@ export const CodRemittanceDetailModal = ({
                 <li key={shipmentId} className="flex justify-between gap-2 p-3">
                   <span className="font-mono text-foreground">{trackingCode}</span>
                   <span className="text-muted-foreground">
-                    {formatCashAmount(collectedAmount)} · fee {formatCashAmount(partnerFeeAmount)}
+                    {formatRupees(collectedAmount)} · fee {formatRupees(partnerFeeAmount)}
                   </span>
                 </li>
               ),

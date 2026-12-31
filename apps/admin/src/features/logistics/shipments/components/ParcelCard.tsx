@@ -1,5 +1,6 @@
 import { RecordRow, StatusBadge } from "@outfiqe/components";
 import { Button, toast } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { Copy } from "lucide-react";
 import { useState } from "react";
@@ -55,7 +56,7 @@ export const ParcelCard = ({ parcel, canManage }: ParcelCardProps) => {
             <span className="block">
               {recipientName} · {city}
               {codAmountToCollect > NOTHING_TO_COLLECT
-                ? ` · collect Rs. ${codAmountToCollect.toLocaleString()}`
+                ? ` · collect ${formatRupees(codAmountToCollect)}`
                 : " · prepaid"}
             </span>
             <span className="block">

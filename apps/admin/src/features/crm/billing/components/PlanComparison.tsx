@@ -1,8 +1,8 @@
 import { Badge, Button } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { MetricSection } from "@/components/MetricParts";
 
-import { formatRupees } from "../../utils/format.utils";
 import type { PlanDefinition } from "../api/billingSchemas";
 
 const ADVANCED_PLAN_INCLUDES = "Everything: sales board, tickets, tasks and reports.";

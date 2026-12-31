@@ -1,5 +1,5 @@
 import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
-import { formatDateTime } from "@outfiqe/utils";
+import { formatDateTime, formatRupees } from "@outfiqe/utils";
 
 import { DEFAULT_SKELETON_ROW_COUNT } from "@/lib/skeletons";
 
@@ -53,10 +53,12 @@ export const DeliveryZoneHistorySection = () => {
               {entry.changedByName} changed {entry.zoneName} on {formatDateTime(entry.createdAt)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Delivery Rs. {entry.oldValues.standardDeliveryFee} → Rs.{" "}
-              {entry.newValues.standardDeliveryFee} · Free delivery over Rs.{" "}
-              {entry.oldValues.freeDeliveryThreshold} → Rs. {entry.newValues.freeDeliveryThreshold}{" "}
-              · COD fee Rs. {entry.oldValues.codHandlingFee} → Rs. {entry.newValues.codHandlingFee}
+              Delivery {formatRupees(entry.oldValues.standardDeliveryFee)} →{" "}
+              {formatRupees(entry.newValues.standardDeliveryFee)} · Free delivery over{" "}
+              {formatRupees(entry.oldValues.freeDeliveryThreshold)} →{" "}
+              {formatRupees(entry.newValues.freeDeliveryThreshold)} · COD fee{" "}
+              {formatRupees(entry.oldValues.codHandlingFee)} →{" "}
+              {formatRupees(entry.newValues.codHandlingFee)}
               {entry.oldValues.isDefault !== entry.newValues.isDefault &&
                 (entry.newValues.isDefault ? " · became the default zone" : " · no longer default")}
             </p>

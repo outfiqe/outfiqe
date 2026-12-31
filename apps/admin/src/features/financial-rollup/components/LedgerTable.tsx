@@ -1,11 +1,10 @@
 import { Badge, Table, type TableColumn } from "@outfiqe/design-system";
-import { formatDate } from "@outfiqe/utils";
+import { formatDate, formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 
 import type { LedgerRow, LedgerTotals } from "../api/financialRollupSchemas";
 import {
   BRAND_PAYOUT_STATUS_LABEL,
-  money,
   PAYMENT_METHOD_LABEL,
 } from "../constants/financialRollup.constants";
 
@@ -13,7 +12,7 @@ const SINGLE_ITEM = 1;
 const LEADING_COLUMN_SPAN = 3;
 const SHORT_ORDER_ID_LENGTH = 8;
 
-const amountOrDash = (amount: number | null) => (amount === null ? "—" : money(amount));
+const amountOrDash = (amount: number | null) => (amount === null ? "—" : formatRupees(amount));
 
 const toShortOrderId = (orderId: string) => orderId.slice(0, SHORT_ORDER_ID_LENGTH).toUpperCase();
 
@@ -116,11 +115,11 @@ const LedgerTotalsRow = ({ totals }: { totals: LedgerTotals }) => {
       <td className="px-4 py-2.5" colSpan={LEADING_COLUMN_SPAN}>
         Total for all {rowCount.toLocaleString()} item{rowCount === SINGLE_ITEM ? "" : "s"}
       </td>
-      <td className="px-4 py-2.5 text-right">{money(grossAmount)}</td>
-      <td className="px-4 py-2.5 text-right">{money(platformFee)}</td>
-      <td className="px-4 py-2.5 text-right">{money(gatewayFee)}</td>
-      <td className="px-4 py-2.5 text-right">{money(creatorCommissionAmount)}</td>
-      <td className="px-4 py-2.5 text-right">{money(brandNetAmount)}</td>
+      <td className="px-4 py-2.5 text-right">{formatRupees(grossAmount)}</td>
+      <td className="px-4 py-2.5 text-right">{formatRupees(platformFee)}</td>
+      <td className="px-4 py-2.5 text-right">{formatRupees(gatewayFee)}</td>
+      <td className="px-4 py-2.5 text-right">{formatRupees(creatorCommissionAmount)}</td>
+      <td className="px-4 py-2.5 text-right">{formatRupees(brandNetAmount)}</td>
       <td className="px-4 py-2.5" />
     </tr>
   );

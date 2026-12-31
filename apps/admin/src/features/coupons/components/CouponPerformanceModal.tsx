@@ -1,4 +1,5 @@
 import { Modal, StatCard, StatCardSkeleton } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import type { Coupon } from "../api/couponsSchemas";
 import { useCouponPerformance } from "../hooks/useCouponPerformance";
@@ -7,8 +8,6 @@ type CouponPerformanceModalProps = {
   coupon: Coupon | null;
   onClose: () => void;
 };
-
-const formatRs = (amount: number) => `Rs. ${amount.toLocaleString()}`;
 
 const PERFORMANCE_STAT_COUNT = 8;
 const NET_MARGIN_STAT_INDEX = 4;
@@ -30,15 +29,15 @@ export const CouponPerformanceModal = ({ coupon, onClose }: CouponPerformanceMod
       {performance && (
         <div className="grid grid-cols-2 gap-3">
           <StatCard label="Redemptions" value={performance.redemptionCount} />
-          <StatCard label="GMV driven" value={formatRs(performance.totalGmv)} />
-          <StatCard label="Discount spend" value={formatRs(performance.totalDiscountAmount)} />
+          <StatCard label="GMV driven" value={formatRupees(performance.totalGmv)} />
+          <StatCard label="Discount spend" value={formatRupees(performance.totalDiscountAmount)} />
           <StatCard
             label="Platform fee collected"
-            value={formatRs(performance.totalPlatformFeeCollected)}
+            value={formatRupees(performance.totalPlatformFeeCollected)}
           />
           <StatCard
             label="Net margin"
-            value={formatRs(performance.netMargin)}
+            value={formatRupees(performance.netMargin)}
             delta={{
               value: performance.netMargin >= 0 ? "Profitable" : "Subsidized",
               tone: performance.netMargin >= 0 ? "positive" : "negative",

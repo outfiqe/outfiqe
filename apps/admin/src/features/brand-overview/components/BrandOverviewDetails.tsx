@@ -1,7 +1,7 @@
 import { OverviewEmptyLine, OverviewListCard, OverviewListRow } from "@outfiqe/components";
+import { formatRupees } from "@outfiqe/utils";
 
 import { brandPlatformComponents } from "@/components/brandPlatformComponents";
-import { formatRupees } from "@/features/crm/utils/format.utils";
 
 import type { BrandOverview } from "../api/brandOverviewSchemas";
 

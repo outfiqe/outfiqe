@@ -1,9 +1,10 @@
 import { CLICKABLE_STAT_CARD_CLASS_NAME, FormBanner, StatCard } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { StatCardFooterLink } from "@/components/MetricParts";
 
 import type { FinancialRollup, LedgerFocus, RollupRange } from "../api/financialRollupSchemas";
-import { LEDGER_PATH, money, ROLLUP_RANGE_LABEL } from "../constants/financialRollup.constants";
+import { LEDGER_PATH, ROLLUP_RANGE_LABEL } from "../constants/financialRollup.constants";
 import { buildRollupInsight } from "../utils/rollupInsight.utils";
 
 type RollupCardsProps = { rollup: FinancialRollup; range: RollupRange };
@@ -34,7 +35,7 @@ const MoneyCard = ({
   <StatCard
     label={label}
     className={CLICKABLE_STAT_CARD_CLASS_NAME}
-    value={money(amount)}
+    value={formatRupees(amount)}
     hint={hint}
     footer={
       <StatCardFooterLink

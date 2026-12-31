@@ -37,8 +37,6 @@ export const sumRemittanceTotals = (
   };
 };
 
-export const formatCashAmount = (amount: number) => `Rs. ${amount.toLocaleString()}`;
-
 export { toDayStartIso as dateInputValueToIso, toDateInputValue } from "@outfiqe/utils";
 
 export const formatCashDate = (isoDate: string) => formatDate(isoDate);

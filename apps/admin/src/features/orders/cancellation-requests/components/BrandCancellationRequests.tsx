@@ -1,6 +1,6 @@
 import { RecordList, RecordRow } from "@outfiqe/components";
 import { Button, ConfirmModal } from "@outfiqe/design-system";
-import { formatDateTime } from "@outfiqe/utils";
+import { formatDateTime, formatRupees } from "@outfiqe/utils";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -98,7 +98,7 @@ export const BrandCancellationRequests = () => {
                 details={
                   <>
                     <span className="block">
-                      Rs. {remainingAmount.toLocaleString()} left to refund · asked{" "}
+                      {formatRupees(remainingAmount)} left to refund · asked{" "}
                       {formatDateTime(requestedAt)}
                     </span>
                     <span className="block text-foreground">Reason: {reason}</span>
@@ -152,7 +152,7 @@ export const BrandCancellationRequests = () => {
         title="Cancel this shipment and refund?"
         description={
           requestBeingApproved
-            ? `Refund Rs. ${requestBeingApproved.remainingAmount.toLocaleString()} to the customer for ${requestBeingApproved.brandName}'s part of order #${toShortOrderId(requestBeingApproved.orderId)}. This cannot be undone.`
+            ? `Refund ${formatRupees(requestBeingApproved.remainingAmount)} to the customer for ${requestBeingApproved.brandName}'s part of order #${toShortOrderId(requestBeingApproved.orderId)}. This cannot be undone.`
             : undefined
         }
         confirmLabel="Approve and refund"

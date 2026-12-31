@@ -1,5 +1,5 @@
 import { Button } from "@outfiqe/design-system";
-import { formatDateTime } from "@outfiqe/utils";
+import { formatDateTime, formatRupees } from "@outfiqe/utils";
 
 import { CardRowSkeleton } from "@/components/CardRowSkeleton";
 
@@ -12,9 +12,9 @@ const describeBand = (tier: TierChange["after"]): string => {
   if (!tier) return "removed";
   const priceBand =
     tier.maxPrice === null
-      ? `Rs. ${tier.minPrice.toLocaleString()}+`
-      : `Rs. ${tier.minPrice.toLocaleString()} – Rs. ${tier.maxPrice.toLocaleString()}`;
-  return `${priceBand} → Rs. ${tier.amount.toLocaleString()}`;
+      ? `${formatRupees(tier.minPrice)}+`
+      : `${formatRupees(tier.minPrice)} – ${formatRupees(tier.maxPrice)}`;
+  return `${priceBand} → ${formatRupees(tier.amount)}`;
 };
 
 const TierChangeRow = ({ change }: { change: TierChange }) => {

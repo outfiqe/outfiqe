@@ -1,3 +1,5 @@
+import { formatRupees } from "@outfiqe/utils";
+
 import { MetricLinkRow, MetricRow, MetricSection } from "@/components/MetricParts";
 
 import type { FinancialRollup, RollupRange } from "../api/financialRollupSchemas";
@@ -9,7 +11,6 @@ import {
   COMMISSION_STATUS_LABEL,
   COMMISSION_STATUS_ORDER,
   LEDGER_PATH,
-  money,
 } from "../constants/financialRollup.constants";
 
 const NO_MONEY = 0;
@@ -26,14 +27,14 @@ const StatusRow = ({
   search: Record<string, string>;
 }) =>
   amount === NO_MONEY ? (
-    <MetricRow label={label} detail={detail} value={money(amount)} />
+    <MetricRow label={label} detail={detail} value={formatRupees(amount)} />
   ) : (
     <MetricLinkRow
       to={LEDGER_PATH}
       search={search}
       label={label}
       detail={detail}
-      value={money(amount)}
+      value={formatRupees(amount)}
     />
   );
 

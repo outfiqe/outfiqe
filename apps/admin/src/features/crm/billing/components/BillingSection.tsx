@@ -8,6 +8,7 @@ import {
   type TableColumn,
 } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
+import { formatRupees } from "@outfiqe/utils";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -18,7 +19,7 @@ import { BillingSkeleton } from "../../components/CrmSkeletons";
 import { CrmTermHint } from "../../components/CrmTermHint";
 import { CRM_TERMS } from "../../constants/crmTerms";
 import { useCrmPermissions } from "../../hooks/useCrmPermissions";
-import { formatDate, formatRupees } from "../../utils/format.utils";
+import { formatDate } from "../../utils/format.utils";
 import { toTrialLabel } from "../../utils/trial.utils";
 import { crmBillingApi } from "../api/billingApi";
 import {

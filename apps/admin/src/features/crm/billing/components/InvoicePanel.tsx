@@ -1,9 +1,10 @@
 import { StatusBadge } from "@outfiqe/components";
 import { Button, Drawer, DrawerScrollArea } from "@outfiqe/design-system";
+import { formatRupees } from "@outfiqe/utils";
 
 import { MetricRow } from "@/components/MetricParts";
 
-import { formatDate, formatRupees } from "../../utils/format.utils";
+import { formatDate } from "../../utils/format.utils";
 import type { SubscriptionInvoice } from "../api/billingSchemas";
 import { INVOICE_STATUS_DESCRIPTION } from "../constants/invoiceStatus";
 import { PROVIDER_LABELS } from "../constants/providerLabels";

@@ -1,5 +1,4 @@
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from "@outfiqe/utils";
-export const formatRupees = (amount: number): string => `Rs. ${amount.toLocaleString()}`;
 
 export { formatDate, formatDateTime } from "@outfiqe/utils";
 
