@@ -1,7 +1,7 @@
 @import "./fonts.css";
 
-:root,
-.light-surface {
+.light-surface,
+:root {
   color-scheme: light;
   --background: 32 30% 95%;
   --foreground: 200 12% 13%;
