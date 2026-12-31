@@ -7,7 +7,6 @@ import { cn } from "@/shared/lib/cn";
 import type { PublicHeroSlide } from "../api/heroSlideSchemas";
 import { HERO_HEIGHT_CLASS } from "../constants/heroLayout";
 import { HeroPhoto } from "./HeroPhoto";
-import { HeroProductCards } from "./HeroProductCards";
 import { HeroSlideTitle } from "./HeroSlideTitle";
 
 const SPONSORED_LABEL = "Sponsored";
@@ -18,13 +17,13 @@ type HeroSlideViewProps = {
 };
 
 export const HeroSlideView = ({ slide, isFirstSlide }: HeroSlideViewProps) => {
-  const { tag, title, description, imageUrl, titleTone, isSponsored, products } = slide;
+  const { tag, title, description, imageUrl, titleTone, isSponsored } = slide;
   const hasBrightPhoto = titleTone === "DARK_FIRST_LINE";
 
   return (
     <div
       className={cn(
-        "relative flex items-end justify-between gap-6 overflow-hidden px-6 pb-16 pt-20 sm:items-center sm:pb-14 sm:pt-24 lg:px-10",
+        "relative flex items-end overflow-hidden px-6 pb-16 pt-20 sm:items-center sm:pb-14 sm:pt-24 lg:px-10",
         HERO_HEIGHT_CLASS,
       )}
     >
@@ -75,12 +74,6 @@ export const HeroSlideView = ({ slide, isFirstSlide }: HeroSlideViewProps) => {
           </Link>
         </Button>
       </div>
-
-      {products.length > 0 && (
-        <div className="relative">
-          <HeroProductCards products={products} />
-        </div>
-      )}
     </div>
   );
 };

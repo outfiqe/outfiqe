@@ -75,7 +75,6 @@ export default defineConfig({
         "src/features/landing/hooks/useHeroAutoplay.ts",
         "src/features/landing/components/HeroCarouselControls.tsx",
         "src/features/landing/components/HeroPhoto.tsx",
-        "src/features/landing/components/HeroProductCards.tsx",
         "src/features/landing/components/HeroSlideTitle.tsx",
         "src/features/landing/components/HeroSlideView.tsx",
         "src/features/shop/components/ShopResults.tsx",

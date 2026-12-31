@@ -1,30 +1,8 @@
 import { toResponsiveImage } from "#lib/responsive-image.utils.js";
-import type { PublicProduct } from "#modules/products/product.types.js";
 
-import type { HeroSlideForPublic, PublicHeroProduct, PublicHeroSlide } from "./hero-slide.types.js";
+import type { HeroSlideForPublic, PublicHeroSlide } from "./hero-slide.types.js";
 
-const toPublicHeroProduct = ({
-  id,
-  name,
-  imageUrl,
-  image,
-  price,
-  effectivePrice,
-  discountPercent,
-}: PublicProduct): PublicHeroProduct => ({
-  id,
-  name,
-  imageUrl,
-  image,
-  price,
-  effectivePrice,
-  discountPercent,
-});
-
-export const toPublicHeroSlide = (
-  slide: HeroSlideForPublic,
-  sellableProductsById: Map<string, PublicProduct>,
-): PublicHeroSlide => ({
+export const toPublicHeroSlide = (slide: HeroSlideForPublic): PublicHeroSlide => ({
   id: slide.id,
   tag: slide.tag,
   title: slide.title,
@@ -38,10 +16,6 @@ export const toPublicHeroSlide = (
     : null,
   titleTone: slide.titleTone,
   isSponsored: slide.isSponsored,
-  products: slide.productIds
-    .map((productId) => sellableProductsById.get(productId))
-    .filter((product) => product !== undefined)
-    .map(toPublicHeroProduct),
   ctaLabel: slide.ctaLabel,
   ctaHref: slide.ctaHref,
 });

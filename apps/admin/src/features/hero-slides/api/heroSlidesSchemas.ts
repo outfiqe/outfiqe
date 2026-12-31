@@ -1,8 +1,6 @@
 import type { HeroSlideStatus, HeroTitleTone } from "@outfiqe/types";
 import { z } from "zod";
 
-import { productSummarySchema } from "@/lib/productSearchApi";
-
 const statusValues = ["DRAFT", "PUBLISHED"] satisfies HeroSlideStatus[];
 export const heroSlideStatusSchema = z.enum(statusValues);
 export type HeroSlideStatusValue = z.infer<typeof heroSlideStatusSchema>;
@@ -23,7 +21,6 @@ export const heroSlideSchema = z.object({
   phoneImageAssetId: z.string().nullable(),
   titleTone: heroTitleToneSchema,
   isSponsored: z.boolean(),
-  products: z.array(productSummarySchema),
   ctaLabel: z.string(),
   ctaHref: z.string(),
   status: heroSlideStatusSchema,

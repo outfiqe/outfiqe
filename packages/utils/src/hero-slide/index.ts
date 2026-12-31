@@ -1,7 +1,5 @@
 export const HERO_FOCUS = { MIN: 0, CENTER: 50, MAX: 100 } as const;
 
-export const MAX_HERO_PRODUCTS = 2;
-
 const MAX_STATEMENT_LINES = 2;
 const MAX_STATEMENT_LINE_LENGTH = 12;
 

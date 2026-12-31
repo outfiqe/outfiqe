@@ -18,16 +18,6 @@ const SLIDE_FROM_API = {
   ctaHref: "/shop",
 };
 
-const PRODUCT = {
-  id: "product-1",
-  name: "Hooded jacket",
-  imageUrl: null,
-  image: null,
-  price: 5000,
-  effectivePrice: 3800,
-  discountPercent: 24,
-};
-
 const renderSlide = (overrides: Record<string, unknown> = {}) =>
   render(
     <HeroSlideView
@@ -82,20 +72,5 @@ describe("HeroSlideView", () => {
     renderSlide();
 
     expect(screen.queryByText("Sponsored")).not.toBeInTheDocument();
-  });
-
-  it("links each product with its sale price and old price", () => {
-    renderSlide({ products: [PRODUCT] });
-
-    const productLink = screen.getByRole("link", { name: /Hooded jacket/ });
-    expect(productLink).toHaveAttribute("href", "/product/product-1");
-    expect(productLink).toHaveTextContent("Rs. 3,800");
-    expect(productLink).toHaveTextContent("Rs. 5,000");
-  });
-
-  it("shows no old price when nothing is discounted", () => {
-    renderSlide({ products: [{ ...PRODUCT, effectivePrice: 5000, discountPercent: null }] });
-
-    expect(screen.getAllByText("Rs. 5,000")).toHaveLength(1);
   });
 });

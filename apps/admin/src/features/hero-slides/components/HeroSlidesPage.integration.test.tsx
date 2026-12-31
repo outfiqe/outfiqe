@@ -39,7 +39,6 @@ const heroSlide = (id: string, title: string) => ({
   phoneImageAssetId: "phone",
   titleTone: "LIGHT" as const,
   isSponsored: false,
-  products: [{ id: "product-1", name: "Hooded jacket", brand: "Kastha Studio", price: 3800 }],
   ctaLabel: "Shop now",
   ctaHref: "/collections/one",
   status: "PUBLISHED" as const,
@@ -156,7 +155,6 @@ describe("HeroSlidesPage", () => {
         phoneImageAssetId: null,
         titleTone: "LIGHT",
         isSponsored: false,
-        productIds: [],
       }),
     );
     expect(await screen.findByText(/Hero slide created/)).toBeInTheDocument();
@@ -180,13 +178,12 @@ describe("HeroSlidesPage", () => {
     return { user, saved };
   };
 
-  it("edits a slide: moves the spot, removes the phone photo and a product, marks it sponsored", async () => {
+  it("edits a slide: moves the spot, removes the phone photo, marks it sponsored", async () => {
     const { user, saved } = await openEditorAndCaptureSave();
 
     screen.getByRole("button", { name: /62% from the left, 12% from the top/ }).focus();
     await user.keyboard("{ArrowRight}{ArrowUp}");
     await user.click(screen.getByRole("button", { name: "Use the main photo" }));
-    await user.click(screen.getByRole("button", { name: "Remove Hooded jacket" }));
     await user.click(screen.getByRole("radio", { name: /Dark first line/ }));
     await user.click(screen.getByRole("switch", { name: /A brand paid for this slide/ }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -198,7 +195,6 @@ describe("HeroSlidesPage", () => {
           focusY: 10,
           phoneImageUrl: null,
           phoneImageAssetId: null,
-          productIds: [],
           titleTone: "DARK_FIRST_LINE",
           isSponsored: true,
         }),

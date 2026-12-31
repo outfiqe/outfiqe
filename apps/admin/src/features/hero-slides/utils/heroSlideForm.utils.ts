@@ -16,7 +16,6 @@ export const toHeroSlideFormValues = ({
   phoneImageAssetId,
   titleTone,
   isSponsored,
-  products,
 }: HeroSlide): HeroSlideFormValues => ({
   tag,
   title,
@@ -31,17 +30,14 @@ export const toHeroSlideFormValues = ({
   phoneImageAssetId,
   titleTone,
   isSponsored,
-  products,
 });
 
 export const toSaveHeroSlideInput = ({
   imageUrl,
   imageAssetId,
-  products,
   ...slide
 }: HeroSlideFormValues): SaveHeroSlideInput => ({
   ...slide,
   imageUrl: imageUrl ?? undefined,
   imageAssetId: imageAssetId ?? undefined,
-  productIds: products.map(({ id }) => id),
 });

@@ -21,7 +21,6 @@ export type SaveHeroSlideInput = {
   phoneImageAssetId: string | null;
   titleTone: HeroTitleTone;
   isSponsored: boolean;
-  productIds: string[];
 };
 
 export const heroSlidesApi = {

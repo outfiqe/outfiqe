@@ -429,7 +429,6 @@ model Product {
   taggedInLooks CreatorLookProduct[]
   tagClicks     CreatorLookTagClick[]
   savedBy       SavedProduct[]
-  heroSlides    HeroSlideProduct[]
   collections   CollectionProduct[]
   images        ProductImage[]
   cartItems     CartItem[]
@@ -777,24 +776,11 @@ model HeroSlide {
   sortOrder         Int                   @default(0) @map("sort_order")
   createdAt         DateTime              @default(now()) @map("created_at")
   updatedAt         DateTime              @updatedAt @map("updated_at")
-  products          HeroSlideProduct[]
 
   @@index([status, sortOrder])
   @@index([imageAssetId])
   @@index([phoneImageAssetId])
   @@map("hero_slides")
-}
-
-model HeroSlideProduct {
-  heroSlideId String    @map("hero_slide_id") @db.Uuid
-  productId   String    @map("product_id") @db.Uuid
-  sortOrder   Int       @default(0) @map("sort_order")
-  heroSlide   HeroSlide @relation(fields: [heroSlideId], references: [id], onDelete: Cascade)
-  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@id([heroSlideId, productId])
-  @@index([productId])
-  @@map("hero_slide_products")
 }
 
 enum HeroTitleTone {

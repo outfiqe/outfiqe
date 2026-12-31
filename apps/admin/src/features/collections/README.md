@@ -6,10 +6,10 @@ Lets the team create the curated product collections shoppers browse on the web 
 
 ## Structure
 
-- `api/collectionsApi.ts` — every call this page makes: list collections (`GET /collections/admin`), create, publish/hide and update the cover (`PATCH /collections/:id`), read and replace a collection's products (`GET /collections/admin/:id/products`, `PATCH /collections/:id/products`).
+- `api/collectionsApi.ts` — every call this page makes: list collections (`GET /collections/admin`), create, publish/hide and update the cover (`PATCH /collections/:id`), read and replace a collection's products (`GET /collections/admin/:id/products`, `PATCH /collections/:id/products`), and the product search used by the picker.
 - `api/collectionsSchemas.ts` — Zod schemas for those responses.
 - `components/CollectionsPage.tsx` — the page: the collection list, the create form and the per-collection actions.
-- `components/ProductPicker.tsx` — loads and saves the ordered list a collection shows. Searching and choosing is the shared `components/ProductSelector.tsx`, also used by `hero-slides`.
+- `components/ProductPicker.tsx` — searches products and builds the ordered list a collection shows.
 - `schemas/collectionForm.schema.ts` — validation for the create form (unit-tested beside it).
 
 ## Funnel

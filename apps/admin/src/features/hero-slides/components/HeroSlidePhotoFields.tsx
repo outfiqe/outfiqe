@@ -11,7 +11,7 @@ import { HeroSlidePreview } from "./HeroSlidePreview";
 export const HeroSlidePhotoFields = () => {
   const { control, setValue, getValues } = useFormContext<HeroSlideFormValues>();
   const watchedValues = useWatch({ control });
-  const slide = { ...getValues(), ...watchedValues, products: getValues("products") };
+  const slide = { ...getValues(), ...watchedValues };
   const { imageUrl, phoneImageUrl, focusX, focusY } = slide;
 
   const replaceMainPhoto = (upload: { url: string; imageAssetId: string }) => {

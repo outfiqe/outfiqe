@@ -1,7 +1,5 @@
-import { HERO_FOCUS, MAX_HERO_PRODUCTS } from "@outfiqe/utils";
+import { HERO_FOCUS } from "@outfiqe/utils";
 import { z } from "zod";
-
-import { productSummarySchema } from "@/lib/productSearchApi";
 
 import { heroTitleToneSchema } from "../api/heroSlidesSchemas";
 
@@ -31,7 +29,6 @@ export const heroSlideFormSchema = z.object({
   phoneImageAssetId: z.string().nullable(),
   titleTone: heroTitleToneSchema,
   isSponsored: z.boolean(),
-  products: z.array(productSummarySchema).max(MAX_HERO_PRODUCTS),
 });
 export type HeroSlideFormValues = z.infer<typeof heroSlideFormSchema>;
 
@@ -49,5 +46,4 @@ export const EMPTY_HERO_SLIDE_FORM: HeroSlideFormValues = {
   phoneImageAssetId: null,
   titleTone: "LIGHT",
   isSponsored: false,
-  products: [],
 };

@@ -19,8 +19,6 @@ Lets the team manage the banner slides at the top of the web app's homepage.
 - `schemas/heroSlideForm.schema.ts` — validation for the form.
 - `utils/focusPoint.utils.ts`, `utils/heroSlideForm.utils.ts` — focus spot arithmetic, and mapping between a slide and the form.
 
-Choosing products uses the shared `components/ProductSelector.tsx`.
-
 ## Funnel
 
 **User-facing:** an admin opens "New slide" or "Edit", uploads one photo, clicks the face, checks the computer and phone previews, fills in the text and saves. Publishing it shows it on the homepage.

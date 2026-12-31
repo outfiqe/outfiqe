@@ -11,10 +11,8 @@ import {
   Switch,
 } from "@outfiqe/design-system";
 import { useApiMutation } from "@outfiqe/hooks";
-import { MAX_HERO_PRODUCTS } from "@outfiqe/utils";
 import { useForm } from "react-hook-form";
 
-import { ProductSelector } from "@/components/ProductSelector";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
@@ -76,24 +74,6 @@ export const HeroSlideEditor = ({ slide, onClose }: HeroSlideEditorProps) => {
                   value={field.value}
                   onChange={field.onChange}
                 />
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="products"
-              render={({ field }) => (
-                <div>
-                  <ProductSelector
-                    heading="Products on the banner"
-                    selectedProducts={field.value}
-                    onChange={field.onChange}
-                    maxProducts={MAX_HERO_PRODUCTS}
-                  />
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Optional, up to {MAX_HERO_PRODUCTS}. Not shown on phones. A product that stops
-                    being on sale disappears by itself.
-                  </p>
-                </div>
               )}
             />
             <FormField

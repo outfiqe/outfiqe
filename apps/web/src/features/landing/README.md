@@ -9,7 +9,7 @@ The sections of the public homepage (`/`): the hero carousel, the taste picker a
 - `components/Hero.tsx` — loads the hero slides set in the admin (`getHeroSlidesServer`). With no slides it leaves only the space the floating navbar needs.
 - `components/HeroCarousel.tsx` — the slideshow. With more than one slide it advances every 7 seconds on screens wider than a phone, but only when the visitor doesn't prefer reduced motion (`useReducedMotion`); it stops when keyboard focus moves into it.
 - `components/HeroCarouselControls.tsx` — the slide counter, previous and next, and Pause/Play (WCAG 2.2.2 "Pause, Stop, Hide"). Phones have no Pause button because nothing moves by itself there.
-- `components/HeroSlideView.tsx` — one slide: photo, tag, title, description, button and up to two products (`HeroProductCards.tsx`).
+- `components/HeroSlideView.tsx` — one slide: photo, tag, title, description and button.
 - `components/HeroPhoto.tsx` — the photo, cropped around the focus point chosen in the admin, or the separate phone photo when there is one.
 - `components/HeroSlideTitle.tsx` — a slide title. Only the first slide is the page `h1`, so the homepage keeps a single top-level heading; the others are `h2`. Short titles get the largest size (`isStatementTitle` in `@outfiqe/utils`).
 - `constants/heroLayout.ts` — the banner height: 16:5 on a computer (460 to 680px), 4:5 on a phone. The loading skeleton uses the same value so nothing jumps.

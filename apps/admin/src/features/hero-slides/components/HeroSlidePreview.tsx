@@ -34,7 +34,7 @@ type HeroSlidePreviewProps = {
 };
 
 export const HeroSlidePreview = ({ slide, screen }: HeroSlidePreviewProps) => {
-  const { tag, title, ctaLabel, imageUrl, phoneImageUrl, titleTone, products } = slide;
+  const { tag, title, ctaLabel, imageUrl, phoneImageUrl, titleTone } = slide;
   const {
     label,
     frameClass,
@@ -118,22 +118,6 @@ export const HeroSlidePreview = ({ slide, screen }: HeroSlidePreviewProps) => {
             {ctaLabel || PLACEHOLDER.BUTTON}
           </span>
         </div>
-
-        {isComputer && products.length > 0 && (
-          <div className="absolute inset-y-0 right-[4%] flex items-center gap-[0.6cqw]">
-            {products.map(({ id, name }) => (
-              <span
-                key={id}
-                className={cn(
-                  "flex aspect-3/4 w-[8cqw] items-end rounded-md bg-card p-[0.5cqw] text-card-foreground shadow",
-                  smallTextClass,
-                )}
-              >
-                <span className="truncate">{name}</span>
-              </span>
-            ))}
-          </div>
-        )}
       </div>
     </figure>
   );
