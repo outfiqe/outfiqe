@@ -23,6 +23,11 @@ const toStartOfNextDay = (date: Date): Date => {
   return nextDay;
 };
 
+export const toTodayBounds = (now = new Date()): { todayStart: string; todayEnd: string } => ({
+  todayStart: toStartOfDay(now).toISOString(),
+  todayEnd: toEndOfDay(now).toISOString(),
+});
+
 export const toTaskDueRange = (
   dueFilter: TaskDueFilter,
   now = new Date(),

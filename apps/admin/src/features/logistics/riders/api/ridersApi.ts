@@ -17,8 +17,10 @@ const RIDERS_PATH = "/logistics/admin/riders";
 const MAX_RIDERS_PER_PAGE = 50;
 
 export const ridersApi = {
-  async list(hubId: string, cursor?: string): Promise<RidersPage> {
-    const res = await apiClient.get(RIDERS_PATH, { params: { hubId, cursor } });
+  async list(hubId: string, searchTerm: string, cursor?: string): Promise<RidersPage> {
+    const res = await apiClient.get(RIDERS_PATH, {
+      params: { hubId, q: searchTerm || undefined, cursor },
+    });
     return ridersPageSchema.parse(res.data);
   },
 

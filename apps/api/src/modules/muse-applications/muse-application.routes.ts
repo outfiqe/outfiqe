@@ -29,6 +29,7 @@ import {
 } from "./muse-eligibility.constants.js";
 import { museInviteController } from "./muse-invite.controller.js";
 import {
+  countMuseInvitesQuerySchema,
   createMuseInviteSchema,
   listMuseInvitesQuerySchema,
   museInviteIdParamSchema,
@@ -90,6 +91,13 @@ museApplicationRoutes.get(
   ...platformGuards.creatorsRead,
   validate({ query: listMuseInvitesQuerySchema }),
   museInviteController.list,
+);
+
+museApplicationRoutes.get(
+  "/invites/counts",
+  ...platformGuards.creatorsRead,
+  validate({ query: countMuseInvitesQuerySchema }),
+  museInviteController.countByStatus,
 );
 
 museApplicationRoutes.delete(

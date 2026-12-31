@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { RecordList } from "@outfiqe/components";
+import { RecordList, RecordToolbar } from "@outfiqe/components";
 import {
   Button,
   Form,
@@ -21,6 +21,7 @@ import { ApiClientError } from "@/lib/apiClient";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 
 import { organizationsApi } from "../api/organizationsApi";
 import {
@@ -45,6 +46,7 @@ const toSuggestionErrorMessage = (error: unknown): string =>
 export const OrganizationsPage = () => {
   const { canUse } = usePlatformPermissions();
   const canCreateOrganizations = canUse(PLATFORM_MANAGE_PERMISSION.ORGANIZATIONS);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
   const {
     data: organizationPages,
     isLoading,
@@ -54,8 +56,8 @@ export const OrganizationsPage = () => {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: ORGANIZATIONS_QUERY_KEY,
-    queryFn: ({ pageParam }) => organizationsApi.list(pageParam),
+    queryKey: [...ORGANIZATIONS_QUERY_KEY, "list", searchTerm],
+    queryFn: ({ pageParam }) => organizationsApi.list(searchTerm, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
@@ -191,6 +193,14 @@ export const OrganizationsPage = () => {
       {create.isError && <FormBanner className="mt-3">{getErrorMessage(create.error)}</FormBanner>}
 
       <div className="mt-6">
+        <RecordToolbar
+          search={{
+            value: searchText,
+            onValueChange: setSearchText,
+            label: "Search organizations",
+            placeholder: "Search by name or subdomain",
+          }}
+        />
         <RecordList
           label="Organizations"
           noun={ORGANIZATION_NOUN}
@@ -198,7 +208,9 @@ export const OrganizationsPage = () => {
           isLoading={isLoading}
           errorMessage={error ? getErrorMessage(error) : null}
           onRetry={() => void refetch()}
-          emptyMessage="No organizations yet."
+          emptyMessage={
+            searchTerm ? `No organizations match "${searchTerm}".` : "No organizations yet."
+          }
           hasMore={hasNextPage}
           isLoadingMore={isFetchingNextPage}
           onLoadMore={() => void fetchNextPage()}

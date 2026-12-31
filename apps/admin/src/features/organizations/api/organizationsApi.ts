@@ -12,9 +12,9 @@ import {
 } from "./organizationsSchemas";
 
 export const organizationsApi = {
-  async list(cursor?: string): Promise<OrganizationListPage> {
+  async list(searchTerm: string, cursor?: string): Promise<OrganizationListPage> {
     const res = await apiClient.get<OrganizationListPage>("/crm/organizations", {
-      params: cursor ? { cursor } : undefined,
+      params: { q: searchTerm || undefined, cursor },
     });
     return organizationListPageSchema.parse(res.data);
   },

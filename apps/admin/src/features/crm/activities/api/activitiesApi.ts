@@ -6,6 +6,8 @@ import {
   type Task,
   type TaskAssignee,
   taskAssigneeListSchema,
+  type TaskDueCounts,
+  taskDueCountsSchema,
   taskListSchema,
   taskSchema,
   type TaskStatusValue,
@@ -30,6 +32,7 @@ export const crmActivitiesApi = {
 
   async listTasks(
     filters: {
+      q?: string;
       assigneeMembershipId?: string;
       status?: TaskStatusValue;
       dueFrom?: string;
@@ -38,6 +41,16 @@ export const crmActivitiesApi = {
   ): Promise<Task[]> {
     const res = await apiClient.get<Task[]>("/crm/tasks", { params: filters });
     return taskListSchema.parse(res.data);
+  },
+
+  async countTasks(filters: {
+    q?: string;
+    assigneeMembershipId?: string;
+    todayStart: string;
+    todayEnd: string;
+  }): Promise<TaskDueCounts> {
+    const res = await apiClient.get<TaskDueCounts>("/crm/tasks/counts", { params: filters });
+    return taskDueCountsSchema.parse(res.data);
   },
 
   async listTaskAssignees(): Promise<TaskAssignee[]> {

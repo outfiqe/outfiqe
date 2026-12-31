@@ -84,13 +84,22 @@ const toOrganizationListItems = async (
   );
 };
 
+const organizationSearchWhere = (searchText: string): Prisma.OrganizationWhereInput => {
+  const textMatch = { contains: searchText, mode: "insensitive" } as const;
+  return { OR: [{ name: textMatch }, { subdomain: textMatch }] };
+};
+
 export const crmOrganizationRepository = {
   async listOrganizations(params: {
+    q?: string;
     cursor?: string;
     limit: number;
   }): Promise<OrganizationListItem[]> {
     const organizations = await prisma.organization.findMany({
-      where: TENANT_ORGANIZATION_SCOPE,
+      where: {
+        ...TENANT_ORGANIZATION_SCOPE,
+        ...(params.q ? organizationSearchWhere(params.q) : {}),
+      },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: params.limit + 1,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),

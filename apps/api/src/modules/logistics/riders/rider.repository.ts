@@ -27,6 +27,17 @@ type CreateRiderProfileInput = Pick<
   "userId" | "hubId" | "employmentType" | "status"
 >;
 
+const riderSearchWhere = (searchText: string): Prisma.RiderWhereInput => {
+  const textMatch = { contains: searchText, mode: "insensitive" } as const;
+  return {
+    OR: [
+      { user: { name: textMatch } },
+      { user: { phone: textMatch } },
+      { vehicleNumber: textMatch },
+    ],
+  };
+};
+
 export const logisticsRiderRepository = {
   async findPendingRiderInviteByEmail(email: string) {
     return prisma.riderInvite.findFirst({
@@ -71,6 +82,7 @@ export const logisticsRiderRepository = {
   },
 
   async listRiders(params: {
+    q?: string;
     hubId?: string;
     status?: RiderStatus;
     cursor?: string;
@@ -79,6 +91,7 @@ export const logisticsRiderRepository = {
     return prisma.rider.findMany({
       where: {
         ...(params.hubId ? { hubId: params.hubId } : {}),
+        ...(params.q ? riderSearchWhere(params.q) : {}),
         ...(params.status ? { status: params.status } : {}),
         ...(params.status === RiderStatus.ACTIVE
           ? { user: { accountStatus: AccountStatus.ACTIVE } }

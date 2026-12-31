@@ -1,15 +1,29 @@
-import { RecordList, RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
+import { RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
 import { Button, Checkbox, ConfirmModal, FormBanner, Modal, Select } from "@outfiqe/design-system";
 
+import { LoadedRecordList } from "@/components/LoadedRecordList";
 import { getErrorMessage } from "@/lib/errorMessages";
 
-import type { MembershipStatusValue, MembershipSummary } from "../api/crmSchemas";
+import {
+  membershipStatusSchema,
+  type MembershipStatusValue,
+  type MembershipSummary,
+} from "../api/crmSchemas";
 import { OWNER_ONLY_REASON } from "../constants/blockedReasons";
 import { type MemberActionsOptions, useMemberActions } from "../hooks/useMemberActions";
 
 const MEMBERSHIP_STATUS_DESCRIPTION: Record<MembershipStatusValue, StatusDescription> = {
   ACTIVE: { label: "Active", tone: "positive" },
   DEACTIVATED: { label: "Deactivated", tone: "negative" },
+};
+
+const MEMBER_STATUS_FILTER = {
+  label: "Filter by access",
+  options: membershipStatusSchema.options.map((value) => ({
+    value,
+    label: MEMBERSHIP_STATUS_DESCRIPTION[value].label,
+  })),
+  statusOf: ({ status }: MembershipSummary) => status,
 };
 
 const MEMBERS_COPY = {
@@ -132,10 +146,13 @@ export const MembersSection = (memberActionsOptions: MemberActionsOptions) => {
       <h2 className="font-display text-lg font-bold text-foreground">{copy.heading}</h2>
 
       <div className="mt-3">
-        <RecordList
+        <LoadedRecordList
           label={copy.heading}
           noun={copy.noun}
           records={members ?? []}
+          searchPlaceholder="Search by name, email or role"
+          searchableTextsOf={({ userName, userEmail, roleName }) => [userName, userEmail, roleName]}
+          statusFilter={MEMBER_STATUS_FILTER}
           isLoading={isLoading}
           errorMessage={error ? getErrorMessage(error) : null}
           onRetry={() => void refetch()}

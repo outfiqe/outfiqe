@@ -16,7 +16,7 @@ instead of its own nav entry.
   subsetting — every caller who reaches this component is already a co-founder, gated by
   `TeamPage.tsx`, so there's nothing to disable).
 - `components/PlatformTeamSection.tsx` — active platform staff list with a role `<Select>` and an
-  activate/deactivate button per row, mirroring the CRM's `MembersSection.tsx`.
+  activate/deactivate button per row, mirroring the CRM's `MembersSection.tsx`. From 6 people up, `LoadedRecordList` (`src/components`) adds a search box and status chips with counts.
 
 ## Funnel
 

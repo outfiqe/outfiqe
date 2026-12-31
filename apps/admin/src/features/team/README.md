@@ -9,7 +9,7 @@ staff. Everyone else sees the invite list read-only.
 ## Structure
 
 - `components/TeamPage.tsx` — the invite form (name, email, role), the invite list, and — for co-founders only
-  — the `platform-roles` feature's `PlatformRolesSection` and `PlatformTeamSection`.
+  — the `platform-roles` feature's `PlatformRolesSection` and `PlatformTeamSection`. From 6 invites up, `LoadedRecordList` (`src/components`) adds a search box and status chips with counts.
 - `api/teamApi.ts` — `teamApi.list()` / `teamApi.invite(email, name, roleId)`, wrapping `GET`/`POST /admin/invites`.
 - `api/teamSchemas.ts` — Zod schemas/types for an invite row (`AdminInviteSummary`, now including `roleId`/`roleName`) and the list response envelope (`AdminInviteListResult`).
 

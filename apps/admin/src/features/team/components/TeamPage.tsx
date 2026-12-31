@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { RecordList, RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
+import { RecordRow, StatusBadge, type StatusDescription } from "@outfiqe/components";
 import {
   Button,
   Form,
@@ -16,6 +16,7 @@ import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 
+import { LoadedRecordList } from "@/components/LoadedRecordList";
 import { useAuth } from "@/features/auth/components/AuthContext";
 import { platformRolesApi } from "@/features/platform-roles/api/platformRolesApi";
 import { PlatformRolesSection } from "@/features/platform-roles/components/PlatformRolesSection";
@@ -24,7 +25,7 @@ import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
 import { teamApi } from "../api/teamApi";
-import type { AdminInviteSummary } from "../api/teamSchemas";
+import { adminInviteStatusSchema, type AdminInviteSummary } from "../api/teamSchemas";
 import {
   EMPTY_INVITE_FORM,
   inviteFormSchema,
@@ -35,6 +36,14 @@ const INVITE_STATUS_DESCRIPTION: Record<AdminInviteSummary["status"], StatusDesc
   PENDING: { label: "Pending", tone: "neutral" },
   ACCEPTED: { label: "Accepted", tone: "positive" },
   EXPIRED: { label: "Expired", tone: "negative" },
+};
+const INVITE_STATUS_FILTER = {
+  label: "Filter by invite status",
+  options: adminInviteStatusSchema.options.map((value) => ({
+    value,
+    label: INVITE_STATUS_DESCRIPTION[value].label,
+  })),
+  statusOf: ({ status }: AdminInviteSummary) => status,
 };
 const INVITE_NOUN = { singular: "invite", plural: "invites" };
 
@@ -156,10 +165,13 @@ export const TeamPage = () => {
         )}
 
         <div className="mt-6">
-          <RecordList
+          <LoadedRecordList
             label="Admin invites"
             noun={INVITE_NOUN}
             records={invites}
+            searchPlaceholder="Search by name, email or role"
+            searchableTextsOf={({ name, email, roleName }) => [name, email, roleName]}
+            statusFilter={INVITE_STATUS_FILTER}
             isLoading={isLoading}
             errorMessage={error ? getErrorMessage(error) : null}
             onRetry={() => void refetch()}

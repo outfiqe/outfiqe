@@ -6,6 +6,7 @@ import { requireAuthPrincipal } from "#middlewares/require-auth.js";
 import { validated } from "#middlewares/validate.js";
 
 import type {
+  CountMuseInvitesQuery,
   CreateMuseInviteBody,
   ListMuseInvitesQuery,
   MuseInviteIdParam,
@@ -34,5 +35,12 @@ export const museInviteController = {
     const page = await museInviteService.list(query);
 
     sendSuccess(res, page, "Muse invitations.");
+  },
+
+  async countByStatus(_req: Request, res: Response) {
+    const { q } = validated.query<CountMuseInvitesQuery>(res);
+    const counts = await museInviteService.countByStatus(q);
+
+    sendSuccess(res, counts, "Muse invitation counts.");
   },
 };

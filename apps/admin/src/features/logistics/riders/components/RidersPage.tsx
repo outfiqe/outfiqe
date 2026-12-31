@@ -1,9 +1,10 @@
-import { RecordList } from "@outfiqe/components";
+import { RecordList, RecordToolbar } from "@outfiqe/components";
 import { Button } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { usePlatformPermissions } from "@/features/auth/hooks/usePlatformPermissions";
 import { PLATFORM_MANAGE_PERMISSION } from "@/lib/platformManagePermissions";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 
 import { HubPicker } from "../../components/HubPicker";
 import { NoOpenHubsNotice } from "../../components/NoOpenHubsNotice";
@@ -20,7 +21,8 @@ export const RidersPage = () => {
   const canManageRiders = canUse(PLATFORM_MANAGE_PERMISSION.LOGISTICS);
   const { openHubs, selectedHub, selectHub, isLoadingHubs, hasHubsError, retryHubs } =
     useSelectedHub();
-  const ridersQuery = useInfiniteRiders(selectedHub?.id ?? null);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
+  const ridersQuery = useInfiniteRiders(selectedHub?.id ?? null, searchTerm);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const riders = ridersQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const isLoading = isLoadingHubs || (selectedHub !== null && ridersQuery.isPending);
@@ -51,6 +53,17 @@ export const RidersPage = () => {
 
       <PendingRiderInvites />
 
+      {selectedHub && (
+        <RecordToolbar
+          search={{
+            value: searchText,
+            onValueChange: setSearchText,
+            label: "Search riders",
+            placeholder: "Search by name, phone or vehicle number",
+          }}
+        />
+      )}
+
       {(isLoading || selectedHub) && (
         <RecordList
           label="Riders"
@@ -59,7 +72,11 @@ export const RidersPage = () => {
           isLoading={isLoading}
           errorMessage={ridersQuery.isError ? "We couldn't load the riders." : null}
           onRetry={() => void ridersQuery.refetch()}
-          emptyMessage="No riders at this hub yet."
+          emptyMessage={
+            searchTerm
+              ? `No riders at this hub match "${searchTerm}".`
+              : "No riders at this hub yet."
+          }
           hasMore={ridersQuery.hasNextPage}
           isLoadingMore={ridersQuery.isFetchingNextPage}
           onLoadMore={() => void ridersQuery.fetchNextPage()}

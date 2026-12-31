@@ -4,6 +4,8 @@ import type { MUSE_INVITE_SELECT, MUSE_INVITE_STATUS } from "./muse-invite.const
 
 export type MuseInviteStatus = (typeof MUSE_INVITE_STATUS)[keyof typeof MUSE_INVITE_STATUS];
 
+export type MuseInviteStatusCounts = Record<MuseInviteStatus, number>;
+
 export type MuseInviteRecord = Prisma.MuseApplicationInviteGetPayload<{
   select: typeof MUSE_INVITE_SELECT;
 }>;

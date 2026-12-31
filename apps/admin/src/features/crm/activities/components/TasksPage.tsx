@@ -10,6 +10,7 @@ import { useApiMutation } from "@outfiqe/hooks";
 import { useQuery } from "@tanstack/react-query";
 
 import { getErrorMessage } from "@/lib/errorMessages";
+import { useRecordSearch } from "@/lib/useRecordSearch";
 import { oneOfFilter, rawTextFilter, useSearchFilter } from "@/lib/useSearchFilter";
 
 import { PlanGateBanner } from "../../billing/components/PlanGateBanner";
@@ -23,6 +24,7 @@ import { crmActivitiesApi } from "../api/activitiesApi";
 import type { Task } from "../api/activitiesSchemas";
 import { TASKS_QUERY_KEY } from "../constants/tasksQueryKeys";
 import { useTaskAssignees } from "../hooks/useTaskAssignees";
+import { useTaskCounts } from "../hooks/useTaskCounts";
 import { TASK_DUE_FILTERS, type TaskDueFilter, toTaskDueRange } from "../utils/taskDue.utils";
 import { NewTaskModal } from "./NewTaskModal";
 
@@ -47,6 +49,12 @@ export const TasksPage = () => {
   const { assignees, newTaskBlockedReason } = useTaskAssignees();
   const [dueFilter, setDueFilter] = useSearchFilter("due", DUE_FILTER);
   const [assigneeFilter, setAssigneeFilter] = useSearchFilter("assignee", rawTextFilter);
+  const { searchText, setSearchText, searchTerm } = useRecordSearch();
+  const taskScope = {
+    q: searchTerm || undefined,
+    assigneeMembershipId: assigneeFilter || undefined,
+  };
+  const { data: dueCounts } = useTaskCounts(taskScope);
 
   const {
     data: tasks,
@@ -54,10 +62,10 @@ export const TasksPage = () => {
     error,
     refetch,
   } = useQuery({
-    queryKey: [...TASKS_QUERY_KEY, dueFilter, assigneeFilter],
+    queryKey: [...TASKS_QUERY_KEY, "list", dueFilter, taskScope],
     queryFn: () =>
       crmActivitiesApi.listTasks({
-        assigneeMembershipId: assigneeFilter || undefined,
+        ...taskScope,
         ...(dueFilter ? { status: OPEN_TASK_STATUS, ...toTaskDueRange(dueFilter) } : {}),
       }),
   });
@@ -70,6 +78,12 @@ export const TasksPage = () => {
     invalidateKeys: [TASKS_QUERY_KEY],
     onError: (mutationError) => toast.error(getErrorMessage(mutationError)),
   });
+
+  const describeNoTasks = () => {
+    if (searchTerm) return `No tasks match "${searchTerm}".`;
+    if (assigneeFilter) return "No tasks for this person here.";
+    return DUE_CHIPS.find(({ value }) => value === dueFilter)?.empty;
+  };
 
   return (
     <div>
@@ -88,10 +102,21 @@ export const TasksPage = () => {
         }
       />
 
-      <RecordToolbar>
+      <RecordToolbar
+        search={{
+          value: searchText,
+          onValueChange: setSearchText,
+          label: "Search tasks",
+          placeholder: "Search by task or teammate",
+        }}
+      >
         <RecordFilterChips
           label="Filter by due date"
-          options={DUE_CHIPS}
+          options={DUE_CHIPS.map(({ value, label }) => ({
+            value,
+            label,
+            count: dueCounts?.[value || "all"],
+          }))}
           value={dueFilter}
           onChange={setDueFilter}
         />
@@ -110,11 +135,7 @@ export const TasksPage = () => {
         isLoading={isLoading}
         errorMessage={error ? getErrorMessage(error) : null}
         onRetry={() => void refetch()}
-        emptyMessage={
-          assigneeFilter
-            ? "No tasks for this person here."
-            : DUE_CHIPS.find(({ value }) => value === dueFilter)?.empty
-        }
+        emptyMessage={describeNoTasks()}
         renderRecord={(task) => (
           <RecordRow
             media={

@@ -8,6 +8,7 @@ import type {
   CreateMuseInviteInput,
   MuseInviteRecord,
   MuseInviteStatus,
+  MuseInviteStatusCounts,
 } from "./muse-invite.types.js";
 
 const buildUnresolvedInviteWhere = (): Prisma.MuseApplicationInviteWhereInput => ({
@@ -33,6 +34,12 @@ const buildStatusWhere = (
       throw new Error(`Unhandled muse invite status: ${unhandledInviteStatus}`);
     }
   }
+};
+
+const buildSearchWhere = (searchText?: string): Prisma.MuseApplicationInviteWhereInput => {
+  if (!searchText) return {};
+  const textMatch = { contains: searchText, mode: "insensitive" } as const;
+  return { user: { OR: [{ name: textMatch }, { handle: textMatch }] } };
 };
 
 export const museInviteRepository = {
@@ -73,14 +80,28 @@ export const museInviteRepository = {
   },
 
   async list(query: ListMuseInvitesQuery, now: Date): Promise<MuseInviteRecord[]> {
-    const { status, cursor, limit } = query;
+    const { q, status, cursor, limit } = query;
     return prisma.museApplicationInvite.findMany({
-      where: status ? buildStatusWhere(status, now) : {},
+      where: { ...buildSearchWhere(q), ...(status ? buildStatusWhere(status, now) : {}) },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit + NEXT_PAGE_PROBE_ROWS,
       ...(cursor ? { cursor: { id: cursor }, skip: CURSOR_ROW_SKIP } : {}),
       select: MUSE_INVITE_SELECT,
     });
+  },
+
+  async countByStatus(searchText: string | undefined, now: Date): Promise<MuseInviteStatusCounts> {
+    const countInvites = (status: MuseInviteStatus): Promise<number> =>
+      prisma.museApplicationInvite.count({
+        where: { ...buildSearchWhere(searchText), ...buildStatusWhere(status, now) },
+      });
+    const [ACTIVE, USED, REVOKED, EXPIRED] = await Promise.all([
+      countInvites(MUSE_INVITE_STATUS.ACTIVE),
+      countInvites(MUSE_INVITE_STATUS.USED),
+      countInvites(MUSE_INVITE_STATUS.REVOKED),
+      countInvites(MUSE_INVITE_STATUS.EXPIRED),
+    ]);
+    return { ACTIVE, USED, REVOKED, EXPIRED };
   },
 
   async consumeActiveInvite(

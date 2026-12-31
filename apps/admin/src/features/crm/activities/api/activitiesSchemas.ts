@@ -58,4 +58,12 @@ export type Task = z.infer<typeof taskSchema>;
 export const taskAssigneeListSchema = z.array(z.object({ id: z.string(), userName: z.string() }));
 export type TaskAssignee = z.infer<typeof taskAssigneeListSchema>[number];
 
+export const taskDueCountsSchema = z.object({
+  all: z.number(),
+  overdue: z.number(),
+  today: z.number(),
+  upcoming: z.number(),
+});
+export type TaskDueCounts = z.infer<typeof taskDueCountsSchema>;
+
 export const taskListSchema = z.array(taskSchema);

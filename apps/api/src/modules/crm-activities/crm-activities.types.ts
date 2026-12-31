@@ -83,8 +83,16 @@ export type CreateTaskInput = {
   subject: SubjectRef | null;
 };
 
-export type TaskListFilters = {
+export type TaskScopeFilters = {
+  q?: string;
   assigneeMembershipId?: string;
+};
+
+export type TaskDayBounds = { now: Date; todayStart: Date; todayEnd: Date };
+
+export type TaskDueCounts = { all: number; overdue: number; today: number; upcoming: number };
+
+export type TaskListFilters = TaskScopeFilters & {
   status?: CrmTaskStatus;
   subject?: SubjectRef;
   dueFrom?: Date;

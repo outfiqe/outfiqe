@@ -11,6 +11,8 @@ import { MuseInvitesPage } from "./MuseInvitesPage";
 
 const INVITES_URL = "http://localhost:3000/api/muse-applications/invites";
 
+const NO_INVITE_COUNTS = { ACTIVE: 0, USED: 0, REVOKED: 0, EXPIRED: 0 };
+
 const okJson = (data: unknown, status = 200) =>
   HttpResponse.json({ success: true, message: "ok", data }, { status });
 
@@ -44,6 +46,10 @@ const openInviteModal = async () => {
   return screen.findByRole("dialog");
 };
 
+beforeEach(() => {
+  mswServer.use(http.get(`${INVITES_URL}/counts`, () => okJson(NO_INVITE_COUNTS)));
+});
+
 afterEach(() => grantOnlyPlatformPermissions("platform:creators:manage"));
 
 describe("MuseInvitesPage", () => {
@@ -73,6 +79,25 @@ describe("MuseInvitesPage", () => {
     expect(await screen.findByText("BINA")).toBeInTheDocument();
     expect(screen.queryByText("AVA")).not.toBeInTheDocument();
     expect(requestedStatuses).toContain("USED");
+  });
+
+  it("searches through the API and counts each status", async () => {
+    mswServer.use(
+      http.get(`${INVITES_URL}/counts`, () => okJson({ ...NO_INVITE_COUNTS, ACTIVE: 3, USED: 1 })),
+      http.get(INVITES_URL, ({ request }) => {
+        const isSearching = new URL(request.url).searchParams.get("q") === "zoe";
+        return okJson({ invites: isSearching ? [] : [invite("i1", "ava")], nextCursor: null });
+      }),
+    );
+    renderPage();
+    expect(await screen.findByText("AVA")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Active (3)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Used (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expired" })).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole("textbox", { name: "Search invitations" }), "zoe");
+
+    expect(await screen.findByText('No invitations match "zoe".')).toBeInTheDocument();
   });
 
   it("loads the next page with the cursor", async () => {

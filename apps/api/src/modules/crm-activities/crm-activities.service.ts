@@ -19,8 +19,11 @@ import type {
   CreateTaskInput,
   SubjectRef,
   TaskAssignee,
+  TaskDayBounds,
+  TaskDueCounts,
   TaskListFilters,
   TaskRecord,
+  TaskScopeFilters,
   Timeline,
 } from "./crm-activities.types.js";
 
@@ -211,6 +214,14 @@ export const crmActivitiesService = {
 
   listTasks(organizationId: string, filters: TaskListFilters): Promise<TaskRecord[]> {
     return crmActivitiesRepository.listTasks(organizationId, filters);
+  },
+
+  countTasks(
+    organizationId: string,
+    filters: TaskScopeFilters,
+    dayBounds: TaskDayBounds,
+  ): Promise<TaskDueCounts> {
+    return crmActivitiesRepository.countTasksByDue(organizationId, filters, dayBounds);
   },
 
   async updateTask(

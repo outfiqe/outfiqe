@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { toDayRange, toTaskDueRange } from "./taskDue.utils";
+import { toDayRange, toTaskDueRange, toTodayBounds } from "./taskDue.utils";
 
 const NOW = new Date(2026, 10, 10, 14, 30);
+
+describe("toTodayBounds", () => {
+  it("spans the whole local day", () => {
+    expect(toTodayBounds(NOW)).toEqual({
+      todayStart: new Date(2026, 10, 10, 0, 0, 0, 0).toISOString(),
+      todayEnd: new Date(2026, 10, 10, 23, 59, 59, 999).toISOString(),
+    });
+  });
+});
 
 describe("toTaskDueRange", () => {
   it("treats anything due before now as overdue", () => {

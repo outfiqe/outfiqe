@@ -1,10 +1,6 @@
 import { prisma } from "#db/prisma.js";
 import { Prisma } from "#generated/prisma/client.js";
-import {
-  type CrmActivityType,
-  type CrmTaskStatus,
-  MembershipStatus,
-} from "#generated/prisma/enums.js";
+import { type CrmActivityType, CrmTaskStatus, MembershipStatus } from "#generated/prisma/enums.js";
 
 import type {
   ActivityRecord,
@@ -12,8 +8,11 @@ import type {
   CreateTaskInput,
   SubjectRef,
   TaskAssignee,
+  TaskDayBounds,
+  TaskDueCounts,
   TaskListFilters,
   TaskRecord,
+  TaskScopeFilters,
   TimelineEntry,
 } from "./crm-activities.types.js";
 import { subjectToColumns } from "./crm-activities.utils.js";
@@ -117,6 +116,20 @@ const toTaskRecord = (row: TaskRow): TaskRecord => ({
   createdAt: row.createdAt.toISOString(),
 });
 
+const taskSearchWhere = (searchText: string): Prisma.CrmTaskWhereInput => {
+  const textMatch = { contains: searchText, mode: "insensitive" } as const;
+  return { OR: [{ title: textMatch }, { assigneeMembership: { user: { name: textMatch } } }] };
+};
+
+const taskScopeWhere = (
+  organizationId: string,
+  { q, assigneeMembershipId }: TaskScopeFilters,
+): Prisma.CrmTaskWhereInput => ({
+  organizationId,
+  ...(q ? taskSearchWhere(q) : {}),
+  ...(assigneeMembershipId ? { assigneeMembershipId } : {}),
+});
+
 export const crmActivitiesRepository = {
   async createActivity(input: CreateActivityInput): Promise<ActivityRecord> {
     const columns = subjectToColumns(input.subject);
@@ -191,10 +204,7 @@ export const crmActivitiesRepository = {
   async listTasks(organizationId: string, filters: TaskListFilters): Promise<TaskRecord[]> {
     const rows = await prisma.crmTask.findMany({
       where: {
-        organizationId,
-        ...(filters.assigneeMembershipId
-          ? { assigneeMembershipId: filters.assigneeMembershipId }
-          : {}),
+        ...taskScopeWhere(organizationId, filters),
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.subject ? subjectToColumns(filters.subject) : {}),
         ...(filters.dueFrom || filters.dueTo
@@ -205,6 +215,22 @@ export const crmActivitiesRepository = {
       select: taskSelect,
     });
     return rows.map(toTaskRecord);
+  },
+
+  async countTasksByDue(
+    organizationId: string,
+    filters: TaskScopeFilters,
+    { now, todayStart, todayEnd }: TaskDayBounds,
+  ): Promise<TaskDueCounts> {
+    const scope = taskScopeWhere(organizationId, filters);
+    const openScope = { ...scope, status: CrmTaskStatus.OPEN };
+    const [all, overdue, today, upcoming] = await Promise.all([
+      prisma.crmTask.count({ where: scope }),
+      prisma.crmTask.count({ where: { ...openScope, dueAt: { lte: now } } }),
+      prisma.crmTask.count({ where: { ...openScope, dueAt: { gte: todayStart, lte: todayEnd } } }),
+      prisma.crmTask.count({ where: { ...openScope, dueAt: { gt: todayEnd } } }),
+    ]);
+    return { all, overdue, today, upcoming };
   },
 
   async findTask(organizationId: string, taskId: string): Promise<TaskRecord | null> {
