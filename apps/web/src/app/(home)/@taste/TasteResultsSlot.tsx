@@ -24,6 +24,7 @@ import {
   productListQueryKey,
 } from "@/features/products";
 import { ALL_TYPE_ID } from "@/shared/components/CategoryTypeFilters";
+import { isFeatureOnForEveryoneServer } from "@/shared/lib/featureFlagsServer";
 import { getQueryClient } from "@/shared/lib/getQueryClient";
 
 interface TasteResultsSlotProps {
@@ -57,7 +58,8 @@ export const TasteResultsSlot = async ({
     queryClient.setQueryData(TASTE_PREFERENCES_QUERY_KEY, signedInTasteSlugs);
   }
 
-  await Promise.all([
+  const [isAudienceFilterOn] = await Promise.all([
+    isFeatureOnForEveryoneServer("audience_filter"),
     queryClient.prefetchQuery({ queryKey: ["product-types"], queryFn: getProductTypesServer }),
     activeCategorySlug
       ? queryClient.prefetchInfiniteQuery({
@@ -83,7 +85,10 @@ export const TasteResultsSlot = async ({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <CategorySelectionProvider serverResolvedTasteSlugs={storedTasteSlugs}>
+      <CategorySelectionProvider
+        serverResolvedTasteSlugs={storedTasteSlugs}
+        isAudienceFilterOnFromServer={isAudienceFilterOn}
+      >
         <TasteCategories />
         <CategoryResults />
       </CategorySelectionProvider>

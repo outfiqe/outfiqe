@@ -78,6 +78,8 @@ export default defineConfig({
         "src/features/landing/components/TasteResultsEmptyState.tsx",
         "src/features/landing/utils/tasteFilterQuery.ts",
         "src/shared/hooks/useAudienceChoice.ts",
+        "src/shared/lib/featureFlagsSchema.ts",
+        "src/shared/lib/featureFlagsServer.ts",
         "src/features/landing/constants/tasteLayout.ts",
         "src/features/landing/components/ProductRail.tsx",
         "src/features/landing/hooks/useHeroAutoplay.ts",

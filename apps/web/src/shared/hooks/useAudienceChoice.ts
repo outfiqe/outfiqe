@@ -9,18 +9,27 @@ import { usePendingSelection } from "@/shared/hooks/usePendingSelection";
 
 export const AUDIENCE_SEARCH_PARAM = "audience";
 
-export const useAudienceChoice = () => {
+export type AudienceChoiceState = {
+  isAudienceFilterEnabled: boolean;
+  isAudienceUndecided: boolean;
+  audience: AudienceChoice;
+  isNavigatingAudience: boolean;
+  markAudiencePending: (audience: AudienceChoice) => void;
+};
+
+export const useAudienceChoice = (isFilterOnFromServer = false): AudienceChoiceState => {
   const searchParams = useSearchParams();
   const { isEnabled, isResolved } = useFeatureFlagState("audience_filter");
+  const isAudienceFilterEnabled = isResolved ? isEnabled : isFilterOnFromServer;
 
   const requestedAudience = parseProductAudience(searchParams.get(AUDIENCE_SEARCH_PARAM));
   const audienceInUrl: AudienceChoice =
-    (isEnabled ? requestedAudience : undefined) ?? ALL_AUDIENCES;
+    (isAudienceFilterEnabled ? requestedAudience : undefined) ?? ALL_AUDIENCES;
   const { pendingValue, markPending } = usePendingSelection<AudienceChoice>(audienceInUrl);
 
   return {
-    isAudienceFilterEnabled: isEnabled,
-    isAudienceUndecided: requestedAudience !== undefined && !isResolved,
+    isAudienceFilterEnabled,
+    isAudienceUndecided: requestedAudience !== undefined && !isResolved && !isFilterOnFromServer,
     audience: pendingValue ?? audienceInUrl,
     isNavigatingAudience: pendingValue !== null,
     markAudiencePending: markPending,

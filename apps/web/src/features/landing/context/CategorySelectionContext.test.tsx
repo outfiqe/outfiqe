@@ -20,6 +20,10 @@ vi.mock("@/features/categories/hooks/useTastePreferences", () => ({
   useTastePreferences: vi.fn(),
 }));
 
+vi.mock("@/shared/hooks/useFeatureFlag", () => ({
+  useFeatureFlagState: () => ({ isEnabled: true, isResolved: true }),
+}));
+
 vi.mock("@/shared/hooks/useIsHydrated", () => ({
   useIsHydrated: vi.fn(),
 }));

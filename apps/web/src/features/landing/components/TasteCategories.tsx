@@ -1,14 +1,13 @@
 "use client";
 
 import { Button, Skeleton } from "@outfiqe/design-system";
-import { parseProductAudience } from "@outfiqe/utils";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useCategories } from "@/features/categories/hooks/useCategories";
 import { visibleTasteCategories } from "@/features/categories/utils/visibleTasteCategories";
-import { AUDIENCE_SEARCH_PARAM } from "@/shared/hooks/useAudienceChoice";
+import { type AudienceChoice, AudienceFilter } from "@/shared/components/AudienceFilter";
 import { getAvatarColor } from "@/shared/lib/avatarColor";
 import { cn } from "@/shared/lib/cn";
 
@@ -36,6 +35,7 @@ export const TasteCategories = () => {
     resetTasteSlugs,
     pendingCategorySlug,
     markCategoryPending,
+    audienceChoice: { isAudienceFilterEnabled, audience, markAudiencePending },
   } = useCategorySelection();
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
 
@@ -80,24 +80,45 @@ export const TasteCategories = () => {
 
   const selectCategory = (slug: string) => {
     markCategoryPending(slug);
-    const audience = parseProductAudience(searchParams.get(AUDIENCE_SEARCH_PARAM));
     router.replace(`/?${toTasteFilterQuery({ categorySlug: slug, audience })}`, { scroll: false });
     scrollToTasteResults();
+  };
+
+  const selectAudience = (chosenAudience: AudienceChoice) => {
+    if (!activeSlug) return;
+    markAudiencePending(chosenAudience);
+    const query = toTasteFilterQuery({
+      categorySlug: activeSlug,
+      typeId: searchParams.get("type") ?? undefined,
+      audience: chosenAudience,
+    });
+    router.replace(`/?${query}`, { scroll: false });
   };
 
   const hasNoCategories = !categories.isLoading && allCategories.length === 0;
 
   return (
     <section className="relative px-6 pb-4 pt-4 sm:pb-6 sm:pt-6 lg:px-10">
-      <span className="text-xs font-bold uppercase tracking-widest text-primary-strong">
-        Start here
-      </span>
-      <h2 className="mt-2 font-display text-2xl font-bold text-foreground sm:text-3xl">
-        Explore your taste
-      </h2>
-      <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-        Pick a look you like. We&apos;ll show you what fits it, across every brand we carry.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-widest text-primary-strong">
+            Start here
+          </span>
+          <h2 className="mt-2 font-display text-2xl font-bold text-foreground sm:text-3xl">
+            Explore your taste
+          </h2>
+          <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+            Pick a look you like. We&apos;ll show you what fits it, across every brand we carry.
+          </p>
+        </div>
+        {isAudienceFilterEnabled && !hasNoCategories && (
+          <AudienceFilter
+            value={audience}
+            onChange={selectAudience}
+            className="w-full bg-card sm:w-auto [&>button]:flex-1"
+          />
+        )}
+      </div>
 
       {hasNoCategories && (
         <p className="mt-8 text-sm text-muted-foreground">No categories yet — check back soon.</p>

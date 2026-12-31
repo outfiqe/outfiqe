@@ -149,19 +149,24 @@ const mockInfiniteProducts = (overrides: Partial<ReturnType<typeof useInfinitePr
   } as ReturnType<typeof useInfiniteProducts>);
 };
 
-const TriggerPendingCategory = ({ slug }: { slug: string }) => {
-  const { markCategoryPending } = useCategorySelection();
+const TriggerPendingChoice = ({ slug }: { slug: string }) => {
+  const { markCategoryPending, audienceChoice } = useCategorySelection();
   return (
-    <button type="button" onClick={() => markCategoryPending(slug)}>
-      trigger-pending-category
-    </button>
+    <>
+      <button type="button" onClick={() => markCategoryPending(slug)}>
+        trigger-pending-category
+      </button>
+      <button type="button" onClick={() => audienceChoice.markAudiencePending("WOMEN")}>
+        trigger-pending-audience
+      </button>
+    </>
   );
 };
 
 const renderCategoryResults = () =>
   render(
     <CategorySelectionProvider>
-      <TriggerPendingCategory slug="dresses" />
+      <TriggerPendingChoice slug="dresses" />
       <CategoryResults />
     </CategorySelectionProvider>,
   );
@@ -341,17 +346,29 @@ describe("CategoryResults", () => {
     expect(replace).toHaveBeenCalledWith("/?category=tops", { scroll: false });
   });
 
-  it("filters by audience while keeping the category and type", async () => {
+  it("shows the loading skeleton immediately when an audience choice is pending", async () => {
     const user = userEvent.setup();
-    mockSearchParams({ category: "tops", type: "shirts" });
+    renderCategoryResults();
+
+    await user.click(screen.getByText("trigger-pending-audience"));
+
+    expect(screen.getByRole("status", { name: "Loading products" })).toBeInTheDocument();
+  });
+
+  it("keeps the audience when a type is chosen", async () => {
+    const user = userEvent.setup();
+    mockSearchParams({ category: "tops", audience: "men" });
+    vi.mocked(useProductTypes).mockReturnValue({
+      data: [{ id: "pt-shirts", slug: "shirts", label: "Shirts" }],
+      isLoading: false,
+    } as ReturnType<typeof useProductTypes>);
 
     renderCategoryResults();
-    await user.click(screen.getByRole("button", { name: "Women" }));
+    await user.click(screen.getByRole("button", { name: "Shirts" }));
 
-    expect(replace).toHaveBeenCalledWith("/?category=tops&type=shirts&audience=women", {
+    expect(replace).toHaveBeenCalledWith("/?category=tops&type=shirts&audience=men", {
       scroll: false,
     });
-    expect(screen.getByRole("status", { name: "Loading products" })).toBeInTheDocument();
   });
 
   it("loads the audience in the URL and carries it to View all", () => {
@@ -384,13 +401,12 @@ describe("CategoryResults", () => {
     expect(replace).toHaveBeenCalledWith("/?category=tops", { scroll: false });
   });
 
-  it("hides the filter and ignores the audience while the switch is off", () => {
+  it("ignores the audience while the switch is off", () => {
     vi.mocked(useFeatureFlagState).mockReturnValue({ isEnabled: false, isResolved: true });
     mockSearchParams({ category: "tops", audience: "men" });
 
     renderCategoryResults();
 
-    expect(screen.queryByRole("group", { name: "Show clothing for" })).not.toBeInTheDocument();
     expect(useInfiniteProducts).toHaveBeenCalledWith(
       expect.objectContaining({ audience: undefined, enabled: true }),
     );

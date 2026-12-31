@@ -1,6 +1,5 @@
-import { z } from "zod";
-
 import { apiClient } from "./apiClient";
+import { myFeatureFlagsSchema } from "./featureFlagsSchema";
 
 export type FeatureFlagKey =
   | "outfit_builder"
@@ -10,8 +9,6 @@ export type FeatureFlagKey =
   | "size_fit"
   | "khalti_payments"
   | "audience_filter";
-
-const myFeatureFlagsSchema = z.object({ enabledKeys: z.array(z.string()) });
 
 export const featureFlagsApi = {
   async listMine(): Promise<string[]> {

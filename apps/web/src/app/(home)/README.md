@@ -40,6 +40,8 @@ section only, while every other section — and the header, footer and nav — k
   (`serverResolvedTasteSlugs`) and, when signed in, into the `taste-preferences` query cache.
   `page.tsx` reads `?category` / `?type` / `?audience` from `searchParams` and passes them in; `default.tsx`
   renders the slot with no params for soft-navigation states where `searchParams` is unavailable.
+  It also reads whether the audience filter is on for everyone, so the audience filter is there on first paint
+  instead of pushing the taste cards down.
   Picking a taste smooth-scrolls the results section (`id="taste-results"`, `scrollToTasteResults`) to
   the top of the viewport, honoring `prefers-reduced-motion`, so the visitor sees that the grid
   below changed — on a phone the results start below the fold and the swap is otherwise invisible.

@@ -11,13 +11,8 @@ import { useCategories } from "@/features/categories/hooks/useCategories";
 import { toExploreProduct } from "@/features/products/api/toExploreProduct";
 import { ProductsLoadError } from "@/features/products/components/ProductsLoadError";
 import { useInfiniteProducts } from "@/features/products/hooks/useInfiniteProducts";
-import {
-  ALL_AUDIENCES,
-  type AudienceChoice,
-  AudienceFilter,
-} from "@/shared/components/AudienceFilter";
+import { ALL_AUDIENCES, type AudienceChoice } from "@/shared/components/AudienceFilter";
 import { ALL_TYPE_ID, CategoryTypeFilters } from "@/shared/components/CategoryTypeFilters";
-import { useAudienceChoice } from "@/shared/hooks/useAudienceChoice";
 import { usePendingSelection } from "@/shared/hooks/usePendingSelection";
 import { formatResultCount } from "@/shared/lib/formatCount";
 import { SECTION_VIEW_ALL_LINK_CLASS_NAME } from "@/shared/lib/tapTarget";
@@ -39,16 +34,13 @@ export const CategoryResults = () => {
   const categorySlug = searchParams.get("category");
   const activeType = searchParams.get("type") ?? ALL_TYPE_ID;
 
-  const { pendingCategorySlug, storedTasteSlugs } = useCategorySelection();
+  const {
+    pendingCategorySlug,
+    storedTasteSlugs,
+    audienceChoice: { isAudienceUndecided, audience, isNavigatingAudience, markAudiencePending },
+  } = useCategorySelection();
   const { pendingValue: pendingType, markPending: markTypePending } =
     usePendingSelection<string>(activeType);
-  const {
-    isAudienceFilterEnabled,
-    isAudienceUndecided,
-    audience,
-    isNavigatingAudience,
-    markAudiencePending,
-  } = useAudienceChoice();
 
   const categories = useCategories();
   const displayCategories = resolveDisplayCategories(
@@ -135,20 +127,12 @@ export const CategoryResults = () => {
         )}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        {isAudienceFilterEnabled && (
-          <AudienceFilter
-            value={audience}
-            onChange={(chosenAudience) => applyFilters(effectiveActiveType, chosenAudience)}
-          />
-        )}
-        <div className="min-w-0 flex-1 basis-40">
-          <CategoryTypeFilters
-            activeType={effectiveActiveType}
-            isNavigating={isNavigatingType}
-            onSelectType={(typeId) => applyFilters(typeId, audience)}
-          />
-        </div>
+      <div className="mt-6">
+        <CategoryTypeFilters
+          activeType={effectiveActiveType}
+          isNavigating={isNavigatingType}
+          onSelectType={(typeId) => applyFilters(typeId, audience)}
+        />
       </div>
 
       {showLoadingGrid ? (
