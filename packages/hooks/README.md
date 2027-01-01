@@ -8,6 +8,9 @@ fetch/mutate/socket-sync logic.
 
 ## Structure
 
+- `createSocketConnection.ts` — the one live connection an app holds: created on first use, shared by
+  every screen that acquires it, and closed when the last one releases it. Each app calls it once in
+  its own `socketClient.ts` with its server address and `getAccessToken`.
 - `useApiMutation.ts` — drop-in replacement for react-query's `useMutation`. Its optional
   `errorMessage` formatter (each app passes its own `getErrorMessage`) shows a toast when the
   request fails; use it for every action whose screen doesn't show the error inline, because
