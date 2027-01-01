@@ -1,3 +1,4 @@
+export * from "./createSocketConnection";
 export * from "./socketEventAdapter";
 export * from "./useApiMutation";
 export * from "./useChatBlocks";
