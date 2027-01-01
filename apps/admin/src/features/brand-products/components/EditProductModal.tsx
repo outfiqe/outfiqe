@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { BrandProduct } from "@outfiqe/client";
 import { Button, Form, FormBanner, Modal, Skeleton } from "@outfiqe/design-system";
 import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -8,7 +9,6 @@ import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/bra
 import { getErrorMessage } from "@/lib/errorMessages";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { PRODUCT_TYPE_LOCKED_MESSAGE } from "../constants/brandProducts.constants";
 import { useInlineSizeStandard } from "../hooks/useInlineSizeStandard";
 import { useAssignableProductTypes, useProductCategories } from "../hooks/useProductFormOptions";

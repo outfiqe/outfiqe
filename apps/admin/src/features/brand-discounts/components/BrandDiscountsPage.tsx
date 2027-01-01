@@ -1,10 +1,10 @@
+import type { BrandProduct } from "@outfiqe/client";
 import { BRAND_PAGE_COPY, BrandDiscountRow } from "@outfiqe/components";
 import { Button, ConfirmModal, FormBanner, SearchInput, Skeleton } from "@outfiqe/design-system";
 import { useDebouncedValue } from "@outfiqe/hooks";
 import { useState } from "react";
 
 import { brandPlatformComponents } from "@/components/brandPlatformComponents";
-import type { BrandProduct } from "@/features/brand-products/api/brandProductsSchemas";
 import { useBrandProducts } from "@/features/brand-products/hooks/useBrandProducts";
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";

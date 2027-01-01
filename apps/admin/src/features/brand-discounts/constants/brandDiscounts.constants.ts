@@ -1,7 +1,4 @@
-import {
-  DISCOUNT_TYPE,
-  type DiscountType,
-} from "@/features/brand-products/api/brandProductsSchemas";
+import { DISCOUNT_TYPE, type DiscountType } from "@outfiqe/client";
 
 export const BASIS_POINTS_PER_PERCENT = 100;
 export const MIN_DISCOUNT_PERCENT = 1;

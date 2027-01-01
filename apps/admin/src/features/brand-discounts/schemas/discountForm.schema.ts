@@ -1,7 +1,7 @@
+import { DISCOUNT_TYPE } from "@outfiqe/client";
 import { formatRupees, isPastDateInputValue } from "@outfiqe/utils";
 import { z } from "zod";
 
-import { DISCOUNT_TYPE } from "@/features/brand-products/api/brandProductsSchemas";
 import { wholeNumberText } from "@/lib/formFields";
 
 import {

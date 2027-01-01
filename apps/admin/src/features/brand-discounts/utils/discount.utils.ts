@@ -1,12 +1,13 @@
-import { toDayEndIso } from "@outfiqe/utils";
-
 import {
   DISCOUNT_TYPE,
   type ProductDiscount,
-} from "@/features/brand-products/api/brandProductsSchemas";
+  type SetProductDiscountInput,
+  type UpdateProductDiscountInput,
+} from "@outfiqe/client";
+import { toDayEndIso } from "@outfiqe/utils";
+
 import { ISO_DATE_LENGTH } from "@/lib/dateInputs";
 
-import type { SetDiscountRequestBody, UpdateDiscountRequestBody } from "../api/discountsSchemas";
 import { BASIS_POINTS_PER_PERCENT, MIN_SALE_PRICE } from "../constants/brandDiscounts.constants";
 import type { DiscountFormValues } from "../schemas/discountForm.schema";
 
@@ -24,7 +25,7 @@ export const toDiscountFormValues = (
   endsOn: activeDiscount?.endsAt ? activeDiscount.endsAt.slice(0, ISO_DATE_LENGTH) : "",
 });
 
-type DiscountAmountFields = Pick<UpdateDiscountRequestBody, "percentBasisPoints" | "fixedAmount">;
+type DiscountAmountFields = Pick<UpdateProductDiscountInput, "percentBasisPoints" | "fixedAmount">;
 
 const toAmountFields = (values: DiscountFormValues): DiscountAmountFields =>
   values.discountType === DISCOUNT_TYPE.PERCENT
@@ -36,14 +37,14 @@ const toEndsAtIso = (endsOn: string): string | null => (endsOn ? toDayEndIso(end
 export const toSetDiscountBody = (
   values: DiscountFormValues,
   startsAt: Date = new Date(),
-): SetDiscountRequestBody => ({
+): SetProductDiscountInput => ({
   discountType: values.discountType,
   ...toAmountFields(values),
   startsAt: startsAt.toISOString(),
   endsAt: toEndsAtIso(values.endsOn),
 });
 
-export const toUpdateDiscountBody = (values: DiscountFormValues): UpdateDiscountRequestBody => ({
+export const toUpdateDiscountBody = (values: DiscountFormValues): UpdateProductDiscountInput => ({
   discountType: values.discountType,
   ...toAmountFields(values),
   endsAt: toEndsAtIso(values.endsOn),

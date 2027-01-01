@@ -1,8 +1,8 @@
+import type { BrandProduct } from "@outfiqe/client";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { EditProductForm } from "./EditProductForm";
 
 const updateMutate = vi.fn().mockResolvedValue(undefined);
@@ -70,9 +70,7 @@ const buildProduct = (overrides: Partial<BrandProduct> = {}): BrandProduct => ({
   imageUrls: [],
   lowStock: false,
   status: "APPROVED",
-  createdAt: new Date().toISOString(),
   sizes: [],
-  sizeStandardId: "standard-letter",
   isStretchable: true,
   isThrift: false,
   thriftConditionRating: null,

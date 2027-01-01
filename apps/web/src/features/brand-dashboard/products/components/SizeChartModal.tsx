@@ -1,5 +1,7 @@
 "use client";
 
+import type { BrandProduct } from "@outfiqe/client";
+import { FabricStretchField, FitRangeInputs } from "@outfiqe/components";
 import { Button, FormBanner, Modal, toast } from "@outfiqe/design-system";
 import {
   findFitRangeDraftProblem,
@@ -12,10 +14,7 @@ import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { useUpdateSizeChart } from "../hooks/useUpdateProduct";
-import { FabricStretchField } from "./FabricStretchField";
-import { FitRangeInputs } from "./FitRangeInputs";
 
 type SizeChartModalProps = {
   product: BrandProduct;
@@ -85,14 +84,16 @@ export const SizeChartModal = ({ product, onClose }: SizeChartModalProps) => {
           return (
             <fieldset key={id} className="rounded-lg border border-border p-3">
               <legend className="px-1 text-sm font-semibold text-foreground">{label}</legend>
-              <FitRangeInputs
-                sizeLabel={label}
-                value={fitRangeDraft}
-                problem={findFitRangeDraftProblem(fitRangeDraft)}
-                onChange={(nextFitRange) =>
-                  setFitRangeDraftBySizeId(new Map(fitRangeDraftBySizeId).set(id, nextFitRange))
-                }
-              />
+              <div className="mt-3">
+                <FitRangeInputs
+                  sizeLabel={label}
+                  value={fitRangeDraft}
+                  problem={findFitRangeDraftProblem(fitRangeDraft)}
+                  onChange={(nextFitRange) =>
+                    setFitRangeDraftBySizeId(new Map(fitRangeDraftBySizeId).set(id, nextFitRange))
+                  }
+                />
+              </div>
             </fieldset>
           );
         })}

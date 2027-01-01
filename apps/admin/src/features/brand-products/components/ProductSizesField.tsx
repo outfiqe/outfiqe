@@ -1,3 +1,4 @@
+import { FitRangeInputs } from "@outfiqe/components";
 import {
   Checkbox,
   FormControl,
@@ -12,7 +13,6 @@ import { type UseFieldArrayReturn, useFormContext, useWatch } from "react-hook-f
 import { PRODUCT_STOCK_MAX } from "../constants/brandProducts.constants";
 import type { ProductFormValues } from "../schemas/productForm.schema";
 import { listSizeChartWarnings } from "../utils/productSizes.utils";
-import { FitRangeInputs } from "./FitRangeInputs";
 import { SizeChartWarnings } from "./SizeChartWarnings";
 
 type ProductSizesFieldProps = {

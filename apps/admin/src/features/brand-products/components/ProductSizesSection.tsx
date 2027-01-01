@@ -1,3 +1,4 @@
+import { FabricStretchField } from "@outfiqe/components";
 import {
   Button,
   FormBanner,
@@ -18,7 +19,6 @@ import { getErrorMessage } from "@/lib/errorMessages";
 
 import type { ProductFormValues } from "../schemas/productForm.schema";
 import { toSizeRows } from "../utils/productSizes.utils";
-import { FabricStretchField } from "./FabricStretchField";
 import { ProductSizesField } from "./ProductSizesField";
 
 type ProductSizesSectionProps = {

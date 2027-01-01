@@ -1,3 +1,4 @@
+import type { ProductDisclosureFields } from "@outfiqe/types";
 import {
   type FitRange,
   PRODUCT_AUDIENCE_VALUES,
@@ -6,8 +7,6 @@ import {
   type ThriftCondition,
 } from "@outfiqe/utils";
 import { z } from "zod";
-
-import type { DisclosureFieldName } from "../constants/brandProducts.constants";
 
 export const PRODUCT_STATUS = {
   PENDING: "PENDING",
@@ -92,6 +91,16 @@ export type AudienceLabelInput = { productIds: string[]; audience: ProductAudien
 
 export const brandProductSizeListSchema = z.array(brandProductSizeSchema);
 
+export type SetProductDiscountInput = {
+  discountType: DiscountType;
+  percentBasisPoints?: number;
+  fixedAmount?: number;
+  startsAt: string;
+  endsAt?: string | null;
+};
+
+export type UpdateProductDiscountInput = Partial<SetProductDiscountInput>;
+
 export type StockAdjustment = { sizeId: string; delta: number };
 
 export type ProductImage = { url: string; assetId: string | null };
@@ -99,7 +108,7 @@ export type ProductImage = { url: string; assetId: string | null };
 export type ProductSizeInput = {
   standardLabelId: string;
   stock: number;
-  fitRange?: FitRange;
+  fitRange?: FitRange | null;
 };
 
 export type ProductUpdateInput = Partial<{
@@ -130,25 +139,6 @@ export type SizeChartInput = {
   sizes: { sizeId: string; fitRange: FitRange | null }[];
 };
 
-export const assignableProductTypeSchema = z.object({
-  id: z.string(),
-  slug: z.string(),
-  label: z.string(),
-  supportsFitRanges: z.boolean(),
-});
-export type AssignableProductType = z.infer<typeof assignableProductTypeSchema>;
-
-export const assignableProductTypeListSchema = z.array(assignableProductTypeSchema);
-
-export const productCategorySchema = z.object({
-  id: z.string(),
-  slug: z.string(),
-  name: z.string(),
-});
-export type ProductCategory = z.infer<typeof productCategorySchema>;
-
-export const productCategoryListSchema = z.array(productCategorySchema);
-
 export type ProductCreateInput = {
   name: string;
   price: number;
@@ -158,10 +148,10 @@ export type ProductCreateInput = {
   sizeStandardId: string;
   sizes: ProductSizeInput[];
   lowStock?: boolean;
-  isStretchable?: boolean;
+  isStretchable?: boolean | null;
   isThrift?: boolean;
   thriftConditionRating?: ThriftCondition;
   thriftConditionNotes?: string;
   imageUrls?: string[];
   imageAssetIds?: (string | null)[];
-} & Partial<Record<DisclosureFieldName, string>>;
+} & Partial<Record<keyof ProductDisclosureFields, string>>;

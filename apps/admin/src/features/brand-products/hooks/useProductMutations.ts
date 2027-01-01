@@ -1,13 +1,13 @@
+import {
+  BRAND_PRODUCTS_QUERY_KEY,
+  type ProductCreateInput,
+  type ProductUpdateInput,
+  type SizeChartInput,
+  type StockAdjustment,
+} from "@outfiqe/client";
 import { useApiMutation } from "@outfiqe/hooks";
 
 import { brandProductsApi } from "../api/brandProductsApi";
-import type {
-  ProductCreateInput,
-  ProductUpdateInput,
-  SizeChartInput,
-  StockAdjustment,
-} from "../api/brandProductsSchemas";
-import { BRAND_PRODUCTS_QUERY_KEY } from "./useBrandProducts";
 
 export const useCreateProduct = () =>
   useApiMutation({

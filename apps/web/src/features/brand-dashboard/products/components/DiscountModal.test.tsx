@@ -1,3 +1,4 @@
+import type { BrandProduct } from "@outfiqe/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiClientError } from "@/shared/lib/apiClient";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { DiscountModal } from "./DiscountModal";
 
 const setMutate = vi.fn().mockResolvedValue(undefined);
@@ -38,12 +38,10 @@ const buildProduct = (overrides: Partial<BrandProduct> = {}): BrandProduct => ({
   imageUrls: [],
   lowStock: false,
   status: "APPROVED",
-  createdAt: new Date().toISOString(),
   sizes: [],
   isThrift: false,
   thriftConditionRating: null,
   thriftConditionNotes: null,
-  sizeStandardId: null,
   isStretchable: null,
   isSoldOut: false,
   ...overrides,

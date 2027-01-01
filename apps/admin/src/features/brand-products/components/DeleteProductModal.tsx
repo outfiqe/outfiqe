@@ -1,8 +1,8 @@
+import { type BrandProduct, PRODUCT_STATUS } from "@outfiqe/client";
 import { ConfirmModal, FormBanner } from "@outfiqe/design-system";
 
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 
-import { type BrandProduct, PRODUCT_STATUS } from "../api/brandProductsSchemas";
 import { useDeleteProduct } from "../hooks/useProductMutations";
 
 type DeleteProductModalProps = {

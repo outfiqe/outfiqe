@@ -1,5 +1,6 @@
 "use client";
 
+import { FitRangeInputs } from "@outfiqe/components";
 import { Checkbox, Input } from "@outfiqe/design-system";
 import {
   EMPTY_FIT_RANGE_DRAFT,
@@ -12,7 +13,6 @@ import { useId } from "react";
 
 import type { SizeStandard } from "../api/sizeStandardSchemas";
 import type { ProductSizeFormRow } from "../schemas/productForm.schema";
-import { FitRangeInputs } from "./FitRangeInputs";
 
 const NO_STOCK = 0;
 
@@ -120,14 +120,16 @@ export const SizeChartFields = ({
             </div>
 
             {row && supportsFitRanges && (
-              <FitRangeInputs
-                sizeLabel={label}
-                value={row.fitRange}
-                problem={rangeProblem}
-                onChange={(nextFitRange: FitRangeDraft) =>
-                  updateRow(standardLabelId, { fitRange: nextFitRange })
-                }
-              />
+              <div className="mt-3">
+                <FitRangeInputs
+                  sizeLabel={label}
+                  value={row.fitRange}
+                  problem={rangeProblem}
+                  onChange={(nextFitRange: FitRangeDraft) =>
+                    updateRow(standardLabelId, { fitRange: nextFitRange })
+                  }
+                />
+              </div>
             )}
           </div>
         );

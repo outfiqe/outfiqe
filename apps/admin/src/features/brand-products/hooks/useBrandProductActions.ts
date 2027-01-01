@@ -1,10 +1,10 @@
+import type { BrandProduct } from "@outfiqe/client";
 import type { BrandProductActions } from "@outfiqe/components";
 import { useState } from "react";
 
 import { BRAND_PERMISSION } from "@/features/brand-workspace/constants/brandPermission.constants";
 import { useBrandWorkspaceAccess } from "@/features/brand-workspace/hooks/useBrandWorkspaceAccess";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { toFitTypeSlugs } from "../utils/productSizes.utils";
 import { useAssignableProductTypes } from "./useProductFormOptions";
 

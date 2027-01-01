@@ -1,13 +1,16 @@
 "use client";
 
+import {
+  BRAND_PRODUCTS_QUERY_KEY,
+  type ProductDiscount,
+  type SetProductDiscountInput,
+  type UpdateProductDiscountInput,
+} from "@outfiqe/client";
 import { useApiMutation } from "@outfiqe/hooks";
 
 import type { ApiClientError } from "@/shared/lib/apiClient";
 
-import type { SetProductDiscountInput, UpdateProductDiscountInput } from "../api/brandProductsApi";
 import { brandProductsApi } from "../api/brandProductsApi";
-import type { ProductDiscount } from "../api/brandProductsSchemas";
-import { BRAND_PRODUCTS_QUERY_KEY } from "../constants/brandProductQueryKeys";
 import { isDiscountNotFoundError } from "../utils/discountErrors";
 
 const BRAND_PRODUCTS_INVALIDATE_KEYS = [BRAND_PRODUCTS_QUERY_KEY];

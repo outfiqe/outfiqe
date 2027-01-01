@@ -1,11 +1,15 @@
 "use client";
 
+import {
+  BRAND_PRODUCTS_QUERY_KEY,
+  type BrandProductSize,
+  type StockAdjustment,
+} from "@outfiqe/client";
 import { useApiMutation } from "@outfiqe/hooks";
 
 import type { ApiClientError } from "@/shared/lib/apiClient";
 
-import { brandProductsApi, type StockAdjustment } from "../api/brandProductsApi";
-import type { BrandProductSize } from "../api/brandProductsSchemas";
+import { brandProductsApi } from "../api/brandProductsApi";
 
 export const useAdjustStock = () =>
   useApiMutation<
@@ -15,5 +19,5 @@ export const useAdjustStock = () =>
   >({
     mutationFn: ({ productId, adjustments }) =>
       brandProductsApi.adjustStock(productId, adjustments),
-    invalidateKeys: [["brand-products"]],
+    invalidateKeys: [BRAND_PRODUCTS_QUERY_KEY],
   });

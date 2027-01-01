@@ -1,12 +1,12 @@
 "use client";
 
+import type { BrandProduct } from "@outfiqe/client";
 import { Button, DateInput, Input, Label, Modal, Select, toast } from "@outfiqe/design-system";
 import { formatRupees, isPastDateInputValue, toDateInputValue, toDayEndIso } from "@outfiqe/utils";
 import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import {
   useRemoveProductDiscount,
   useSetProductDiscount,
