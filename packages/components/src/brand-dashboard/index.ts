@@ -27,6 +27,7 @@ export * from "./BrandEarningsTiles";
 export * from "./BrandListRow";
 export * from "./BrandOrderRow";
 export * from "./BrandPickupLocationCard";
+export * from "./BrandPickupLocationFormModal";
 export * from "./BrandProductActionsMenu";
 export * from "./BrandProductCard";
 export * from "./BrandProductDetail";

@@ -521,6 +521,9 @@ importers:
 
   packages/components:
     dependencies:
+      '@hookform/resolvers':
+        specifier: ^7.0.25
+        version: 7.0.25(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
       '@outfiqe/client':
         specifier: workspace:*
         version: link:../client
@@ -551,6 +554,9 @@ importers:
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
+      react-hook-form:
+        specifier: ^7.94.0
+        version: 7.94.0(@types/react@19.3.4)(react@19.3.1)
       socket.io-client:
         specifier: ^4.8.4
         version: 4.8.4(supports-color@8.1.1)

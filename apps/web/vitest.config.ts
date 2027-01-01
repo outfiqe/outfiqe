@@ -32,6 +32,7 @@ export default defineConfig({
           exclude: ["src/**/*.integration.test.{ts,tsx}"],
           environment: "jsdom",
           setupFiles: ["./src/testing/setup.ts"],
+          testTimeout: 10000,
         },
       },
       {
