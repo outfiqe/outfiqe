@@ -38,6 +38,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.25",
     "@outfiqe/client": "workspace:*",
     "@outfiqe/design-system": "workspace:*",
     "@outfiqe/hooks": "workspace:*",
@@ -48,6 +49,7 @@
     "jsqr": "1.4.0",
     "lucide-react": "^1.95.0",
     "qrcode": "1.5.4",
+    "react-hook-form": "^7.94.0",
     "socket.io-client": "^4.8.4"
   }
 }

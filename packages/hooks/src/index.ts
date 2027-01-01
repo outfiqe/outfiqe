@@ -18,6 +18,7 @@ export * from "./useMarkConversationRead";
 export * from "./useNotificationPreferences";
 export * from "./useNotifications";
 export * from "./useNotificationSocket";
+export * from "./usePickupLocations";
 export * from "./usePresenceSocket";
 export * from "./useSendMessage";
 export * from "./useStartConversation";

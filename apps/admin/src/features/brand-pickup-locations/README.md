@@ -6,11 +6,10 @@ The addresses where Outfiqe riders collect a brand's orders, and which one is th
 
 ## Structure
 
-- `api/`: schemas and client for `/logistics/brand/pickup-locations`.
-- `hooks/`: the list query and the save, make-main and remove mutations.
-- `schemas/pickupLocationForm.schema.ts`: the add/edit form rules.
-- `utils/pickupLocationForm.utils.ts`: map pin parsing and the mapping between the form and the API body.
-- `components/`: `BrandPickupLocationsPage` and `PickupLocationFormModal`. The card is `BrandPickupLocationCard` from `@outfiqe/components`.
+- `api/pickupLocationsApi.ts`: this app's copy of `createPickupLocationsApi` from `@outfiqe/client`, which also holds the schemas, form rules and map pin parsing.
+- `hooks/usePickupLocations.ts`: the list query. Saving, making main and removing come from `@outfiqe/hooks`.
+- `utils/pickupPlace.utils.ts`: turns the location tree's selection into the one place the form holds, and back.
+- `components/`: `BrandPickupLocationsPage` and `PickupLocationFormModal`, which adds the location tree to the shared `BrandPickupLocationFormModal`. The card is `BrandPickupLocationCard`. Both come from `@outfiqe/components` and are also used by the brand account on the main site.
 
 ## Funnel
 

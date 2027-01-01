@@ -1,5 +1,7 @@
+import type { PickupLocation } from "@outfiqe/client";
 import { BRAND_PAGE_COPY, BrandPickupLocationCard } from "@outfiqe/components";
 import { Button, ConfirmModal, FormBanner, Skeleton } from "@outfiqe/design-system";
+import { useMakePickupLocationDefault, useRemovePickupLocation } from "@outfiqe/hooks";
 import { useState } from "react";
 
 import { BrandPermissionGate } from "@/features/brand-workspace/components/BrandPermissionGate";
@@ -8,11 +10,7 @@ import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/bra
 import { CrmPageHeader } from "@/features/crm/components/CrmPageHeader";
 import { getErrorMessage } from "@/lib/errorMessages";
 
-import type { PickupLocation } from "../api/pickupLocationsSchemas";
-import {
-  useMakePickupLocationDefault,
-  useRemovePickupLocation,
-} from "../hooks/usePickupLocationMutations";
+import { pickupLocationsApi } from "../api/pickupLocationsApi";
 import { usePickupLocations } from "../hooks/usePickupLocations";
 import { PickupLocationFormModal } from "./PickupLocationFormModal";
 
@@ -20,8 +18,8 @@ const ROW_SKELETON_COUNT = 2;
 
 const BrandPickupLocationsPageContent = () => {
   const { data: pickupLocations, isLoading, error } = usePickupLocations();
-  const makeDefault = useMakePickupLocationDefault();
-  const removeLocation = useRemovePickupLocation();
+  const makeDefault = useMakePickupLocationDefault(pickupLocationsApi);
+  const removeLocation = useRemovePickupLocation(pickupLocationsApi);
   const [isAdding, setIsAdding] = useState(false);
   const [locationBeingEdited, setLocationBeingEdited] = useState<PickupLocation | null>(null);
   const [locationBeingRemoved, setLocationBeingRemoved] = useState<PickupLocation | null>(null);

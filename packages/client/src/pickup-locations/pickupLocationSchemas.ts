@@ -21,6 +21,7 @@ export type PickupLocation = z.infer<typeof pickupLocationSchema>;
 export const pickupLocationListSchema = z.object({
   pickupLocations: z.array(pickupLocationSchema),
 });
+export type PickupLocationList = z.infer<typeof pickupLocationListSchema>;
 
 export type PickupLocationRequestBody = {
   label: string;

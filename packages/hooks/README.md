@@ -51,6 +51,9 @@ fetch/mutate/socket-sync logic.
   many unread notifications outside the loaded pages belonged to it. `NOTIFICATION_SOCKET_EVENTS`' string literals must
   stay in sync with `SOCKET_EVENTS` in the API's `apps/api/src/shared/socket/socket.keys.ts` — they
   aren't shared across the two packages since the API doesn't depend on `@outfiqe/hooks`.
+- `usePickupLocations.ts` — a brand's pickup locations: the list (`useSavedPickupLocations`), and saving,
+  making one the main one and removing one. Each refreshes the list and confirms with a toast. Every
+  hook takes the app's own `createPickupLocationsApi` client.
 - `useTourProgress.ts` — `useSavedTourProgress` and `useSaveTourOutcome`: which guided tours the
   signed-in person has finished or skipped, and saving a new outcome. The cache is updated before the
   server answers, so a tour can't reopen in the same visit even if the save fails.

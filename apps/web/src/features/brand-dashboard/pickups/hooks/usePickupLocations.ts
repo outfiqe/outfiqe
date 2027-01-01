@@ -1,18 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useSavedPickupLocations } from "@outfiqe/hooks";
 
 import { useAuth } from "@/features/auth";
 
-import { pickupLocationApi } from "../api/pickupLocationApi";
-import { PICKUP_LOCATIONS_QUERY_KEY } from "../constants/pickupLocationQueryKeys";
+import { pickupLocationsApi } from "../api/pickupLocationsApi";
 
 export const usePickupLocations = () => {
   const { isAuthenticated } = useAuth();
 
-  return useQuery({
-    queryKey: PICKUP_LOCATIONS_QUERY_KEY,
-    queryFn: () => pickupLocationApi.list(),
-    enabled: isAuthenticated,
-  });
+  return useSavedPickupLocations(pickupLocationsApi, isAuthenticated);
 };

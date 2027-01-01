@@ -1,20 +1,20 @@
 "use client";
 
+import type { PickupLocation } from "@outfiqe/client";
 import { BrandPickupLocationCard } from "@outfiqe/components";
 import { ConfirmModal, toast } from "@outfiqe/design-system";
+import { useMakePickupLocationDefault, useRemovePickupLocation } from "@outfiqe/hooks";
 import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { PickupLocation } from "../api/pickupLocationSchemas";
-import { useMakeDefaultPickupLocation } from "../hooks/useMakeDefaultPickupLocation";
-import { useRemovePickupLocation } from "../hooks/useRemovePickupLocation";
+import { pickupLocationsApi } from "../api/pickupLocationsApi";
 import { PickupLocationFormModal } from "./PickupLocationFormModal";
 
 export const PickupLocationListItem = ({ pickupLocation }: { pickupLocation: PickupLocation }) => {
   const { id, isDefault } = pickupLocation;
-  const makeDefaultPickupLocation = useMakeDefaultPickupLocation();
-  const removePickupLocation = useRemovePickupLocation();
+  const makeDefaultPickupLocation = useMakePickupLocationDefault(pickupLocationsApi);
+  const removePickupLocation = useRemovePickupLocation(pickupLocationsApi);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
 
