@@ -1,3 +1,4 @@
+import { TOUR_OUTCOME, type TourProgress } from "@outfiqe/client";
 import { mswServer } from "@test/integration/msw/server";
 import { renderWithRouter } from "@test/renderWithRouter";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
@@ -7,8 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PLATFORM_NAV_ITEMS } from "@/components/adminSidebarNavItems";
 import { useAuth } from "@/features/auth/components/AuthContext";
 
-import type { TourProgress } from "../api/toursSchemas";
-import { TOUR_OUTCOME } from "../constants/tourOutcome";
 import { useRecordTourOutcome } from "../hooks/useRecordTourOutcome";
 import { useTourProgress } from "../hooks/useTourProgress";
 import { PlatformDashboardTour } from "./PlatformDashboardTour";

@@ -10,6 +10,7 @@ The API client the web and admin apps use to talk to the backend. It adds the ac
 - `src/client/sessionRefresh.ts` — decides whether a failed refresh means the session is really over.
 - `src/errors/` — `ApiClientError`, the one error type callers catch (`code`, `details`, and the HTTP `status` when the server answered), and `retryPolicy.ts`'s `shouldRetryRequest`, the React Query `retry` default for web and admin. It retries network failures and 5xx up to 3 times but never a 4xx (except 408 and 429): a 403 or 404 will not change on retry, and retrying only kept the page on skeletons for 7–10 seconds before its error or no-access state showed. `fieldIssues.ts`'s `extractFieldIssueMessages(details)` turns the `details` of a 422 validation error (a list of `{ path, message }` issues) into a `{ fieldName: message }` map so a form can show each message under its own field.
 - `src/chat/`, `src/conversations/`, `src/notifications/`, `src/uploads/` — typed calls shared by both apps.
+- `src/tours/` — the guided tours: `createToursApi` (read the saved progress, save how a tour ended), `TOUR_OUTCOME`, `hasSeenTour` (is there an outcome for this version or newer) and `withRecordedOutcome` (the same list with one new outcome in it).
 - `src/idempotency/` — the idempotency key helpers.
 
 ## Funnel

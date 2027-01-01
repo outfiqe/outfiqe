@@ -51,6 +51,12 @@ fetch/mutate/socket-sync logic.
   many unread notifications outside the loaded pages belonged to it. `NOTIFICATION_SOCKET_EVENTS`' string literals must
   stay in sync with `SOCKET_EVENTS` in the API's `apps/api/src/shared/socket/socket.keys.ts` — they
   aren't shared across the two packages since the API doesn't depend on `@outfiqe/hooks`.
+- `useTourProgress.ts` — `useSavedTourProgress` and `useSaveTourOutcome`: which guided tours the
+  signed-in person has finished or skipped, and saving a new outcome. The cache is updated before the
+  server answers, so a tour can't reopen in the same visit even if the save fails.
+- `useTourPlayback.ts` — when a tour opens, its current step, closing and replaying. Each app passes
+  `isReplayRequested` and `clearReplayRequest`, because reading and clearing `?tour=` depends on
+  its own router.
 - Chat hooks — `useConversations`, `useConversation`, `useConversationThread`, `useSendMessage`,
   `useMarkConversationRead`, `useStartConversation`, the socket bridges
   (`useConversationSocket`, `usePresenceSocket`, `useConversationRoomSubscription`) and

@@ -1,3 +1,4 @@
+import { TOUR_OUTCOME } from "@outfiqe/client";
 import { mswServer } from "@test/integration/msw/server";
 import { createQueryClientWrapper } from "@test/integration/queryClientWrapper";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -6,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuth } from "@/features/auth";
 
-import { TOUR_OUTCOME } from "../constants/tourOutcome";
 import { useRecordTourOutcome } from "./useRecordTourOutcome";
 import { useTourProgress } from "./useTourProgress";
 
