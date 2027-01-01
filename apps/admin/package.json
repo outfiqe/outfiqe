@@ -21,7 +21,7 @@
     "db:generate": "echo 'no database in admin app'"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.25",
+    "@hookform/resolvers": "^7.1.0",
     "@outfiqe/client": "workspace:*",
     "@outfiqe/components": "workspace:*",
     "@outfiqe/design-system": "workspace:*",
@@ -30,9 +30,9 @@
     "@outfiqe/types": "workspace:*",
     "@outfiqe/utils": "workspace:*",
     "@sentry/react": "^10.78.0",
-    "@tanstack/react-query": "^5.108.9",
-    "@tanstack/react-router": "^1.171.0",
-    "lucide-react": "^1.95.0",
+    "@tanstack/react-query": "^5.109.0",
+    "@tanstack/react-router": "^1.172.1",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.94.0",
@@ -42,21 +42,21 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/router-generator": "^1.169.1",
-    "@tanstack/router-plugin": "^1.170.1",
+    "@tanstack/router-generator": "^1.169.3",
+    "@tanstack/router-plugin": "^1.170.3",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^24.13.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^27.0.0",
     "msw": "^2.11.6",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^4.1.12"
   }
 }
