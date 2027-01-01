@@ -12,6 +12,7 @@ The API client the web and admin apps use to talk to the backend. It adds the ac
 - `src/chat/`, `src/conversations/`, `src/notifications/`, `src/uploads/` — typed calls shared by both apps.
 - `src/brand-products/` — a brand's own products: `createBrandProductsApi` (list, add, edit, size chart, stock, "Who is it for?" labels and sale price), its schemas and request shapes, and `BRAND_PRODUCTS_QUERY_KEY`, the cache key every brand product query starts with. The key lives here, not in `@outfiqe/hooks`, because the website's server pages read it too.
 - `src/pickup-locations/` — a brand's pickup locations: `createPickupLocationsApi`, its schemas, and the add/edit form's rules (`pickupLocationFormSchema`, map pin parsing, and the mapping between the form and the request).
+- `src/size-standards/` — a brand's size standards: `createSizeStandardsApi`, its schemas, and the editor's rules (`sizeStandardFormSchema`, limits, starter templates, duplicate checks and reordering).
 - `src/tours/` — the guided tours: `createToursApi` (read the saved progress, save how a tour ended), `TOUR_OUTCOME`, `hasSeenTour` (is there an outcome for this version or newer) and `withRecordedOutcome` (the same list with one new outcome in it).
 - `src/idempotency/` — the idempotency key helpers.
 

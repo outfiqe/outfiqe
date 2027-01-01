@@ -6,5 +6,6 @@ export * from "./errors";
 export * from "./idempotency";
 export * from "./notifications";
 export * from "./pickup-locations";
+export * from "./size-standards";
 export * from "./tours";
 export * from "./uploads";

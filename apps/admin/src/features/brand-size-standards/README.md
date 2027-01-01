@@ -6,12 +6,9 @@ The brand's own size scales (for example "Tops, letter sizes"). Every product ta
 
 ## Structure
 
-- `api/`: schemas and client for `/size-standards`.
-- `constants/`: size and name limits, the starter templates.
-- `schemas/sizeStandardForm.schema.ts`: name and size rules, matching the API.
-- `utils/sizeStandardEditor.utils.ts`: case-insensitive duplicate checks, reordering, and the size summary.
-- `hooks/`: the list query (also used by product creation) and the save and archive mutations.
-- `components/`: `BrandSizeStandardsPage`, `SizeStandardCard`, `SizeStandardFormModal`.
+- `api/sizeStandardsApi.ts`: this app's copy of `createSizeStandardsApi` from `@outfiqe/client`, which also holds the schemas, limits, form rules and starter templates.
+- `hooks/useSizeStandards.ts`: the list query (also used by product creation). Saving and archiving come from `@outfiqe/hooks`.
+- `components/`: `BrandSizeStandardsPage`; `SizeStandardCard`, which adds the archive confirmation to the shared `BrandSizeStandardCard`; `SizeStandardFormModal`, which passes this app's API and error wording to the shared `BrandSizeStandardFormModal`. Both shared pieces are in `@outfiqe/components`, also used by the brand account on the main site.
 
 ## Funnel
 

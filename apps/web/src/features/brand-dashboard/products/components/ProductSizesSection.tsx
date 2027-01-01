@@ -1,16 +1,16 @@
 "use client";
 
-import { FabricStretchField } from "@outfiqe/components";
+import { BrandSizeStandardEditor, FabricStretchField } from "@outfiqe/components";
 import { Button, Select, Skeleton } from "@outfiqe/design-system";
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
+import { sizeStandardsApi } from "../api/sizeStandardsApi";
 import { useSizeStandards } from "../hooks/useSizeStandards";
 import type { ProductSizeFormRow } from "../schemas/productForm.schema";
 import { SizeChartFields } from "./SizeChartFields";
-import { SizeStandardEditor } from "./SizeStandardEditor";
 
 type ProductSizesSectionProps = {
   sizeStandardId: string;
@@ -75,7 +75,9 @@ export const ProductSizesSection = ({
                 ? "Set up the sizes you cut in. Every product's sizes come from one of your size standards."
                 : "Create a new size standard for this product."}
             </p>
-            <SizeStandardEditor
+            <BrandSizeStandardEditor
+              sizeStandardsApi={sizeStandardsApi}
+              describeSaveError={getErrorMessage}
               onSaved={(savedStandard) => {
                 setIsCreatingStandard(false);
                 pickStandard(savedStandard.id);

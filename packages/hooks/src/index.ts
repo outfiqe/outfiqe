@@ -23,6 +23,7 @@ export * from "./usePickupLocations";
 export * from "./usePresenceSocket";
 export * from "./useProductAudienceLabels";
 export * from "./useSendMessage";
+export * from "./useSizeStandards";
 export * from "./useStartConversation";
 export * from "./useTourPlayback";
 export * from "./useTourProgress";

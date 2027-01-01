@@ -1,12 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import type { SizeStandard } from "@outfiqe/client";
+import { createQueryClientWrapper } from "@test/integration/queryClientWrapper";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SizeStandard } from "../api/sizeStandardSchemas";
 import { SizeStandardsModal } from "./SizeStandardsModal";
 
-const archiveMutate = vi.fn();
-const updateMutate = vi.fn();
+const { archiveSizeStandard, updateSizeStandard } = vi.hoisted(() => ({
+  archiveSizeStandard: vi.fn(),
+  updateSizeStandard: vi.fn(),
+}));
 const refetch = vi.fn();
 
 type StandardsQuery = {
@@ -21,10 +24,14 @@ let standardsQuery: StandardsQuery;
 
 vi.mock("../hooks/useSizeStandards", () => ({
   useSizeStandards: () => standardsQuery,
-  useArchiveSizeStandard: () => ({ mutate: archiveMutate, isPending: false }),
-  useCreateSizeStandard: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
-  useUpdateSizeStandard: () => ({ mutateAsync: updateMutate, isPending: false, error: null }),
 }));
+
+vi.mock("../api/sizeStandardsApi", () => ({
+  sizeStandardsApi: { archive: archiveSizeStandard, update: updateSizeStandard },
+}));
+
+const renderModal = () =>
+  render(<SizeStandardsModal open onClose={vi.fn()} />, { wrapper: createQueryClientWrapper() });
 
 const letterStandard: SizeStandard = {
   id: "standard-1",
@@ -36,7 +43,7 @@ const letterStandard: SizeStandard = {
 };
 
 beforeEach(() => {
-  archiveMutate.mockReset();
+  archiveSizeStandard.mockReset().mockResolvedValue(undefined);
   refetch.mockReset();
   standardsQuery = {
     data: [letterStandard],
@@ -49,22 +56,22 @@ beforeEach(() => {
 
 describe("SizeStandardsModal", () => {
   it("lists each standard with its sizes", () => {
-    render(<SizeStandardsModal open onClose={vi.fn()} />);
+    renderModal();
 
     expect(screen.getByText("Letter sizes")).toBeInTheDocument();
     expect(screen.getByText("S · M")).toBeInTheDocument();
   });
 
   it("archives a standard", async () => {
-    render(<SizeStandardsModal open onClose={vi.fn()} />);
+    renderModal();
 
     await userEvent.click(screen.getByRole("button", { name: "Archive Letter sizes" }));
 
-    expect(archiveMutate).toHaveBeenCalledWith("standard-1", expect.any(Object));
+    await waitFor(() => expect(archiveSizeStandard).toHaveBeenCalledWith("standard-1"));
   });
 
   it("opens the editor for a standard and for a new one", async () => {
-    render(<SizeStandardsModal open onClose={vi.fn()} />);
+    renderModal();
 
     await userEvent.click(screen.getByRole("button", { name: "Edit Letter sizes" }));
     expect(screen.getByLabelText("Name")).toHaveValue("Letter sizes");
@@ -75,22 +82,22 @@ describe("SizeStandardsModal", () => {
   });
 
   it("goes back to the list once an edited standard is saved", async () => {
-    updateMutate.mockResolvedValue(letterStandard);
-    render(<SizeStandardsModal open onClose={vi.fn()} />);
+    updateSizeStandard.mockResolvedValue(letterStandard);
+    renderModal();
 
     await userEvent.click(screen.getByRole("button", { name: "Edit Letter sizes" }));
     await userEvent.click(screen.getByRole("button", { name: "Save size standard" }));
 
-    expect(updateMutate).toHaveBeenCalledWith({
-      standardId: "standard-1",
-      input: { name: "Letter sizes", labels: ["S", "M"] },
-    });
     expect(await screen.findByRole("button", { name: "Edit Letter sizes" })).toBeInTheDocument();
+    expect(updateSizeStandard).toHaveBeenCalledWith("standard-1", {
+      name: "Letter sizes",
+      labels: ["S", "M"],
+    });
   });
 
   it("explains that there are no standards yet", () => {
     standardsQuery = { ...standardsQuery, data: [] };
-    render(<SizeStandardsModal open onClose={vi.fn()} />);
+    renderModal();
 
     expect(
       screen.getByText("No size standards yet. Create one to start adding products."),
@@ -104,7 +111,7 @@ describe("SizeStandardsModal", () => {
       isError: true,
       error: new Error("Network down"),
     };
-    render(<SizeStandardsModal open onClose={vi.fn()} />);
+    renderModal();
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalled();

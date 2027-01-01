@@ -1,5 +1,6 @@
 "use client";
 
+import type { SizeStandard } from "@outfiqe/client";
 import { FitRangeInputs } from "@outfiqe/components";
 import { Checkbox, Input } from "@outfiqe/design-system";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@outfiqe/utils";
 import { useId } from "react";
 
-import type { SizeStandard } from "../api/sizeStandardSchemas";
 import type { ProductSizeFormRow } from "../schemas/productForm.schema";
 
 const NO_STOCK = 0;

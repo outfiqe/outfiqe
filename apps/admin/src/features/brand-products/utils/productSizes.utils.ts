@@ -1,12 +1,11 @@
 import type { ProductSizeInput } from "@outfiqe/client";
+import type { SizeStandard } from "@outfiqe/client";
 import {
   EMPTY_FIT_RANGE_DRAFT,
   findSizeChartWarnings,
   type FitRangeDraft,
   toFitRange,
 } from "@outfiqe/utils";
-
-import type { SizeStandard } from "@/features/brand-size-standards/api/sizeStandardsSchemas";
 
 import type { AssignableProductType } from "../api/productFormOptionsSchemas";
 import type { ProductSizeRowValues } from "../schemas/productForm.schema";

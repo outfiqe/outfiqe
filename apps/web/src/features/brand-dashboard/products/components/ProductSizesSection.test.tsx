@@ -1,12 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import type { SizeStandard } from "@outfiqe/client";
+import { createQueryClientWrapper } from "@test/integration/queryClientWrapper";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SizeStandard } from "../api/sizeStandardSchemas";
 import { ProductSizesSection } from "./ProductSizesSection";
 
-const createMutate = vi.fn();
+const createSizeStandard = vi.hoisted(() => vi.fn());
 let standards: SizeStandard[] = [];
 
 vi.mock("../hooks/useSizeStandards", () => ({
@@ -17,8 +18,10 @@ vi.mock("../hooks/useSizeStandards", () => ({
     error: null,
     refetch: vi.fn(),
   }),
-  useCreateSizeStandard: () => ({ mutateAsync: createMutate, isPending: false, error: null }),
-  useUpdateSizeStandard: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+}));
+
+vi.mock("../api/sizeStandardsApi", () => ({
+  sizeStandardsApi: { create: createSizeStandard },
 }));
 
 const renderSection = (overrides: Partial<ComponentProps<typeof ProductSizesSection>> = {}) => {
@@ -36,6 +39,7 @@ const renderSection = (overrides: Partial<ComponentProps<typeof ProductSizesSect
       {...callbacks}
       {...overrides}
     />,
+    { wrapper: createQueryClientWrapper() },
   );
   return callbacks;
 };
@@ -48,12 +52,12 @@ const letterStandard: SizeStandard = {
 
 beforeEach(() => {
   standards = [];
-  createMutate.mockReset();
+  createSizeStandard.mockReset();
 });
 
 describe("ProductSizesSection", () => {
   it("asks a brand with no standards to set one up, then picks it", async () => {
-    createMutate.mockResolvedValue({
+    createSizeStandard.mockResolvedValue({
       id: "standard-new",
       name: "Waist",
       labels: [{ id: "label-30", label: "30" }],
@@ -63,9 +67,9 @@ describe("ProductSizesSection", () => {
     expect(screen.getByText(/Set up the sizes you cut in/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Name"), "Waist");
     await userEvent.type(screen.getByLabelText("New size"), "30{Enter}");
-    await userEvent.click(screen.getByRole("button", { name: "Create size standard" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save size standard" }));
 
-    expect(onSizeStandardChange).toHaveBeenCalledWith("standard-new");
+    await waitFor(() => expect(onSizeStandardChange).toHaveBeenCalledWith("standard-new"));
     expect(onSizesChange).toHaveBeenCalledWith([]);
   });
 

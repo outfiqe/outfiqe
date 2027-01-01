@@ -1,14 +1,16 @@
 "use client";
 
+import type { SizeStandard } from "@outfiqe/client";
+import { BrandSizeStandardCard, BrandSizeStandardEditor } from "@outfiqe/components";
 import { Button, Modal, Skeleton, toast } from "@outfiqe/design-system";
+import { useArchiveSizeStandard } from "@outfiqe/hooks";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { SizeStandard } from "../api/sizeStandardSchemas";
-import { useArchiveSizeStandard, useSizeStandards } from "../hooks/useSizeStandards";
-import { SizeStandardEditor } from "./SizeStandardEditor";
+import { sizeStandardsApi } from "../api/sizeStandardsApi";
+import { useSizeStandards } from "../hooks/useSizeStandards";
 
 const LOADING_ROW_COUNT = 2;
 
@@ -22,7 +24,8 @@ type SizeStandardsModalProps = {
 
 export const SizeStandardsModal = ({ open, onClose }: SizeStandardsModalProps) => {
   const sizeStandards = useSizeStandards();
-  const archiveStandard = useArchiveSizeStandard();
+  const { mutate: archiveStandard, isPending: isArchiving } =
+    useArchiveSizeStandard(sizeStandardsApi);
   const [editorState, setEditorState] = useState<EditorState>({ mode: "closed" });
   const { data: standards, isPending, isError, error, refetch } = sizeStandards;
 
@@ -32,8 +35,7 @@ export const SizeStandardsModal = ({ open, onClose }: SizeStandardsModalProps) =
   };
 
   const archive = (standard: SizeStandard) =>
-    archiveStandard.mutate(standard.id, {
-      onSuccess: () => toast.success(`${standard.name} archived`),
+    archiveStandard(standard.id, {
       onError: (archiveError) => toast.error(getErrorMessage(archiveError)),
     });
 
@@ -46,12 +48,11 @@ export const SizeStandardsModal = ({ open, onClose }: SizeStandardsModalProps) =
       className="sm:max-w-xl"
     >
       {editorState.mode !== "closed" ? (
-        <SizeStandardEditor
-          standard={editorState.mode === "edit" ? editorState.standard : undefined}
-          onSaved={(savedStandard) => {
-            toast.success(`${savedStandard.name} saved`);
-            setEditorState({ mode: "closed" });
-          }}
+        <BrandSizeStandardEditor
+          sizeStandard={editorState.mode === "edit" ? editorState.standard : undefined}
+          sizeStandardsApi={sizeStandardsApi}
+          describeSaveError={getErrorMessage}
+          onSaved={() => setEditorState({ mode: "closed" })}
           onCancel={() => setEditorState({ mode: "closed" })}
         />
       ) : (
@@ -78,39 +79,20 @@ export const SizeStandardsModal = ({ open, onClose }: SizeStandardsModalProps) =
             </p>
           )}
 
-          {standards?.map((standard) => {
-            const { id, name, labels } = standard;
-            return (
-              <div
-                key={id}
-                className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-foreground">{name}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {labels.map(({ label }) => label).join(" · ")}
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Edit ${name}`}
-                  onClick={() => setEditorState({ mode: "edit", standard })}
-                >
-                  Edit
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Archive ${name}`}
-                  disabled={archiveStandard.isPending}
-                  onClick={() => archive(standard)}
-                >
-                  Archive
-                </Button>
-              </div>
-            );
-          })}
+          {standards && standards.length > 0 && (
+            <ul className="space-y-3">
+              {standards.map((standard) => (
+                <li key={standard.id}>
+                  <BrandSizeStandardCard
+                    sizeStandard={standard}
+                    isArchiving={isArchiving}
+                    onEdit={() => setEditorState({ mode: "edit", standard })}
+                    onArchive={() => archive(standard)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
 
           {!isPending && !isError && (
             <Button variant="outline" onClick={() => setEditorState({ mode: "create" })}>

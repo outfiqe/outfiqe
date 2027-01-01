@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiClientError } from "@/shared/lib/apiClient";
 
-import type * as SizeStandardHooks from "../hooks/useSizeStandards";
 import { ProductModal } from "./ProductModal";
 
 const mocks = vi.hoisted(() => ({
@@ -32,8 +31,7 @@ vi.mock("@/features/categories/hooks/useCategories", () => ({
   useCategories: () => ({ data: [], isPending: false }),
 }));
 
-vi.mock("../hooks/useSizeStandards", async (importOriginal) => ({
-  ...(await importOriginal<typeof SizeStandardHooks>()),
+vi.mock("../hooks/useSizeStandards", () => ({
   useSizeStandards: () => ({
     data: [],
     isPending: false,

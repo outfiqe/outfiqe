@@ -33,8 +33,6 @@ vi.mock("../hooks/useSizeStandards", () => ({
     error: null,
     refetch: vi.fn(),
   }),
-  useCreateSizeStandard: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
-  useUpdateSizeStandard: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
 }));
 
 vi.mock("@/features/categories/hooks/useCategories", () => ({

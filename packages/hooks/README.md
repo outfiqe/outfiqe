@@ -60,6 +60,9 @@ fetch/mutate/socket-sync logic.
 - `useProductAudienceLabels.ts` — the brand products that don't say who they're for: how many there are
   (`useAudienceSummary`), the list (`useUnlabelledProducts`) and labelling several at once
   (`useLabelProductAudience`). Every hook takes the app's own `createBrandProductsApi` client.
+- `useSizeStandards.ts` — a brand's size standards: the list (`useSavedSizeStandards`), saving
+  (`useSaveSizeStandard`, which creates when there is no id) and archiving (`useArchiveSizeStandard`).
+  Every hook takes the app's own `createSizeStandardsApi` client.
 - `useTourProgress.ts` — `useSavedTourProgress` and `useSaveTourOutcome`: which guided tours the
   signed-in person has finished or skipped, and saving a new outcome. The cache is updated before the
   server answers, so a tour can't reopen in the same visit even if the save fails.

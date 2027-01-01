@@ -1,7 +1,6 @@
+import type { SizeStandard } from "@outfiqe/client";
 import { useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
-
-import type { SizeStandard } from "@/features/brand-size-standards/api/sizeStandardsSchemas";
 
 import type { ProductFormValues } from "../schemas/productForm.schema";
 import { toSizeRows } from "../utils/productSizes.utils";
