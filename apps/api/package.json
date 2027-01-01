@@ -71,7 +71,7 @@
     "@outfiqe/utils": "workspace:*",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@sentry/node": "^10.78.0",
+    "@sentry/node": "^11.29.0",
     "@socket.io/redis-adapter": "^8.3.0",
     "bullmq": "^6.9.0",
     "cookie-parser": "^1.4.7",
