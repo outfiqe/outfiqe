@@ -4,7 +4,8 @@ import type {
   ProductImage,
   ProductUpdateInput,
   StockAdjustment,
-} from "../api/brandProductsSchemas";
+} from "@outfiqe/client";
+
 import { DISCLOSURE_FIELDS } from "../constants/brandProducts.constants";
 import type { ProductFormValues } from "../schemas/productForm.schema";
 import { toSizeInputs } from "./productSizes.utils";

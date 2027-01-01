@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { BrandProduct } from "@outfiqe/client";
 import {
   DEFAULT_IMAGE_MIME_TYPE,
   PendingPhotoThumbnailRail,
@@ -21,7 +22,6 @@ import { uploadsApi } from "@/shared/api/uploadsApi";
 import { MediaFormShell } from "@/shared/components/MediaFormShell";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { useUpdateProduct } from "../hooks/useUpdateProduct";
 import {
   omitUnchangedBlankDetails,

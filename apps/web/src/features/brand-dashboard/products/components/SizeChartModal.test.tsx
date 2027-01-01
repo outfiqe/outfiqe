@@ -1,8 +1,8 @@
+import type { BrandProduct } from "@outfiqe/client";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { SizeChartModal } from "./SizeChartModal";
 
 const sizeChartMutate = vi.fn();
@@ -39,12 +39,10 @@ const product: BrandProduct = {
   imageUrls: [],
   lowStock: false,
   status: "APPROVED",
-  createdAt: new Date().toISOString(),
   sizes: [
     { id: "size-m", label: "M", stock: 3, fitRange: MEDIUM_RANGE },
     { id: "size-l", label: "L", stock: 2, fitRange: null },
   ],
-  sizeStandardId: "standard-1",
   isStretchable: true,
   isThrift: false,
   thriftConditionRating: null,

@@ -1,6 +1,5 @@
+import type { ProductDiscount } from "@outfiqe/client";
 import { describe, expect, it } from "vitest";
-
-import type { ProductDiscount } from "@/features/brand-products/api/brandProductsSchemas";
 
 import type { DiscountFormValues } from "../schemas/discountForm.schema";
 import {

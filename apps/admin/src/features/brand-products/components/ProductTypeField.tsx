@@ -9,7 +9,7 @@ import {
 } from "@outfiqe/design-system";
 import { useFormContext } from "react-hook-form";
 
-import type { AssignableProductType } from "../api/brandProductsSchemas";
+import type { AssignableProductType } from "../api/productFormOptionsSchemas";
 import type { ProductFormValues } from "../schemas/productForm.schema";
 
 type ProductTypeFieldProps = {

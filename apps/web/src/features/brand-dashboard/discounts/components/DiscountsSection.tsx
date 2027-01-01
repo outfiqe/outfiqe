@@ -1,5 +1,6 @@
 "use client";
 
+import type { BrandProduct } from "@outfiqe/client";
 import { BRAND_PAGE_COPY, BrandDiscountRow } from "@outfiqe/components";
 import {
   Button,
@@ -15,7 +16,6 @@ import { useState } from "react";
 import { brandPlatformComponents } from "@/shared/components/brandPlatformComponents";
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { BrandProduct } from "../../products/api/brandProductsSchemas";
 import { DiscountModal } from "../../products/components/DiscountModal";
 import { useBrandProducts } from "../../products/hooks/useBrandProducts";
 import { useRemoveProductDiscount } from "../../products/hooks/useProductDiscount";

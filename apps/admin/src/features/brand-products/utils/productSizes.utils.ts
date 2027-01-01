@@ -1,3 +1,4 @@
+import type { ProductSizeInput } from "@outfiqe/client";
 import {
   EMPTY_FIT_RANGE_DRAFT,
   findSizeChartWarnings,
@@ -7,7 +8,7 @@ import {
 
 import type { SizeStandard } from "@/features/brand-size-standards/api/sizeStandardsSchemas";
 
-import type { AssignableProductType, ProductSizeInput } from "../api/brandProductsSchemas";
+import type { AssignableProductType } from "../api/productFormOptionsSchemas";
 import type { ProductSizeRowValues } from "../schemas/productForm.schema";
 
 const NO_STOCK_YET = "0";

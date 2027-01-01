@@ -1,3 +1,5 @@
+import type { BrandProduct } from "@outfiqe/client";
+import { FabricStretchField, FitRangeInputs } from "@outfiqe/components";
 import { Button, FormBanner, Modal } from "@outfiqe/design-system";
 import {
   findFitRangeDraftProblem,
@@ -9,11 +11,8 @@ import { useState } from "react";
 
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { useUpdateSizeChart } from "../hooks/useProductMutations";
 import { listSizeChartWarnings } from "../utils/productSizes.utils";
-import { FabricStretchField } from "./FabricStretchField";
-import { FitRangeInputs } from "./FitRangeInputs";
 import { SizeChartWarnings } from "./SizeChartWarnings";
 
 type SizeChartModalProps = {

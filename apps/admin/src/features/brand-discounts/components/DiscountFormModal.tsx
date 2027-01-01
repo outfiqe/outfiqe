@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { type BrandProduct, DISCOUNT_TYPE } from "@outfiqe/client";
 import {
   Button,
   DateInput,
@@ -17,10 +18,6 @@ import { formatRupees, toDateInputValue } from "@outfiqe/utils";
 import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import {
-  type BrandProduct,
-  DISCOUNT_TYPE,
-} from "@/features/brand-products/api/brandProductsSchemas";
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 import { FORM_VALIDATION_MODE } from "@/lib/formValidation";
 

@@ -1,3 +1,4 @@
+import type { ProductImage } from "@outfiqe/client";
 import {
   DEFAULT_IMAGE_MIME_TYPE,
   resolvePendingPhotoAssets,
@@ -8,7 +9,6 @@ import { useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { uploadsApi } from "@/lib/uploadsApi";
 
-import type { ProductImage } from "../api/brandProductsSchemas";
 import { MAX_PRODUCT_IMAGES } from "../constants/brandProducts.constants";
 
 export const useProductPhotos = (savedImageUrls?: string[]) => {

@@ -1,6 +1,6 @@
+import type { BrandProduct } from "@outfiqe/client";
 import { describe, expect, it } from "vitest";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import type { ProductFormValues } from "../schemas/productForm.schema";
 import {
   buildProductUpdate,

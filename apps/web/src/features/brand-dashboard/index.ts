@@ -20,10 +20,7 @@ export {
   BrandProductDetailSkeleton,
 } from "./products/components/BrandProductDetailSection";
 export { ProductsSection } from "./products/components/ProductsSection";
-export {
-  BRAND_PRODUCTS_QUERY_KEY,
-  brandProductQueryKey,
-} from "./products/constants/brandProductQueryKeys";
+export { brandProductQueryKey } from "./products/constants/brandProductQueryKeys";
 export { ReturnsSection } from "./returns/components/ReturnsSection";
 export { BRAND_RETURNS_QUERY_KEY } from "./returns/constants/brandReturnQueryKeys";
 export {

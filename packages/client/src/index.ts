@@ -1,3 +1,4 @@
+export * from "./brand-products";
 export * from "./chat";
 export * from "./client";
 export * from "./conversations";

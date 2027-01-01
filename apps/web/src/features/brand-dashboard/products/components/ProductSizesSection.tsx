@@ -1,5 +1,6 @@
 "use client";
 
+import { FabricStretchField } from "@outfiqe/components";
 import { Button, Select, Skeleton } from "@outfiqe/design-system";
 import { Plus } from "lucide-react";
 import { useId, useState } from "react";
@@ -8,7 +9,6 @@ import { getErrorMessage } from "@/shared/lib/errorMessages";
 
 import { useSizeStandards } from "../hooks/useSizeStandards";
 import type { ProductSizeFormRow } from "../schemas/productForm.schema";
-import { FabricStretchField } from "./FabricStretchField";
 import { SizeChartFields } from "./SizeChartFields";
 import { SizeStandardEditor } from "./SizeStandardEditor";
 

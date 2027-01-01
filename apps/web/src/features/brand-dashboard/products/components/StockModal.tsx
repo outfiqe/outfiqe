@@ -1,11 +1,11 @@
 "use client";
 
+import type { BrandProduct } from "@outfiqe/client";
 import { Button, Modal, toast } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { getErrorMessage } from "@/shared/lib/errorMessages";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { useAdjustStock } from "../hooks/useAdjustStock";
 
 type StockModalProps = {

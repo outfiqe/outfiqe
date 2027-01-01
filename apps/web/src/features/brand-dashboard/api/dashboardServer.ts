@@ -1,13 +1,14 @@
 import "server-only";
 
-import { serverApiRequest } from "@/shared/lib/serverApiClient";
-
 import {
   type BrandProduct,
   type BrandProductPage,
   brandProductPageSchema,
   brandProductSchema,
-} from "../products/api/brandProductsSchemas";
+} from "@outfiqe/client";
+
+import { serverApiRequest } from "@/shared/lib/serverApiClient";
+
 import { type BrandReturnPage, brandReturnPageSchema } from "../returns/api/brandReturnSchemas";
 import {
   type BrandShipmentDetail,

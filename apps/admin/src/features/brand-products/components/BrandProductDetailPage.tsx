@@ -1,3 +1,4 @@
+import { PRODUCT_STATUS } from "@outfiqe/client";
 import { BrandProductDetail } from "@outfiqe/components";
 import { Button, FormBanner, Skeleton } from "@outfiqe/design-system";
 import { useNavigate } from "@tanstack/react-router";
@@ -10,7 +11,6 @@ import { ApiClientError } from "@/lib/apiClient";
 import { getErrorMessage } from "@/lib/errorMessages";
 import { buildPublicProductUrl } from "@/lib/mainSiteUrl";
 
-import { PRODUCT_STATUS } from "../api/brandProductsSchemas";
 import { useBrandProduct } from "../hooks/useBrandProduct";
 import { useBrandProductActions } from "../hooks/useBrandProductActions";
 import { BrandProductActionModals } from "./BrandProductActionModals";

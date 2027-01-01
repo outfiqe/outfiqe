@@ -6,7 +6,7 @@ Lets brand members list, add, edit and delete products, keep their size charts a
 
 ## Structure
 
-- `api/`: schemas and client for `/products/mine`, `GET /products/mine/:id`, `POST /products`, `PATCH` and `DELETE /products/:id`, `PUT /products/:id/size-chart`, `PATCH /products/:id/stock`, `/product-types/assignable` and `/categories`; `businessDetailsApi` reads the owner's `/brand-compliance/me`.
+- `api/`: `brandProductsApi` is the shared client from `@outfiqe/client` (products, size chart, stock, labels and sale price); `productFormOptionsApi` reads `/product-types/assignable` and `/categories`; `businessDetailsApi` reads the owner's `/brand-compliance/me`.
 - `schemas/productForm.schema.ts`: one schema for the new and edit forms, built from the product's saved type and the types that take a size chart.
 - `utils/newProduct.utils.ts`: starting form values and the create body.
 - `utils/productEdit.utils.ts`: edit form values and the update body, sending only changed fields, price only with `prices:manage`, type and sizes only with `stock:manage`, and asset ids only for newly uploaded photos.
@@ -20,7 +20,7 @@ Lets brand members list, add, edit and delete products, keep their size charts a
   - `BrandProductActionModals`: the dialogs below (and the sale dialog from `brand-discounts`) for both pages;
   - dialogs: `NewProductModal`, `EditProductModal`, `SizeChartModal`, `StockModal`, `DeleteProductModal`;
   - fields shared by the new and edit forms: `ProductBasicsFields`, `ProductTypeField`, `ProductAudienceFormField`, `ProductCategoriesField`, `ProductSizesSection` (with `ProductSizesField`), `ProductDisclosureFields`, `ThriftListingFields`, `ProductPhotosField`;
-  - size chart pieces: `FitRangeInputs`, `FabricStretchField`, `SizeChartWarnings`.
+  - size chart warnings: `SizeChartWarnings`. `FitRangeInputs` and `FabricStretchField` come from `@outfiqe/components`.
 
 The cards, the detail layout and the card menu come from `@outfiqe/components`, shared with the main site.
 

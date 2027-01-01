@@ -1,11 +1,10 @@
 "use client";
 
+import type { BrandProduct } from "@outfiqe/client";
 import type { BrandProductActions } from "@outfiqe/components";
 import { useState } from "react";
 
 import { useAssignableProductTypes } from "@/features/products/hooks/useProductTypes";
-
-import type { BrandProduct } from "../api/brandProductsSchemas";
 
 export type BrandProductActionKind = "edit" | "stock" | "discount" | "sizeChart" | "delete";
 

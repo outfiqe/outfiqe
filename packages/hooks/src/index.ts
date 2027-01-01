@@ -21,6 +21,7 @@ export * from "./useNotifications";
 export * from "./useNotificationSocket";
 export * from "./usePickupLocations";
 export * from "./usePresenceSocket";
+export * from "./useProductAudienceLabels";
 export * from "./useSendMessage";
 export * from "./useStartConversation";
 export * from "./useTourPlayback";

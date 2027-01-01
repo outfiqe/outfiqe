@@ -1,4 +1,5 @@
-import type { ProductCreateInput, ProductImage } from "../api/brandProductsSchemas";
+import type { ProductCreateInput, ProductImage } from "@outfiqe/client";
+
 import { DISCLOSURE_FIELDS } from "../constants/brandProducts.constants";
 import type { ProductFormValues } from "../schemas/productForm.schema";
 import { toSizeInputs } from "./productSizes.utils";

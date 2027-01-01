@@ -8,7 +8,7 @@ import {
 } from "@outfiqe/design-system";
 import { useFormContext } from "react-hook-form";
 
-import type { ProductCategory } from "../api/brandProductsSchemas";
+import type { ProductCategory } from "../api/productFormOptionsSchemas";
 import type { ProductFormValues } from "../schemas/productForm.schema";
 
 type ProductCategoriesFieldProps = {

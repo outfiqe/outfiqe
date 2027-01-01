@@ -1,9 +1,9 @@
+import type { BrandProduct } from "@outfiqe/client";
 import { Button, FormBanner, Input, Label, Modal } from "@outfiqe/design-system";
 import { useState } from "react";
 
 import { getBrandActionErrorMessage } from "@/features/brand-workspace/utils/brandErrorMessage.utils";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { PRODUCT_STOCK_MAX } from "../constants/brandProducts.constants";
 import { useAdjustStock } from "../hooks/useProductMutations";
 import { buildStockAdjustments } from "../utils/productEdit.utils";

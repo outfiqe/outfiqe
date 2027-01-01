@@ -1,8 +1,8 @@
 "use client";
 
+import type { BrandProduct } from "@outfiqe/client";
 import { Modal } from "@outfiqe/design-system";
 
-import type { BrandProduct } from "../api/brandProductsSchemas";
 import { EditProductForm } from "./EditProductForm";
 
 type EditProductModalProps = {

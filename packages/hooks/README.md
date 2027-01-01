@@ -57,6 +57,9 @@ fetch/mutate/socket-sync logic.
 - `usePickupLocations.ts` — a brand's pickup locations: the list (`useSavedPickupLocations`), and saving,
   making one the main one and removing one. Each refreshes the list and confirms with a toast. Every
   hook takes the app's own `createPickupLocationsApi` client.
+- `useProductAudienceLabels.ts` — the brand products that don't say who they're for: how many there are
+  (`useAudienceSummary`), the list (`useUnlabelledProducts`) and labelling several at once
+  (`useLabelProductAudience`). Every hook takes the app's own `createBrandProductsApi` client.
 - `useTourProgress.ts` — `useSavedTourProgress` and `useSaveTourOutcome`: which guided tours the
   signed-in person has finished or skipped, and saving a new outcome. The cache is updated before the
   server answers, so a tour can't reopen in the same visit even if the save fails.
